@@ -2372,3 +2372,13 @@ loss allocation and retrieval geometry. ANP's published context-underfitting mot
 attention-inspired classifier is not a full ANP reproduction. Generic local adaptation/example memory is a cheaper
 established comparison before adding architecture. Frozen-reader retention here is guaranteed by isolation and
 must not be described as a solution to interference during consolidation.
+
+## Sparse fan-in versus dropout and overparametrization (2026-11-07)
+
+Discussion note, parked: [sparse-fan-in-versus-overparametrization-notes.md](sparse-fan-in-versus-overparametrization-notes.md).
+**[derived]** Sparse fan-in restricts the reader's function class and breaks the rotation symmetry of a dense first
+layer; dropout does neither. **[read: local results]** random sparse readers matched dense on withheld transfer
+(.12 vs .13) while fixed/RigL reached .76/.66, so the effect is not generic regularization. **[familiar]** Ng (2004)
+L1 vs L2 rotational invariance; Woodworth et al. (2020) kernel vs rich regimes: width in the lazy regime gives
+min-L2 interpolants, while product reparametrization with small init gives implicit L1. Candidate dense arms
+(shared rank-1 projection, product reparametrization, width sweep) are listed; no contract yet.
