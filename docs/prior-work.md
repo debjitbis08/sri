@@ -2381,4 +2381,6 @@ layer; dropout does neither. **[read: local results]** random sparse readers mat
 (.12 vs .13) while fixed/RigL reached .76/.66, so the effect is not generic regularization. **[familiar]** Ng (2004)
 L1 vs L2 rotational invariance; Woodworth et al. (2020) kernel vs rich regimes: width in the lazy regime gives
 min-L2 interpolants, while product reparametrization with small init gives implicit L1. Candidate dense arms
-(shared rank-1 projection, product reparametrization, width sweep) are listed; no contract yet.
+(shared rank-1 projection, product reparametrization, width sweep) are listed, plus explicit norms (group lasso
+and nuclear norm on stacked reader first layers, Jacobian penalties, L0 relaxations) with their implicit
+counterparts and the code-rescaling loophole; no contract yet.

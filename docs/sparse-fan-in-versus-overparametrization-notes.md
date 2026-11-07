@@ -72,6 +72,61 @@ Ordered by how directly they replace the constraint.
 Control: a plain width sweep (double descent), expected to fail on
 withheld-combination transfer.
 
+## 3b. Other norm minimizations (follow-up question, 2026-11-07)
+
+User question: can some other kind of norm minimization give the same pressure?
+
+Target pressure: all readers blind to most code directions, and sharing the few
+they read, so every script must place meaning there. Norms differ in
+(a) coordinates versus arbitrary directions and (b) whether readers must share.
+
+Stack every reader's first-layer weights, W = [W₁; W₂; …].
+
+1. **Group lasso on input columns of the stacked W**, Σ_d ‖W[:, d]‖₂. A
+   coordinate is kept or dropped by all readers together. Soft version of
+   fixed / RigL fan-in: shared axes, learned coordinate.
+2. **Nuclear (trace) norm on the stacked W.** Low rank = all readers read one
+   shared subspace. Soft version of the shared rank-k projection (§3 item 1).
+   Rotation-invariant, so it tests whether a shared narrow channel suffices
+   without axis alignment.
+3. **Jacobian penalties** on ∂reader/∂code: group-sparse across coordinates
+   (axes) or nuclear norm on stacked Jacobians (subspace). Targets the mechanism
+   in [fan-in-memory-analysis.md](fan-in-memory-analysis.md) (reader derivative
+   parallel to coordinate d) and does not need a linear first layer. Costs extra
+   backward passes.
+4. **L0 relaxations / Lp with p < 1** (e.g. hard-concrete gates, Louizos et al.
+   2018 **[familiar]**). Closest to hard fan-in; nonconvex; adds gate parameters.
+5. **Elementwise L1.** Sparse connections, but each unit may pick different
+   coordinates, so no sharing pressure. Weaker than group lasso here.
+
+**Implicit counterparts** (parametrization plus small init) **[familiar]**:
+
+| Explicit norm | Implicit route |
+| --- | --- |
+| L1 | product reparametrization u⊙u − v⊙v (Woodworth et al. 2020) |
+| Nuclear norm | factorized layer W = A·B, small init (Gunasekar et al. 2017; Arora et al. 2019) |
+| Variation (F₁) norm | ordinary weight decay on a two-layer net in the rich regime (Bach 2017; Savarese et al. 2019) |
+
+The last row matters most: weight decay on both layers of a wide ReLU net,
+outside the lazy regime, acts like L1 over neurons and favours functions of few
+directions. In the lazy regime the same weight decay is a kernel (RKHS) norm and
+does not. So "dense plus weight decay" can work only in the rich regime, and it
+finds a subspace, not axes.
+
+**Cautions [derived]:**
+
+- **Rescaling loophole.** With a trainable encoder, scaling the code by c lets
+  reader weights shrink by 1/c and the penalty nearly vanishes (same loophole as
+  shared-layer rescaling in [decaying-readers-theory.md](decaying-readers-theory.md)).
+  Normalize the code's scale or penalize both sides.
+- **Soft is not hard.** A penalty can be paid; its strength needs a sweep, which
+  counts as selection cost under `docs/computation-reporting.md`. Proposition 1
+  still holds: no norm guarantees transfer to untaught combinations.
+
+Recommended first comparison: group lasso (soft shared axes) versus nuclear
+norm (soft shared subspace) on the stacked reader layers, with the code
+normalized, beside existing fixed and dense results.
+
 ## 4. Other considerations
 
 - **Forgetting:** sparse wiring limits interference in the limited-memory setting;
