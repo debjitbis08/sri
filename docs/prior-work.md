@@ -2384,3 +2384,18 @@ min-L2 interpolants, while product reparametrization with small init gives impli
 (shared rank-1 projection, product reparametrization, width sweep) are listed, plus explicit norms (group lasso
 and nuclear norm on stacked reader first layers, Jacobian penalties, L0 relaxations) with their implicit
 counterparts and the code-rescaling loophole; no contract yet.
+
+## Relation-algebra code space (2026-11-08)
+
+Design note, no runs: [relation-algebra-code-space-notes.md](relation-algebra-code-space-notes.md).
+**[read: local results]** Generic relations v1 showed transfer came from geometry the heads forced on the code; a
+generic comparator over relation points learns taught judgments without arranging the space. **[derived]** The
+proposal makes relations operators: entities in ℝᵈ, relations as coefficients α_r over a shared bank of K basis
+operators (M_r = Σ α_{r,k} Bₖ), so composition, converse and identity come from the space. Pair codes
+c(a,b)ₖ = bᵀBₖa live in the relation space with s = α_r · c(a,b); relation clustering needs K below the number of
+relations and relation negatives; entities cluster per relation (M_r a ≈ M_r a′). Meta-relations are K×K operators
+on relation codes, so meta-facts change entity-level behaviour by construction. Sparse readers need the applied
+vector M_r a and basis-preserving operators. **[familiar]** Corresponding methods: RESCAL, TuckER, R-GCN basis
+decomposition, Guu et al. (2015) path composition, DistMult/ComplEx/RotatE pattern limits, TensorLog/Neural
+LP/DRUM, tensor product representations and binary spatter codes, box embeddings, Edge Transformer, NBFNet, ULTRA;
+Tarski–Givant three-variable limit and sign-rank capacity bounds. Primary sources still to be read before a contract.
