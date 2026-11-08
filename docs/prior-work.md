@@ -2429,3 +2429,11 @@ ComplEx/RotatE products commute, so they are not run on the order fixture.
 held-out positives would otherwise be training negatives), path types and lengths held out; fit precondition instead
 of an edge-completion gate; order and identity eligibility; whitening normalized to YYᵀ ≈ I; coefficient cosine
 dropped (not identified); type-only similarity comparator; Query2Box disjunction bound stated with its setting.
+
+**Set operators v1 draft (2026-11-09).** [Contract draft](set-operators-v1.md), after relation operator space v1
+(latent composition failed; entity-set hops exact). **[abstract]** CQD (single-fact link predictor composed by beam
+search or optimization over entities, no generated complex queries; the established form of v1's entity-set result),
+TensorLog (one-hot relation matrices; the d ≥ n regime with sum-of-codes sets is it in a rotated basis **[derived]**),
+GNN-QE (n-dimensional fuzzy sets), BetaE and Query2Box (set embeddings trained on generated query types; excluded,
+since they teach combinations). **[familiar]** superposition capacity of distributed codes (HRR, linear associative
+memory).
