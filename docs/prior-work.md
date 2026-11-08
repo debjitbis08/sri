@@ -8,6 +8,13 @@ studies are not yet reviewed.
 
 ## Search record and evidence levels
 
+2026-11-09: [relation-algebra code-space review](relation-algebra-code-space-review.md)
+checks the shared-basis proposal. TuckER's score parametrization and Guu et al.'s
+path-training motivation **[read: primary-source sections]**; gaps between
+bilinear scoring, semantic composition, clustering and meta-only introduction
+**[derived]**. Source scope and searches recorded in the review. No experiment
+or contract change.
+
 2026-11-07: [rule-guided search v1 review](rule-guided-search-v1-review.md) checks `ce96295`.
 MINERVA and TensorLog **[abstract]**; target-hop leakage and earlier absent-witness failures **[read: local sources]**;
 path-versus-proof expressivity, proof-depth/candidate mismatch, product-score length penalties and incomplete
