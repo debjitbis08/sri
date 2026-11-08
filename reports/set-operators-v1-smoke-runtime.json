@@ -1,0 +1,1301 @@
+{
+ "aggregate_worker_cpu_seconds": 113.786427313,
+ "blas_configuration": "{\n  \"Compilers\": {\n    \"c\": {\n      \"name\": \"gcc\",\n      \"linker\": \"ld.bfd\",\n      \"version\": \"14.2.1\",\n      \"commands\": \"cc\"\n    },\n    \"cython\": {\n      \"name\": \"cython\",\n      \"linker\": \"cython\",\n      \"version\": \"3.3.0\",\n      \"commands\": \"cython\"\n    },\n    \"c++\": {\n      \"name\": \"gcc\",\n      \"linker\": \"ld.bfd\",\n      \"version\": \"14.2.1\",\n      \"commands\": \"c++\"\n    }\n  },\n  \"Machine Information\": {\n    \"host\": {\n      \"cpu\": \"x86_64\",\n      \"family\": \"x86_64\",\n      \"endian\": \"little\",\n      \"system\": \"linux\"\n    },\n    \"build\": {\n      \"cpu\": \"x86_64\",\n      \"family\": \"x86_64\",\n      \"endian\": \"little\",\n      \"system\": \"linux\"\n    }\n  },\n  \"Build Dependencies\": {\n    \"blas\": {\n      \"name\": \"scipy-openblas\",\n      \"found\": true,\n      \"version\": \"0.3.34.106.0\",\n      \"detection method\": \"pkgconfig\",\n      \"include directory\": \"/opt/_internal/cpython-3.12.13/lib/python3.12/site-packages/scipy_openblas64/include\",\n      \"lib directory\": \"/opt/_internal/cpython-3.12.13/lib/python3.12/site-packages/scipy_openblas64/lib\",\n      \"openblas configuration\": \"OpenBLAS 0.3.34.106.0  USE64BITINT DYNAMIC_ARCH NO_AFFINITY SkylakeX MAX_THREADS=64\",\n      \"pc file directory\": \"/project/.openblas\"\n    },\n    \"lapack\": {\n      \"name\": \"scipy-openblas\",\n      \"found\": true,\n      \"version\": \"0.3.34.106.0\",\n      \"detection method\": \"pkgconfig\",\n      \"include directory\": \"/opt/_internal/cpython-3.12.13/lib/python3.12/site-packages/scipy_openblas64/include\",\n      \"lib directory\": \"/opt/_internal/cpython-3.12.13/lib/python3.12/site-packages/scipy_openblas64/lib\",\n      \"openblas configuration\": \"OpenBLAS 0.3.34.106.0  USE64BITINT DYNAMIC_ARCH NO_AFFINITY SkylakeX MAX_THREADS=64\",\n      \"pc file directory\": \"/project/.openblas\"\n    }\n  },\n  \"Python Information\": {\n    \"path\": \"/tmp/build-env-ptu49_tp/bin/python\",\n    \"version\": \"3.12\"\n  },\n  \"SIMD Extensions\": {\n    \"baseline\": [\n      \"X86_V2\"\n    ],\n    \"found\": [\n      \"X86_V3\"\n    ],\n    \"not found\": [\n      \"X86_V4\",\n      \"AVX512_ICL\",\n      \"AVX512_SPR\"\n    ]\n  }\n}\n",
+ "command": "/home/debjit/code/sri/experiments/set_operators.py",
+ "contract_sha256": "c90c202407ae9dce686b1bced3e946fd3d36b029a035dfa957bf97b85e30d140",
+ "cpu_model": "AMD Ryzen 5 3600 6-Core Processor",
+ "device": "cpu",
+ "dirty_including_untracked": true,
+ "dtype": "float32",
+ "largest_child_peak_rss_kib": 398668,
+ "numpy": "2.5.4",
+ "os": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+ "parent_peak_rss_kib": 398668,
+ "python": "3.12.3",
+ "revision": "9c154659dbc2ff856f631de453d0f51772eafa86",
+ "rss_convention": "ru_maxrss in KiB per process",
+ "runner_sha256": "e8080720fe8224ba5f446c6b0a1fc74d77b488e856817d253c6a2f3ac7c03b9a",
+ "scope": "nondeterministic timing",
+ "seed_policy": "seeds (450,); split 2031; evaluation sets 2032; exact construction seed 0",
+ "smoke": true,
+ "source_hashes": {
+  "experiments/durable.py": "50024aaeb0527c8f7dec2fffe8dbd8d46d683d2e19aa29f7c37536461573ae05",
+  "experiments/number_systems.py": "15302464b7e4415db2dd80976d6916adf6eb32aceabe31fcd6c9273bcb45b62c",
+  "experiments/relation_operator_space.py": "2047c159aa9fd1c09a01afc01eec92c03f6a189f6ba640fbde03ccc8d7598a3a"
+ },
+ "tasks": {
+  "bank-edge-linear-d128-seed450": {
+   "adam_moment_bytes": 612616,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 308985,
+   "cpu_seconds": 4.976515155,
+   "distinct_supervised_queries": 200,
+   "gradient_bytes": 306308,
+   "optimizer_steps": 200,
+   "parameter_bytes": 306308,
+   "peak_rss_kib": 305008,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 2.280398187,
+     "wall_seconds": 2.280466295022052
+    },
+    "generation": {
+     "cpu_seconds": 0.47428445199999997,
+     "wall_seconds": 0.4744760970061179
+    },
+    "save": {
+     "cpu_seconds": 0.002846152000000046,
+     "wall_seconds": 0.0028452809783630073
+    },
+    "training": {
+     "cpu_seconds": 2.217420172,
+     "wall_seconds": 2.2209091070108116
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 76577,
+   "wall_seconds": 4.980277570022736
+  },
+  "bank-edge-linear-d16-seed450": {
+   "adam_moment_bytes": 19464,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 12399,
+   "cpu_seconds": 1.9522965540000001,
+   "distinct_supervised_queries": 200,
+   "gradient_bytes": 9732,
+   "optimizer_steps": 200,
+   "parameter_bytes": 9732,
+   "peak_rss_kib": 298640,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 0.9731953710000001,
+     "wall_seconds": 0.9732293550041504
+    },
+    "generation": {
+     "cpu_seconds": 0.5004138979999999,
+     "wall_seconds": 0.5015319770027418
+    },
+    "save": {
+     "cpu_seconds": 0.0024745210000001183,
+     "wall_seconds": 0.0024733449972700328
+    },
+    "training": {
+     "cpu_seconds": 0.47512611400000004,
+     "wall_seconds": 0.47525608201976866
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 2433,
+   "wall_seconds": 1.9535836979921442
+  },
+  "bank-edge-linear-d32-seed450": {
+   "adam_moment_bytes": 55048,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 30191,
+   "cpu_seconds": 2.197016561,
+   "distinct_supervised_queries": 200,
+   "gradient_bytes": 27524,
+   "optimizer_steps": 200,
+   "parameter_bytes": 27524,
+   "peak_rss_kib": 299024,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 1.0716598860000002,
+     "wall_seconds": 1.0717833889939357
+    },
+    "generation": {
+     "cpu_seconds": 0.518417608,
+     "wall_seconds": 0.5184538940084167
+    },
+    "save": {
+     "cpu_seconds": 0.0025282509999997593,
+     "wall_seconds": 0.002527086006011814
+    },
+    "training": {
+     "cpu_seconds": 0.603284265,
+     "wall_seconds": 0.6033856809954159
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 6881,
+   "wall_seconds": 2.1972859599918593
+  },
+  "bank-edge-linear-d64-seed450": {
+   "adam_moment_bytes": 175368,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 90351,
+   "cpu_seconds": 2.4209297249999997,
+   "distinct_supervised_queries": 200,
+   "gradient_bytes": 87684,
+   "optimizer_steps": 200,
+   "parameter_bytes": 87684,
+   "peak_rss_kib": 300796,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 1.284982395,
+     "wall_seconds": 1.2865257950033993
+    },
+    "generation": {
+     "cpu_seconds": 0.470291631,
+     "wall_seconds": 0.4703197220223956
+    },
+    "save": {
+     "cpu_seconds": 0.002736082000000195,
+     "wall_seconds": 0.0027347799914423376
+    },
+    "training": {
+     "cpu_seconds": 0.661634587,
+     "wall_seconds": 0.6622220260032918
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 21921,
+   "wall_seconds": 2.4230974359961692
+  },
+  "bank-edge-mlp-d128-seed450": {
+   "adam_moment_bytes": 1136904,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 571641,
+   "cpu_seconds": 5.317771786,
+   "distinct_supervised_queries": 200,
+   "gradient_bytes": 568452,
+   "optimizer_steps": 200,
+   "parameter_bytes": 568452,
+   "peak_rss_kib": 309124,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 2.4567107849999994,
+     "wall_seconds": 2.457329625991406
+    },
+    "generation": {
+     "cpu_seconds": 0.47244089300000003,
+     "wall_seconds": 0.47268120499211363
+    },
+    "save": {
+     "cpu_seconds": 0.0031335720000003064,
+     "wall_seconds": 0.003132156009087339
+    },
+    "training": {
+     "cpu_seconds": 2.383906595,
+     "wall_seconds": 2.3851779300021008
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 142113,
+   "wall_seconds": 5.319917937013088
+  },
+  "bank-edge-mlp-d16-seed450": {
+   "adam_moment_bytes": 27656,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 17005,
+   "cpu_seconds": 2.0379230329999998,
+   "distinct_supervised_queries": 200,
+   "gradient_bytes": 13828,
+   "optimizer_steps": 200,
+   "parameter_bytes": 13828,
+   "peak_rss_kib": 301196,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 1.0208170379999997,
+     "wall_seconds": 1.0208811380143743
+    },
+    "generation": {
+     "cpu_seconds": 0.518318218,
+     "wall_seconds": 0.5184621140069794
+    },
+    "save": {
+     "cpu_seconds": 0.0027523910000000207,
+     "wall_seconds": 0.002752700005657971
+    },
+    "training": {
+     "cpu_seconds": 0.49481409500000006,
+     "wall_seconds": 0.49484229600057006
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 3457,
+   "wall_seconds": 2.0381735200062394
+  },
+  "bank-edge-mlp-d32-seed450": {
+   "adam_moment_bytes": 87816,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 47085,
+   "cpu_seconds": 2.097531566,
+   "distinct_supervised_queries": 200,
+   "gradient_bytes": 43908,
+   "optimizer_steps": 200,
+   "parameter_bytes": 43908,
+   "peak_rss_kib": 302300,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 1.0938605979999998,
+     "wall_seconds": 1.0939116289955564
+    },
+    "generation": {
+     "cpu_seconds": 0.46685321,
+     "wall_seconds": 0.4669672320014797
+    },
+    "save": {
+     "cpu_seconds": 0.0025120009999999304,
+     "wall_seconds": 0.0025106760149355978
+    },
+    "training": {
+     "cpu_seconds": 0.533107156,
+     "wall_seconds": 0.5332560820097569
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 10977,
+   "wall_seconds": 2.0978596200002357
+  },
+  "bank-edge-mlp-d64-seed450": {
+   "adam_moment_bytes": 306440,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 156397,
+   "cpu_seconds": 2.534972129,
+   "distinct_supervised_queries": 200,
+   "gradient_bytes": 153220,
+   "optimizer_steps": 200,
+   "parameter_bytes": 153220,
+   "peak_rss_kib": 303708,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 1.3458418279999997,
+     "wall_seconds": 1.3460530030133668
+    },
+    "generation": {
+     "cpu_seconds": 0.466089499,
+     "wall_seconds": 0.46726550700259395
+    },
+    "save": {
+     "cpu_seconds": 0.0030181510000000245,
+     "wall_seconds": 0.0030155639979057014
+    },
+    "training": {
+     "cpu_seconds": 0.7184771300000001,
+     "wall_seconds": 0.7185084049997386
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 38305,
+   "wall_seconds": 2.536406347004231
+  },
+  "bank-set-map-linear-d128-seed450": {
+   "adam_moment_bytes": 612616,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 309015,
+   "cpu_seconds": 5.155101154,
+   "distinct_supervised_queries": 9601,
+   "gradient_bytes": 306308,
+   "optimizer_steps": 200,
+   "parameter_bytes": 306308,
+   "peak_rss_kib": 317236,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 2.3319382959999997,
+     "wall_seconds": 2.3321210450085346
+    },
+    "generation": {
+     "cpu_seconds": 0.471878342,
+     "wall_seconds": 0.47188407101202756
+    },
+    "save": {
+     "cpu_seconds": 0.002938731999999611,
+     "wall_seconds": 0.002937003009719774
+    },
+    "training": {
+     "cpu_seconds": 2.345008322,
+     "wall_seconds": 2.3456273060000967
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 76577,
+   "wall_seconds": 5.15592478500912
+  },
+  "bank-set-map-linear-d16-seed450": {
+   "adam_moment_bytes": 19464,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 12429,
+   "cpu_seconds": 1.977883149,
+   "distinct_supervised_queries": 9601,
+   "gradient_bytes": 9732,
+   "optimizer_steps": 200,
+   "parameter_bytes": 9732,
+   "peak_rss_kib": 311268,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 0.9942132629999999,
+     "wall_seconds": 0.9942804259771947
+    },
+    "generation": {
+     "cpu_seconds": 0.466747239,
+     "wall_seconds": 0.4667917290062178
+    },
+    "save": {
+     "cpu_seconds": 0.002780702000000135,
+     "wall_seconds": 0.002779599977657199
+    },
+    "training": {
+     "cpu_seconds": 0.5110839140000001,
+     "wall_seconds": 0.5110907809867058
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 2433,
+   "wall_seconds": 1.9780210010067094
+  },
+  "bank-set-map-linear-d32-seed450": {
+   "adam_moment_bytes": 55048,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 30221,
+   "cpu_seconds": 2.0721019210000002,
+   "distinct_supervised_queries": 9601,
+   "gradient_bytes": 27524,
+   "optimizer_steps": 200,
+   "parameter_bytes": 27524,
+   "peak_rss_kib": 311872,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 1.054868796,
+     "wall_seconds": 1.05496449500788
+    },
+    "generation": {
+     "cpu_seconds": 0.468614,
+     "wall_seconds": 0.46872897300636396
+    },
+    "save": {
+     "cpu_seconds": 0.002477321000000199,
+     "wall_seconds": 0.0024767340219113976
+    },
+    "training": {
+     "cpu_seconds": 0.543553792,
+     "wall_seconds": 0.5435772280034143
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 6881,
+   "wall_seconds": 2.0723478379950393
+  },
+  "bank-set-map-linear-d64-seed450": {
+   "adam_moment_bytes": 175368,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 90381,
+   "cpu_seconds": 2.486495172,
+   "distinct_supervised_queries": 9601,
+   "gradient_bytes": 87684,
+   "optimizer_steps": 200,
+   "parameter_bytes": 87684,
+   "peak_rss_kib": 313076,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 1.2891788659999999,
+     "wall_seconds": 1.292303288995754
+    },
+    "generation": {
+     "cpu_seconds": 0.46815009100000005,
+     "wall_seconds": 0.46830086602130905
+    },
+    "save": {
+     "cpu_seconds": 0.0027786110000000974,
+     "wall_seconds": 0.0027776299975812435
+    },
+    "training": {
+     "cpu_seconds": 0.723274261,
+     "wall_seconds": 0.7233318510116078
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 21921,
+   "wall_seconds": 2.4898411050089635
+  },
+  "bank-set-map-mlp-d128-seed450": {
+   "adam_moment_bytes": 1136904,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 571677,
+   "cpu_seconds": 4.686379143,
+   "distinct_supervised_queries": 9601,
+   "gradient_bytes": 568452,
+   "optimizer_steps": 200,
+   "parameter_bytes": 568452,
+   "peak_rss_kib": 327264,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 2.4176656629999997,
+     "wall_seconds": 2.4178407810104545
+    },
+    "generation": {
+     "cpu_seconds": 0.46806979000000004,
+     "wall_seconds": 0.4680906389839947
+    },
+    "save": {
+     "cpu_seconds": 0.0029111419999994226,
+     "wall_seconds": 0.0029104819986969233
+    },
+    "training": {
+     "cpu_seconds": 1.7946596369999999,
+     "wall_seconds": 1.7958879589859862
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 142113,
+   "wall_seconds": 4.6878125079965685
+  },
+  "bank-set-map-mlp-d16-seed450": {
+   "adam_moment_bytes": 27656,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 17041,
+   "cpu_seconds": 2.061899765,
+   "distinct_supervised_queries": 9601,
+   "gradient_bytes": 13828,
+   "optimizer_steps": 200,
+   "parameter_bytes": 13828,
+   "peak_rss_kib": 313700,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 1.0443634499999999,
+     "wall_seconds": 1.0455001530062873
+    },
+    "generation": {
+     "cpu_seconds": 0.466120239,
+     "wall_seconds": 0.4661359669989906
+    },
+    "save": {
+     "cpu_seconds": 0.002939711999999872,
+     "wall_seconds": 0.002938624005764723
+    },
+    "training": {
+     "cpu_seconds": 0.5455202729999999,
+     "wall_seconds": 0.5486640309973154
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 3457,
+   "wall_seconds": 2.066207697003847
+  },
+  "bank-set-map-mlp-d32-seed450": {
+   "adam_moment_bytes": 87816,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 47121,
+   "cpu_seconds": 2.1746926760000003,
+   "distinct_supervised_queries": 9601,
+   "gradient_bytes": 43908,
+   "optimizer_steps": 200,
+   "parameter_bytes": 43908,
+   "peak_rss_kib": 314128,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 1.107813405,
+     "wall_seconds": 1.1079566919943318
+    },
+    "generation": {
+     "cpu_seconds": 0.466912218,
+     "wall_seconds": 0.47137509199092165
+    },
+    "save": {
+     "cpu_seconds": 0.0025440910000003036,
+     "wall_seconds": 0.002542756003094837
+    },
+    "training": {
+     "cpu_seconds": 0.5948222400000001,
+     "wall_seconds": 0.5979666030034423
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 10977,
+   "wall_seconds": 2.182459220988676
+  },
+  "bank-set-map-mlp-d64-seed450": {
+   "adam_moment_bytes": 306440,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 156433,
+   "cpu_seconds": 2.64427343,
+   "distinct_supervised_queries": 9601,
+   "gradient_bytes": 153220,
+   "optimizer_steps": 200,
+   "parameter_bytes": 153220,
+   "peak_rss_kib": 315532,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 1.3682336910000001,
+     "wall_seconds": 1.36858266001218
+    },
+    "generation": {
+     "cpu_seconds": 0.46678170999999996,
+     "wall_seconds": 0.4668716969899833
+    },
+    "save": {
+     "cpu_seconds": 0.002628950999999713,
+     "wall_seconds": 0.002628367015859112
+    },
+    "training": {
+     "cpu_seconds": 0.8035583260000001,
+     "wall_seconds": 0.803688162995968
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 38305,
+   "wall_seconds": 2.6448543640144635
+  },
+  "bank-set-score-linear-d128-seed450": {
+   "adam_moment_bytes": 612616,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 309035,
+   "cpu_seconds": 5.079280743,
+   "distinct_supervised_queries": 9544,
+   "gradient_bytes": 306308,
+   "optimizer_steps": 200,
+   "parameter_bytes": 306308,
+   "peak_rss_kib": 312076,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 2.2760132040000003,
+     "wall_seconds": 2.2762144780135714
+    },
+    "generation": {
+     "cpu_seconds": 0.470981712,
+     "wall_seconds": 0.47099648500443436
+    },
+    "save": {
+     "cpu_seconds": 0.0031041709999994893,
+     "wall_seconds": 0.0031028369849082083
+    },
+    "training": {
+     "cpu_seconds": 2.325768343,
+     "wall_seconds": 2.3281689080176875
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 76577,
+   "wall_seconds": 5.081914198992308
+  },
+  "bank-set-score-linear-d16-seed450": {
+   "adam_moment_bytes": 19464,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 12449,
+   "cpu_seconds": 1.929633083,
+   "distinct_supervised_queries": 9544,
+   "gradient_bytes": 9732,
+   "optimizer_steps": 200,
+   "parameter_bytes": 9732,
+   "peak_rss_kib": 305200,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 0.979632004,
+     "wall_seconds": 0.9796570420148782
+    },
+    "generation": {
+     "cpu_seconds": 0.46811185,
+     "wall_seconds": 0.4681885640020482
+    },
+    "save": {
+     "cpu_seconds": 0.0025007719999998734,
+     "wall_seconds": 0.0024991449899971485
+    },
+    "training": {
+     "cpu_seconds": 0.476792145,
+     "wall_seconds": 0.4768146699934732
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 2433,
+   "wall_seconds": 1.9297673469991423
+  },
+  "bank-set-score-linear-d32-seed450": {
+   "adam_moment_bytes": 55048,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 30241,
+   "cpu_seconds": 2.0445647360000003,
+   "distinct_supervised_queries": 9544,
+   "gradient_bytes": 27524,
+   "optimizer_steps": 200,
+   "parameter_bytes": 27524,
+   "peak_rss_kib": 305832,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 1.050080533,
+     "wall_seconds": 1.050142907013651
+    },
+    "generation": {
+     "cpu_seconds": 0.466739759,
+     "wall_seconds": 0.4667632080090698
+    },
+    "save": {
+     "cpu_seconds": 0.0025049020000000866,
+     "wall_seconds": 0.0025037949963007122
+    },
+    "training": {
+     "cpu_seconds": 0.522711731,
+     "wall_seconds": 0.5227483219932765
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 6881,
+   "wall_seconds": 2.0447033279924653
+  },
+  "bank-set-score-linear-d64-seed450": {
+   "adam_moment_bytes": 175368,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 90401,
+   "cpu_seconds": 2.4813114090000004,
+   "distinct_supervised_queries": 9544,
+   "gradient_bytes": 87684,
+   "optimizer_steps": 200,
+   "parameter_bytes": 87684,
+   "peak_rss_kib": 307660,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 1.290317477,
+     "wall_seconds": 1.2924031910079066
+    },
+    "generation": {
+     "cpu_seconds": 0.469040181,
+     "wall_seconds": 0.4690808799932711
+    },
+    "save": {
+     "cpu_seconds": 0.002726640999999752,
+     "wall_seconds": 0.002725659986026585
+    },
+    "training": {
+     "cpu_seconds": 0.7162538279999999,
+     "wall_seconds": 0.7165256679872982
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 21921,
+   "wall_seconds": 2.483725204016082
+  },
+  "bank-set-score-mlp-d128-seed450": {
+   "adam_moment_bytes": 1136904,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 571701,
+   "cpu_seconds": 5.350580113,
+   "distinct_supervised_queries": 9544,
+   "gradient_bytes": 568452,
+   "optimizer_steps": 200,
+   "parameter_bytes": 568452,
+   "peak_rss_kib": 315636,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 2.422783556,
+     "wall_seconds": 2.4250089210108854
+    },
+    "generation": {
+     "cpu_seconds": 0.464806098,
+     "wall_seconds": 0.46489635499892756
+    },
+    "save": {
+     "cpu_seconds": 0.003297392000000343,
+     "wall_seconds": 0.003296579991001636
+    },
+    "training": {
+     "cpu_seconds": 2.456284685,
+     "wall_seconds": 2.4578098749916535
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 142113,
+   "wall_seconds": 5.354432202002499
+  },
+  "bank-set-score-mlp-d16-seed450": {
+   "adam_moment_bytes": 27656,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 17065,
+   "cpu_seconds": 1.9996954310000001,
+   "distinct_supervised_queries": 9544,
+   "gradient_bytes": 13828,
+   "optimizer_steps": 200,
+   "parameter_bytes": 13828,
+   "peak_rss_kib": 307760,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 1.024077729,
+     "wall_seconds": 1.0241448759916238
+    },
+    "generation": {
+     "cpu_seconds": 0.462762148,
+     "wall_seconds": 0.4648313329962548
+    },
+    "save": {
+     "cpu_seconds": 0.0025488110000002617,
+     "wall_seconds": 0.00254812600906007
+    },
+    "training": {
+     "cpu_seconds": 0.5077499919999999,
+     "wall_seconds": 0.5078239610011224
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 3457,
+   "wall_seconds": 2.0019153140019625
+  },
+  "bank-set-score-mlp-d32-seed450": {
+   "adam_moment_bytes": 87816,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 47145,
+   "cpu_seconds": 2.1012291779999996,
+   "distinct_supervised_queries": 9544,
+   "gradient_bytes": 43908,
+   "optimizer_steps": 200,
+   "parameter_bytes": 43908,
+   "peak_rss_kib": 308700,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 1.093058107,
+     "wall_seconds": 1.093181556003401
+    },
+    "generation": {
+     "cpu_seconds": 0.460265246,
+     "wall_seconds": 0.4603778530145064
+    },
+    "save": {
+     "cpu_seconds": 0.0025272219999998846,
+     "wall_seconds": 0.002526796015445143
+    },
+    "training": {
+     "cpu_seconds": 0.5428753319999999,
+     "wall_seconds": 0.5429074660059996
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 10977,
+   "wall_seconds": 2.1015135959896725
+  },
+  "bank-set-score-mlp-d64-seed450": {
+   "adam_moment_bytes": 306440,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 156457,
+   "cpu_seconds": 2.587576037,
+   "distinct_supervised_queries": 9544,
+   "gradient_bytes": 153220,
+   "optimizer_steps": 200,
+   "parameter_bytes": 153220,
+   "peak_rss_kib": 309772,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 1.3573304840000002,
+     "wall_seconds": 1.3575269400025718
+    },
+    "generation": {
+     "cpu_seconds": 0.473299853,
+     "wall_seconds": 0.47335736799868755
+    },
+    "save": {
+     "cpu_seconds": 0.002713722000000196,
+     "wall_seconds": 0.0027134290139656514
+    },
+    "training": {
+     "cpu_seconds": 0.7512240269999999,
+     "wall_seconds": 0.7523043059918564
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 38305,
+   "wall_seconds": 2.588933727995027
+  },
+  "bank-set-self-linear-d128-seed450": {
+   "adam_moment_bytes": 612616,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 309025,
+   "cpu_seconds": 5.485969557000001,
+   "distinct_supervised_queries": 9915,
+   "gradient_bytes": 306308,
+   "optimizer_steps": 200,
+   "parameter_bytes": 306308,
+   "peak_rss_kib": 321044,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 2.2820886469999997,
+     "wall_seconds": 2.2825278940144926
+    },
+    "generation": {
+     "cpu_seconds": 0.464447828,
+     "wall_seconds": 0.46449112400296144
+    },
+    "save": {
+     "cpu_seconds": 0.002872091999999604,
+     "wall_seconds": 0.0028704119904432446
+    },
+    "training": {
+     "cpu_seconds": 2.733406969,
+     "wall_seconds": 2.7356786919990554
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 76577,
+   "wall_seconds": 5.488741039996967
+  },
+  "bank-set-self-linear-d16-seed450": {
+   "adam_moment_bytes": 19464,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 12439,
+   "cpu_seconds": 2.0886961709999996,
+   "distinct_supervised_queries": 9915,
+   "gradient_bytes": 9732,
+   "optimizer_steps": 200,
+   "parameter_bytes": 9732,
+   "peak_rss_kib": 313896,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 0.9901443299999999,
+     "wall_seconds": 0.9901922990102321
+    },
+    "generation": {
+     "cpu_seconds": 0.468639111,
+     "wall_seconds": 0.4687737219792325
+    },
+    "save": {
+     "cpu_seconds": 0.002511412000000046,
+     "wall_seconds": 0.0025106050015892833
+    },
+    "training": {
+     "cpu_seconds": 0.624770837,
+     "wall_seconds": 0.6247901649912819
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 2433,
+   "wall_seconds": 2.088907489000121
+  },
+  "bank-set-self-linear-d32-seed450": {
+   "adam_moment_bytes": 55048,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 30231,
+   "cpu_seconds": 2.2066006160000002,
+   "distinct_supervised_queries": 9915,
+   "gradient_bytes": 27524,
+   "optimizer_steps": 200,
+   "parameter_bytes": 27524,
+   "peak_rss_kib": 314876,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 1.0466206320000002,
+     "wall_seconds": 1.0466797850094736
+    },
+    "generation": {
+     "cpu_seconds": 0.471916642,
+     "wall_seconds": 0.4719886400271207
+    },
+    "save": {
+     "cpu_seconds": 0.0024835919999999234,
+     "wall_seconds": 0.002482225012499839
+    },
+    "training": {
+     "cpu_seconds": 0.682874059,
+     "wall_seconds": 0.6829426109907217
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 6881,
+   "wall_seconds": 2.2068079699820373
+  },
+  "bank-set-self-linear-d64-seed450": {
+   "adam_moment_bytes": 175368,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 90391,
+   "cpu_seconds": 2.7339799890000003,
+   "distinct_supervised_queries": 9915,
+   "gradient_bytes": 87684,
+   "optimizer_steps": 200,
+   "parameter_bytes": 87684,
+   "peak_rss_kib": 316316,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 1.3039785550000003,
+     "wall_seconds": 1.306165496003814
+    },
+    "generation": {
+     "cpu_seconds": 0.47145309199999996,
+     "wall_seconds": 0.47151553101139143
+    },
+    "save": {
+     "cpu_seconds": 0.0028892819999999375,
+     "wall_seconds": 0.002887862006900832
+    },
+    "training": {
+     "cpu_seconds": 0.952562989,
+     "wall_seconds": 0.9528002600127365
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 21921,
+   "wall_seconds": 2.7364817070192657
+  },
+  "bank-set-self-mlp-d128-seed450": {
+   "adam_moment_bytes": 1136904,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 571689,
+   "cpu_seconds": 6.210474050999999,
+   "distinct_supervised_queries": 9915,
+   "gradient_bytes": 568452,
+   "optimizer_steps": 200,
+   "parameter_bytes": 568452,
+   "peak_rss_kib": 324596,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 2.461430628,
+     "wall_seconds": 2.4615321650053374
+    },
+    "generation": {
+     "cpu_seconds": 0.471943082,
+     "wall_seconds": 0.47295016699354164
+    },
+    "save": {
+     "cpu_seconds": 0.003106262000000193,
+     "wall_seconds": 0.003104536997852847
+    },
+    "training": {
+     "cpu_seconds": 3.270681938,
+     "wall_seconds": 3.2730932399863377
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 142113,
+   "wall_seconds": 6.214010158990277
+  },
+  "bank-set-self-mlp-d16-seed450": {
+   "adam_moment_bytes": 27656,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 17053,
+   "cpu_seconds": 2.223897535,
+   "distinct_supervised_queries": 9915,
+   "gradient_bytes": 13828,
+   "optimizer_steps": 200,
+   "parameter_bytes": 13828,
+   "peak_rss_kib": 316796,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 1.0316078430000002,
+     "wall_seconds": 1.0321710119897034
+    },
+    "generation": {
+     "cpu_seconds": 0.46884452,
+     "wall_seconds": 0.46885774299153127
+    },
+    "save": {
+     "cpu_seconds": 0.002927570999999851,
+     "wall_seconds": 0.002925363020040095
+    },
+    "training": {
+     "cpu_seconds": 0.7172709380000001,
+     "wall_seconds": 0.7224601779889781
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 3457,
+   "wall_seconds": 2.229680644988548
+  },
+  "bank-set-self-mlp-d32-seed450": {
+   "adam_moment_bytes": 87816,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 47133,
+   "cpu_seconds": 2.342201691,
+   "distinct_supervised_queries": 9915,
+   "gradient_bytes": 43908,
+   "optimizer_steps": 200,
+   "parameter_bytes": 43908,
+   "peak_rss_kib": 317676,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 1.0942993380000001,
+     "wall_seconds": 1.094391381018795
+    },
+    "generation": {
+     "cpu_seconds": 0.466764379,
+     "wall_seconds": 0.4668828569992911
+    },
+    "save": {
+     "cpu_seconds": 0.0025372610000000684,
+     "wall_seconds": 0.0025369059876538813
+    },
+    "training": {
+     "cpu_seconds": 0.7759965120000001,
+     "wall_seconds": 0.7760883320006542
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 10977,
+   "wall_seconds": 2.3425135529832914
+  },
+  "bank-set-self-mlp-d64-seed450": {
+   "adam_moment_bytes": 306440,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 156445,
+   "cpu_seconds": 2.87939006,
+   "distinct_supervised_queries": 9915,
+   "gradient_bytes": 153220,
+   "optimizer_steps": 200,
+   "parameter_bytes": 153220,
+   "peak_rss_kib": 318840,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 1.353630213,
+     "wall_seconds": 1.3558251880167518
+    },
+    "generation": {
+     "cpu_seconds": 0.4677726,
+     "wall_seconds": 0.46785957500105724
+    },
+    "save": {
+     "cpu_seconds": 0.0029277410000001503,
+     "wall_seconds": 0.0029255230037961155
+    },
+    "training": {
+     "cpu_seconds": 1.051927244,
+     "wall_seconds": 1.0519685699837282
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 38305,
+   "wall_seconds": 2.881735254020896
+  },
+  "bank-unit-K4-d32-path-seed450": {
+   "cpu_seconds": 0.358089039,
+   "peak_rss_kib": 287692,
+   "phases": {
+    "stage0": {
+     "cpu_seconds": 0.357936429,
+     "wall_seconds": 0.36078781000105664
+    }
+   },
+   "wall_seconds": 0.3609446129994467
+  },
+  "exact-d128": {
+   "adam_moment_bytes": 0,
+   "batch": 64,
+   "candidate_labels": 0,
+   "checkpoint_bytes": 570492,
+   "cpu_seconds": 2.9958253249999998,
+   "distinct_supervised_queries": 0,
+   "gradient_bytes": 0,
+   "optimizer_steps": 0,
+   "parameter_bytes": 0,
+   "peak_rss_kib": 300496,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 2.4859908209999997,
+     "wall_seconds": 2.4863109209982213
+    },
+    "generation": {
+     "cpu_seconds": 0.505420841,
+     "wall_seconds": 0.5055366300221067
+    },
+    "save": {
+     "cpu_seconds": 0.0029678020000001304,
+     "wall_seconds": 0.002967002976220101
+    }
+   },
+   "query_exposures": 0,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 0,
+   "wall_seconds": 2.996266291011125
+  },
+  "free-set-map-mlp-d128-seed450": {
+   "adam_moment_bytes": 1660936,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 833419,
+   "cpu_seconds": 4.657006128,
+   "distinct_supervised_queries": 9601,
+   "gradient_bytes": 830468,
+   "optimizer_steps": 200,
+   "parameter_bytes": 830468,
+   "peak_rss_kib": 332060,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 2.3628085430000003,
+     "wall_seconds": 2.3630026759929024
+    },
+    "generation": {
+     "cpu_seconds": 0.470747562,
+     "wall_seconds": 0.47079888900043443
+    },
+    "save": {
+     "cpu_seconds": 0.0028869120000001303,
+     "wall_seconds": 0.0028865619970019907
+    },
+    "training": {
+     "cpu_seconds": 1.816738699,
+     "wall_seconds": 1.8169864609953947
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 207617,
+   "wall_seconds": 4.657509297976503
+  },
+  "free-set-map-mlp-d32-seed450": {
+   "adam_moment_bytes": 120328,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 63104,
+   "cpu_seconds": 2.163503572,
+   "distinct_supervised_queries": 9601,
+   "gradient_bytes": 60164,
+   "optimizer_steps": 200,
+   "parameter_bytes": 60164,
+   "peak_rss_kib": 321788,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 1.104366814,
+     "wall_seconds": 1.1044615139835514
+    },
+    "generation": {
+     "cpu_seconds": 0.47089201199999997,
+     "wall_seconds": 0.4710223820002284
+    },
+    "save": {
+     "cpu_seconds": 0.002532031999999962,
+     "wall_seconds": 0.0025308360054623336
+    },
+    "training": {
+     "cpu_seconds": 0.5830160830000001,
+     "wall_seconds": 0.583079406991601
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 15041,
+   "wall_seconds": 2.1638061289850157
+  },
+  "free-set-score-mlp-d128-seed450": {
+   "adam_moment_bytes": 1660936,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 833441,
+   "cpu_seconds": 4.8554855869999995,
+   "distinct_supervised_queries": 9544,
+   "gradient_bytes": 830468,
+   "optimizer_steps": 200,
+   "parameter_bytes": 830468,
+   "peak_rss_kib": 332068,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 2.4336848820000005,
+     "wall_seconds": 2.4338452620140743
+    },
+    "generation": {
+     "cpu_seconds": 0.47233824300000005,
+     "wall_seconds": 0.47442972401040606
+    },
+    "save": {
+     "cpu_seconds": 0.003530812000000161,
+     "wall_seconds": 0.0035289940133225173
+    },
+    "training": {
+     "cpu_seconds": 1.942217398,
+     "wall_seconds": 1.9443389939842746
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 207617,
+   "wall_seconds": 4.859875152003951
+  },
+  "free-set-score-mlp-d32-seed450": {
+   "adam_moment_bytes": 120328,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 63126,
+   "cpu_seconds": 2.217654343,
+   "distinct_supervised_queries": 9544,
+   "gradient_bytes": 60164,
+   "optimizer_steps": 200,
+   "parameter_bytes": 60164,
+   "peak_rss_kib": 319224,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 1.158443184,
+     "wall_seconds": 1.1585640370030887
+    },
+    "generation": {
+     "cpu_seconds": 0.473492004,
+     "wall_seconds": 0.47658294398570433
+    },
+    "save": {
+     "cpu_seconds": 0.003250781999999841,
+     "wall_seconds": 0.0032461789960507303
+    },
+    "training": {
+     "cpu_seconds": 0.5785379709999999,
+     "wall_seconds": 0.5785571449960116
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 15041,
+   "wall_seconds": 2.220898145023966
+  }
+ },
+ "threads_per_worker": 1,
+ "torch": "2.14.1+cpu",
+ "torch_configuration": "PyTorch built with:\n  - GCC 13.3\n  - C++ Version: 202002\n  - Intel(R) oneAPI Math Kernel Library Version 2024.2-Product Build 20240605 for Intel(R) 64 architecture applications\n  - Intel(R) MKL-DNN v3.12.0 (Git Hash 80afa71049cd69a3df32adcccb623b12cd7baa22)\n  - OpenMP 201511 (a.k.a. OpenMP 4.5)\n  - LAPACK is enabled (usually provided by MKL)\n  - NNPACK is enabled\n  - CPU capability usage: AVX2\n  - Build settings: BLAS_INFO=mkl, BUILD_TYPE=Release, COMMIT_SHA=5c4886908584029761b579af026dcfb627c84070, CUDA_FLAGS= -DLIBCUDACXX_ENABLE_SIMPLIFIED_COMPLEX_OPERATIONS -Xfatbin -compress-all  -Wno-deprecated-gpu-targets --expt-extended-lambda -DCUB_WRAPPED_NAMESPACE=at_cuda_detail -DDISABLE_CUSPARSE_DEPRECATED -DCUDA_HAS_FP16=1 -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -DC10_NODEPRECATED, CXX_COMPILER=/opt/rh/gcc-toolset-13/root/usr/bin/c++, CXX_FLAGS= -fvisibility-inlines-hidden -DUSE_PTHREADPOOL -DNDEBUG -DUSE_KINETO -DUSE_FBGEMM -DUSE_PYTORCH_QNNPACK -DSYMBOLICATE_MOBILE_DEBUG_HANDLE -O2 -fPIC -DC10_NODEPRECATED -Wall -Wextra -Werror=return-type -Werror=non-virtual-dtor -Werror=range-loop-construct -Werror=bool-operation -Wnarrowing -Wno-missing-field-initializers -Wno-unknown-pragmas -Wno-unused-parameter -Wno-strict-overflow -Wno-strict-aliasing -Wno-stringop-overflow -Wsuggest-override -Wno-psabi -Wno-error=old-style-cast -faligned-new -Wno-maybe-uninitialized -fno-math-errno -fno-trapping-math -Werror=format -Wno-dangling-reference -Wno-error=dangling-reference -Wno-stringop-overflow, LAPACK_INFO=mkl, PERF_WITH_AVX=1, PERF_WITH_AVX2=1, TORCH_VERSION=2.14.1, USE_CUDA=0, USE_CUDNN=OFF, USE_CUSPARSELT=OFF, USE_GFLAGS=OFF, USE_GLOG=OFF, USE_GLOO=ON, USE_HIPSPARSELT=OFF, USE_MKL=ON, USE_MKLDNN=ON, USE_MPI=OFF, USE_NCCL=OFF, USE_NNPACK=ON, USE_OPENMP=ON, USE_ROCM=OFF, USE_ROCM_KERNEL_ASSERT=OFF, USE_XCCL=OFF, USE_XPU=OFF, \n",
+ "tuning_cost": "none run",
+ "wall_seconds": 41.42608874099096,
+ "whole_job_peak_memory_bytes": null,
+ "whole_job_peak_memory_reason": "Only per-process ru_maxrss measured",
+ "workers": 3
+}
