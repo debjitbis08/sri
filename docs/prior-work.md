@@ -2406,3 +2406,8 @@ vector M_r a and basis-preserving operators. **[familiar]** Corresponding method
 decomposition, Guu et al. (2015) path composition, DistMult/ComplEx/RotatE pattern limits, TensorLog/Neural
 LP/DRUM, tensor product representations and binary spatter codes, box embeddings, Edge Transformer, NBFNet, ULTRA;
 Tarski–Givant three-variable limit and sign-rank capacity bounds. Primary sources still to be read before a contract.
+**Revised 2026-11-09** after the [review](relation-algebra-code-space-review.md): operations are expressible, not
+guaranteed; composition needs path training or whitened codes; applied operators are answer sets; dot-product
+scores fix no geometry (behavioural similarity first, cosine only under unit norm); meta-facts give coupling, not
+meaning; learned banks are not closed, so operator converse error replaces the permutation diagnostic; ComplEx and
+RotatE commute.
