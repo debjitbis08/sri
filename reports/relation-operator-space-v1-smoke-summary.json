@@ -1,0 +1,9079 @@
+{
+ "bank-block-K4-d32-edge": {
+  "entity_set": {
+   "mean_checks": {
+    "L3_novel-adj_empty_rejection": 1.0,
+    "L3_novel-adj_f1": 0.0,
+    "L3_trained-adj_empty_rejection": 1.0,
+    "L3_trained-adj_f1": 0.0,
+    "L4_novel-adj_empty_rejection": 1.0,
+    "L4_novel-adj_f1": 0.0,
+    "L4_trained-adj_empty_rejection": 1.0,
+    "L4_trained-adj_f1": 0.0,
+    "held2_empty_rejection": 1.0,
+    "held2_f1": 0.0,
+    "identity": 0.0,
+    "order": 0.0
+   },
+   "precondition_seeds": [
+    false
+   ],
+   "seed_verdicts": [
+    false
+   ],
+   "special_seeds": {
+    "identity_exact": [
+     0.0
+    ],
+    "order_rate": [
+     0.0
+    ]
+   },
+   "strata": {
+    "L1/edge/likes": {
+     "ap": {
+      "max": 0.31755097947116645,
+      "mean": 0.31755097947116645,
+      "min": 0.31755097947116645
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L1/edge/structured": {
+     "ap": {
+      "max": 0.23929334817042144,
+      "mean": 0.23929334817042144,
+      "min": 0.23929334817042144
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/likes": {
+     "ap": {
+      "max": 0.04820159735456248,
+      "mean": 0.04820159735456248,
+      "min": 0.04820159735456248
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/structured": {
+     "ap": {
+      "max": 0.07435665124850269,
+      "mean": 0.07435665124850269,
+      "min": 0.07435665124850269
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/train2/structured": {
+     "ap": {
+      "max": 0.07451389516791843,
+      "mean": 0.07451389516791843,
+      "min": 0.07451389516791843
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/likes": {
+     "ap": {
+      "max": 0.05775899237314128,
+      "mean": 0.05775899237314128,
+      "min": 0.05775899237314128
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/structured": {
+     "ap": {
+      "max": 0.0719105347351166,
+      "mean": 0.0719105347351166,
+      "min": 0.0719105347351166
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/trained-adj/structured": {
+     "ap": {
+      "max": 0.08359367175507253,
+      "mean": 0.08359367175507253,
+      "min": 0.08359367175507253
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/likes": {
+     "ap": {
+      "max": 0.06513695884004342,
+      "mean": 0.06513695884004342,
+      "min": 0.06513695884004342
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/structured": {
+     "ap": {
+      "max": 0.05752365395416406,
+      "mean": 0.05752365395416406,
+      "min": 0.05752365395416406
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/trained-adj/structured": {
+     "ap": {
+      "max": 0.07722524188207688,
+      "mean": 0.07722524188207688,
+      "min": 0.07722524188207688
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    }
+   }
+  },
+  "latent": {
+   "mean_checks": {
+    "L3_novel-adj_empty_rejection": 1.0,
+    "L3_novel-adj_f1": 0.006190476190476191,
+    "L3_trained-adj_empty_rejection": 1.0,
+    "L3_trained-adj_f1": 0.0,
+    "L4_novel-adj_empty_rejection": 0.0,
+    "L4_novel-adj_f1": 0.055331024486175405,
+    "L4_trained-adj_empty_rejection": 0.0,
+    "L4_trained-adj_f1": 0.0835650038489795,
+    "held2_empty_rejection": 0.0,
+    "held2_f1": 0.03980354942094927,
+    "identity": 0.0,
+    "order": 0.5
+   },
+   "precondition_seeds": [
+    false
+   ],
+   "seed_verdicts": [
+    false
+   ],
+   "special_seeds": {
+    "identity_exact": [
+     0.0
+    ],
+    "order_rate": [
+     0.5
+    ]
+   },
+   "strata": {
+    "L1/edge/likes": {
+     "ap": {
+      "max": 0.31755097947116645,
+      "mean": 0.31755097947116645,
+      "min": 0.31755097947116645
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L1/edge/structured": {
+     "ap": {
+      "max": 0.23929334817042144,
+      "mean": 0.23929334817042144,
+      "min": 0.23929334817042144
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/likes": {
+     "ap": {
+      "max": 0.04636760611987234,
+      "mean": 0.04636760611987234,
+      "min": 0.04636760611987234
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.08815981625037554,
+      "mean": 0.08815981625037554,
+      "min": 0.08815981625037554
+     }
+    },
+    "L2/held2/structured": {
+     "ap": {
+      "max": 0.17968061076337083,
+      "mean": 0.17968061076337083,
+      "min": 0.17968061076337083
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.03980354942094927,
+      "mean": 0.03980354942094927,
+      "min": 0.03980354942094927
+     }
+    },
+    "L2/train2/structured": {
+     "ap": {
+      "max": 0.12414674033378452,
+      "mean": 0.12414674033378452,
+      "min": 0.12414674033378452
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.04502662088868986,
+      "mean": 0.04502662088868986,
+      "min": 0.04502662088868986
+     }
+    },
+    "L3/novel-adj/likes": {
+     "ap": {
+      "max": 0.18479199053343096,
+      "mean": 0.18479199053343096,
+      "min": 0.18479199053343096
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/structured": {
+     "ap": {
+      "max": 0.23714929387437467,
+      "mean": 0.23714929387437467,
+      "min": 0.23714929387437467
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.006190476190476191,
+      "mean": 0.006190476190476191,
+      "min": 0.006190476190476191
+     }
+    },
+    "L3/trained-adj/structured": {
+     "ap": {
+      "max": 0.1632034417260419,
+      "mean": 0.1632034417260419,
+      "min": 0.1632034417260419
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/likes": {
+     "ap": {
+      "max": 0.06184301391440536,
+      "mean": 0.06184301391440536,
+      "min": 0.06184301391440536
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.12261714931128241,
+      "mean": 0.12261714931128241,
+      "min": 0.12261714931128241
+     }
+    },
+    "L4/novel-adj/structured": {
+     "ap": {
+      "max": 0.10609052528955328,
+      "mean": 0.10609052528955328,
+      "min": 0.10609052528955328
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.055331024486175405,
+      "mean": 0.055331024486175405,
+      "min": 0.055331024486175405
+     }
+    },
+    "L4/trained-adj/structured": {
+     "ap": {
+      "max": 0.07892714189414465,
+      "mean": 0.07892714189414465,
+      "min": 0.07892714189414465
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0835650038489795,
+      "mean": 0.0835650038489795,
+      "min": 0.0835650038489795
+     }
+    }
+   }
+  }
+ },
+ "bank-block-K4-d32-path": {
+  "entity_set": {
+   "mean_checks": {
+    "L3_novel-adj_empty_rejection": 1.0,
+    "L3_novel-adj_f1": 0.0,
+    "L3_trained-adj_empty_rejection": 1.0,
+    "L3_trained-adj_f1": 0.0,
+    "L4_novel-adj_empty_rejection": 1.0,
+    "L4_novel-adj_f1": 0.0,
+    "L4_trained-adj_empty_rejection": 1.0,
+    "L4_trained-adj_f1": 0.0,
+    "held2_empty_rejection": 1.0,
+    "held2_f1": 0.0,
+    "identity": 0.0,
+    "order": 0.0
+   },
+   "precondition_seeds": [
+    false
+   ],
+   "seed_verdicts": [
+    false
+   ],
+   "special_seeds": {
+    "identity_exact": [
+     0.0
+    ],
+    "order_rate": [
+     0.0
+    ]
+   },
+   "strata": {
+    "L1/edge/likes": {
+     "ap": {
+      "max": 0.16361621851294403,
+      "mean": 0.16361621851294403,
+      "min": 0.16361621851294403
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L1/edge/structured": {
+     "ap": {
+      "max": 0.18493570669177828,
+      "mean": 0.18493570669177828,
+      "min": 0.18493570669177828
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/likes": {
+     "ap": {
+      "max": 0.04820159735456248,
+      "mean": 0.04820159735456248,
+      "min": 0.04820159735456248
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/structured": {
+     "ap": {
+      "max": 0.07435665124850269,
+      "mean": 0.07435665124850269,
+      "min": 0.07435665124850269
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/train2/structured": {
+     "ap": {
+      "max": 0.07451389516791843,
+      "mean": 0.07451389516791843,
+      "min": 0.07451389516791843
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/likes": {
+     "ap": {
+      "max": 0.05775899237314128,
+      "mean": 0.05775899237314128,
+      "min": 0.05775899237314128
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/structured": {
+     "ap": {
+      "max": 0.0719105347351166,
+      "mean": 0.0719105347351166,
+      "min": 0.0719105347351166
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/trained-adj/structured": {
+     "ap": {
+      "max": 0.08359367175507253,
+      "mean": 0.08359367175507253,
+      "min": 0.08359367175507253
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/likes": {
+     "ap": {
+      "max": 0.06513695884004342,
+      "mean": 0.06513695884004342,
+      "min": 0.06513695884004342
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/structured": {
+     "ap": {
+      "max": 0.05752365395416406,
+      "mean": 0.05752365395416406,
+      "min": 0.05752365395416406
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/trained-adj/structured": {
+     "ap": {
+      "max": 0.07722524188207688,
+      "mean": 0.07722524188207688,
+      "min": 0.07722524188207688
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    }
+   }
+  },
+  "latent": {
+   "mean_checks": {
+    "L3_novel-adj_empty_rejection": 0.23666666666666666,
+    "L3_novel-adj_f1": 0.05828232348322234,
+    "L3_trained-adj_empty_rejection": 0.0,
+    "L3_trained-adj_f1": 0.10959024355862043,
+    "L4_novel-adj_empty_rejection": 0.339436026936027,
+    "L4_novel-adj_f1": 0.14037153125671425,
+    "L4_trained-adj_empty_rejection": 0.0,
+    "L4_trained-adj_f1": 0.15016032790263062,
+    "held2_empty_rejection": 0.0,
+    "held2_f1": 0.07494802036867518,
+    "identity": 0.0,
+    "order": 0.5625
+   },
+   "precondition_seeds": [
+    false
+   ],
+   "seed_verdicts": [
+    false
+   ],
+   "special_seeds": {
+    "identity_exact": [
+     0.0
+    ],
+    "order_rate": [
+     0.5625
+    ]
+   },
+   "strata": {
+    "L1/edge/likes": {
+     "ap": {
+      "max": 0.16361621851294403,
+      "mean": 0.16361621851294403,
+      "min": 0.16361621851294403
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L1/edge/structured": {
+     "ap": {
+      "max": 0.18493570669177828,
+      "mean": 0.18493570669177828,
+      "min": 0.18493570669177828
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/likes": {
+     "ap": {
+      "max": 0.05767153745107115,
+      "mean": 0.05767153745107115,
+      "min": 0.05767153745107115
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.07077817871322968,
+      "mean": 0.07077817871322968,
+      "min": 0.07077817871322968
+     }
+    },
+    "L2/held2/structured": {
+     "ap": {
+      "max": 0.23439131332075253,
+      "mean": 0.23439131332075253,
+      "min": 0.23439131332075253
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.07494802036867518,
+      "mean": 0.07494802036867518,
+      "min": 0.07494802036867518
+     }
+    },
+    "L2/train2/structured": {
+     "ap": {
+      "max": 0.16553635287239296,
+      "mean": 0.16553635287239296,
+      "min": 0.16553635287239296
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/likes": {
+     "ap": {
+      "max": 0.07647719647635236,
+      "mean": 0.07647719647635236,
+      "min": 0.07647719647635236
+     },
+     "empty_rejection": {
+      "max": 0.2708333333333333,
+      "mean": 0.2708333333333333,
+      "min": 0.2708333333333333
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.05630251174811577,
+      "mean": 0.05630251174811577,
+      "min": 0.05630251174811577
+     }
+    },
+    "L3/novel-adj/structured": {
+     "ap": {
+      "max": 0.17375504140829984,
+      "mean": 0.17375504140829984,
+      "min": 0.17375504140829984
+     },
+     "empty_rejection": {
+      "max": 0.23666666666666666,
+      "mean": 0.23666666666666666,
+      "min": 0.23666666666666666
+     },
+     "exact": {
+      "max": 0.0020833333333333333,
+      "mean": 0.0020833333333333333,
+      "min": 0.0020833333333333333
+     },
+     "f1": {
+      "max": 0.05828232348322234,
+      "mean": 0.05828232348322234,
+      "min": 0.05828232348322234
+     }
+    },
+    "L3/trained-adj/structured": {
+     "ap": {
+      "max": 0.1603167839237832,
+      "mean": 0.1603167839237832,
+      "min": 0.1603167839237832
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.10959024355862043,
+      "mean": 0.10959024355862043,
+      "min": 0.10959024355862043
+     }
+    },
+    "L4/novel-adj/likes": {
+     "ap": {
+      "max": 0.1489027489861345,
+      "mean": 0.1489027489861345,
+      "min": 0.1489027489861345
+     },
+     "empty_rejection": {
+      "max": 0.579861111111111,
+      "mean": 0.579861111111111,
+      "min": 0.579861111111111
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.05920425673086921,
+      "mean": 0.05920425673086921,
+      "min": 0.05920425673086921
+     }
+    },
+    "L4/novel-adj/structured": {
+     "ap": {
+      "max": 0.2261326393384723,
+      "mean": 0.2261326393384723,
+      "min": 0.2261326393384723
+     },
+     "empty_rejection": {
+      "max": 0.339436026936027,
+      "mean": 0.339436026936027,
+      "min": 0.339436026936027
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.14037153125671425,
+      "mean": 0.14037153125671425,
+      "min": 0.14037153125671425
+     }
+    },
+    "L4/trained-adj/structured": {
+     "ap": {
+      "max": 0.17932088996676274,
+      "mean": 0.17932088996676274,
+      "min": 0.17932088996676274
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.15016032790263062,
+      "mean": 0.15016032790263062,
+      "min": 0.15016032790263062
+     }
+    }
+   }
+  }
+ },
+ "bank-plain-K4-d16-edge": {
+  "entity_set": {
+   "mean_checks": {
+    "L3_novel-adj_empty_rejection": 1.0,
+    "L3_novel-adj_f1": 0.0,
+    "L3_trained-adj_empty_rejection": 1.0,
+    "L3_trained-adj_f1": 0.0,
+    "L4_novel-adj_empty_rejection": 1.0,
+    "L4_novel-adj_f1": 0.0,
+    "L4_trained-adj_empty_rejection": 1.0,
+    "L4_trained-adj_f1": 0.0,
+    "held2_empty_rejection": 1.0,
+    "held2_f1": 0.0,
+    "identity": 0.0,
+    "order": 0.0
+   },
+   "precondition_seeds": [
+    false
+   ],
+   "seed_verdicts": [
+    false
+   ],
+   "special_seeds": {
+    "identity_exact": [
+     0.0
+    ],
+    "order_rate": [
+     0.0
+    ]
+   },
+   "strata": {
+    "L1/edge/likes": {
+     "ap": {
+      "max": 0.25849203441366736,
+      "mean": 0.25849203441366736,
+      "min": 0.25849203441366736
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L1/edge/structured": {
+     "ap": {
+      "max": 0.29486045707001723,
+      "mean": 0.29486045707001723,
+      "min": 0.29486045707001723
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/likes": {
+     "ap": {
+      "max": 0.04820159735456248,
+      "mean": 0.04820159735456248,
+      "min": 0.04820159735456248
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/structured": {
+     "ap": {
+      "max": 0.07435665124850269,
+      "mean": 0.07435665124850269,
+      "min": 0.07435665124850269
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/train2/structured": {
+     "ap": {
+      "max": 0.07451389516791843,
+      "mean": 0.07451389516791843,
+      "min": 0.07451389516791843
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/likes": {
+     "ap": {
+      "max": 0.05775899237314128,
+      "mean": 0.05775899237314128,
+      "min": 0.05775899237314128
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/structured": {
+     "ap": {
+      "max": 0.0719105347351166,
+      "mean": 0.0719105347351166,
+      "min": 0.0719105347351166
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/trained-adj/structured": {
+     "ap": {
+      "max": 0.08359367175507253,
+      "mean": 0.08359367175507253,
+      "min": 0.08359367175507253
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/likes": {
+     "ap": {
+      "max": 0.06513695884004342,
+      "mean": 0.06513695884004342,
+      "min": 0.06513695884004342
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/structured": {
+     "ap": {
+      "max": 0.05752365395416406,
+      "mean": 0.05752365395416406,
+      "min": 0.05752365395416406
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/trained-adj/structured": {
+     "ap": {
+      "max": 0.07722524188207688,
+      "mean": 0.07722524188207688,
+      "min": 0.07722524188207688
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    }
+   }
+  },
+  "latent": {
+   "mean_checks": {
+    "L3_novel-adj_empty_rejection": 0.6,
+    "L3_novel-adj_f1": 0.025632557471766786,
+    "L3_trained-adj_empty_rejection": 0.5,
+    "L3_trained-adj_f1": 0.038160154731659214,
+    "L4_novel-adj_empty_rejection": 0.03194444444444444,
+    "L4_novel-adj_f1": 0.05787612006599307,
+    "L4_trained-adj_empty_rejection": 0.17307692307692307,
+    "L4_trained-adj_f1": 0.05425407114477833,
+    "held2_empty_rejection": 0.0,
+    "held2_f1": 0.011623506085980728,
+    "identity": 0.0,
+    "order": 0.5625
+   },
+   "precondition_seeds": [
+    false
+   ],
+   "seed_verdicts": [
+    false
+   ],
+   "special_seeds": {
+    "identity_exact": [
+     0.0
+    ],
+    "order_rate": [
+     0.5625
+    ]
+   },
+   "strata": {
+    "L1/edge/likes": {
+     "ap": {
+      "max": 0.25849203441366736,
+      "mean": 0.25849203441366736,
+      "min": 0.25849203441366736
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L1/edge/structured": {
+     "ap": {
+      "max": 0.29486045707001723,
+      "mean": 0.29486045707001723,
+      "min": 0.29486045707001723
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/likes": {
+     "ap": {
+      "max": 0.03961395768185924,
+      "mean": 0.03961395768185924,
+      "min": 0.03961395768185924
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.07561084627132715,
+      "mean": 0.07561084627132715,
+      "min": 0.07561084627132715
+     }
+    },
+    "L2/held2/structured": {
+     "ap": {
+      "max": 0.03806470741040552,
+      "mean": 0.03806470741040552,
+      "min": 0.03806470741040552
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.011623506085980728,
+      "mean": 0.011623506085980728,
+      "min": 0.011623506085980728
+     }
+    },
+    "L2/train2/structured": {
+     "ap": {
+      "max": 0.03726434412837819,
+      "mean": 0.03726434412837819,
+      "min": 0.03726434412837819
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.019266557197591683,
+      "mean": 0.019266557197591683,
+      "min": 0.019266557197591683
+     }
+    },
+    "L3/novel-adj/likes": {
+     "ap": {
+      "max": 0.2348936540335895,
+      "mean": 0.2348936540335895,
+      "min": 0.2348936540335895
+     },
+     "empty_rejection": {
+      "max": 0.010416666666666666,
+      "mean": 0.010416666666666666,
+      "min": 0.010416666666666666
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.08587488944291587,
+      "mean": 0.08587488944291587,
+      "min": 0.08587488944291587
+     }
+    },
+    "L3/novel-adj/structured": {
+     "ap": {
+      "max": 0.0497278873403124,
+      "mean": 0.0497278873403124,
+      "min": 0.0497278873403124
+     },
+     "empty_rejection": {
+      "max": 0.6,
+      "mean": 0.6,
+      "min": 0.6
+     },
+     "exact": {
+      "max": 0.0020833333333333333,
+      "mean": 0.0020833333333333333,
+      "min": 0.0020833333333333333
+     },
+     "f1": {
+      "max": 0.025632557471766786,
+      "mean": 0.025632557471766786,
+      "min": 0.025632557471766786
+     }
+    },
+    "L3/trained-adj/structured": {
+     "ap": {
+      "max": 0.05828603960807781,
+      "mean": 0.05828603960807781,
+      "min": 0.05828603960807781
+     },
+     "empty_rejection": {
+      "max": 0.5,
+      "mean": 0.5,
+      "min": 0.5
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.038160154731659214,
+      "mean": 0.038160154731659214,
+      "min": 0.038160154731659214
+     }
+    },
+    "L4/novel-adj/likes": {
+     "ap": {
+      "max": 0.05175660678980042,
+      "mean": 0.05175660678980042,
+      "min": 0.05175660678980042
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.1205430200629164,
+      "mean": 0.1205430200629164,
+      "min": 0.1205430200629164
+     }
+    },
+    "L4/novel-adj/structured": {
+     "ap": {
+      "max": 0.056366922134090024,
+      "mean": 0.056366922134090024,
+      "min": 0.056366922134090024
+     },
+     "empty_rejection": {
+      "max": 0.03194444444444444,
+      "mean": 0.03194444444444444,
+      "min": 0.03194444444444444
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.05787612006599307,
+      "mean": 0.05787612006599307,
+      "min": 0.05787612006599307
+     }
+    },
+    "L4/trained-adj/structured": {
+     "ap": {
+      "max": 0.048425407286427795,
+      "mean": 0.048425407286427795,
+      "min": 0.048425407286427795
+     },
+     "empty_rejection": {
+      "max": 0.17307692307692307,
+      "mean": 0.17307692307692307,
+      "min": 0.17307692307692307
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.05425407114477833,
+      "mean": 0.05425407114477833,
+      "min": 0.05425407114477833
+     }
+    }
+   }
+  }
+ },
+ "bank-plain-K4-d16-path": {
+  "entity_set": {
+   "mean_checks": {
+    "L3_novel-adj_empty_rejection": 1.0,
+    "L3_novel-adj_f1": 0.0,
+    "L3_trained-adj_empty_rejection": 1.0,
+    "L3_trained-adj_f1": 0.0,
+    "L4_novel-adj_empty_rejection": 1.0,
+    "L4_novel-adj_f1": 0.0,
+    "L4_trained-adj_empty_rejection": 1.0,
+    "L4_trained-adj_f1": 0.0,
+    "held2_empty_rejection": 1.0,
+    "held2_f1": 0.0,
+    "identity": 0.0,
+    "order": 0.0
+   },
+   "precondition_seeds": [
+    false
+   ],
+   "seed_verdicts": [
+    false
+   ],
+   "special_seeds": {
+    "identity_exact": [
+     0.0
+    ],
+    "order_rate": [
+     0.0
+    ]
+   },
+   "strata": {
+    "L1/edge/likes": {
+     "ap": {
+      "max": 0.04830134012614966,
+      "mean": 0.04830134012614966,
+      "min": 0.04830134012614966
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L1/edge/structured": {
+     "ap": {
+      "max": 0.1601985466796116,
+      "mean": 0.1601985466796116,
+      "min": 0.1601985466796116
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/likes": {
+     "ap": {
+      "max": 0.04820159735456248,
+      "mean": 0.04820159735456248,
+      "min": 0.04820159735456248
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/structured": {
+     "ap": {
+      "max": 0.07435665124850269,
+      "mean": 0.07435665124850269,
+      "min": 0.07435665124850269
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/train2/structured": {
+     "ap": {
+      "max": 0.07451389516791843,
+      "mean": 0.07451389516791843,
+      "min": 0.07451389516791843
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/likes": {
+     "ap": {
+      "max": 0.05775899237314128,
+      "mean": 0.05775899237314128,
+      "min": 0.05775899237314128
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/structured": {
+     "ap": {
+      "max": 0.0719105347351166,
+      "mean": 0.0719105347351166,
+      "min": 0.0719105347351166
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/trained-adj/structured": {
+     "ap": {
+      "max": 0.08359367175507253,
+      "mean": 0.08359367175507253,
+      "min": 0.08359367175507253
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/likes": {
+     "ap": {
+      "max": 0.06513695884004342,
+      "mean": 0.06513695884004342,
+      "min": 0.06513695884004342
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/structured": {
+     "ap": {
+      "max": 0.05752365395416406,
+      "mean": 0.05752365395416406,
+      "min": 0.05752365395416406
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/trained-adj/structured": {
+     "ap": {
+      "max": 0.07722524188207688,
+      "mean": 0.07722524188207688,
+      "min": 0.07722524188207688
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    }
+   }
+  },
+  "latent": {
+   "mean_checks": {
+    "L3_novel-adj_empty_rejection": 0.0,
+    "L3_novel-adj_f1": 0.037857848785269425,
+    "L3_trained-adj_empty_rejection": 0.0,
+    "L3_trained-adj_f1": 0.054379876514365176,
+    "L4_novel-adj_empty_rejection": 0.22349537037037037,
+    "L4_novel-adj_f1": 0.0392486296326986,
+    "L4_trained-adj_empty_rejection": 0.0,
+    "L4_trained-adj_f1": 0.09097290870080217,
+    "held2_empty_rejection": 0.4444444444444444,
+    "held2_f1": 0.04271419775926161,
+    "identity": 0.0,
+    "order": 0.46875
+   },
+   "precondition_seeds": [
+    false
+   ],
+   "seed_verdicts": [
+    false
+   ],
+   "special_seeds": {
+    "identity_exact": [
+     0.0
+    ],
+    "order_rate": [
+     0.46875
+    ]
+   },
+   "strata": {
+    "L1/edge/likes": {
+     "ap": {
+      "max": 0.04830134012614966,
+      "mean": 0.04830134012614966,
+      "min": 0.04830134012614966
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L1/edge/structured": {
+     "ap": {
+      "max": 0.1601985466796116,
+      "mean": 0.1601985466796116,
+      "min": 0.1601985466796116
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/likes": {
+     "ap": {
+      "max": 0.06805020342610178,
+      "mean": 0.06805020342610178,
+      "min": 0.06805020342610178
+     },
+     "empty_rejection": {
+      "max": 0.6666666666666666,
+      "mean": 0.6666666666666666,
+      "min": 0.6666666666666666
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.021106691393562017,
+      "mean": 0.021106691393562017,
+      "min": 0.021106691393562017
+     }
+    },
+    "L2/held2/structured": {
+     "ap": {
+      "max": 0.13771076563661327,
+      "mean": 0.13771076563661327,
+      "min": 0.13771076563661327
+     },
+     "empty_rejection": {
+      "max": 0.4444444444444444,
+      "mean": 0.4444444444444444,
+      "min": 0.4444444444444444
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.04271419775926161,
+      "mean": 0.04271419775926161,
+      "min": 0.04271419775926161
+     }
+    },
+    "L2/train2/structured": {
+     "ap": {
+      "max": 0.176606712893877,
+      "mean": 0.176606712893877,
+      "min": 0.176606712893877
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/likes": {
+     "ap": {
+      "max": 0.07682158118678402,
+      "mean": 0.07682158118678402,
+      "min": 0.07682158118678402
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.10735670539455106,
+      "mean": 0.10735670539455106,
+      "min": 0.10735670539455106
+     }
+    },
+    "L3/novel-adj/structured": {
+     "ap": {
+      "max": 0.0827915128964376,
+      "mean": 0.0827915128964376,
+      "min": 0.0827915128964376
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.037857848785269425,
+      "mean": 0.037857848785269425,
+      "min": 0.037857848785269425
+     }
+    },
+    "L3/trained-adj/structured": {
+     "ap": {
+      "max": 0.08956637279501076,
+      "mean": 0.08956637279501076,
+      "min": 0.08956637279501076
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.054379876514365176,
+      "mean": 0.054379876514365176,
+      "min": 0.054379876514365176
+     }
+    },
+    "L4/novel-adj/likes": {
+     "ap": {
+      "max": 0.07882070559908329,
+      "mean": 0.07882070559908329,
+      "min": 0.07882070559908329
+     },
+     "empty_rejection": {
+      "max": 0.2881944444444445,
+      "mean": 0.2881944444444445,
+      "min": 0.2881944444444445
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.08620358676137745,
+      "mean": 0.08620358676137745,
+      "min": 0.08620358676137745
+     }
+    },
+    "L4/novel-adj/structured": {
+     "ap": {
+      "max": 0.09049470852896709,
+      "mean": 0.09049470852896709,
+      "min": 0.09049470852896709
+     },
+     "empty_rejection": {
+      "max": 0.22349537037037037,
+      "mean": 0.22349537037037037,
+      "min": 0.22349537037037037
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0392486296326986,
+      "mean": 0.0392486296326986,
+      "min": 0.0392486296326986
+     }
+    },
+    "L4/trained-adj/structured": {
+     "ap": {
+      "max": 0.08101283234855765,
+      "mean": 0.08101283234855765,
+      "min": 0.08101283234855765
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.09097290870080217,
+      "mean": 0.09097290870080217,
+      "min": 0.09097290870080217
+     }
+    }
+   }
+  }
+ },
+ "bank-plain-K4-d32-edge": {
+  "entity_set": {
+   "mean_checks": {
+    "L3_novel-adj_empty_rejection": 1.0,
+    "L3_novel-adj_f1": 0.0,
+    "L3_trained-adj_empty_rejection": 1.0,
+    "L3_trained-adj_f1": 0.0,
+    "L4_novel-adj_empty_rejection": 1.0,
+    "L4_novel-adj_f1": 0.0,
+    "L4_trained-adj_empty_rejection": 1.0,
+    "L4_trained-adj_f1": 0.0,
+    "held2_empty_rejection": 1.0,
+    "held2_f1": 0.0,
+    "identity": 0.0,
+    "order": 0.0
+   },
+   "precondition_seeds": [
+    false
+   ],
+   "seed_verdicts": [
+    false
+   ],
+   "special_seeds": {
+    "identity_exact": [
+     0.0
+    ],
+    "order_rate": [
+     0.0
+    ]
+   },
+   "strata": {
+    "L1/edge/likes": {
+     "ap": {
+      "max": 0.3728220002795847,
+      "mean": 0.3728220002795847,
+      "min": 0.3728220002795847
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L1/edge/structured": {
+     "ap": {
+      "max": 0.31699969210683193,
+      "mean": 0.31699969210683193,
+      "min": 0.31699969210683193
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/likes": {
+     "ap": {
+      "max": 0.04820159735456248,
+      "mean": 0.04820159735456248,
+      "min": 0.04820159735456248
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/structured": {
+     "ap": {
+      "max": 0.07435665124850269,
+      "mean": 0.07435665124850269,
+      "min": 0.07435665124850269
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/train2/structured": {
+     "ap": {
+      "max": 0.07451389516791843,
+      "mean": 0.07451389516791843,
+      "min": 0.07451389516791843
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/likes": {
+     "ap": {
+      "max": 0.05775899237314128,
+      "mean": 0.05775899237314128,
+      "min": 0.05775899237314128
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/structured": {
+     "ap": {
+      "max": 0.0719105347351166,
+      "mean": 0.0719105347351166,
+      "min": 0.0719105347351166
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/trained-adj/structured": {
+     "ap": {
+      "max": 0.08359367175507253,
+      "mean": 0.08359367175507253,
+      "min": 0.08359367175507253
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/likes": {
+     "ap": {
+      "max": 0.06513695884004342,
+      "mean": 0.06513695884004342,
+      "min": 0.06513695884004342
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/structured": {
+     "ap": {
+      "max": 0.05752365395416406,
+      "mean": 0.05752365395416406,
+      "min": 0.05752365395416406
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/trained-adj/structured": {
+     "ap": {
+      "max": 0.07722524188207688,
+      "mean": 0.07722524188207688,
+      "min": 0.07722524188207688
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    }
+   }
+  },
+  "latent": {
+   "mean_checks": {
+    "L3_novel-adj_empty_rejection": 1.0,
+    "L3_novel-adj_f1": 0.0,
+    "L3_trained-adj_empty_rejection": 1.0,
+    "L3_trained-adj_f1": 0.0,
+    "L4_novel-adj_empty_rejection": 0.0,
+    "L4_novel-adj_f1": 0.05527080104256592,
+    "L4_trained-adj_empty_rejection": 0.0,
+    "L4_trained-adj_f1": 0.0835650038489795,
+    "held2_empty_rejection": 0.0,
+    "held2_f1": 0.03982407167712032,
+    "identity": 0.0,
+    "order": 0.5
+   },
+   "precondition_seeds": [
+    false
+   ],
+   "seed_verdicts": [
+    false
+   ],
+   "special_seeds": {
+    "identity_exact": [
+     0.0
+    ],
+    "order_rate": [
+     0.5
+    ]
+   },
+   "strata": {
+    "L1/edge/likes": {
+     "ap": {
+      "max": 0.3728220002795847,
+      "mean": 0.3728220002795847,
+      "min": 0.3728220002795847
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L1/edge/structured": {
+     "ap": {
+      "max": 0.31699969210683193,
+      "mean": 0.31699969210683193,
+      "min": 0.31699969210683193
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/likes": {
+     "ap": {
+      "max": 0.04056219715461055,
+      "mean": 0.04056219715461055,
+      "min": 0.04056219715461055
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.08815981625037554,
+      "mean": 0.08815981625037554,
+      "min": 0.08815981625037554
+     }
+    },
+    "L2/held2/structured": {
+     "ap": {
+      "max": 0.06252710723472893,
+      "mean": 0.06252710723472893,
+      "min": 0.06252710723472893
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.03982407167712032,
+      "mean": 0.03982407167712032,
+      "min": 0.03982407167712032
+     }
+    },
+    "L2/train2/structured": {
+     "ap": {
+      "max": 0.0743969910770046,
+      "mean": 0.0743969910770046,
+      "min": 0.0743969910770046
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.04502662088868986,
+      "mean": 0.04502662088868986,
+      "min": 0.04502662088868986
+     }
+    },
+    "L3/novel-adj/likes": {
+     "ap": {
+      "max": 0.23522581968335543,
+      "mean": 0.23522581968335543,
+      "min": 0.23522581968335543
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/structured": {
+     "ap": {
+      "max": 0.16826996992888701,
+      "mean": 0.16826996992888701,
+      "min": 0.16826996992888701
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/trained-adj/structured": {
+     "ap": {
+      "max": 0.16545583404850744,
+      "mean": 0.16545583404850744,
+      "min": 0.16545583404850744
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/likes": {
+     "ap": {
+      "max": 0.05040248038705361,
+      "mean": 0.05040248038705361,
+      "min": 0.05040248038705361
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.12261714931128241,
+      "mean": 0.12261714931128241,
+      "min": 0.12261714931128241
+     }
+    },
+    "L4/novel-adj/structured": {
+     "ap": {
+      "max": 0.06092368425599169,
+      "mean": 0.06092368425599169,
+      "min": 0.06092368425599169
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.05527080104256592,
+      "mean": 0.05527080104256592,
+      "min": 0.05527080104256592
+     }
+    },
+    "L4/trained-adj/structured": {
+     "ap": {
+      "max": 0.055274965056054434,
+      "mean": 0.055274965056054434,
+      "min": 0.055274965056054434
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0835650038489795,
+      "mean": 0.0835650038489795,
+      "min": 0.0835650038489795
+     }
+    }
+   }
+  }
+ },
+ "bank-plain-K4-d32-path": {
+  "entity_set": {
+   "mean_checks": {
+    "L3_novel-adj_empty_rejection": 1.0,
+    "L3_novel-adj_f1": 0.0,
+    "L3_trained-adj_empty_rejection": 1.0,
+    "L3_trained-adj_f1": 0.0,
+    "L4_novel-adj_empty_rejection": 1.0,
+    "L4_novel-adj_f1": 0.0,
+    "L4_trained-adj_empty_rejection": 1.0,
+    "L4_trained-adj_f1": 0.0,
+    "held2_empty_rejection": 1.0,
+    "held2_f1": 0.0,
+    "identity": 0.0,
+    "order": 0.0
+   },
+   "precondition_seeds": [
+    false
+   ],
+   "seed_verdicts": [
+    false
+   ],
+   "special_seeds": {
+    "identity_exact": [
+     0.0
+    ],
+    "order_rate": [
+     0.0
+    ]
+   },
+   "strata": {
+    "L1/edge/likes": {
+     "ap": {
+      "max": 0.311381070730746,
+      "mean": 0.311381070730746,
+      "min": 0.311381070730746
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L1/edge/structured": {
+     "ap": {
+      "max": 0.20938087444228848,
+      "mean": 0.20938087444228848,
+      "min": 0.20938087444228848
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/likes": {
+     "ap": {
+      "max": 0.04820159735456248,
+      "mean": 0.04820159735456248,
+      "min": 0.04820159735456248
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/structured": {
+     "ap": {
+      "max": 0.07435665124850269,
+      "mean": 0.07435665124850269,
+      "min": 0.07435665124850269
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/train2/structured": {
+     "ap": {
+      "max": 0.07451389516791843,
+      "mean": 0.07451389516791843,
+      "min": 0.07451389516791843
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/likes": {
+     "ap": {
+      "max": 0.05775899237314128,
+      "mean": 0.05775899237314128,
+      "min": 0.05775899237314128
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/structured": {
+     "ap": {
+      "max": 0.0719105347351166,
+      "mean": 0.0719105347351166,
+      "min": 0.0719105347351166
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/trained-adj/structured": {
+     "ap": {
+      "max": 0.08359367175507253,
+      "mean": 0.08359367175507253,
+      "min": 0.08359367175507253
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/likes": {
+     "ap": {
+      "max": 0.06513695884004342,
+      "mean": 0.06513695884004342,
+      "min": 0.06513695884004342
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/structured": {
+     "ap": {
+      "max": 0.05752365395416406,
+      "mean": 0.05752365395416406,
+      "min": 0.05752365395416406
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/trained-adj/structured": {
+     "ap": {
+      "max": 0.07722524188207688,
+      "mean": 0.07722524188207688,
+      "min": 0.07722524188207688
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    }
+   }
+  },
+  "latent": {
+   "mean_checks": {
+    "L3_novel-adj_empty_rejection": 0.29285714285714287,
+    "L3_novel-adj_f1": 0.06408691583980519,
+    "L3_trained-adj_empty_rejection": 0.0,
+    "L3_trained-adj_f1": 0.12627371774886179,
+    "L4_novel-adj_empty_rejection": 0.48888888888888893,
+    "L4_novel-adj_f1": 0.01905701440339254,
+    "L4_trained-adj_empty_rejection": 0.25,
+    "L4_trained-adj_f1": 0.05751633986928105,
+    "held2_empty_rejection": 0.0,
+    "held2_f1": 0.09228544327643476,
+    "identity": 0.0,
+    "order": 0.5625
+   },
+   "precondition_seeds": [
+    false
+   ],
+   "seed_verdicts": [
+    false
+   ],
+   "special_seeds": {
+    "identity_exact": [
+     0.0
+    ],
+    "order_rate": [
+     0.5625
+    ]
+   },
+   "strata": {
+    "L1/edge/likes": {
+     "ap": {
+      "max": 0.311381070730746,
+      "mean": 0.311381070730746,
+      "min": 0.311381070730746
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L1/edge/structured": {
+     "ap": {
+      "max": 0.20938087444228848,
+      "mean": 0.20938087444228848,
+      "min": 0.20938087444228848
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/likes": {
+     "ap": {
+      "max": 0.19915331949419599,
+      "mean": 0.19915331949419599,
+      "min": 0.19915331949419599
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.14568986357881117,
+      "mean": 0.14568986357881117,
+      "min": 0.14568986357881117
+     }
+    },
+    "L2/held2/structured": {
+     "ap": {
+      "max": 0.2181200396900209,
+      "mean": 0.2181200396900209,
+      "min": 0.2181200396900209
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.09228544327643476,
+      "mean": 0.09228544327643476,
+      "min": 0.09228544327643476
+     }
+    },
+    "L2/train2/structured": {
+     "ap": {
+      "max": 0.29928025617595505,
+      "mean": 0.29928025617595505,
+      "min": 0.29928025617595505
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/likes": {
+     "ap": {
+      "max": 0.0707671737463798,
+      "mean": 0.0707671737463798,
+      "min": 0.0707671737463798
+     },
+     "empty_rejection": {
+      "max": 0.16666666666666666,
+      "mean": 0.16666666666666666,
+      "min": 0.16666666666666666
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.07630136102793009,
+      "mean": 0.07630136102793009,
+      "min": 0.07630136102793009
+     }
+    },
+    "L3/novel-adj/structured": {
+     "ap": {
+      "max": 0.20639331254749316,
+      "mean": 0.20639331254749316,
+      "min": 0.20639331254749316
+     },
+     "empty_rejection": {
+      "max": 0.29285714285714287,
+      "mean": 0.29285714285714287,
+      "min": 0.29285714285714287
+     },
+     "exact": {
+      "max": 0.0020833333333333333,
+      "mean": 0.0020833333333333333,
+      "min": 0.0020833333333333333
+     },
+     "f1": {
+      "max": 0.06408691583980519,
+      "mean": 0.06408691583980519,
+      "min": 0.06408691583980519
+     }
+    },
+    "L3/trained-adj/structured": {
+     "ap": {
+      "max": 0.17052884749228353,
+      "mean": 0.17052884749228353,
+      "min": 0.17052884749228353
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.12627371774886179,
+      "mean": 0.12627371774886179,
+      "min": 0.12627371774886179
+     }
+    },
+    "L4/novel-adj/likes": {
+     "ap": {
+      "max": 0.11244633555992346,
+      "mean": 0.11244633555992346,
+      "min": 0.11244633555992346
+     },
+     "empty_rejection": {
+      "max": 0.734375,
+      "mean": 0.734375,
+      "min": 0.734375
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.022564459933230984,
+      "mean": 0.022564459933230984,
+      "min": 0.022564459933230984
+     }
+    },
+    "L4/novel-adj/structured": {
+     "ap": {
+      "max": 0.23983509937264824,
+      "mean": 0.23983509937264824,
+      "min": 0.23983509937264824
+     },
+     "empty_rejection": {
+      "max": 0.48888888888888893,
+      "mean": 0.48888888888888893,
+      "min": 0.48888888888888893
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.01905701440339254,
+      "mean": 0.01905701440339254,
+      "min": 0.01905701440339254
+     }
+    },
+    "L4/trained-adj/structured": {
+     "ap": {
+      "max": 0.18364060499146448,
+      "mean": 0.18364060499146448,
+      "min": 0.18364060499146448
+     },
+     "empty_rejection": {
+      "max": 0.25,
+      "mean": 0.25,
+      "min": 0.25
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.05751633986928105,
+      "mean": 0.05751633986928105,
+      "min": 0.05751633986928105
+     }
+    }
+   }
+  }
+ },
+ "bank-plain-K8-d16-edge": {
+  "entity_set": {
+   "mean_checks": {
+    "L3_novel-adj_empty_rejection": 1.0,
+    "L3_novel-adj_f1": 0.0,
+    "L3_trained-adj_empty_rejection": 1.0,
+    "L3_trained-adj_f1": 0.0,
+    "L4_novel-adj_empty_rejection": 1.0,
+    "L4_novel-adj_f1": 0.0,
+    "L4_trained-adj_empty_rejection": 1.0,
+    "L4_trained-adj_f1": 0.0,
+    "held2_empty_rejection": 1.0,
+    "held2_f1": 0.0,
+    "identity": 0.0,
+    "order": 0.0
+   },
+   "precondition_seeds": [
+    false
+   ],
+   "seed_verdicts": [
+    false
+   ],
+   "special_seeds": {
+    "identity_exact": [
+     0.0
+    ],
+    "order_rate": [
+     0.0
+    ]
+   },
+   "strata": {
+    "L1/edge/likes": {
+     "ap": {
+      "max": 0.19986714322146443,
+      "mean": 0.19986714322146443,
+      "min": 0.19986714322146443
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L1/edge/structured": {
+     "ap": {
+      "max": 0.23304357550887847,
+      "mean": 0.23304357550887847,
+      "min": 0.23304357550887847
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/likes": {
+     "ap": {
+      "max": 0.04820159735456248,
+      "mean": 0.04820159735456248,
+      "min": 0.04820159735456248
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/structured": {
+     "ap": {
+      "max": 0.07435665124850269,
+      "mean": 0.07435665124850269,
+      "min": 0.07435665124850269
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/train2/structured": {
+     "ap": {
+      "max": 0.07451389516791843,
+      "mean": 0.07451389516791843,
+      "min": 0.07451389516791843
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/likes": {
+     "ap": {
+      "max": 0.05775899237314128,
+      "mean": 0.05775899237314128,
+      "min": 0.05775899237314128
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/structured": {
+     "ap": {
+      "max": 0.0719105347351166,
+      "mean": 0.0719105347351166,
+      "min": 0.0719105347351166
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/trained-adj/structured": {
+     "ap": {
+      "max": 0.08359367175507253,
+      "mean": 0.08359367175507253,
+      "min": 0.08359367175507253
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/likes": {
+     "ap": {
+      "max": 0.06513695884004342,
+      "mean": 0.06513695884004342,
+      "min": 0.06513695884004342
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/structured": {
+     "ap": {
+      "max": 0.05752365395416406,
+      "mean": 0.05752365395416406,
+      "min": 0.05752365395416406
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/trained-adj/structured": {
+     "ap": {
+      "max": 0.07722524188207688,
+      "mean": 0.07722524188207688,
+      "min": 0.07722524188207688
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    }
+   }
+  },
+  "latent": {
+   "mean_checks": {
+    "L3_novel-adj_empty_rejection": 1.0,
+    "L3_novel-adj_f1": 0.0,
+    "L3_trained-adj_empty_rejection": 1.0,
+    "L3_trained-adj_f1": 0.0,
+    "L4_novel-adj_empty_rejection": 0.0,
+    "L4_novel-adj_f1": 0.05527080104256592,
+    "L4_trained-adj_empty_rejection": 0.0,
+    "L4_trained-adj_f1": 0.0835650038489795,
+    "held2_empty_rejection": 0.0,
+    "held2_f1": 0.03977492867457996,
+    "identity": 0.0,
+    "order": 0.46875
+   },
+   "precondition_seeds": [
+    false
+   ],
+   "seed_verdicts": [
+    false
+   ],
+   "special_seeds": {
+    "identity_exact": [
+     0.0
+    ],
+    "order_rate": [
+     0.46875
+    ]
+   },
+   "strata": {
+    "L1/edge/likes": {
+     "ap": {
+      "max": 0.19986714322146443,
+      "mean": 0.19986714322146443,
+      "min": 0.19986714322146443
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L1/edge/structured": {
+     "ap": {
+      "max": 0.23304357550887847,
+      "mean": 0.23304357550887847,
+      "min": 0.23304357550887847
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/likes": {
+     "ap": {
+      "max": 0.049424783578672284,
+      "mean": 0.049424783578672284,
+      "min": 0.049424783578672284
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.08815981625037554,
+      "mean": 0.08815981625037554,
+      "min": 0.08815981625037554
+     }
+    },
+    "L2/held2/structured": {
+     "ap": {
+      "max": 0.02832497336539429,
+      "mean": 0.02832497336539429,
+      "min": 0.02832497336539429
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.03977492867457996,
+      "mean": 0.03977492867457996,
+      "min": 0.03977492867457996
+     }
+    },
+    "L2/train2/structured": {
+     "ap": {
+      "max": 0.042262140912805855,
+      "mean": 0.042262140912805855,
+      "min": 0.042262140912805855
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.04502662088868986,
+      "mean": 0.04502662088868986,
+      "min": 0.04502662088868986
+     }
+    },
+    "L3/novel-adj/likes": {
+     "ap": {
+      "max": 0.1325281166926016,
+      "mean": 0.1325281166926016,
+      "min": 0.1325281166926016
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/structured": {
+     "ap": {
+      "max": 0.23367750655526948,
+      "mean": 0.23367750655526948,
+      "min": 0.23367750655526948
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/trained-adj/structured": {
+     "ap": {
+      "max": 0.15377630564832656,
+      "mean": 0.15377630564832656,
+      "min": 0.15377630564832656
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/likes": {
+     "ap": {
+      "max": 0.06502877843370475,
+      "mean": 0.06502877843370475,
+      "min": 0.06502877843370475
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.12261714931128241,
+      "mean": 0.12261714931128241,
+      "min": 0.12261714931128241
+     }
+    },
+    "L4/novel-adj/structured": {
+     "ap": {
+      "max": 0.03109288076408926,
+      "mean": 0.03109288076408926,
+      "min": 0.03109288076408926
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.05527080104256592,
+      "mean": 0.05527080104256592,
+      "min": 0.05527080104256592
+     }
+    },
+    "L4/trained-adj/structured": {
+     "ap": {
+      "max": 0.05407658926397428,
+      "mean": 0.05407658926397428,
+      "min": 0.05407658926397428
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0835650038489795,
+      "mean": 0.0835650038489795,
+      "min": 0.0835650038489795
+     }
+    }
+   }
+  }
+ },
+ "bank-plain-K8-d16-path": {
+  "entity_set": {
+   "mean_checks": {
+    "L3_novel-adj_empty_rejection": 1.0,
+    "L3_novel-adj_f1": 0.0,
+    "L3_trained-adj_empty_rejection": 1.0,
+    "L3_trained-adj_f1": 0.0,
+    "L4_novel-adj_empty_rejection": 1.0,
+    "L4_novel-adj_f1": 0.0,
+    "L4_trained-adj_empty_rejection": 1.0,
+    "L4_trained-adj_f1": 0.0,
+    "held2_empty_rejection": 1.0,
+    "held2_f1": 0.0,
+    "identity": 0.0,
+    "order": 0.0
+   },
+   "precondition_seeds": [
+    false
+   ],
+   "seed_verdicts": [
+    false
+   ],
+   "special_seeds": {
+    "identity_exact": [
+     0.0
+    ],
+    "order_rate": [
+     0.0
+    ]
+   },
+   "strata": {
+    "L1/edge/likes": {
+     "ap": {
+      "max": 0.12445337881490462,
+      "mean": 0.12445337881490462,
+      "min": 0.12445337881490462
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L1/edge/structured": {
+     "ap": {
+      "max": 0.18304308072088699,
+      "mean": 0.18304308072088699,
+      "min": 0.18304308072088699
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/likes": {
+     "ap": {
+      "max": 0.04820159735456248,
+      "mean": 0.04820159735456248,
+      "min": 0.04820159735456248
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/structured": {
+     "ap": {
+      "max": 0.07435665124850269,
+      "mean": 0.07435665124850269,
+      "min": 0.07435665124850269
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/train2/structured": {
+     "ap": {
+      "max": 0.07451389516791843,
+      "mean": 0.07451389516791843,
+      "min": 0.07451389516791843
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/likes": {
+     "ap": {
+      "max": 0.05775899237314128,
+      "mean": 0.05775899237314128,
+      "min": 0.05775899237314128
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/structured": {
+     "ap": {
+      "max": 0.0719105347351166,
+      "mean": 0.0719105347351166,
+      "min": 0.0719105347351166
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/trained-adj/structured": {
+     "ap": {
+      "max": 0.08359367175507253,
+      "mean": 0.08359367175507253,
+      "min": 0.08359367175507253
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/likes": {
+     "ap": {
+      "max": 0.06513695884004342,
+      "mean": 0.06513695884004342,
+      "min": 0.06513695884004342
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/structured": {
+     "ap": {
+      "max": 0.05752365395416406,
+      "mean": 0.05752365395416406,
+      "min": 0.05752365395416406
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/trained-adj/structured": {
+     "ap": {
+      "max": 0.07722524188207688,
+      "mean": 0.07722524188207688,
+      "min": 0.07722524188207688
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    }
+   }
+  },
+  "latent": {
+   "mean_checks": {
+    "L3_novel-adj_empty_rejection": 0.3,
+    "L3_novel-adj_f1": 0.03568989303821432,
+    "L3_trained-adj_empty_rejection": 0.026785714285714284,
+    "L3_trained-adj_f1": 0.057442540629548455,
+    "L4_novel-adj_empty_rejection": 0.4406565656565657,
+    "L4_novel-adj_f1": 0.06525317559860927,
+    "L4_trained-adj_empty_rejection": 0.008333333333333333,
+    "L4_trained-adj_f1": 0.0861729930680105,
+    "held2_empty_rejection": 0.0,
+    "held2_f1": 0.05153460070312002,
+    "identity": 0.0,
+    "order": 0.53125
+   },
+   "precondition_seeds": [
+    false
+   ],
+   "seed_verdicts": [
+    false
+   ],
+   "special_seeds": {
+    "identity_exact": [
+     0.0
+    ],
+    "order_rate": [
+     0.53125
+    ]
+   },
+   "strata": {
+    "L1/edge/likes": {
+     "ap": {
+      "max": 0.12445337881490462,
+      "mean": 0.12445337881490462,
+      "min": 0.12445337881490462
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L1/edge/structured": {
+     "ap": {
+      "max": 0.18304308072088699,
+      "mean": 0.18304308072088699,
+      "min": 0.18304308072088699
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/likes": {
+     "ap": {
+      "max": 0.1828706024913035,
+      "mean": 0.1828706024913035,
+      "min": 0.1828706024913035
+     },
+     "empty_rejection": {
+      "max": 0.3333333333333333,
+      "mean": 0.3333333333333333,
+      "min": 0.3333333333333333
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.08940742816532808,
+      "mean": 0.08940742816532808,
+      "min": 0.08940742816532808
+     }
+    },
+    "L2/held2/structured": {
+     "ap": {
+      "max": 0.1069469339815629,
+      "mean": 0.1069469339815629,
+      "min": 0.1069469339815629
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.05153460070312002,
+      "mean": 0.05153460070312002,
+      "min": 0.05153460070312002
+     }
+    },
+    "L2/train2/structured": {
+     "ap": {
+      "max": 0.2637773823665951,
+      "mean": 0.2637773823665951,
+      "min": 0.2637773823665951
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/likes": {
+     "ap": {
+      "max": 0.07979170719022427,
+      "mean": 0.07979170719022427,
+      "min": 0.07979170719022427
+     },
+     "empty_rejection": {
+      "max": 0.16666666666666666,
+      "mean": 0.16666666666666666,
+      "min": 0.16666666666666666
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.09632869570087464,
+      "mean": 0.09632869570087464,
+      "min": 0.09632869570087464
+     }
+    },
+    "L3/novel-adj/structured": {
+     "ap": {
+      "max": 0.12555940940597604,
+      "mean": 0.12555940940597604,
+      "min": 0.12555940940597604
+     },
+     "empty_rejection": {
+      "max": 0.3,
+      "mean": 0.3,
+      "min": 0.3
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.03568989303821432,
+      "mean": 0.03568989303821432,
+      "min": 0.03568989303821432
+     }
+    },
+    "L3/trained-adj/structured": {
+     "ap": {
+      "max": 0.07622546027357435,
+      "mean": 0.07622546027357435,
+      "min": 0.07622546027357435
+     },
+     "empty_rejection": {
+      "max": 0.026785714285714284,
+      "mean": 0.026785714285714284,
+      "min": 0.026785714285714284
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.057442540629548455,
+      "mean": 0.057442540629548455,
+      "min": 0.057442540629548455
+     }
+    },
+    "L4/novel-adj/likes": {
+     "ap": {
+      "max": 0.13999792674423908,
+      "mean": 0.13999792674423908,
+      "min": 0.13999792674423908
+     },
+     "empty_rejection": {
+      "max": 0.4583333333333333,
+      "mean": 0.4583333333333333,
+      "min": 0.4583333333333333
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.08060657211979058,
+      "mean": 0.08060657211979058,
+      "min": 0.08060657211979058
+     }
+    },
+    "L4/novel-adj/structured": {
+     "ap": {
+      "max": 0.16252212284481551,
+      "mean": 0.16252212284481551,
+      "min": 0.16252212284481551
+     },
+     "empty_rejection": {
+      "max": 0.4406565656565657,
+      "mean": 0.4406565656565657,
+      "min": 0.4406565656565657
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.06525317559860927,
+      "mean": 0.06525317559860927,
+      "min": 0.06525317559860927
+     }
+    },
+    "L4/trained-adj/structured": {
+     "ap": {
+      "max": 0.17031021621107914,
+      "mean": 0.17031021621107914,
+      "min": 0.17031021621107914
+     },
+     "empty_rejection": {
+      "max": 0.008333333333333333,
+      "mean": 0.008333333333333333,
+      "min": 0.008333333333333333
+     },
+     "exact": {
+      "max": 0.008928571428571428,
+      "mean": 0.008928571428571428,
+      "min": 0.008928571428571428
+     },
+     "f1": {
+      "max": 0.0861729930680105,
+      "mean": 0.0861729930680105,
+      "min": 0.0861729930680105
+     }
+    }
+   }
+  }
+ },
+ "bank-plain-K8-d32-edge": {
+  "entity_set": {
+   "mean_checks": {
+    "L3_novel-adj_empty_rejection": 1.0,
+    "L3_novel-adj_f1": 0.0,
+    "L3_trained-adj_empty_rejection": 1.0,
+    "L3_trained-adj_f1": 0.0,
+    "L4_novel-adj_empty_rejection": 1.0,
+    "L4_novel-adj_f1": 0.0,
+    "L4_trained-adj_empty_rejection": 1.0,
+    "L4_trained-adj_f1": 0.0,
+    "held2_empty_rejection": 1.0,
+    "held2_f1": 0.00390625,
+    "identity": 0.0,
+    "order": 0.0
+   },
+   "precondition_seeds": [
+    false
+   ],
+   "seed_verdicts": [
+    false
+   ],
+   "special_seeds": {
+    "identity_exact": [
+     0.0
+    ],
+    "order_rate": [
+     0.0
+    ]
+   },
+   "strata": {
+    "L1/edge/likes": {
+     "ap": {
+      "max": 0.41480850528666696,
+      "mean": 0.41480850528666696,
+      "min": 0.41480850528666696
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L1/edge/structured": {
+     "ap": {
+      "max": 0.575469128383068,
+      "mean": 0.575469128383068,
+      "min": 0.575469128383068
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.011904761904761904,
+      "mean": 0.011904761904761904,
+      "min": 0.011904761904761904
+     }
+    },
+    "L2/held2/likes": {
+     "ap": {
+      "max": 0.04820159735456248,
+      "mean": 0.04820159735456248,
+      "min": 0.04820159735456248
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/structured": {
+     "ap": {
+      "max": 0.09277350614204594,
+      "mean": 0.09277350614204594,
+      "min": 0.09277350614204594
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.00390625,
+      "mean": 0.00390625,
+      "min": 0.00390625
+     }
+    },
+    "L2/train2/structured": {
+     "ap": {
+      "max": 0.0905431035838244,
+      "mean": 0.0905431035838244,
+      "min": 0.0905431035838244
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/likes": {
+     "ap": {
+      "max": 0.05775899237314128,
+      "mean": 0.05775899237314128,
+      "min": 0.05775899237314128
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/structured": {
+     "ap": {
+      "max": 0.07561417561261913,
+      "mean": 0.07561417561261913,
+      "min": 0.07561417561261913
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/trained-adj/structured": {
+     "ap": {
+      "max": 0.08359367175507253,
+      "mean": 0.08359367175507253,
+      "min": 0.08359367175507253
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/likes": {
+     "ap": {
+      "max": 0.06513695884004342,
+      "mean": 0.06513695884004342,
+      "min": 0.06513695884004342
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/structured": {
+     "ap": {
+      "max": 0.05752365395416406,
+      "mean": 0.05752365395416406,
+      "min": 0.05752365395416406
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/trained-adj/structured": {
+     "ap": {
+      "max": 0.07722524188207688,
+      "mean": 0.07722524188207688,
+      "min": 0.07722524188207688
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    }
+   }
+  },
+  "latent": {
+   "mean_checks": {
+    "L3_novel-adj_empty_rejection": 0.1,
+    "L3_novel-adj_f1": 0.012104186750645212,
+    "L3_trained-adj_empty_rejection": 0.25,
+    "L3_trained-adj_f1": 0.05388277316697587,
+    "L4_novel-adj_empty_rejection": 0.7751583485958485,
+    "L4_novel-adj_f1": 0.04875080488706131,
+    "L4_trained-adj_empty_rejection": 0.5605311355311355,
+    "L4_trained-adj_f1": 0.06760710553814002,
+    "held2_empty_rejection": 0.0,
+    "held2_f1": 0.0034104620554489327,
+    "identity": 0.0,
+    "order": 0.53125
+   },
+   "precondition_seeds": [
+    false
+   ],
+   "seed_verdicts": [
+    false
+   ],
+   "special_seeds": {
+    "identity_exact": [
+     0.0
+    ],
+    "order_rate": [
+     0.53125
+    ]
+   },
+   "strata": {
+    "L1/edge/likes": {
+     "ap": {
+      "max": 0.41480850528666696,
+      "mean": 0.41480850528666696,
+      "min": 0.41480850528666696
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L1/edge/structured": {
+     "ap": {
+      "max": 0.575469128383068,
+      "mean": 0.575469128383068,
+      "min": 0.575469128383068
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.011904761904761904,
+      "mean": 0.011904761904761904,
+      "min": 0.011904761904761904
+     }
+    },
+    "L2/held2/likes": {
+     "ap": {
+      "max": 0.04316194026860946,
+      "mean": 0.04316194026860946,
+      "min": 0.04316194026860946
+     },
+     "empty_rejection": {
+      "max": 0.020833333333333332,
+      "mean": 0.020833333333333332,
+      "min": 0.020833333333333332
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.021042454580119937,
+      "mean": 0.021042454580119937,
+      "min": 0.021042454580119937
+     }
+    },
+    "L2/held2/structured": {
+     "ap": {
+      "max": 0.02708932708914718,
+      "mean": 0.02708932708914718,
+      "min": 0.02708932708914718
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0034104620554489327,
+      "mean": 0.0034104620554489327,
+      "min": 0.0034104620554489327
+     }
+    },
+    "L2/train2/structured": {
+     "ap": {
+      "max": 0.02561765977820358,
+      "mean": 0.02561765977820358,
+      "min": 0.02561765977820358
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.01598248494800219,
+      "mean": 0.01598248494800219,
+      "min": 0.01598248494800219
+     }
+    },
+    "L3/novel-adj/likes": {
+     "ap": {
+      "max": 0.049743318928358704,
+      "mean": 0.049743318928358704,
+      "min": 0.049743318928358704
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.10735670539455106,
+      "mean": 0.10735670539455106,
+      "min": 0.10735670539455106
+     }
+    },
+    "L3/novel-adj/structured": {
+     "ap": {
+      "max": 0.02916137099419631,
+      "mean": 0.02916137099419631,
+      "min": 0.02916137099419631
+     },
+     "empty_rejection": {
+      "max": 0.1,
+      "mean": 0.1,
+      "min": 0.1
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.012104186750645212,
+      "mean": 0.012104186750645212,
+      "min": 0.012104186750645212
+     }
+    },
+    "L3/trained-adj/structured": {
+     "ap": {
+      "max": 0.07108140918153014,
+      "mean": 0.07108140918153014,
+      "min": 0.07108140918153014
+     },
+     "empty_rejection": {
+      "max": 0.25,
+      "mean": 0.25,
+      "min": 0.25
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.05388277316697587,
+      "mean": 0.05388277316697587,
+      "min": 0.05388277316697587
+     }
+    },
+    "L4/novel-adj/likes": {
+     "ap": {
+      "max": 0.4245965873982375,
+      "mean": 0.4245965873982375,
+      "min": 0.4245965873982375
+     },
+     "empty_rejection": {
+      "max": 0.3333333333333333,
+      "mean": 0.3333333333333333,
+      "min": 0.3333333333333333
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.1295998208514237,
+      "mean": 0.1295998208514237,
+      "min": 0.1295998208514237
+     }
+    },
+    "L4/novel-adj/structured": {
+     "ap": {
+      "max": 0.05685369401544956,
+      "mean": 0.05685369401544956,
+      "min": 0.05685369401544956
+     },
+     "empty_rejection": {
+      "max": 0.7751583485958485,
+      "mean": 0.7751583485958485,
+      "min": 0.7751583485958485
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.04875080488706131,
+      "mean": 0.04875080488706131,
+      "min": 0.04875080488706131
+     }
+    },
+    "L4/trained-adj/structured": {
+     "ap": {
+      "max": 0.18605482715675767,
+      "mean": 0.18605482715675767,
+      "min": 0.18605482715675767
+     },
+     "empty_rejection": {
+      "max": 0.5605311355311355,
+      "mean": 0.5605311355311355,
+      "min": 0.5605311355311355
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.06760710553814002,
+      "mean": 0.06760710553814002,
+      "min": 0.06760710553814002
+     }
+    }
+   }
+  }
+ },
+ "bank-plain-K8-d32-path": {
+  "entity_set": {
+   "mean_checks": {
+    "L3_novel-adj_empty_rejection": 1.0,
+    "L3_novel-adj_f1": 0.0,
+    "L3_trained-adj_empty_rejection": 1.0,
+    "L3_trained-adj_f1": 0.0,
+    "L4_novel-adj_empty_rejection": 1.0,
+    "L4_novel-adj_f1": 0.0,
+    "L4_trained-adj_empty_rejection": 1.0,
+    "L4_trained-adj_f1": 0.0,
+    "held2_empty_rejection": 1.0,
+    "held2_f1": 0.0,
+    "identity": 0.0,
+    "order": 0.0
+   },
+   "precondition_seeds": [
+    false
+   ],
+   "seed_verdicts": [
+    false
+   ],
+   "special_seeds": {
+    "identity_exact": [
+     0.0
+    ],
+    "order_rate": [
+     0.0
+    ]
+   },
+   "strata": {
+    "L1/edge/likes": {
+     "ap": {
+      "max": 0.19502232917900503,
+      "mean": 0.19502232917900503,
+      "min": 0.19502232917900503
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L1/edge/structured": {
+     "ap": {
+      "max": 0.288817593981255,
+      "mean": 0.288817593981255,
+      "min": 0.288817593981255
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/likes": {
+     "ap": {
+      "max": 0.04820159735456248,
+      "mean": 0.04820159735456248,
+      "min": 0.04820159735456248
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/structured": {
+     "ap": {
+      "max": 0.07435665124850269,
+      "mean": 0.07435665124850269,
+      "min": 0.07435665124850269
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/train2/structured": {
+     "ap": {
+      "max": 0.07451389516791843,
+      "mean": 0.07451389516791843,
+      "min": 0.07451389516791843
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/likes": {
+     "ap": {
+      "max": 0.05775899237314128,
+      "mean": 0.05775899237314128,
+      "min": 0.05775899237314128
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/structured": {
+     "ap": {
+      "max": 0.0719105347351166,
+      "mean": 0.0719105347351166,
+      "min": 0.0719105347351166
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/trained-adj/structured": {
+     "ap": {
+      "max": 0.08359367175507253,
+      "mean": 0.08359367175507253,
+      "min": 0.08359367175507253
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/likes": {
+     "ap": {
+      "max": 0.06513695884004342,
+      "mean": 0.06513695884004342,
+      "min": 0.06513695884004342
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/structured": {
+     "ap": {
+      "max": 0.05752365395416406,
+      "mean": 0.05752365395416406,
+      "min": 0.05752365395416406
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/trained-adj/structured": {
+     "ap": {
+      "max": 0.07722524188207688,
+      "mean": 0.07722524188207688,
+      "min": 0.07722524188207688
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    }
+   }
+  },
+  "latent": {
+   "mean_checks": {
+    "L3_novel-adj_empty_rejection": 0.13234126984126984,
+    "L3_novel-adj_f1": 0.03814936325425007,
+    "L3_trained-adj_empty_rejection": 0.0,
+    "L3_trained-adj_f1": 0.03448591607438072,
+    "L4_novel-adj_empty_rejection": 0.32083333333333336,
+    "L4_novel-adj_f1": 0.0840387204983379,
+    "L4_trained-adj_empty_rejection": 0.25,
+    "L4_trained-adj_f1": 0.05751633986928105,
+    "held2_empty_rejection": 0.0,
+    "held2_f1": 0.07798419683654234,
+    "identity": 0.0,
+    "order": 0.53125
+   },
+   "precondition_seeds": [
+    false
+   ],
+   "seed_verdicts": [
+    false
+   ],
+   "special_seeds": {
+    "identity_exact": [
+     0.0
+    ],
+    "order_rate": [
+     0.53125
+    ]
+   },
+   "strata": {
+    "L1/edge/likes": {
+     "ap": {
+      "max": 0.19502232917900503,
+      "mean": 0.19502232917900503,
+      "min": 0.19502232917900503
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L1/edge/structured": {
+     "ap": {
+      "max": 0.288817593981255,
+      "mean": 0.288817593981255,
+      "min": 0.288817593981255
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/likes": {
+     "ap": {
+      "max": 0.040047411216190175,
+      "mean": 0.040047411216190175,
+      "min": 0.040047411216190175
+     },
+     "empty_rejection": {
+      "max": 0.3333333333333333,
+      "mean": 0.3333333333333333,
+      "min": 0.3333333333333333
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.021763955301620657,
+      "mean": 0.021763955301620657,
+      "min": 0.021763955301620657
+     }
+    },
+    "L2/held2/structured": {
+     "ap": {
+      "max": 0.22071933831726115,
+      "mean": 0.22071933831726115,
+      "min": 0.22071933831726115
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0078125,
+      "mean": 0.0078125,
+      "min": 0.0078125
+     },
+     "f1": {
+      "max": 0.07798419683654234,
+      "mean": 0.07798419683654234,
+      "min": 0.07798419683654234
+     }
+    },
+    "L2/train2/structured": {
+     "ap": {
+      "max": 0.448984651705056,
+      "mean": 0.448984651705056,
+      "min": 0.448984651705056
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/likes": {
+     "ap": {
+      "max": 0.07635013754265403,
+      "mean": 0.07635013754265403,
+      "min": 0.07635013754265403
+     },
+     "empty_rejection": {
+      "max": 0.2708333333333333,
+      "mean": 0.2708333333333333,
+      "min": 0.2708333333333333
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.056507190228184435,
+      "mean": 0.056507190228184435,
+      "min": 0.056507190228184435
+     }
+    },
+    "L3/novel-adj/structured": {
+     "ap": {
+      "max": 0.22712406352827938,
+      "mean": 0.22712406352827938,
+      "min": 0.22712406352827938
+     },
+     "empty_rejection": {
+      "max": 0.13234126984126984,
+      "mean": 0.13234126984126984,
+      "min": 0.13234126984126984
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.03814936325425007,
+      "mean": 0.03814936325425007,
+      "min": 0.03814936325425007
+     }
+    },
+    "L3/trained-adj/structured": {
+     "ap": {
+      "max": 0.20242156855985063,
+      "mean": 0.20242156855985063,
+      "min": 0.20242156855985063
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.03448591607438072,
+      "mean": 0.03448591607438072,
+      "min": 0.03448591607438072
+     }
+    },
+    "L4/novel-adj/likes": {
+     "ap": {
+      "max": 0.09552972800193027,
+      "mean": 0.09552972800193027,
+      "min": 0.09552972800193027
+     },
+     "empty_rejection": {
+      "max": 0.3333333333333333,
+      "mean": 0.3333333333333333,
+      "min": 0.3333333333333333
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.09506363626677745,
+      "mean": 0.09506363626677745,
+      "min": 0.09506363626677745
+     }
+    },
+    "L4/novel-adj/structured": {
+     "ap": {
+      "max": 0.2254380555760924,
+      "mean": 0.2254380555760924,
+      "min": 0.2254380555760924
+     },
+     "empty_rejection": {
+      "max": 0.32083333333333336,
+      "mean": 0.32083333333333336,
+      "min": 0.32083333333333336
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0840387204983379,
+      "mean": 0.0840387204983379,
+      "min": 0.0840387204983379
+     }
+    },
+    "L4/trained-adj/structured": {
+     "ap": {
+      "max": 0.1872071377234794,
+      "mean": 0.1872071377234794,
+      "min": 0.1872071377234794
+     },
+     "empty_rejection": {
+      "max": 0.25,
+      "mean": 0.25,
+      "min": 0.25
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.05751633986928105,
+      "mean": 0.05751633986928105,
+      "min": 0.05751633986928105
+     }
+    }
+   }
+  }
+ },
+ "bank-unit-K4-d32-edge": {
+  "entity_set": {
+   "mean_checks": {
+    "L3_novel-adj_empty_rejection": 1.0,
+    "L3_novel-adj_f1": 0.0016666666666666668,
+    "L3_trained-adj_empty_rejection": 1.0,
+    "L3_trained-adj_f1": 0.0,
+    "L4_novel-adj_empty_rejection": 1.0,
+    "L4_novel-adj_f1": 0.00022401433691756275,
+    "L4_trained-adj_empty_rejection": 1.0,
+    "L4_trained-adj_f1": 0.0,
+    "held2_empty_rejection": 1.0,
+    "held2_f1": 0.015625,
+    "identity": 0.0,
+    "order": 0.0
+   },
+   "precondition_seeds": [
+    false
+   ],
+   "seed_verdicts": [
+    false
+   ],
+   "special_seeds": {
+    "identity_exact": [
+     0.0
+    ],
+    "order_rate": [
+     0.0
+    ]
+   },
+   "strata": {
+    "L1/edge/likes": {
+     "ap": {
+      "max": 0.5830652711824879,
+      "mean": 0.5830652711824879,
+      "min": 0.5830652711824879
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.01913265306122449,
+      "mean": 0.01913265306122449,
+      "min": 0.01913265306122449
+     }
+    },
+    "L1/edge/structured": {
+     "ap": {
+      "max": 0.5884853832281876,
+      "mean": 0.5884853832281876,
+      "min": 0.5884853832281876
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.047619047619047616,
+      "mean": 0.047619047619047616,
+      "min": 0.047619047619047616
+     }
+    },
+    "L2/held2/likes": {
+     "ap": {
+      "max": 0.05570981427631242,
+      "mean": 0.05570981427631242,
+      "min": 0.05570981427631242
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/structured": {
+     "ap": {
+      "max": 0.16147497646802716,
+      "mean": 0.16147497646802716,
+      "min": 0.16147497646802716
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.015625,
+      "mean": 0.015625,
+      "min": 0.015625
+     }
+    },
+    "L2/train2/structured": {
+     "ap": {
+      "max": 0.14459547178159585,
+      "mean": 0.14459547178159585,
+      "min": 0.14459547178159585
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/likes": {
+     "ap": {
+      "max": 0.05775899237314128,
+      "mean": 0.05775899237314128,
+      "min": 0.05775899237314128
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/structured": {
+     "ap": {
+      "max": 0.0870004943530421,
+      "mean": 0.0870004943530421,
+      "min": 0.0870004943530421
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0016666666666666668,
+      "mean": 0.0016666666666666668,
+      "min": 0.0016666666666666668
+     }
+    },
+    "L3/trained-adj/structured": {
+     "ap": {
+      "max": 0.08359367175507253,
+      "mean": 0.08359367175507253,
+      "min": 0.08359367175507253
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/likes": {
+     "ap": {
+      "max": 0.06513695884004342,
+      "mean": 0.06513695884004342,
+      "min": 0.06513695884004342
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/structured": {
+     "ap": {
+      "max": 0.05978402521185101,
+      "mean": 0.05978402521185101,
+      "min": 0.05978402521185101
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.00022401433691756275,
+      "mean": 0.00022401433691756275,
+      "min": 0.00022401433691756275
+     }
+    },
+    "L4/trained-adj/structured": {
+     "ap": {
+      "max": 0.07722524188207688,
+      "mean": 0.07722524188207688,
+      "min": 0.07722524188207688
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    }
+   }
+  },
+  "latent": {
+   "mean_checks": {
+    "L3_novel-adj_empty_rejection": 1.0,
+    "L3_novel-adj_f1": 0.030572142335747274,
+    "L3_trained-adj_empty_rejection": 1.0,
+    "L3_trained-adj_f1": 0.0,
+    "L4_novel-adj_empty_rejection": 0.0,
+    "L4_novel-adj_f1": 0.05646253713763356,
+    "L4_trained-adj_empty_rejection": 0.0,
+    "L4_trained-adj_f1": 0.0835650038489795,
+    "held2_empty_rejection": 0.0,
+    "held2_f1": 0.04035399230128396,
+    "identity": 0.0,
+    "order": 0.5
+   },
+   "precondition_seeds": [
+    false
+   ],
+   "seed_verdicts": [
+    false
+   ],
+   "special_seeds": {
+    "identity_exact": [
+     0.0
+    ],
+    "order_rate": [
+     0.5
+    ]
+   },
+   "strata": {
+    "L1/edge/likes": {
+     "ap": {
+      "max": 0.5830652711824879,
+      "mean": 0.5830652711824879,
+      "min": 0.5830652711824879
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.01913265306122449,
+      "mean": 0.01913265306122449,
+      "min": 0.01913265306122449
+     }
+    },
+    "L1/edge/structured": {
+     "ap": {
+      "max": 0.5884853832281876,
+      "mean": 0.5884853832281876,
+      "min": 0.5884853832281876
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.047619047619047616,
+      "mean": 0.047619047619047616,
+      "min": 0.047619047619047616
+     }
+    },
+    "L2/held2/likes": {
+     "ap": {
+      "max": 0.052263917732740466,
+      "mean": 0.052263917732740466,
+      "min": 0.052263917732740466
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.08815981625037554,
+      "mean": 0.08815981625037554,
+      "min": 0.08815981625037554
+     }
+    },
+    "L2/held2/structured": {
+     "ap": {
+      "max": 0.03752807262982234,
+      "mean": 0.03752807262982234,
+      "min": 0.03752807262982234
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.04035399230128396,
+      "mean": 0.04035399230128396,
+      "min": 0.04035399230128396
+     }
+    },
+    "L2/train2/structured": {
+     "ap": {
+      "max": 0.040744335435601485,
+      "mean": 0.040744335435601485,
+      "min": 0.040744335435601485
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.04502662088868986,
+      "mean": 0.04502662088868986,
+      "min": 0.04502662088868986
+     }
+    },
+    "L3/novel-adj/likes": {
+     "ap": {
+      "max": 0.17401193576237362,
+      "mean": 0.17401193576237362,
+      "min": 0.17401193576237362
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/structured": {
+     "ap": {
+      "max": 0.19026847385630394,
+      "mean": 0.19026847385630394,
+      "min": 0.19026847385630394
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.030572142335747274,
+      "mean": 0.030572142335747274,
+      "min": 0.030572142335747274
+     }
+    },
+    "L3/trained-adj/structured": {
+     "ap": {
+      "max": 0.14327572603418584,
+      "mean": 0.14327572603418584,
+      "min": 0.14327572603418584
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/likes": {
+     "ap": {
+      "max": 0.05742285153205095,
+      "mean": 0.05742285153205095,
+      "min": 0.05742285153205095
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.12261714931128241,
+      "mean": 0.12261714931128241,
+      "min": 0.12261714931128241
+     }
+    },
+    "L4/novel-adj/structured": {
+     "ap": {
+      "max": 0.04141339099202581,
+      "mean": 0.04141339099202581,
+      "min": 0.04141339099202581
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.05646253713763356,
+      "mean": 0.05646253713763356,
+      "min": 0.05646253713763356
+     }
+    },
+    "L4/trained-adj/structured": {
+     "ap": {
+      "max": 0.04819823739217561,
+      "mean": 0.04819823739217561,
+      "min": 0.04819823739217561
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0835650038489795,
+      "mean": 0.0835650038489795,
+      "min": 0.0835650038489795
+     }
+    }
+   }
+  }
+ },
+ "bank-unit-K4-d32-path": {
+  "entity_set": {
+   "mean_checks": {
+    "L3_novel-adj_empty_rejection": 1.0,
+    "L3_novel-adj_f1": 0.0,
+    "L3_trained-adj_empty_rejection": 1.0,
+    "L3_trained-adj_f1": 0.0,
+    "L4_novel-adj_empty_rejection": 1.0,
+    "L4_novel-adj_f1": 0.0,
+    "L4_trained-adj_empty_rejection": 1.0,
+    "L4_trained-adj_f1": 0.0,
+    "held2_empty_rejection": 1.0,
+    "held2_f1": 0.0,
+    "identity": 0.0,
+    "order": 0.0
+   },
+   "precondition_seeds": [
+    false
+   ],
+   "seed_verdicts": [
+    false
+   ],
+   "special_seeds": {
+    "identity_exact": [
+     0.0
+    ],
+    "order_rate": [
+     0.0
+    ]
+   },
+   "strata": {
+    "L1/edge/likes": {
+     "ap": {
+      "max": 0.36464553682317474,
+      "mean": 0.36464553682317474,
+      "min": 0.36464553682317474
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L1/edge/structured": {
+     "ap": {
+      "max": 0.4097423657322679,
+      "mean": 0.4097423657322679,
+      "min": 0.4097423657322679
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/likes": {
+     "ap": {
+      "max": 0.04820159735456248,
+      "mean": 0.04820159735456248,
+      "min": 0.04820159735456248
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/structured": {
+     "ap": {
+      "max": 0.07435665124850269,
+      "mean": 0.07435665124850269,
+      "min": 0.07435665124850269
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/train2/structured": {
+     "ap": {
+      "max": 0.07451389516791843,
+      "mean": 0.07451389516791843,
+      "min": 0.07451389516791843
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/likes": {
+     "ap": {
+      "max": 0.05775899237314128,
+      "mean": 0.05775899237314128,
+      "min": 0.05775899237314128
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/structured": {
+     "ap": {
+      "max": 0.0719105347351166,
+      "mean": 0.0719105347351166,
+      "min": 0.0719105347351166
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/trained-adj/structured": {
+     "ap": {
+      "max": 0.08359367175507253,
+      "mean": 0.08359367175507253,
+      "min": 0.08359367175507253
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/likes": {
+     "ap": {
+      "max": 0.06513695884004342,
+      "mean": 0.06513695884004342,
+      "min": 0.06513695884004342
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/structured": {
+     "ap": {
+      "max": 0.05752365395416406,
+      "mean": 0.05752365395416406,
+      "min": 0.05752365395416406
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/trained-adj/structured": {
+     "ap": {
+      "max": 0.07722524188207688,
+      "mean": 0.07722524188207688,
+      "min": 0.07722524188207688
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    }
+   }
+  },
+  "latent": {
+   "mean_checks": {
+    "L3_novel-adj_empty_rejection": 0.0,
+    "L3_novel-adj_f1": 0.07021175201938752,
+    "L3_trained-adj_empty_rejection": 0.0,
+    "L3_trained-adj_f1": 0.09678346140994559,
+    "L4_novel-adj_empty_rejection": 0.3476139601139601,
+    "L4_novel-adj_f1": 0.03742371679197876,
+    "L4_trained-adj_empty_rejection": 0.0,
+    "L4_trained-adj_f1": 0.05913971649265767,
+    "held2_empty_rejection": 0.07777777777777778,
+    "held2_f1": 0.036641215091241776,
+    "identity": 0.0,
+    "order": 0.65625
+   },
+   "precondition_seeds": [
+    false
+   ],
+   "seed_verdicts": [
+    false
+   ],
+   "special_seeds": {
+    "identity_exact": [
+     0.0
+    ],
+    "order_rate": [
+     0.65625
+    ]
+   },
+   "strata": {
+    "L1/edge/likes": {
+     "ap": {
+      "max": 0.36464553682317474,
+      "mean": 0.36464553682317474,
+      "min": 0.36464553682317474
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L1/edge/structured": {
+     "ap": {
+      "max": 0.4097423657322679,
+      "mean": 0.4097423657322679,
+      "min": 0.4097423657322679
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/likes": {
+     "ap": {
+      "max": 0.18247553861990962,
+      "mean": 0.18247553861990962,
+      "min": 0.18247553861990962
+     },
+     "empty_rejection": {
+      "max": 0.6666666666666666,
+      "mean": 0.6666666666666666,
+      "min": 0.6666666666666666
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0913689466529014,
+      "mean": 0.0913689466529014,
+      "min": 0.0913689466529014
+     }
+    },
+    "L2/held2/structured": {
+     "ap": {
+      "max": 0.30231236189935634,
+      "mean": 0.30231236189935634,
+      "min": 0.30231236189935634
+     },
+     "empty_rejection": {
+      "max": 0.07777777777777778,
+      "mean": 0.07777777777777778,
+      "min": 0.07777777777777778
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.036641215091241776,
+      "mean": 0.036641215091241776,
+      "min": 0.036641215091241776
+     }
+    },
+    "L2/train2/structured": {
+     "ap": {
+      "max": 0.4438725014496521,
+      "mean": 0.4438725014496521,
+      "min": 0.4438725014496521
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/likes": {
+     "ap": {
+      "max": 0.06865005868553764,
+      "mean": 0.06865005868553764,
+      "min": 0.06865005868553764
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.08844786607571524,
+      "mean": 0.08844786607571524,
+      "min": 0.08844786607571524
+     }
+    },
+    "L3/novel-adj/structured": {
+     "ap": {
+      "max": 0.17133515809838376,
+      "mean": 0.17133515809838376,
+      "min": 0.17133515809838376
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.00625,
+      "mean": 0.00625,
+      "min": 0.00625
+     },
+     "f1": {
+      "max": 0.07021175201938752,
+      "mean": 0.07021175201938752,
+      "min": 0.07021175201938752
+     }
+    },
+    "L3/trained-adj/structured": {
+     "ap": {
+      "max": 0.15892154424852506,
+      "mean": 0.15892154424852506,
+      "min": 0.15892154424852506
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.09678346140994559,
+      "mean": 0.09678346140994559,
+      "min": 0.09678346140994559
+     }
+    },
+    "L4/novel-adj/likes": {
+     "ap": {
+      "max": 0.07930971377033881,
+      "mean": 0.07930971377033881,
+      "min": 0.07930971377033881
+     },
+     "empty_rejection": {
+      "max": 0.46378968253968256,
+      "mean": 0.46378968253968256,
+      "min": 0.46378968253968256
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.03570868736176317,
+      "mean": 0.03570868736176317,
+      "min": 0.03570868736176317
+     }
+    },
+    "L4/novel-adj/structured": {
+     "ap": {
+      "max": 0.16783923072252843,
+      "mean": 0.16783923072252843,
+      "min": 0.16783923072252843
+     },
+     "empty_rejection": {
+      "max": 0.3476139601139601,
+      "mean": 0.3476139601139601,
+      "min": 0.3476139601139601
+     },
+     "exact": {
+      "max": 0.0006720430107526882,
+      "mean": 0.0006720430107526882,
+      "min": 0.0006720430107526882
+     },
+     "f1": {
+      "max": 0.03742371679197876,
+      "mean": 0.03742371679197876,
+      "min": 0.03742371679197876
+     }
+    },
+    "L4/trained-adj/structured": {
+     "ap": {
+      "max": 0.19117973202392097,
+      "mean": 0.19117973202392097,
+      "min": 0.19117973202392097
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.05913971649265767,
+      "mean": 0.05913971649265767,
+      "min": 0.05913971649265767
+     }
+    }
+   }
+  }
+ },
+ "bank-whiten-K4-d32-edge": {
+  "entity_set": {
+   "mean_checks": {
+    "L3_novel-adj_empty_rejection": 1.0,
+    "L3_novel-adj_f1": 0.0,
+    "L3_trained-adj_empty_rejection": 1.0,
+    "L3_trained-adj_f1": 0.0,
+    "L4_novel-adj_empty_rejection": 1.0,
+    "L4_novel-adj_f1": 0.0,
+    "L4_trained-adj_empty_rejection": 1.0,
+    "L4_trained-adj_f1": 0.0,
+    "held2_empty_rejection": 1.0,
+    "held2_f1": 0.0,
+    "identity": 0.0,
+    "order": 0.0
+   },
+   "precondition_seeds": [
+    false
+   ],
+   "seed_verdicts": [
+    false
+   ],
+   "special_seeds": {
+    "identity_exact": [
+     0.0
+    ],
+    "order_rate": [
+     0.0
+    ]
+   },
+   "strata": {
+    "L1/edge/likes": {
+     "ap": {
+      "max": 0.3995289829711238,
+      "mean": 0.3995289829711238,
+      "min": 0.3995289829711238
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L1/edge/structured": {
+     "ap": {
+      "max": 0.3773633546431692,
+      "mean": 0.3773633546431692,
+      "min": 0.3773633546431692
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.022321428571428572,
+      "mean": 0.022321428571428572,
+      "min": 0.022321428571428572
+     },
+     "f1": {
+      "max": 0.026785714285714284,
+      "mean": 0.026785714285714284,
+      "min": 0.026785714285714284
+     }
+    },
+    "L2/held2/likes": {
+     "ap": {
+      "max": 0.04820159735456248,
+      "mean": 0.04820159735456248,
+      "min": 0.04820159735456248
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/structured": {
+     "ap": {
+      "max": 0.07435665124850269,
+      "mean": 0.07435665124850269,
+      "min": 0.07435665124850269
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/train2/structured": {
+     "ap": {
+      "max": 0.07451389516791843,
+      "mean": 0.07451389516791843,
+      "min": 0.07451389516791843
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/likes": {
+     "ap": {
+      "max": 0.05775899237314128,
+      "mean": 0.05775899237314128,
+      "min": 0.05775899237314128
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/structured": {
+     "ap": {
+      "max": 0.0719105347351166,
+      "mean": 0.0719105347351166,
+      "min": 0.0719105347351166
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/trained-adj/structured": {
+     "ap": {
+      "max": 0.08359367175507253,
+      "mean": 0.08359367175507253,
+      "min": 0.08359367175507253
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/likes": {
+     "ap": {
+      "max": 0.06513695884004342,
+      "mean": 0.06513695884004342,
+      "min": 0.06513695884004342
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/structured": {
+     "ap": {
+      "max": 0.05752365395416406,
+      "mean": 0.05752365395416406,
+      "min": 0.05752365395416406
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/trained-adj/structured": {
+     "ap": {
+      "max": 0.07722524188207688,
+      "mean": 0.07722524188207688,
+      "min": 0.07722524188207688
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    }
+   }
+  },
+  "latent": {
+   "mean_checks": {
+    "L3_novel-adj_empty_rejection": 1.0,
+    "L3_novel-adj_f1": 0.0,
+    "L3_trained-adj_empty_rejection": 1.0,
+    "L3_trained-adj_f1": 0.0,
+    "L4_novel-adj_empty_rejection": 0.0,
+    "L4_novel-adj_f1": 0.05527080104256592,
+    "L4_trained-adj_empty_rejection": 0.0,
+    "L4_trained-adj_f1": 0.0835650038489795,
+    "held2_empty_rejection": 0.0,
+    "held2_f1": 0.03977492867457996,
+    "identity": 0.0,
+    "order": 0.46875
+   },
+   "precondition_seeds": [
+    false
+   ],
+   "seed_verdicts": [
+    false
+   ],
+   "special_seeds": {
+    "identity_exact": [
+     0.0
+    ],
+    "order_rate": [
+     0.46875
+    ]
+   },
+   "strata": {
+    "L1/edge/likes": {
+     "ap": {
+      "max": 0.3995289829711238,
+      "mean": 0.3995289829711238,
+      "min": 0.3995289829711238
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L1/edge/structured": {
+     "ap": {
+      "max": 0.3773633546431692,
+      "mean": 0.3773633546431692,
+      "min": 0.3773633546431692
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.022321428571428572,
+      "mean": 0.022321428571428572,
+      "min": 0.022321428571428572
+     },
+     "f1": {
+      "max": 0.026785714285714284,
+      "mean": 0.026785714285714284,
+      "min": 0.026785714285714284
+     }
+    },
+    "L2/held2/likes": {
+     "ap": {
+      "max": 0.05298377198925321,
+      "mean": 0.05298377198925321,
+      "min": 0.05298377198925321
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.08815981625037554,
+      "mean": 0.08815981625037554,
+      "min": 0.08815981625037554
+     }
+    },
+    "L2/held2/structured": {
+     "ap": {
+      "max": 0.0672633457669056,
+      "mean": 0.0672633457669056,
+      "min": 0.0672633457669056
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.03977492867457996,
+      "mean": 0.03977492867457996,
+      "min": 0.03977492867457996
+     }
+    },
+    "L2/train2/structured": {
+     "ap": {
+      "max": 0.07013078573952718,
+      "mean": 0.07013078573952718,
+      "min": 0.07013078573952718
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.04502662088868986,
+      "mean": 0.04502662088868986,
+      "min": 0.04502662088868986
+     }
+    },
+    "L3/novel-adj/likes": {
+     "ap": {
+      "max": 0.16591322908150752,
+      "mean": 0.16591322908150752,
+      "min": 0.16591322908150752
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/structured": {
+     "ap": {
+      "max": 0.11156112573206113,
+      "mean": 0.11156112573206113,
+      "min": 0.11156112573206113
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/trained-adj/structured": {
+     "ap": {
+      "max": 0.10825499769355362,
+      "mean": 0.10825499769355362,
+      "min": 0.10825499769355362
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/likes": {
+     "ap": {
+      "max": 0.06740019744653757,
+      "mean": 0.06740019744653757,
+      "min": 0.06740019744653757
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.12261714931128241,
+      "mean": 0.12261714931128241,
+      "min": 0.12261714931128241
+     }
+    },
+    "L4/novel-adj/structured": {
+     "ap": {
+      "max": 0.0555874705289333,
+      "mean": 0.0555874705289333,
+      "min": 0.0555874705289333
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.05527080104256592,
+      "mean": 0.05527080104256592,
+      "min": 0.05527080104256592
+     }
+    },
+    "L4/trained-adj/structured": {
+     "ap": {
+      "max": 0.08282835968844385,
+      "mean": 0.08282835968844385,
+      "min": 0.08282835968844385
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0835650038489795,
+      "mean": 0.0835650038489795,
+      "min": 0.0835650038489795
+     }
+    }
+   }
+  }
+ },
+ "bank-whiten-K4-d32-path": {
+  "entity_set": {
+   "mean_checks": {
+    "L3_novel-adj_empty_rejection": 0.17285714285714288,
+    "L3_novel-adj_f1": 0.11001631152588302,
+    "L3_trained-adj_empty_rejection": 0.0,
+    "L3_trained-adj_f1": 0.15071794788957069,
+    "L4_novel-adj_empty_rejection": 0.1583000333000333,
+    "L4_novel-adj_f1": 0.11587258508249196,
+    "L4_trained-adj_empty_rejection": 0.0,
+    "L4_trained-adj_f1": 0.14837131822425942,
+    "held2_empty_rejection": 0.13333333333333333,
+    "held2_f1": 0.12236182895660733,
+    "identity": 0.0,
+    "order": 0.3125
+   },
+   "precondition_seeds": [
+    false
+   ],
+   "seed_verdicts": [
+    false
+   ],
+   "special_seeds": {
+    "identity_exact": [
+     0.0
+    ],
+    "order_rate": [
+     0.3125
+    ]
+   },
+   "strata": {
+    "L1/edge/likes": {
+     "ap": {
+      "max": 0.0671442191332831,
+      "mean": 0.0671442191332831,
+      "min": 0.0671442191332831
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0034013605442176874,
+      "mean": 0.0034013605442176874,
+      "min": 0.0034013605442176874
+     }
+    },
+    "L1/edge/structured": {
+     "ap": {
+      "max": 0.27425687222464906,
+      "mean": 0.27425687222464906,
+      "min": 0.27425687222464906
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0625,
+      "mean": 0.0625,
+      "min": 0.0625
+     },
+     "f1": {
+      "max": 0.15528139872004001,
+      "mean": 0.15528139872004001,
+      "min": 0.15528139872004001
+     }
+    },
+    "L2/held2/likes": {
+     "ap": {
+      "max": 0.060901631508260716,
+      "mean": 0.060901631508260716,
+      "min": 0.060901631508260716
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.05581521197642989,
+      "mean": 0.05581521197642989,
+      "min": 0.05581521197642989
+     }
+    },
+    "L2/held2/structured": {
+     "ap": {
+      "max": 0.22154350741842835,
+      "mean": 0.22154350741842835,
+      "min": 0.22154350741842835
+     },
+     "empty_rejection": {
+      "max": 0.13333333333333333,
+      "mean": 0.13333333333333333,
+      "min": 0.13333333333333333
+     },
+     "exact": {
+      "max": 0.015625,
+      "mean": 0.015625,
+      "min": 0.015625
+     },
+     "f1": {
+      "max": 0.12236182895660733,
+      "mean": 0.12236182895660733,
+      "min": 0.12236182895660733
+     }
+    },
+    "L2/train2/structured": {
+     "ap": {
+      "max": 0.2176955564784984,
+      "mean": 0.2176955564784984,
+      "min": 0.2176955564784984
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.044642857142857144,
+      "mean": 0.044642857142857144,
+      "min": 0.044642857142857144
+     },
+     "f1": {
+      "max": 0.14159728453752823,
+      "mean": 0.14159728453752823,
+      "min": 0.14159728453752823
+     }
+    },
+    "L3/novel-adj/likes": {
+     "ap": {
+      "max": 0.0871304828477943,
+      "mean": 0.0871304828477943,
+      "min": 0.0871304828477943
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.08841614688195198,
+      "mean": 0.08841614688195198,
+      "min": 0.08841614688195198
+     }
+    },
+    "L3/novel-adj/structured": {
+     "ap": {
+      "max": 0.19461576575283954,
+      "mean": 0.19461576575283954,
+      "min": 0.19461576575283954
+     },
+     "empty_rejection": {
+      "max": 0.17285714285714288,
+      "mean": 0.17285714285714288,
+      "min": 0.17285714285714288
+     },
+     "exact": {
+      "max": 0.0125,
+      "mean": 0.0125,
+      "min": 0.0125
+     },
+     "f1": {
+      "max": 0.11001631152588302,
+      "mean": 0.11001631152588302,
+      "min": 0.11001631152588302
+     }
+    },
+    "L3/trained-adj/structured": {
+     "ap": {
+      "max": 0.2036367922380482,
+      "mean": 0.2036367922380482,
+      "min": 0.2036367922380482
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0234375,
+      "mean": 0.0234375,
+      "min": 0.0234375
+     },
+     "f1": {
+      "max": 0.15071794788957069,
+      "mean": 0.15071794788957069,
+      "min": 0.15071794788957069
+     }
+    },
+    "L4/novel-adj/likes": {
+     "ap": {
+      "max": 0.0888443673944904,
+      "mean": 0.0888443673944904,
+      "min": 0.0888443673944904
+     },
+     "empty_rejection": {
+      "max": 0.05952380952380953,
+      "mean": 0.05952380952380953,
+      "min": 0.05952380952380953
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.10056702152402835,
+      "mean": 0.10056702152402835,
+      "min": 0.10056702152402835
+     }
+    },
+    "L4/novel-adj/structured": {
+     "ap": {
+      "max": 0.17994391958188413,
+      "mean": 0.17994391958188413,
+      "min": 0.17994391958188413
+     },
+     "empty_rejection": {
+      "max": 0.1583000333000333,
+      "mean": 0.1583000333000333,
+      "min": 0.1583000333000333
+     },
+     "exact": {
+      "max": 0.006048387096774193,
+      "mean": 0.006048387096774193,
+      "min": 0.006048387096774193
+     },
+     "f1": {
+      "max": 0.11587258508249196,
+      "mean": 0.11587258508249196,
+      "min": 0.11587258508249196
+     }
+    },
+    "L4/trained-adj/structured": {
+     "ap": {
+      "max": 0.1847490162174883,
+      "mean": 0.1847490162174883,
+      "min": 0.1847490162174883
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.026785714285714284,
+      "mean": 0.026785714285714284,
+      "min": 0.026785714285714284
+     },
+     "f1": {
+      "max": 0.14837131822425942,
+      "mean": 0.14837131822425942,
+      "min": 0.14837131822425942
+     }
+    }
+   }
+  },
+  "latent": {
+   "mean_checks": {
+    "L3_novel-adj_empty_rejection": 0.05,
+    "L3_novel-adj_f1": 0.0181988668425576,
+    "L3_trained-adj_empty_rejection": 0.045454545454545456,
+    "L3_trained-adj_f1": 0.050889678159561365,
+    "L4_novel-adj_empty_rejection": 0.2621948653198653,
+    "L4_novel-adj_f1": 0.016531606129767625,
+    "L4_trained-adj_empty_rejection": 0.0,
+    "L4_trained-adj_f1": 0.06400984636278755,
+    "held2_empty_rejection": 0.0,
+    "held2_f1": 0.005613261536913303,
+    "identity": 0.0,
+    "order": 0.59375
+   },
+   "precondition_seeds": [
+    false
+   ],
+   "seed_verdicts": [
+    false
+   ],
+   "special_seeds": {
+    "identity_exact": [
+     0.0
+    ],
+    "order_rate": [
+     0.59375
+    ]
+   },
+   "strata": {
+    "L1/edge/likes": {
+     "ap": {
+      "max": 0.0671442191332831,
+      "mean": 0.0671442191332831,
+      "min": 0.0671442191332831
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0034013605442176874,
+      "mean": 0.0034013605442176874,
+      "min": 0.0034013605442176874
+     }
+    },
+    "L1/edge/structured": {
+     "ap": {
+      "max": 0.27425687222464906,
+      "mean": 0.27425687222464906,
+      "min": 0.27425687222464906
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0625,
+      "mean": 0.0625,
+      "min": 0.0625
+     },
+     "f1": {
+      "max": 0.15528139872004001,
+      "mean": 0.15528139872004001,
+      "min": 0.15528139872004001
+     }
+    },
+    "L2/held2/likes": {
+     "ap": {
+      "max": 0.16847421341204113,
+      "mean": 0.16847421341204113,
+      "min": 0.16847421341204113
+     },
+     "empty_rejection": {
+      "max": 0.6666666666666666,
+      "mean": 0.6666666666666666,
+      "min": 0.6666666666666666
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.02795441856539975,
+      "mean": 0.02795441856539975,
+      "min": 0.02795441856539975
+     }
+    },
+    "L2/held2/structured": {
+     "ap": {
+      "max": 0.23931960283799214,
+      "mean": 0.23931960283799214,
+      "min": 0.23931960283799214
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.005613261536913303,
+      "mean": 0.005613261536913303,
+      "min": 0.005613261536913303
+     }
+    },
+    "L2/train2/structured": {
+     "ap": {
+      "max": 0.2717364604945054,
+      "mean": 0.2717364604945054,
+      "min": 0.2717364604945054
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/likes": {
+     "ap": {
+      "max": 0.11978105167241021,
+      "mean": 0.11978105167241021,
+      "min": 0.11978105167241021
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.11601227164689193,
+      "mean": 0.11601227164689193,
+      "min": 0.11601227164689193
+     }
+    },
+    "L3/novel-adj/structured": {
+     "ap": {
+      "max": 0.22648569147328956,
+      "mean": 0.22648569147328956,
+      "min": 0.22648569147328956
+     },
+     "empty_rejection": {
+      "max": 0.05,
+      "mean": 0.05,
+      "min": 0.05
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0181988668425576,
+      "mean": 0.0181988668425576,
+      "min": 0.0181988668425576
+     }
+    },
+    "L3/trained-adj/structured": {
+     "ap": {
+      "max": 0.190925602797257,
+      "mean": 0.190925602797257,
+      "min": 0.190925602797257
+     },
+     "empty_rejection": {
+      "max": 0.045454545454545456,
+      "mean": 0.045454545454545456,
+      "min": 0.045454545454545456
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.050889678159561365,
+      "mean": 0.050889678159561365,
+      "min": 0.050889678159561365
+     }
+    },
+    "L4/novel-adj/likes": {
+     "ap": {
+      "max": 0.08556181444879103,
+      "mean": 0.08556181444879103,
+      "min": 0.08556181444879103
+     },
+     "empty_rejection": {
+      "max": 0.16666666666666666,
+      "mean": 0.16666666666666666,
+      "min": 0.16666666666666666
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.06113827469531999,
+      "mean": 0.06113827469531999,
+      "min": 0.06113827469531999
+     }
+    },
+    "L4/novel-adj/structured": {
+     "ap": {
+      "max": 0.25277633297955593,
+      "mean": 0.25277633297955593,
+      "min": 0.25277633297955593
+     },
+     "empty_rejection": {
+      "max": 0.2621948653198653,
+      "mean": 0.2621948653198653,
+      "min": 0.2621948653198653
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.016531606129767625,
+      "mean": 0.016531606129767625,
+      "min": 0.016531606129767625
+     }
+    },
+    "L4/trained-adj/structured": {
+     "ap": {
+      "max": 0.17855415430811128,
+      "mean": 0.17855415430811128,
+      "min": 0.17855415430811128
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.06400984636278755,
+      "mean": 0.06400984636278755,
+      "min": 0.06400984636278755
+     }
+    }
+   }
+  }
+ },
+ "mlp-d32-edge": {
+  "entity_set": {
+   "mean_checks": {
+    "L3_novel-adj_empty_rejection": 1.0,
+    "L3_novel-adj_f1": 0.0,
+    "L3_trained-adj_empty_rejection": 1.0,
+    "L3_trained-adj_f1": 0.0,
+    "L4_novel-adj_empty_rejection": 1.0,
+    "L4_novel-adj_f1": 0.0,
+    "L4_trained-adj_empty_rejection": 1.0,
+    "L4_trained-adj_f1": 0.0,
+    "held2_empty_rejection": 1.0,
+    "held2_f1": 0.0,
+    "identity": 0.0,
+    "order": 0.0
+   },
+   "precondition_seeds": [
+    false
+   ],
+   "seed_verdicts": [
+    false
+   ],
+   "special_seeds": {
+    "identity_exact": [
+     0.0
+    ],
+    "order_rate": [
+     0.0
+    ]
+   },
+   "strata": {
+    "L1/edge/likes": {
+     "ap": {
+      "max": 0.6636112619505559,
+      "mean": 0.6636112619505559,
+      "min": 0.6636112619505559
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L1/edge/structured": {
+     "ap": {
+      "max": 0.8556370464852607,
+      "mean": 0.8556370464852607,
+      "min": 0.8556370464852607
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/likes": {
+     "ap": {
+      "max": 0.04820159735456248,
+      "mean": 0.04820159735456248,
+      "min": 0.04820159735456248
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/structured": {
+     "ap": {
+      "max": 0.07435665124850269,
+      "mean": 0.07435665124850269,
+      "min": 0.07435665124850269
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/train2/structured": {
+     "ap": {
+      "max": 0.07451389516791843,
+      "mean": 0.07451389516791843,
+      "min": 0.07451389516791843
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/likes": {
+     "ap": {
+      "max": 0.05775899237314128,
+      "mean": 0.05775899237314128,
+      "min": 0.05775899237314128
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/structured": {
+     "ap": {
+      "max": 0.0719105347351166,
+      "mean": 0.0719105347351166,
+      "min": 0.0719105347351166
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/trained-adj/structured": {
+     "ap": {
+      "max": 0.08359367175507253,
+      "mean": 0.08359367175507253,
+      "min": 0.08359367175507253
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/likes": {
+     "ap": {
+      "max": 0.06513695884004342,
+      "mean": 0.06513695884004342,
+      "min": 0.06513695884004342
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/structured": {
+     "ap": {
+      "max": 0.05752365395416406,
+      "mean": 0.05752365395416406,
+      "min": 0.05752365395416406
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/trained-adj/structured": {
+     "ap": {
+      "max": 0.07722524188207688,
+      "mean": 0.07722524188207688,
+      "min": 0.07722524188207688
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    }
+   }
+  },
+  "latent": null
+ },
+ "rescal-d32-edge": {
+  "entity_set": {
+   "mean_checks": {
+    "L3_novel-adj_empty_rejection": 1.0,
+    "L3_novel-adj_f1": 0.0,
+    "L3_trained-adj_empty_rejection": 1.0,
+    "L3_trained-adj_f1": 0.0,
+    "L4_novel-adj_empty_rejection": 1.0,
+    "L4_novel-adj_f1": 0.0,
+    "L4_trained-adj_empty_rejection": 1.0,
+    "L4_trained-adj_f1": 0.0,
+    "held2_empty_rejection": 1.0,
+    "held2_f1": 0.0,
+    "identity": 0.0,
+    "order": 0.0
+   },
+   "precondition_seeds": [
+    false
+   ],
+   "seed_verdicts": [
+    false
+   ],
+   "special_seeds": {
+    "identity_exact": [
+     0.0
+    ],
+    "order_rate": [
+     0.0
+    ]
+   },
+   "strata": {
+    "L1/edge/likes": {
+     "ap": {
+      "max": 0.4748209634716469,
+      "mean": 0.4748209634716469,
+      "min": 0.4748209634716469
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L1/edge/structured": {
+     "ap": {
+      "max": 0.46562403141859143,
+      "mean": 0.46562403141859143,
+      "min": 0.46562403141859143
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/likes": {
+     "ap": {
+      "max": 0.04820159735456248,
+      "mean": 0.04820159735456248,
+      "min": 0.04820159735456248
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/structured": {
+     "ap": {
+      "max": 0.07435665124850269,
+      "mean": 0.07435665124850269,
+      "min": 0.07435665124850269
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/train2/structured": {
+     "ap": {
+      "max": 0.07451389516791843,
+      "mean": 0.07451389516791843,
+      "min": 0.07451389516791843
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/likes": {
+     "ap": {
+      "max": 0.05775899237314128,
+      "mean": 0.05775899237314128,
+      "min": 0.05775899237314128
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/structured": {
+     "ap": {
+      "max": 0.0719105347351166,
+      "mean": 0.0719105347351166,
+      "min": 0.0719105347351166
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/trained-adj/structured": {
+     "ap": {
+      "max": 0.08359367175507253,
+      "mean": 0.08359367175507253,
+      "min": 0.08359367175507253
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/likes": {
+     "ap": {
+      "max": 0.06513695884004342,
+      "mean": 0.06513695884004342,
+      "min": 0.06513695884004342
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/structured": {
+     "ap": {
+      "max": 0.05752365395416406,
+      "mean": 0.05752365395416406,
+      "min": 0.05752365395416406
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/trained-adj/structured": {
+     "ap": {
+      "max": 0.07722524188207688,
+      "mean": 0.07722524188207688,
+      "min": 0.07722524188207688
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    }
+   }
+  },
+  "latent": {
+   "mean_checks": {
+    "L3_novel-adj_empty_rejection": 0.6893650793650793,
+    "L3_novel-adj_f1": 0.03823600493011871,
+    "L3_trained-adj_empty_rejection": 1.0,
+    "L3_trained-adj_f1": 0.019462921536019456,
+    "L4_novel-adj_empty_rejection": 0.0,
+    "L4_novel-adj_f1": 0.05947858222889235,
+    "L4_trained-adj_empty_rejection": 0.0,
+    "L4_trained-adj_f1": 0.07293841779135898,
+    "held2_empty_rejection": 0.0,
+    "held2_f1": 0.02513102141225177,
+    "identity": 0.0,
+    "order": 0.5
+   },
+   "precondition_seeds": [
+    false
+   ],
+   "seed_verdicts": [
+    false
+   ],
+   "special_seeds": {
+    "identity_exact": [
+     0.0
+    ],
+    "order_rate": [
+     0.5
+    ]
+   },
+   "strata": {
+    "L1/edge/likes": {
+     "ap": {
+      "max": 0.4748209634716469,
+      "mean": 0.4748209634716469,
+      "min": 0.4748209634716469
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L1/edge/structured": {
+     "ap": {
+      "max": 0.46562403141859143,
+      "mean": 0.46562403141859143,
+      "min": 0.46562403141859143
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/likes": {
+     "ap": {
+      "max": 0.03235680841745273,
+      "mean": 0.03235680841745273,
+      "min": 0.03235680841745273
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.08467872061689302,
+      "mean": 0.08467872061689302,
+      "min": 0.08467872061689302
+     }
+    },
+    "L2/held2/structured": {
+     "ap": {
+      "max": 0.018065198481295265,
+      "mean": 0.018065198481295265,
+      "min": 0.018065198481295265
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.02513102141225177,
+      "mean": 0.02513102141225177,
+      "min": 0.02513102141225177
+     }
+    },
+    "L2/train2/structured": {
+     "ap": {
+      "max": 0.020134852706857994,
+      "mean": 0.020134852706857994,
+      "min": 0.020134852706857994
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.03911910311108104,
+      "mean": 0.03911910311108104,
+      "min": 0.03911910311108104
+     }
+    },
+    "L3/novel-adj/likes": {
+     "ap": {
+      "max": 0.3936004260993276,
+      "mean": 0.3936004260993276,
+      "min": 0.3936004260993276
+     },
+     "empty_rejection": {
+      "max": 0.3333333333333333,
+      "mean": 0.3333333333333333,
+      "min": 0.3333333333333333
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.13121520350530377,
+      "mean": 0.13121520350530377,
+      "min": 0.13121520350530377
+     }
+    },
+    "L3/novel-adj/structured": {
+     "ap": {
+      "max": 0.11735092862598792,
+      "mean": 0.11735092862598792,
+      "min": 0.11735092862598792
+     },
+     "empty_rejection": {
+      "max": 0.6893650793650793,
+      "mean": 0.6893650793650793,
+      "min": 0.6893650793650793
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.03823600493011871,
+      "mean": 0.03823600493011871,
+      "min": 0.03823600493011871
+     }
+    },
+    "L3/trained-adj/structured": {
+     "ap": {
+      "max": 0.19110355034570056,
+      "mean": 0.19110355034570056,
+      "min": 0.19110355034570056
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.019462921536019456,
+      "mean": 0.019462921536019456,
+      "min": 0.019462921536019456
+     }
+    },
+    "L4/novel-adj/likes": {
+     "ap": {
+      "max": 0.04406539447398441,
+      "mean": 0.04406539447398441,
+      "min": 0.04406539447398441
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.10448212879074219,
+      "mean": 0.10448212879074219,
+      "min": 0.10448212879074219
+     }
+    },
+    "L4/novel-adj/structured": {
+     "ap": {
+      "max": 0.23202696451794877,
+      "mean": 0.23202696451794877,
+      "min": 0.23202696451794877
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0006720430107526882,
+      "mean": 0.0006720430107526882,
+      "min": 0.0006720430107526882
+     },
+     "f1": {
+      "max": 0.05947858222889235,
+      "mean": 0.05947858222889235,
+      "min": 0.05947858222889235
+     }
+    },
+    "L4/trained-adj/structured": {
+     "ap": {
+      "max": 0.15270989123162085,
+      "mean": 0.15270989123162085,
+      "min": 0.15270989123162085
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.07293841779135898,
+      "mean": 0.07293841779135898,
+      "min": 0.07293841779135898
+     }
+    }
+   }
+  }
+ },
+ "rescal-d32-path": {
+  "entity_set": {
+   "mean_checks": {
+    "L3_novel-adj_empty_rejection": 1.0,
+    "L3_novel-adj_f1": 0.0,
+    "L3_trained-adj_empty_rejection": 1.0,
+    "L3_trained-adj_f1": 0.0,
+    "L4_novel-adj_empty_rejection": 1.0,
+    "L4_novel-adj_f1": 0.0,
+    "L4_trained-adj_empty_rejection": 1.0,
+    "L4_trained-adj_f1": 0.0,
+    "held2_empty_rejection": 1.0,
+    "held2_f1": 0.0,
+    "identity": 0.0,
+    "order": 0.0
+   },
+   "precondition_seeds": [
+    false
+   ],
+   "seed_verdicts": [
+    false
+   ],
+   "special_seeds": {
+    "identity_exact": [
+     0.0
+    ],
+    "order_rate": [
+     0.0
+    ]
+   },
+   "strata": {
+    "L1/edge/likes": {
+     "ap": {
+      "max": 0.4075114393590509,
+      "mean": 0.4075114393590509,
+      "min": 0.4075114393590509
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L1/edge/structured": {
+     "ap": {
+      "max": 0.30145059518099365,
+      "mean": 0.30145059518099365,
+      "min": 0.30145059518099365
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/likes": {
+     "ap": {
+      "max": 0.04820159735456248,
+      "mean": 0.04820159735456248,
+      "min": 0.04820159735456248
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/structured": {
+     "ap": {
+      "max": 0.07435665124850269,
+      "mean": 0.07435665124850269,
+      "min": 0.07435665124850269
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/train2/structured": {
+     "ap": {
+      "max": 0.07451389516791843,
+      "mean": 0.07451389516791843,
+      "min": 0.07451389516791843
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/likes": {
+     "ap": {
+      "max": 0.05775899237314128,
+      "mean": 0.05775899237314128,
+      "min": 0.05775899237314128
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/structured": {
+     "ap": {
+      "max": 0.0719105347351166,
+      "mean": 0.0719105347351166,
+      "min": 0.0719105347351166
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/trained-adj/structured": {
+     "ap": {
+      "max": 0.08359367175507253,
+      "mean": 0.08359367175507253,
+      "min": 0.08359367175507253
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/likes": {
+     "ap": {
+      "max": 0.06513695884004342,
+      "mean": 0.06513695884004342,
+      "min": 0.06513695884004342
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/novel-adj/structured": {
+     "ap": {
+      "max": 0.05752365395416406,
+      "mean": 0.05752365395416406,
+      "min": 0.05752365395416406
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L4/trained-adj/structured": {
+     "ap": {
+      "max": 0.07722524188207688,
+      "mean": 0.07722524188207688,
+      "min": 0.07722524188207688
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    }
+   }
+  },
+  "latent": {
+   "mean_checks": {
+    "L3_novel-adj_empty_rejection": 0.3,
+    "L3_novel-adj_f1": 0.03277646961107652,
+    "L3_trained-adj_empty_rejection": 0.0,
+    "L3_trained-adj_f1": 0.10723709747433004,
+    "L4_novel-adj_empty_rejection": 0.7000000000000001,
+    "L4_novel-adj_f1": 0.05836706401259578,
+    "L4_trained-adj_empty_rejection": 0.5125000000000001,
+    "L4_trained-adj_f1": 0.0,
+    "held2_empty_rejection": 0.0,
+    "held2_f1": 0.057976189124710545,
+    "identity": 0.0,
+    "order": 0.5625
+   },
+   "precondition_seeds": [
+    false
+   ],
+   "seed_verdicts": [
+    false
+   ],
+   "special_seeds": {
+    "identity_exact": [
+     0.0
+    ],
+    "order_rate": [
+     0.5625
+    ]
+   },
+   "strata": {
+    "L1/edge/likes": {
+     "ap": {
+      "max": 0.4075114393590509,
+      "mean": 0.4075114393590509,
+      "min": 0.4075114393590509
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L1/edge/structured": {
+     "ap": {
+      "max": 0.30145059518099365,
+      "mean": 0.30145059518099365,
+      "min": 0.30145059518099365
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L2/held2/likes": {
+     "ap": {
+      "max": 0.12588169062206486,
+      "mean": 0.12588169062206486,
+      "min": 0.12588169062206486
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.12387773431376596,
+      "mean": 0.12387773431376596,
+      "min": 0.12387773431376596
+     }
+    },
+    "L2/held2/structured": {
+     "ap": {
+      "max": 0.06438039914696415,
+      "mean": 0.06438039914696415,
+      "min": 0.06438039914696415
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.057976189124710545,
+      "mean": 0.057976189124710545,
+      "min": 0.057976189124710545
+     }
+    },
+    "L2/train2/structured": {
+     "ap": {
+      "max": 0.3256938559396088,
+      "mean": 0.3256938559396088,
+      "min": 0.3256938559396088
+     },
+     "empty_rejection": {
+      "max": 1.0,
+      "mean": 1.0,
+      "min": 1.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    },
+    "L3/novel-adj/likes": {
+     "ap": {
+      "max": 0.1266831239198509,
+      "mean": 0.1266831239198509,
+      "min": 0.1266831239198509
+     },
+     "empty_rejection": {
+      "max": 0.5,
+      "mean": 0.5,
+      "min": 0.5
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.05519259966492087,
+      "mean": 0.05519259966492087,
+      "min": 0.05519259966492087
+     }
+    },
+    "L3/novel-adj/structured": {
+     "ap": {
+      "max": 0.1296053991057053,
+      "mean": 0.1296053991057053,
+      "min": 0.1296053991057053
+     },
+     "empty_rejection": {
+      "max": 0.3,
+      "mean": 0.3,
+      "min": 0.3
+     },
+     "exact": {
+      "max": 0.0020833333333333333,
+      "mean": 0.0020833333333333333,
+      "min": 0.0020833333333333333
+     },
+     "f1": {
+      "max": 0.03277646961107652,
+      "mean": 0.03277646961107652,
+      "min": 0.03277646961107652
+     }
+    },
+    "L3/trained-adj/structured": {
+     "ap": {
+      "max": 0.12945452330350923,
+      "mean": 0.12945452330350923,
+      "min": 0.12945452330350923
+     },
+     "empty_rejection": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.10723709747433004,
+      "mean": 0.10723709747433004,
+      "min": 0.10723709747433004
+     }
+    },
+    "L4/novel-adj/likes": {
+     "ap": {
+      "max": 0.23591369533356274,
+      "mean": 0.23591369533356274,
+      "min": 0.23591369533356274
+     },
+     "empty_rejection": {
+      "max": 0.40277777777777785,
+      "mean": 0.40277777777777785,
+      "min": 0.40277777777777785
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.08722329653510036,
+      "mean": 0.08722329653510036,
+      "min": 0.08722329653510036
+     }
+    },
+    "L4/novel-adj/structured": {
+     "ap": {
+      "max": 0.13843305160716857,
+      "mean": 0.13843305160716857,
+      "min": 0.13843305160716857
+     },
+     "empty_rejection": {
+      "max": 0.7000000000000001,
+      "mean": 0.7000000000000001,
+      "min": 0.7000000000000001
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.05836706401259578,
+      "mean": 0.05836706401259578,
+      "min": 0.05836706401259578
+     }
+    },
+    "L4/trained-adj/structured": {
+     "ap": {
+      "max": 0.1711903379044551,
+      "mean": 0.1711903379044551,
+      "min": 0.1711903379044551
+     },
+     "empty_rejection": {
+      "max": 0.5125000000000001,
+      "mean": 0.5125000000000001,
+      "min": 0.5125000000000001
+     },
+     "exact": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     },
+     "f1": {
+      "max": 0.0,
+      "mean": 0.0,
+      "min": 0.0
+     }
+    }
+   }
+  }
+ }
+}
