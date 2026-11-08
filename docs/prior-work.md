@@ -8,6 +8,13 @@ studies are not yet reviewed.
 
 ## Search record and evidence levels
 
+2026-11-09: [set operators v1 review](set-operators-v1-review.md) distinguishes
+the free-matrix orthogonal construction from the K=4 learned bank, calls for
+canonical-set decoding and single-hop set diagnostics, and corrects oracle-size
+top-k's claimed F1 bound **[derived]**. CQD and TensorLog primary abstracts
+reopened; their relationship to the local diagnostics is qualified. No run or
+contract edit.
+
 2026-11-09: [relation operator space v1 review](relation-operator-space-v1-review.md)
 identifies held-out-label ambiguity, taught/full-graph target conflicts,
 diagnostic eligibility, unsupported completion gates, whitening scale and
