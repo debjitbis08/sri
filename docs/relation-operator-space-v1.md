@@ -1,7 +1,7 @@
 # Relation operator space v1
 
-**Draft 2026-11-09, revised the same day after [review](relation-operator-space-v1-review.md).
-Not frozen.** The first check proposed by the
+**Contract frozen 2026-11-09 before smoke or main training**, on the user's approval. Drafted and revised the
+same day after [review](relation-operator-space-v1-review.md). The first check proposed by the
 [relation-algebra code-space note](relation-algebra-code-space-notes.md) and its
 [review](relation-algebra-code-space-review.md). It tests a representation, not a
 reasoning architecture: the bilinear scorer and a shared operator bank alone, with no
@@ -348,13 +348,12 @@ parameter, optimizer, checkpoint and retained bytes. Unavailable values are null
 reason. Selection and smoke costs are included. Quality is reported against measured cost
 at equal updates; no latency or scaling claims.
 
-## Before freezing
+## Runner and commands
 
-- User approval of the fixture, arms and decision rule (one external review done).
-- Runner `experiments/relation_operator_space.py`; smoke (seed 450, all arms, 200
-  updates) checks mechanics only.
+Runner `experiments/relation_operator_space.py`; the smoke run (seed 450, all arms, 200
+updates, learning-rate check skipped and lr 3e-3 used) checks mechanics only and writes
+separate files.
 
-Commands (after freezing):
 
     EV_SMOKE=1 EV_WORKERS=3 .venv/bin/python -m experiments.relation_operator_space
     EV_WORKERS=3 .venv/bin/python -m experiments.relation_operator_space
