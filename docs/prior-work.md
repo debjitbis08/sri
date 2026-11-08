@@ -2411,3 +2411,10 @@ guaranteed; composition needs path training or whitened codes; applied operators
 scores fix no geometry (behavioural similarity first, cosine only under unit norm); meta-facts give coupling, not
 meaning; learned banks are not closed, so operator converse error replaces the permutation diagnostic; ComplEx and
 RotatE commute.
+
+**Relation operator space v1 draft (2026-11-09).** [Contract draft](relation-operator-space-v1.md), the first check
+from the review. **[abstract]** R-GCN basis decomposition (shared bases for rare relations; block-diagonal
+alternative), RESCAL (full matrix per relation, the unshared control), Query2Box (multi-hop queries as answer sets;
+disjunction needs dimension proportional to the number of entities), Neural LP (learned composition of relation
+matrices over entity indices; the entity-set readout resembles it and therefore stays diagnostic). **[derived]**
+ComplEx/RotatE products commute, so they are not run on the order fixture.
