@@ -8,6 +8,13 @@ studies are not yet reviewed.
 
 ## Search record and evidence levels
 
+2026-11-09: [relation operator space v1 review](relation-operator-space-v1-review.md)
+identifies held-out-label ambiguity, taught/full-graph target conflicts,
+diagnostic eligibility, unsupported completion gates, whitening scale and
+remaining coefficient gauge freedom **[derived]**. Query2Box's abstract reopened;
+its disjunction result does not justify an unrestricted impossibility claim.
+No experiment or contract change.
+
 2026-11-09: [relation-algebra code-space review](relation-algebra-code-space-review.md)
 checks the shared-basis proposal. TuckER's score parametrization and Guu et al.'s
 path-training motivation **[read: primary-source sections]**; gaps between
@@ -2418,3 +2425,7 @@ alternative), RESCAL (full matrix per relation, the unshared control), Query2Box
 disjunction needs dimension proportional to the number of entities), Neural LP (learned composition of relation
 matrices over entity indices; the entity-set readout resembles it and therefore stays diagnostic). **[derived]**
 ComplEx/RotatE products commute, so they are not run on the order fixture.
+**Revised 2026-11-09** after the [draft review](relation-operator-space-v1-review.md): all edges taught (no completion;
+held-out positives would otherwise be training negatives), path types and lengths held out; fit precondition instead
+of an edge-completion gate; order and identity eligibility; whitening normalized to YYᵀ ≈ I; coefficient cosine
+dropped (not identified); type-only similarity comparator; Query2Box disjunction bound stated with its setting.
