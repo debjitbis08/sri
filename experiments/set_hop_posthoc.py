@@ -1,6 +1,9 @@
 """Post hoc (descriptive), after balanced exposure at grown8 v1: one-step F1 per people-domain structured relation
 over all people starts with a non-empty answer, for existing checkpoints at several fixtures and d.
 Run: .venv/bin/python -m experiments.set_hop_posthoc"""
+import os
+for _v in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS'):
+    os.environ.setdefault(_v, '1')          # before numpy: one math-library thread per worker
 import json, gzip, multiprocessing
 import numpy as np, torch
 from experiments import set_scaling as SS

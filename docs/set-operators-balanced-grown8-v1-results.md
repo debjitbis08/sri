@@ -103,8 +103,12 @@ Measured; nondeterministic.
   - The 4 fits took 685–706 s each: training 444–503 s and evaluation 201–239 s, at 70–72 ms per update including
     gate probes.
   - The 12 reads took 74 s.
-- **Measurement conditions:** the machine carried other load; the load average was 44 at the end of the run.
-  Times are not comparable with scaling v1's.
+- **Measurement conditions (corrected 2026-11-09):** an earlier version of this note blamed other load on the
+  machine. The load was the run's own. The runner imports numpy before `set_scaling` sets its one-thread limit for
+  the math library (OpenBLAS), so each worker ran 12 OpenBLAS threads on 12 cores. Torch training stayed
+  single-threaded. Per-update times are therefore about three times scaling v1's (21–23 ms) and are not
+  comparable. Results are unaffected: a single-threaded re-evaluation of the seed-450 `cover` checkpoint
+  reproduces every recorded gate value exactly.
 - **Post hoc read:** 28 checkpoints in 30 s.
 - **Peak memory:** largest peak RSS 473 MiB.
 - **Tuning:** none.
