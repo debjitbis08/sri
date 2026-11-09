@@ -1,0 +1,654 @@
+{
+ "aggregate_worker_cpu_seconds": 240.18580061,
+ "blas_configuration": "{\n  \"Compilers\": {\n    \"c\": {\n      \"name\": \"gcc\",\n      \"linker\": \"ld.bfd\",\n      \"version\": \"14.2.1\",\n      \"commands\": \"cc\"\n    },\n    \"cython\": {\n      \"name\": \"cython\",\n      \"linker\": \"cython\",\n      \"version\": \"3.3.0\",\n      \"commands\": \"cython\"\n    },\n    \"c++\": {\n      \"name\": \"gcc\",\n      \"linker\": \"ld.bfd\",\n      \"version\": \"14.2.1\",\n      \"commands\": \"c++\"\n    }\n  },\n  \"Machine Information\": {\n    \"host\": {\n      \"cpu\": \"x86_64\",\n      \"family\": \"x86_64\",\n      \"endian\": \"little\",\n      \"system\": \"linux\"\n    },\n    \"build\": {\n      \"cpu\": \"x86_64\",\n      \"family\": \"x86_64\",\n      \"endian\": \"little\",\n      \"system\": \"linux\"\n    }\n  },\n  \"Build Dependencies\": {\n    \"blas\": {\n      \"name\": \"scipy-openblas\",\n      \"found\": true,\n      \"version\": \"0.3.34.106.0\",\n      \"detection method\": \"pkgconfig\",\n      \"include directory\": \"/opt/_internal/cpython-3.12.13/lib/python3.12/site-packages/scipy_openblas64/include\",\n      \"lib directory\": \"/opt/_internal/cpython-3.12.13/lib/python3.12/site-packages/scipy_openblas64/lib\",\n      \"openblas configuration\": \"OpenBLAS 0.3.34.106.0  USE64BITINT DYNAMIC_ARCH NO_AFFINITY SkylakeX MAX_THREADS=64\",\n      \"pc file directory\": \"/project/.openblas\"\n    },\n    \"lapack\": {\n      \"name\": \"scipy-openblas\",\n      \"found\": true,\n      \"version\": \"0.3.34.106.0\",\n      \"detection method\": \"pkgconfig\",\n      \"include directory\": \"/opt/_internal/cpython-3.12.13/lib/python3.12/site-packages/scipy_openblas64/include\",\n      \"lib directory\": \"/opt/_internal/cpython-3.12.13/lib/python3.12/site-packages/scipy_openblas64/lib\",\n      \"openblas configuration\": \"OpenBLAS 0.3.34.106.0  USE64BITINT DYNAMIC_ARCH NO_AFFINITY SkylakeX MAX_THREADS=64\",\n      \"pc file directory\": \"/project/.openblas\"\n    }\n  },\n  \"Python Information\": {\n    \"path\": \"/tmp/build-env-ptu49_tp/bin/python\",\n    \"version\": \"3.12\"\n  },\n  \"SIMD Extensions\": {\n    \"baseline\": [\n      \"X86_V2\"\n    ],\n    \"found\": [\n      \"X86_V3\"\n    ],\n    \"not found\": [\n      \"X86_V4\",\n      \"AVX512_ICL\",\n      \"AVX512_SPR\"\n    ]\n  }\n}\n",
+ "command": "/home/debjit/code/sri/experiments/set_scaling.py",
+ "contract_sha256": "327b1bb59c32d337734a5e934c72b95666ca95e6b3bffb2c6d3d147e74f079ff",
+ "cpu_model": "AMD Ryzen 5 3600 6-Core Processor",
+ "device": "cpu",
+ "dirty_including_untracked": true,
+ "dtype": "float32",
+ "fixture_reads_wall_seconds": 19.977945239981636,
+ "largest_child_peak_rss_kib": 618516,
+ "numpy": "2.5.4",
+ "os": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+ "parent_peak_rss_kib": 618516,
+ "python": "3.12.3",
+ "resumed_tasks": 0,
+ "revision": "4d8314d43a9a5506d42ed93b1433e120b3db3512",
+ "rss_convention": "ru_maxrss in KiB per process",
+ "runner_sha256": "b21c71d922161c3428481f3d903f0840971c1f10ce367b0ea34d572f73a3f205",
+ "scope": "nondeterministic timing",
+ "seed_policy": "seeds (450,); split 2031; evaluation sets 2032 (mixed [2032, 1]); probe 2033; set statistics 2034; exact construction seed 0",
+ "smoke": true,
+ "source_hashes": {
+  "experiments/durable.py": "50024aaeb0527c8f7dec2fffe8dbd8d46d683d2e19aa29f7c37536461573ae05",
+  "experiments/number_systems.py": "15302464b7e4415db2dd80976d6916adf6eb32aceabe31fcd6c9273bcb45b62c",
+  "experiments/relation_operator_space.py": "2047c159aa9fd1c09a01afc01eec92c03f6a189f6ba640fbde03ccc8d7598a3a",
+  "experiments/set_operators.py": "e8080720fe8224ba5f446c6b0a1fc74d77b488e856817d253c6a2f3ac7c03b9a"
+ },
+ "stage_jobs": {
+  "stage1": 14,
+  "stage2": 3
+ },
+ "tasks": {
+  "base-bank-std-d32-T16000-seed450": {
+   "adam_moment_bytes": 55048,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 30231,
+   "cpu_seconds": 2.531131887,
+   "distinct_queries_note": "python hash of (relation, set bytes); nondeterministic across processes, collisions negligible",
+   "distinct_supervised_queries": 9601,
+   "gate_probe_points": 8,
+   "generated_positive_targets": 63680,
+   "gradient_bytes": 27524,
+   "ms_per_update_including_probes": 7.071412124999999,
+   "optimizer_steps": 200,
+   "parameter_bytes": 27524,
+   "peak_rss_kib": 371556,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 0.6321150019999999,
+     "wall_seconds": 0.6321201329992618
+    },
+    "generation": {
+     "cpu_seconds": 0.47881031599999996,
+     "wall_seconds": 0.47882993100211024
+    },
+    "save": {
+     "cpu_seconds": 0.00453510200000018,
+     "wall_seconds": 0.004532961989752948
+    },
+    "training": {
+     "cpu_seconds": 1.414282425,
+     "wall_seconds": 1.4143322799936868
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 6881,
+   "wall_seconds": 2.5312342919933144
+  },
+  "base-bank-std-d32-T4000-seed450": {
+   "adam_moment_bytes": 55048,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 30221,
+   "cpu_seconds": 2.5885445579999997,
+   "distinct_queries_note": "python hash of (relation, set bytes); nondeterministic across processes, collisions negligible",
+   "distinct_supervised_queries": 9601,
+   "gate_probe_points": 8,
+   "generated_positive_targets": 63680,
+   "gradient_bytes": 27524,
+   "ms_per_update_including_probes": 7.283214645,
+   "optimizer_steps": 200,
+   "parameter_bytes": 27524,
+   "peak_rss_kib": 372092,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 0.639585346,
+     "wall_seconds": 0.6397305710124783
+    },
+    "generation": {
+     "cpu_seconds": 0.48749728099999995,
+     "wall_seconds": 0.487512849009363
+    },
+    "save": {
+     "cpu_seconds": 0.003266732000000161,
+     "wall_seconds": 0.0032651090004947037
+    },
+    "training": {
+     "cpu_seconds": 1.456642929,
+     "wall_seconds": 1.4568037909921259
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 6881,
+   "wall_seconds": 2.5889085980015807
+  },
+  "base-bank-std-d32-T64000-seed450": {
+   "adam_moment_bytes": 55048,
+   "batch": 64,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 30231,
+   "cpu_seconds": 2.870237465,
+   "distinct_queries_note": "python hash of (relation, set bytes); nondeterministic across processes, collisions negligible",
+   "distinct_supervised_queries": 9601,
+   "gate_probe_points": 8,
+   "generated_positive_targets": 63680,
+   "gradient_bytes": 27524,
+   "ms_per_update_including_probes": 8.376759405,
+   "optimizer_steps": 200,
+   "parameter_bytes": 27524,
+   "peak_rss_kib": 370260,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 0.6789870470000001,
+     "wall_seconds": 0.6838339710084256
+    },
+    "generation": {
+     "cpu_seconds": 0.5106966629999999,
+     "wall_seconds": 0.510703868989367
+    },
+    "save": {
+     "cpu_seconds": 0.004101012999999654,
+     "wall_seconds": 0.0040985249797813594
+    },
+    "training": {
+     "cpu_seconds": 1.675351881,
+     "wall_seconds": 1.675488030014094
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 6881,
+   "wall_seconds": 2.875249166012509
+  },
+  "base-exact-none-d86-T0-seed0": {
+   "adam_moment_bytes": 0,
+   "batch": 64,
+   "candidate_labels": null,
+   "checkpoint_bytes": 268638,
+   "cpu_seconds": 1.136259211,
+   "distinct_queries_note": "python hash of (relation, set bytes); nondeterministic across processes, collisions negligible",
+   "distinct_supervised_queries": null,
+   "gate_probe_points": 0,
+   "generated_positive_targets": null,
+   "gradient_bytes": 0,
+   "optimizer_steps": 0,
+   "parameter_bytes": 0,
+   "peak_rss_kib": 368876,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 0.6521011830000001,
+     "wall_seconds": 0.6521098859957419
+    },
+    "generation": {
+     "cpu_seconds": 0.479956246,
+     "wall_seconds": 0.4799987120204605
+    },
+    "save": {
+     "cpu_seconds": 0.003043571000000078,
+     "wall_seconds": 0.0030427049787249416
+    }
+   },
+   "query_exposures": null,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 0,
+   "wall_seconds": 1.136324433988193
+  },
+  "copies2-exact-none-d172-T0-seed0": {
+   "adam_moment_bytes": 0,
+   "batch": 64,
+   "candidate_labels": null,
+   "checkpoint_bytes": 1067458,
+   "cpu_seconds": 2.065490568,
+   "distinct_queries_note": "python hash of (relation, set bytes); nondeterministic across processes, collisions negligible",
+   "distinct_supervised_queries": null,
+   "gate_probe_points": 0,
+   "generated_positive_targets": null,
+   "gradient_bytes": 0,
+   "optimizer_steps": 0,
+   "parameter_bytes": 0,
+   "peak_rss_kib": 379900,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 1.4693242860000002,
+     "wall_seconds": 1.4694385900220368
+    },
+    "generation": {
+     "cpu_seconds": 0.591170179,
+     "wall_seconds": 0.5912066710006911
+    },
+    "save": {
+     "cpu_seconds": 0.00341229200000015,
+     "wall_seconds": 0.0034115920134354383
+    }
+   },
+   "query_exposures": null,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 0,
+   "wall_seconds": 2.0656513610156253
+  },
+  "copies4-exact-none-d344-T0-seed0": {
+   "adam_moment_bytes": 0,
+   "batch": 64,
+   "candidate_labels": null,
+   "checkpoint_bytes": 4262594,
+   "cpu_seconds": 4.331615237,
+   "distinct_queries_note": "python hash of (relation, set bytes); nondeterministic across processes, collisions negligible",
+   "distinct_supervised_queries": null,
+   "gate_probe_points": 0,
+   "generated_positive_targets": null,
+   "gradient_bytes": 0,
+   "optimizer_steps": 0,
+   "parameter_bytes": 0,
+   "peak_rss_kib": 416288,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 3.722252589,
+     "wall_seconds": 3.722462842997629
+    },
+    "generation": {
+     "cpu_seconds": 0.600138203,
+     "wall_seconds": 0.6001449219766073
+    },
+    "save": {
+     "cpu_seconds": 0.005076692000000271,
+     "wall_seconds": 0.005075421999208629
+    }
+   },
+   "query_exposures": null,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 0,
+   "wall_seconds": 4.331844813015778
+  },
+  "copies8-bank-share-d32-T16000-seed450": {
+   "adam_moment_bytes": 209160,
+   "batch": 64,
+   "candidate_labels": 8806400,
+   "checkpoint_bytes": 107401,
+   "cpu_seconds": 15.973068324,
+   "distinct_queries_note": "python hash of (relation, set bytes); nondeterministic across processes, collisions negligible",
+   "distinct_supervised_queries": 10745,
+   "gate_probe_points": 8,
+   "generated_positive_targets": 67614,
+   "gradient_bytes": 104580,
+   "ms_per_update_including_probes": 24.365565134999997,
+   "optimizer_steps": 200,
+   "parameter_bytes": 104580,
+   "peak_rss_kib": 513280,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 10.522056626000001,
+     "wall_seconds": 10.524737853993429
+    },
+    "generation": {
+     "cpu_seconds": 0.574214639,
+     "wall_seconds": 0.5743087540031411
+    },
+    "save": {
+     "cpu_seconds": 0.0026798509999999,
+     "wall_seconds": 0.002678227989235893
+    },
+    "training": {
+     "cpu_seconds": 4.873113027,
+     "wall_seconds": 4.873660826997366
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 26145,
+   "wall_seconds": 15.976397750986507
+  },
+  "copies8-bank-std-d32-T128000-seed450": {
+   "adam_moment_bytes": 209160,
+   "batch": 64,
+   "candidate_labels": 8806400,
+   "checkpoint_bytes": 107391,
+   "cpu_seconds": 16.007055744,
+   "distinct_queries_note": "python hash of (relation, set bytes); nondeterministic across processes, collisions negligible",
+   "distinct_supervised_queries": 10745,
+   "gate_probe_points": 8,
+   "generated_positive_targets": 67614,
+   "gradient_bytes": 104580,
+   "ms_per_update_including_probes": 25.22720307,
+   "optimizer_steps": 200,
+   "parameter_bytes": 104580,
+   "peak_rss_kib": 513116,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 10.262024501000003,
+     "wall_seconds": 10.265490477991989
+    },
+    "generation": {
+     "cpu_seconds": 0.695569297,
+     "wall_seconds": 0.6956550259783398
+    },
+    "save": {
+     "cpu_seconds": 0.0029782709999999213,
+     "wall_seconds": 0.0029755739960819483
+    },
+    "training": {
+     "cpu_seconds": 5.045440614,
+     "wall_seconds": 5.047049763990799
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 26145,
+   "wall_seconds": 16.01222688300186
+  },
+  "copies8-bank-std-d32-T16000-seed450": {
+   "adam_moment_bytes": 209160,
+   "batch": 64,
+   "candidate_labels": 8806400,
+   "checkpoint_bytes": 107317,
+   "cpu_seconds": 18.072013922,
+   "distinct_queries_note": "python hash of (relation, set bytes); nondeterministic across processes, collisions negligible",
+   "distinct_supervised_queries": 10745,
+   "gate_probe_points": 8,
+   "generated_positive_targets": 67614,
+   "gradient_bytes": 104580,
+   "ms_per_update_including_probes": 25.104534349999998,
+   "optimizer_steps": 200,
+   "parameter_bytes": 104580,
+   "peak_rss_kib": 510076,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 12.434220229,
+     "wall_seconds": 12.43903069201042
+    },
+    "generation": {
+     "cpu_seconds": 0.61185793,
+     "wall_seconds": 0.6119067359832115
+    },
+    "save": {
+     "cpu_seconds": 0.00368804200000028,
+     "wall_seconds": 0.0036861269909422845
+    },
+    "training": {
+     "cpu_seconds": 5.02090687,
+     "wall_seconds": 5.027240993978921
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 26145,
+   "wall_seconds": 18.08322906299145
+  },
+  "copies8-bank-std-d512-T16000-seed450": {
+   "adam_moment_bytes": 11206920,
+   "batch": 64,
+   "candidate_labels": 8806400,
+   "checkpoint_bytes": 5606271,
+   "cpu_seconds": 40.815659868000004,
+   "distinct_queries_note": "python hash of (relation, set bytes); nondeterministic across processes, collisions negligible",
+   "distinct_supervised_queries": 10745,
+   "gate_probe_points": 8,
+   "generated_positive_targets": 67614,
+   "gradient_bytes": 5603460,
+   "ms_per_update_including_probes": 128.46205197,
+   "optimizer_steps": 200,
+   "parameter_bytes": 5603460,
+   "peak_rss_kib": 537920,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 14.391680237,
+     "wall_seconds": 14.394272886012914
+    },
+    "generation": {
+     "cpu_seconds": 0.7203436910000001,
+     "wall_seconds": 0.720378454978345
+    },
+    "save": {
+     "cpu_seconds": 0.0059533729999969864,
+     "wall_seconds": 0.0059508779959287494
+    },
+    "training": {
+     "cpu_seconds": 25.692410394,
+     "wall_seconds": 25.696950493002078
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 1400865,
+   "wall_seconds": 40.822842568013584
+  },
+  "copies8-exact-none-d688-T0-seed0": {
+   "adam_moment_bytes": 0,
+   "batch": 64,
+   "candidate_labels": null,
+   "checkpoint_bytes": 17042882,
+   "cpu_seconds": 18.695487396999997,
+   "distinct_queries_note": "python hash of (relation, set bytes); nondeterministic across processes, collisions negligible",
+   "distinct_supervised_queries": null,
+   "gate_probe_points": 0,
+   "generated_positive_targets": null,
+   "gradient_bytes": 0,
+   "optimizer_steps": 0,
+   "parameter_bytes": 0,
+   "peak_rss_kib": 538560,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 17.746735259999998,
+     "wall_seconds": 17.7496866559959
+    },
+    "generation": {
+     "cpu_seconds": 0.9190065500000001,
+     "wall_seconds": 0.9190486409934238
+    },
+    "save": {
+     "cpu_seconds": 0.013307327999999785,
+     "wall_seconds": 0.013304221007274464
+    }
+   },
+   "query_exposures": null,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 0,
+   "wall_seconds": 18.69849316700129
+  },
+  "grown2-exact-none-d174-T0-seed0": {
+   "adam_moment_bytes": 0,
+   "batch": 64,
+   "candidate_labels": null,
+   "checkpoint_bytes": 1092345,
+   "cpu_seconds": 2.55626599,
+   "distinct_queries_note": "python hash of (relation, set bytes); nondeterministic across processes, collisions negligible",
+   "distinct_supervised_queries": null,
+   "gate_probe_points": 0,
+   "generated_positive_targets": null,
+   "gradient_bytes": 0,
+   "optimizer_steps": 0,
+   "parameter_bytes": 0,
+   "peak_rss_kib": 379992,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 1.53043178,
+     "wall_seconds": 1.5304962680093013
+    },
+    "generation": {
+     "cpu_seconds": 1.0204862469999998,
+     "wall_seconds": 1.0208108669903595
+    },
+    "save": {
+     "cpu_seconds": 0.003668292000000406,
+     "wall_seconds": 0.0036671559792011976
+    }
+   },
+   "query_exposures": null,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 0,
+   "wall_seconds": 2.556668582983548
+  },
+  "grown4-exact-none-d350-T0-seed0": {
+   "adam_moment_bytes": 0,
+   "batch": 64,
+   "candidate_labels": null,
+   "checkpoint_bytes": 4412473,
+   "cpu_seconds": 5.728563613,
+   "distinct_queries_note": "python hash of (relation, set bytes); nondeterministic across processes, collisions negligible",
+   "distinct_supervised_queries": null,
+   "gate_probe_points": 0,
+   "generated_positive_targets": null,
+   "gradient_bytes": 0,
+   "optimizer_steps": 0,
+   "parameter_bytes": 0,
+   "peak_rss_kib": 410156,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 4.636243656,
+     "wall_seconds": 4.6436862429836765
+    },
+    "generation": {
+     "cpu_seconds": 1.080943111,
+     "wall_seconds": 1.0824953569972422
+    },
+    "save": {
+     "cpu_seconds": 0.0066257439999999335,
+     "wall_seconds": 0.006619849998969585
+    }
+   },
+   "query_exposures": null,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 0,
+   "wall_seconds": 5.737575296981959
+  },
+  "grown8-bank-std-d32-T16000-seed450": {
+   "adam_moment_bytes": 212744,
+   "batch": 64,
+   "candidate_labels": 8985600,
+   "checkpoint_bytes": 109099,
+   "cpu_seconds": 20.175494073,
+   "distinct_queries_note": "python hash of (relation, set bytes); nondeterministic across processes, collisions negligible",
+   "distinct_supervised_queries": 10801,
+   "gate_probe_points": 8,
+   "generated_positive_targets": 68677,
+   "gradient_bytes": 106372,
+   "ms_per_update_including_probes": 33.09582735000001,
+   "optimizer_steps": 200,
+   "parameter_bytes": 106372,
+   "peak_rss_kib": 518732,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 12.553853285000002,
+     "wall_seconds": 12.554568967985688
+    },
+    "generation": {
+     "cpu_seconds": 0.996537164,
+     "wall_seconds": 0.9966661290090997
+    },
+    "save": {
+     "cpu_seconds": 0.004507663000001827,
+     "wall_seconds": 0.004505012009758502
+    },
+    "training": {
+     "cpu_seconds": 6.61916547,
+     "wall_seconds": 6.624349671998061
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 26593,
+   "wall_seconds": 20.18154577797395
+  },
+  "grown8-bank-std-d512-T16000-seed450": {
+   "adam_moment_bytes": 11264264,
+   "batch": 64,
+   "candidate_labels": 8985600,
+   "checkpoint_bytes": 5634933,
+   "cpu_seconds": 42.087274903,
+   "distinct_queries_note": "python hash of (relation, set bytes); nondeterministic across processes, collisions negligible",
+   "distinct_supervised_queries": 10801,
+   "gate_probe_points": 8,
+   "generated_positive_targets": 68677,
+   "gradient_bytes": 5632132,
+   "ms_per_update_including_probes": 128.72675426,
+   "optimizer_steps": 200,
+   "parameter_bytes": 5632132,
+   "peak_rss_kib": 543708,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 15.096715338,
+     "wall_seconds": 15.099556097004097
+    },
+    "generation": {
+     "cpu_seconds": 1.234937397,
+     "wall_seconds": 1.2350395059911534
+    },
+    "save": {
+     "cpu_seconds": 0.0051448230000019635,
+     "wall_seconds": 0.005143263028003275
+    },
+    "training": {
+     "cpu_seconds": 25.745350852,
+     "wall_seconds": 25.75731814900064
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 1408033,
+   "wall_seconds": 42.10220615900471
+  },
+  "grown8-exact-none-d702-T0-seed0": {
+   "adam_moment_bytes": 0,
+   "batch": 64,
+   "candidate_labels": null,
+   "checkpoint_bytes": 17743417,
+   "cpu_seconds": 24.326332245000003,
+   "distinct_queries_note": "python hash of (relation, set bytes); nondeterministic across processes, collisions negligible",
+   "distinct_supervised_queries": null,
+   "gate_probe_points": 0,
+   "generated_positive_targets": null,
+   "gradient_bytes": 0,
+   "optimizer_steps": 0,
+   "parameter_bytes": 0,
+   "peak_rss_kib": 562960,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 22.901453074,
+     "wall_seconds": 22.90755020501092
+    },
+    "generation": {
+     "cpu_seconds": 1.393177174,
+     "wall_seconds": 1.3932127970037982
+    },
+    "save": {
+     "cpu_seconds": 0.014054567999998824,
+     "wall_seconds": 0.01405104500008747
+    }
+   },
+   "query_exposures": null,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 0,
+   "wall_seconds": 24.33248437801376
+  },
+  "grown8-free-std-d32-T16000-seed450": {
+   "adam_moment_bytes": 245256,
+   "batch": 64,
+   "candidate_labels": 8985600,
+   "checkpoint_bytes": 125076,
+   "cpu_seconds": 20.225305605,
+   "distinct_queries_note": "python hash of (relation, set bytes); nondeterministic across processes, collisions negligible",
+   "distinct_supervised_queries": 10801,
+   "gate_probe_points": 8,
+   "generated_positive_targets": 68677,
+   "gradient_bytes": 122628,
+   "ms_per_update_including_probes": 25.924118744999998,
+   "optimizer_steps": 200,
+   "parameter_bytes": 122628,
+   "peak_rss_kib": 521240,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 13.819340828,
+     "wall_seconds": 13.820359169010771
+    },
+    "generation": {
+     "cpu_seconds": 1.217477326,
+     "wall_seconds": 1.2189353430003393
+    },
+    "save": {
+     "cpu_seconds": 0.0025880620000009458,
+     "wall_seconds": 0.0025872060214169323
+    },
+    "training": {
+     "cpu_seconds": 5.1848237489999995,
+     "wall_seconds": 5.185025137994671
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 30657,
+   "wall_seconds": 20.22799194898107
+  }
+ },
+ "threads_per_worker": 1,
+ "torch": "2.14.1+cpu",
+ "torch_configuration": "PyTorch built with:\n  - GCC 13.3\n  - C++ Version: 202002\n  - Intel(R) oneAPI Math Kernel Library Version 2024.2-Product Build 20240605 for Intel(R) 64 architecture applications\n  - Intel(R) MKL-DNN v3.12.0 (Git Hash 80afa71049cd69a3df32adcccb623b12cd7baa22)\n  - OpenMP 201511 (a.k.a. OpenMP 4.5)\n  - LAPACK is enabled (usually provided by MKL)\n  - NNPACK is enabled\n  - CPU capability usage: AVX2\n  - Build settings: BLAS_INFO=mkl, BUILD_TYPE=Release, COMMIT_SHA=5c4886908584029761b579af026dcfb627c84070, CUDA_FLAGS= -DLIBCUDACXX_ENABLE_SIMPLIFIED_COMPLEX_OPERATIONS -Xfatbin -compress-all  -Wno-deprecated-gpu-targets --expt-extended-lambda -DCUB_WRAPPED_NAMESPACE=at_cuda_detail -DDISABLE_CUSPARSE_DEPRECATED -DCUDA_HAS_FP16=1 -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -DC10_NODEPRECATED, CXX_COMPILER=/opt/rh/gcc-toolset-13/root/usr/bin/c++, CXX_FLAGS= -fvisibility-inlines-hidden -DUSE_PTHREADPOOL -DNDEBUG -DUSE_KINETO -DUSE_FBGEMM -DUSE_PYTORCH_QNNPACK -DSYMBOLICATE_MOBILE_DEBUG_HANDLE -O2 -fPIC -DC10_NODEPRECATED -Wall -Wextra -Werror=return-type -Werror=non-virtual-dtor -Werror=range-loop-construct -Werror=bool-operation -Wnarrowing -Wno-missing-field-initializers -Wno-unknown-pragmas -Wno-unused-parameter -Wno-strict-overflow -Wno-strict-aliasing -Wno-stringop-overflow -Wsuggest-override -Wno-psabi -Wno-error=old-style-cast -faligned-new -Wno-maybe-uninitialized -fno-math-errno -fno-trapping-math -Werror=format -Wno-dangling-reference -Wno-error=dangling-reference -Wno-stringop-overflow, LAPACK_INFO=mkl, PERF_WITH_AVX=1, PERF_WITH_AVX2=1, TORCH_VERSION=2.14.1, USE_CUDA=0, USE_CUDNN=OFF, USE_CUSPARSELT=OFF, USE_GFLAGS=OFF, USE_GLOG=OFF, USE_GLOO=ON, USE_HIPSPARSELT=OFF, USE_MKL=ON, USE_MKLDNN=ON, USE_MPI=OFF, USE_NCCL=OFF, USE_NNPACK=ON, USE_OPENMP=ON, USE_ROCM=OFF, USE_ROCM_KERNEL_ASSERT=OFF, USE_XCCL=OFF, USE_XPU=OFF, \n",
+ "tuning_cost": "none run",
+ "wall_seconds": 83.3342904720048,
+ "whole_job_peak_memory_bytes": null,
+ "whole_job_peak_memory_reason": "Only per-process ru_maxrss measured",
+ "workers": 5
+}
