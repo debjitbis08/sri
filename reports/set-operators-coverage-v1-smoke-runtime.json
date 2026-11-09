@@ -1,0 +1,135 @@
+{
+ "blas_configuration": "{\n  \"Compilers\": {\n    \"c\": {\n      \"name\": \"gcc\",\n      \"linker\": \"ld.bfd\",\n      \"version\": \"14.2.1\",\n      \"commands\": \"cc\"\n    },\n    \"cython\": {\n      \"name\": \"cython\",\n      \"linker\": \"cython\",\n      \"version\": \"3.3.0\",\n      \"commands\": \"cython\"\n    },\n    \"c++\": {\n      \"name\": \"gcc\",\n      \"linker\": \"ld.bfd\",\n      \"version\": \"14.2.1\",\n      \"commands\": \"c++\"\n    }\n  },\n  \"Machine Information\": {\n    \"host\": {\n      \"cpu\": \"x86_64\",\n      \"family\": \"x86_64\",\n      \"endian\": \"little\",\n      \"system\": \"linux\"\n    },\n    \"build\": {\n      \"cpu\": \"x86_64\",\n      \"family\": \"x86_64\",\n      \"endian\": \"little\",\n      \"system\": \"linux\"\n    }\n  },\n  \"Build Dependencies\": {\n    \"blas\": {\n      \"name\": \"scipy-openblas\",\n      \"found\": true,\n      \"version\": \"0.3.34.106.0\",\n      \"detection method\": \"pkgconfig\",\n      \"include directory\": \"/opt/_internal/cpython-3.12.13/lib/python3.12/site-packages/scipy_openblas64/include\",\n      \"lib directory\": \"/opt/_internal/cpython-3.12.13/lib/python3.12/site-packages/scipy_openblas64/lib\",\n      \"openblas configuration\": \"OpenBLAS 0.3.34.106.0  USE64BITINT DYNAMIC_ARCH NO_AFFINITY SkylakeX MAX_THREADS=64\",\n      \"pc file directory\": \"/project/.openblas\"\n    },\n    \"lapack\": {\n      \"name\": \"scipy-openblas\",\n      \"found\": true,\n      \"version\": \"0.3.34.106.0\",\n      \"detection method\": \"pkgconfig\",\n      \"include directory\": \"/opt/_internal/cpython-3.12.13/lib/python3.12/site-packages/scipy_openblas64/include\",\n      \"lib directory\": \"/opt/_internal/cpython-3.12.13/lib/python3.12/site-packages/scipy_openblas64/lib\",\n      \"openblas configuration\": \"OpenBLAS 0.3.34.106.0  USE64BITINT DYNAMIC_ARCH NO_AFFINITY SkylakeX MAX_THREADS=64\",\n      \"pc file directory\": \"/project/.openblas\"\n    }\n  },\n  \"Python Information\": {\n    \"path\": \"/tmp/build-env-ptu49_tp/bin/python\",\n    \"version\": \"3.12\"\n  },\n  \"SIMD Extensions\": {\n    \"baseline\": [\n      \"X86_V2\"\n    ],\n    \"found\": [\n      \"X86_V3\"\n    ],\n    \"not found\": [\n      \"X86_V4\",\n      \"AVX512_ICL\",\n      \"AVX512_SPR\"\n    ]\n  }\n}\n",
+ "cap_seconds": 2700,
+ "command": "/home/debjit/code/sri/experiments/set_coverage.py",
+ "contract_sha256": "909cd3a97d3ff6b798ac1f910208122f80b438c14a40fb53d9119e5904389fab",
+ "device": "cpu",
+ "dirty_including_untracked": true,
+ "dtype": "float32",
+ "largest_child_peak_rss_kib": 356116,
+ "numpy": "2.5.4",
+ "os": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+ "parent_peak_rss_kib": 356116,
+ "python": "3.12.3",
+ "reads": [
+  {
+   "kind": "cover",
+   "loss": "share",
+   "seed": 450,
+   "wall_seconds": 0.2186127140012104
+  },
+  {
+   "kind": "cover",
+   "loss": "std",
+   "seed": 450,
+   "wall_seconds": 0.2529215149988886
+  },
+  {
+   "kind": "orig",
+   "loss": "share",
+   "seed": 450,
+   "wall_seconds": 38.00834306300385
+  },
+  {
+   "kind": "orig",
+   "loss": "std",
+   "seed": 450,
+   "wall_seconds": 37.99433588900138
+  }
+ ],
+ "reads_and_replay_wall_seconds": 38.320179971982725,
+ "revision": "b261a0c55e6c6e4199e1d1af54786320ee26ab2f",
+ "rss_convention": "ru_maxrss in KiB per process",
+ "runner_sha256": "0c1114052167b8dd3a23abae4620b4944545726b934dd556a2180a0f97c30859",
+ "scope": "nondeterministic timing",
+ "smoke": true,
+ "source_hashes": {
+  "experiments/durable.py": "50024aaeb0527c8f7dec2fffe8dbd8d46d683d2e19aa29f7c37536461573ae05",
+  "experiments/set_scaling.py": "1fd23261e1049079b21a7e9e87755a2be1c23cb3e8066db94e13b80c43aa71c1"
+ },
+ "tasks": {
+  "grown2-cover-share-d128-T16000-seed450": {
+   "adam_moment_bytes": 702728,
+   "batch": 64,
+   "candidate_labels": 2227200,
+   "checkpoint_bytes": 354185,
+   "counted_positive_targets_match": true,
+   "cpu_seconds": 14.501456906,
+   "distinct_queries_note": "python hash of (relation, set bytes); nondeterministic across processes, collisions negligible",
+   "distinct_supervised_queries": 10128,
+   "gate_probe_points": 8,
+   "generated_positive_targets": 66873,
+   "gradient_bytes": 351364,
+   "ms_per_update_including_probes": 26.403709835,
+   "optimizer_steps": 200,
+   "parameter_bytes": 351364,
+   "peak_rss_kib": 313504,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 7.783523685,
+     "wall_seconds": 1.6647691989783198
+    },
+    "generation": {
+     "cpu_seconds": 1.3807969450000002,
+     "wall_seconds": 1.013678171992069
+    },
+    "save": {
+     "cpu_seconds": 0.046099879000001565,
+     "wall_seconds": 0.004099640005733818
+    },
+    "training": {
+     "cpu_seconds": 5.280741967,
+     "wall_seconds": 2.5101398340193555
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 87841,
+   "wall_seconds": 5.194019781978568
+  },
+  "grown2-cover-std-d128-T16000-seed450": {
+   "adam_moment_bytes": 702728,
+   "batch": 64,
+   "candidate_labels": 2227200,
+   "checkpoint_bytes": 354165,
+   "counted_positive_targets_match": true,
+   "cpu_seconds": 15.527423087,
+   "distinct_queries_note": "python hash of (relation, set bytes); nondeterministic across processes, collisions negligible",
+   "distinct_supervised_queries": 10128,
+   "gate_probe_points": 8,
+   "generated_positive_targets": 66873,
+   "gradient_bytes": 351364,
+   "ms_per_update_including_probes": 27.625135139999998,
+   "optimizer_steps": 200,
+   "parameter_bytes": 351364,
+   "peak_rss_kib": 313324,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 8.334520516999998,
+     "wall_seconds": 1.763505313982023
+    },
+    "generation": {
+     "cpu_seconds": 1.6177073820000003,
+     "wall_seconds": 1.185008509986801
+    },
+    "save": {
+     "cpu_seconds": 0.030890980999998874,
+     "wall_seconds": 0.0038901759835425764
+    },
+    "training": {
+     "cpu_seconds": 5.525027027999999,
+     "wall_seconds": 2.6486473080003634
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 87841,
+   "wall_seconds": 5.602341512014391
+  }
+ },
+ "threads_per_worker": 1,
+ "torch": "2.14.1+cpu",
+ "tuning_cost": "none run",
+ "wall_seconds": 44.19638305000262,
+ "workers": 2
+}
