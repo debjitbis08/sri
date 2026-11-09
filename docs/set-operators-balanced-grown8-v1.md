@@ -1,6 +1,6 @@
-# Set operator balanced exposure at grown8 v1 (contract draft)
+# Set operator balanced exposure at grown8 v1 (contract)
 
-2026-11-09. **Draft, not frozen.** Built from the external [proposal](set-operators-balanced-grown8-v1-proposal.md)
+2026-11-09. **Frozen 2026-11-09**; changes after this point go in the results doc as deviations. Built from the external [proposal](set-operators-balanced-grown8-v1-proposal.md)
 after the [grown8 coverage check](set-operators-coverage-grown8-v1-results.md). Results will go in
 `docs/set-operators-balanced-grown8-v1-results.md`.
 
@@ -149,7 +149,7 @@ Measured timing goes to `reports/set-operators-balanced-grown8-v1-runtime.json`.
 
 ## Runner and commands
 
-`experiments/set_balanced_grown8.py` (written after freeze) imports `experiments/set_coverage.py` and
+`experiments/set_balanced_grown8.py` imports `experiments/set_coverage.py` and
 `experiments/set_coverage_grown8.py`. It adds the `balanced` sampler, the by-length and by-hop reads, and this
 contract's classification.
 
