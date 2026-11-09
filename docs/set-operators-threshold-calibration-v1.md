@@ -1,6 +1,6 @@
-# Set operator threshold calibration v1 (contract draft)
+# Set operator threshold calibration v1 (contract)
 
-2026-11-09. **Draft, not frozen.** Built from the external [proposal](set-operators-threshold-calibration-v1-proposal.md)
+2026-11-09. **Frozen 2026-11-09**; changes after this point go in the results doc as deviations. Built from the external [proposal](set-operators-threshold-calibration-v1-proposal.md)
 after the [margin and threshold diagnostics](set-operators-margin-threshold-posthoc.md). Results will go in
 `docs/set-operators-threshold-calibration-v1-results.md`.
 
@@ -159,7 +159,7 @@ calibration.
 
 ## Runner and commands
 
-`experiments/set_threshold_calibration.py` (written after freeze). It sets the one-thread math-library limit
+`experiments/set_threshold_calibration.py`. It sets the one-thread math-library limit
 before importing numpy.
 
 ```
