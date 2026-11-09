@@ -2444,3 +2444,16 @@ TensorLog (one-hot relation matrices; the d ≥ n regime with sum-of-codes sets 
 GNN-QE (n-dimensional fuzzy sets), BetaE and Query2Box (set embeddings trained on generated query types; excluded,
 since they teach combinations). **[familiar]** superposition capacity of distributed codes (HRR, linear associative
 memory).
+
+**Set operator scaling v1 draft (2026-11-09).** [Contract draft](set-operators-scaling-v1.md), after set operators
+v1 (linear set codes compose untaught chains at d = 64 < n = 86, with codes near the Welch bound). **[read: abstract and introduction]**
+Bouchard, Singh and Trouillon 2015 (sign rank, not rank, governs low-dimensional relational embeddings; low for
+transitive, permutation and sequential relations, so dimension can grow sublinearly in entities). **[abstract]** Badreddine, van
+Krieken and Serafini 2025 (rank bottleneck of a linear output layer; necessary bounds grow with graph size and
+connectivity); Lee, Zhang and Kondor 2024 (sign-rank limits of inner-product graph decoders); Elhage et al. 2022
+(superposition in small ReLU networks). **[search excerpt; not read]** Badreddine et al.'s sufficient dimension
+2c⁺ + 1 in maximum out-degree; Plate's HRR capacity (superposition width grows with item count, vocabulary
+exponential in dimension). **[derived]** k·log n readout scaling for superposed random codes; an exact
+copy-factored (tensor-product) code for repeated structure with superposed copy keys; no such construction for
+arbitrary relations. These are single-edge or storage results; the set hop with a mapping loss asks for more, so
+they are context.
