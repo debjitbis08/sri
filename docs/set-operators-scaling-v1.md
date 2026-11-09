@@ -1,6 +1,6 @@
 # Set operator scaling v1
 
-**Draft 2026-11-09, revised the same day after [review](set-operators-scaling-v1-review.md); not frozen.** Follows
+**Contract frozen 2026-11-09 before smoke or main training**, on the user's approval; drafted and revised the same day after [review](set-operators-scaling-v1-review.md). Follows
 [set operators v1](set-operators-v1-results.md) on the user's choice (2026-11-09) of candidate 1: measure how the
 code dimension d must grow with the entity count n, and train longer at d = 32 to tell under-training from the
 limit of the recipe. Dense testbed only; one arm family; no truth routes, walker or rule discovery.
