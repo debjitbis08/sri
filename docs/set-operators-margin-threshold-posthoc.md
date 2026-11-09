@@ -37,9 +37,10 @@ norm, before the bias β.
 | **copies8, 256** | 0/4 | 0.81 / 1.62 | **−0.77** | −5.78 | **9.3** | 8.28 |
 | **grown8, 256** | 0/4 | 0.81 / 1.63 | **−0.54** | −5.57 | 9.6 | 8.26 |
 
-- **The output scale is set by the mapping loss's compromise, and it is about the same at every scale.** A child
-  maps to about 0.81–0.86 of its parent's code, and the sibling pair to about twice that. A linear hop cannot map
-  each sibling and their sum to the same parent code **[derived]**, and the fit settles in between.
+- **The output scale is about the same at every scale, and it is consistent with a compromise in the mapping
+  loss.** A child maps to about 0.81–0.86 of its parent's code, and the sibling pair to about twice that. A linear
+  hop cannot map each sibling and their sum to the same parent code **[derived]**, and the observed scale lies in
+  between. **[hypothesis]**: that the conflict sets this scale is not shown; an intervention is needed.
   - `made-in` (4 objects to 1 place) is compressed further, to about 0.62. It survives because places have large
     codes (squared norm about 20 or more).
   - The fan-out hops are above 1: `parent` 1.2–1.5, `owns` about 1.45.
@@ -51,8 +52,9 @@ norm, before the bias β.
     1 keeps them above threshold.
 
 This is consistent with the external review's candidate, the mapping-loss conflict. The reads add that the
-conflict is constant across scale. The scale dependence enters through the code norms relative to a fixed bias.
-**[hypothesis]**: the causal chain is not established by an intervention.
+observed output scale is about constant across scale, and that what varies with scale is the code norms relative to
+a fixed bias. **[hypothesis]**: neither the conflict as the cause of the scale nor the causal chain to the failure
+is established; that needs an intervention.
 
 ## Threshold shift (oracle)
 
