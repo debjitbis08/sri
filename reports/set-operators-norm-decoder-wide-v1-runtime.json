@@ -1,0 +1,119 @@
+{
+ "calibration_seconds_total": 8.78880148299504,
+ "cap_seconds": 1200,
+ "command": "/home/debjit/code/sri/experiments/set_norm_decoder_wide.py",
+ "contract_sha256": "07b301e9ae812b298f7c2bbe346d05a733a4219df0de045bac160de3844eec36",
+ "device": "cpu",
+ "dirty_including_untracked": true,
+ "dtype": "float32",
+ "evaluation_seconds_total": 447.8007078540977,
+ "largest_child_peak_rss_kib": 576556,
+ "load_average_at_end": [
+  4.36572265625,
+  1.71826171875,
+  3.26220703125
+ ],
+ "numpy": "2.5.4",
+ "os": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+ "python": "3.12.3",
+ "revision": "cf4a9fa5b71fb79e184d969f503cf8b1809f2843",
+ "runner_sha256": "8f095014a7d2feca213de57a4970ad360a3007c3399d2d4f257339edf4317e54",
+ "scope": "nondeterministic timing",
+ "smoke": false,
+ "source_hashes": {
+  "experiments/set_norm_decoder.py": "ff43f7114c6ff3b2ad877f8b9bfc426ae4bdc3de08cc8d121e5610eeb8728939",
+  "experiments/set_scaling.py": "1fd23261e1049079b21a7e9e87755a2be1c23cb3e8066db94e13b80c43aa71c1",
+  "experiments/set_threshold_calibration.py": "f23011cf8ab1bbed9384c62526266371e583184ff325445a1722cd23d3b6c008"
+ },
+ "tasks": {
+  "count-d256-seed450": {
+   "calibration_seconds": 0.9094212340423837,
+   "evaluation_seconds": {
+    "bias-cal": 12.790136657014955,
+    "norm-cal": 12.941466538002715,
+    "normwide-cal": 13.298956245998852,
+    "normwide-global": 13.014514711976517
+   },
+   "peak_rss_kib": 567940,
+   "wall_seconds": 53.694819445954636
+  },
+  "count-d256-seed451": {
+   "calibration_seconds": 1.558619754971005,
+   "evaluation_seconds": {
+    "bias-cal": 19.278803924971726,
+    "norm-cal": 15.534469745995011,
+    "normwide-cal": 13.15670673904242,
+    "normwide-global": 12.045948885963298
+   },
+   "peak_rss_kib": 565660,
+   "wall_seconds": 62.81821618403774
+  },
+  "count-d256-seed452": {
+   "calibration_seconds": 1.529285388009157,
+   "evaluation_seconds": {
+    "bias-cal": 19.300409304967616,
+    "norm-cal": 18.846610101987608,
+    "normwide-cal": 16.42993539595045,
+    "normwide-global": 11.176647162006702
+   },
+   "peak_rss_kib": 561380,
+   "wall_seconds": 68.58831156702945
+  },
+  "count-d256-seed453": {
+   "calibration_seconds": 0.9242563960142434,
+   "evaluation_seconds": {
+    "bias-cal": 13.110527833050583,
+    "norm-cal": 13.28339222096838,
+    "normwide-cal": 13.283105435955804,
+    "normwide-global": 13.26425998704508
+   },
+   "peak_rss_kib": 565384,
+   "wall_seconds": 54.619599721976556
+  },
+  "orig-d384-seed450": {
+   "calibration_seconds": 1.2432449749903753,
+   "evaluation_seconds": {
+    "norm-cal": 22.51911267801188,
+    "normwide-cal": 13.331529084010981,
+    "original": 23.280425095988903
+   },
+   "peak_rss_kib": 561256,
+   "wall_seconds": 61.790535737003665
+  },
+  "orig-d384-seed451": {
+   "calibration_seconds": 0.7042766939848661,
+   "evaluation_seconds": {
+    "norm-cal": 16.05655529705109,
+    "normwide-cal": 21.498583277047146,
+    "original": 15.043965845019557
+   },
+   "peak_rss_kib": 567800,
+   "wall_seconds": 54.063184370985255
+  },
+  "orig-d384-seed452": {
+   "calibration_seconds": 1.2457593319704756,
+   "evaluation_seconds": {
+    "norm-cal": 22.502013305027504,
+    "normwide-cal": 13.918082966003567,
+    "original": 23.282621727033984
+   },
+   "peak_rss_kib": 568712,
+   "wall_seconds": 62.35955786699196
+  },
+  "orig-d384-seed453": {
+   "calibration_seconds": 0.6739377090125345,
+   "evaluation_seconds": {
+    "norm-cal": 15.218910622992553,
+    "normwide-cal": 15.454853045986965,
+    "original": 14.938164019025862
+   },
+   "peak_rss_kib": 576556,
+   "wall_seconds": 47.05804231896764
+  }
+ },
+ "threads_per_worker": 1,
+ "torch": "2.14.1+cpu",
+ "tuning_cost": "the contracted calibration only",
+ "wall_seconds": 68.72896248498,
+ "workers": 8
+}
