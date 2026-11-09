@@ -857,7 +857,7 @@ def summarize(results, brackets):
                 out.setdefault('robustness_rule', {})[f'{name}/{fam}'] = {'scales_passing_d_lo_where_A_fails': hits,
                                                                           'binds': hits >= 2}
         b = {T: condition_table(results, 'base', 'bank', 'std', T) for T in (4000, T_MAIN, 64000)}
-        out['group_B'] = {T: {d: {k: tab[d][k] for k in ('mean_pass', 'failing_checks', 'seed_passes', 'still_improving_seeds')}
+        out['group_B'] = {str(T): {d: {k: tab[d][k] for k in ('mean_pass', 'failing_checks', 'seed_passes', 'still_improving_seeds')}
                               | {'single_hop_set_f1': tab[d]['mean_values']['single_hop_set_f1'],
                                  'held2_f1': tab[d]['mean_values']['held2_f1']}
                               for d in (24, 32, 48, 64) if d in tab} for T, tab in b.items()}
