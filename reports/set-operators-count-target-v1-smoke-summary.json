@@ -1,0 +1,650 @@
+{
+ "complete": true,
+ "cost_flagged": true,
+ "cost_flags": [
+  "L3_trained-adj_empty_rejection: 1.0 -> 0.9259347423409923",
+  "L4_novel-adj_empty_rejection: 1.0 -> 0.39197197478447476",
+  "L4_trained-adj_empty_rejection: 1.0 -> 0.3607142857142857",
+  "child/9-16 f1 0.894 -> 0.000",
+  "flip/9-16 f1 0.983 -> 0.000",
+  "held2_empty_rejection: 1.0 -> 0.1361111111111111",
+  "likes/9-16 f1 0.983 -> 0.000",
+  "made-in/1 f1 1.000 -> 0.000",
+  "made-in/9-16 f1 0.989 -> 0.000",
+  "near/9-16 f1 0.993 -> 0.000",
+  "owns/1 f1 1.000 -> 0.000",
+  "owns/9-16 f1 0.997 -> 0.000",
+  "parent/1 f1 1.000 -> 0.000",
+  "parent/9-16 f1 0.999 -> 0.000",
+  "sibling_pair_exact 0.0",
+  "step/9-16 f1 0.954 -> 0.000"
+ ],
+ "count": {
+  "by_relation_size": {
+   "child/0": {
+    "empty_rejection": 1.0,
+    "f1": null
+   },
+   "child/1": {
+    "empty_rejection": 1.0,
+    "f1": 0.0
+   },
+   "child/2-8": {
+    "empty_rejection": null,
+    "f1": 0.0
+   },
+   "child/9-16": {
+    "empty_rejection": null,
+    "f1": 0.0
+   },
+   "flip/0": {
+    "empty_rejection": 1.0,
+    "f1": null
+   },
+   "flip/1": {
+    "empty_rejection": null,
+    "f1": 0.14444444444444443
+   },
+   "flip/2-8": {
+    "empty_rejection": null,
+    "f1": 0.02222222222222222
+   },
+   "flip/9-16": {
+    "empty_rejection": null,
+    "f1": 0.0
+   },
+   "likes/0": {
+    "empty_rejection": 1.0,
+    "f1": null
+   },
+   "likes/1": {
+    "empty_rejection": null,
+    "f1": 0.0
+   },
+   "likes/2-8": {
+    "empty_rejection": null,
+    "f1": 0.00606060606060606
+   },
+   "likes/9-16": {
+    "empty_rejection": null,
+    "f1": 0.0
+   },
+   "made-in/0": {
+    "empty_rejection": 1.0,
+    "f1": null
+   },
+   "made-in/1": {
+    "empty_rejection": null,
+    "f1": 0.0
+   },
+   "made-in/2-8": {
+    "empty_rejection": null,
+    "f1": 0.0
+   },
+   "made-in/9-16": {
+    "empty_rejection": null,
+    "f1": 0.0
+   },
+   "near/0": {
+    "empty_rejection": 1.0,
+    "f1": null
+   },
+   "near/1": {
+    "empty_rejection": null,
+    "f1": 0.03888888888888888
+   },
+   "near/2-8": {
+    "empty_rejection": null,
+    "f1": 0.0
+   },
+   "near/9-16": {
+    "empty_rejection": null,
+    "f1": 0.0
+   },
+   "owns/0": {
+    "empty_rejection": 1.0,
+    "f1": null
+   },
+   "owns/1": {
+    "empty_rejection": 1.0,
+    "f1": 0.0
+   },
+   "owns/2-8": {
+    "empty_rejection": 1.0,
+    "f1": 0.0
+   },
+   "owns/9-16": {
+    "empty_rejection": null,
+    "f1": 0.0
+   },
+   "parent/0": {
+    "empty_rejection": 1.0,
+    "f1": null
+   },
+   "parent/1": {
+    "empty_rejection": 1.0,
+    "f1": 0.0
+   },
+   "parent/2-8": {
+    "empty_rejection": 1.0,
+    "f1": 0.0
+   },
+   "parent/9-16": {
+    "empty_rejection": null,
+    "f1": 0.0
+   },
+   "step/0": {
+    "empty_rejection": 1.0,
+    "f1": null
+   },
+   "step/1": {
+    "empty_rejection": null,
+    "f1": 0.0
+   },
+   "step/2-8": {
+    "empty_rejection": null,
+    "f1": 0.0
+   },
+   "step/9-16": {
+    "empty_rejection": null,
+    "f1": 0.0
+   }
+  },
+  "child_child_f1": 0.002710036716891241,
+  "count_residual_median": {
+   "1": 1.2966588735580444,
+   "2": 0.9639125466346741
+  },
+  "gate": {
+   "failing": [
+    "L3_novel-adj_f1",
+    "L3_trained-adj_empty_rejection",
+    "L3_trained-adj_f1",
+    "L4_novel-adj_empty_rejection",
+    "L4_novel-adj_f1",
+    "L4_trained-adj_empty_rejection",
+    "L4_trained-adj_f1",
+    "edge_f1",
+    "held2_empty_rejection",
+    "held2_f1",
+    "identity",
+    "order",
+    "set_chain_f1",
+    "single_hop_set_f1"
+   ],
+   "mean_pass": false,
+   "mean_values": {
+    "L3_novel-adj_empty_rejection": 0.9862624007936509,
+    "L3_novel-adj_f1": 0.008844132463689867,
+    "L3_trained-adj_empty_rejection": 0.9259347423409923,
+    "L3_trained-adj_f1": 0.0002840909090909091,
+    "L4_novel-adj_empty_rejection": 0.39197197478447476,
+    "L4_novel-adj_f1": 0.013274807172523861,
+    "L4_trained-adj_empty_rejection": 0.3607142857142857,
+    "L4_trained-adj_f1": 0.012497540056936238,
+    "edge_empty_rejection": 1.0,
+    "edge_f1": 0.019419642857142854,
+    "held2_empty_rejection": 0.1361111111111111,
+    "held2_f1": 0.012928661879338344,
+    "identity": 0.0,
+    "order": 0.54296875,
+    "set_chain_f1": 0.03697354843376175,
+    "single_hop_empty_rejection": 1.0,
+    "single_hop_set_f1": 0.014682539682539682
+   },
+   "per_seed_failing": [
+    [
+     "L3_novel-adj_f1",
+     "L3_trained-adj_empty_rejection",
+     "L3_trained-adj_f1",
+     "L4_novel-adj_empty_rejection",
+     "L4_novel-adj_f1",
+     "L4_trained-adj_empty_rejection",
+     "L4_trained-adj_f1",
+     "edge_f1",
+     "held2_empty_rejection",
+     "held2_f1",
+     "identity",
+     "order",
+     "set_chain_f1",
+     "single_hop_set_f1"
+    ]
+   ],
+   "seed_passes": 0,
+   "still_improving_seeds": 1
+  },
+  "per_type_2hop_f1": {
+   "child/child": 0.002710036716891241,
+   "child/likes": 0.01200356152437627,
+   "child/parent": 0.0059985520083558315,
+   "flip/flip": 0.015186389851859288,
+   "flip/near": 0.005826594173202793,
+   "flip/step": 0.003103708808499546,
+   "likes/made-in": 0.047313216145291964,
+   "near/flip": 0.05612364738181051,
+   "near/near": 0.008683264644812182,
+   "near/step": 0.005853913445423567,
+   "owns/made-in": 0.011550759952669094,
+   "parent/child": 0.003172956041016265,
+   "parent/likes": 0.02874595731597927,
+   "parent/owns": 0.012481127336697173,
+   "parent/parent": 0.012867639270274877,
+   "step/flip": 0.010736945183497871,
+   "step/near": 0.005797101449275364,
+   "step/step": 0.002903565530905654
+  },
+  "seeds": 1,
+  "set_chains_9_16": {
+   "L2/held2/likes/9-16": 0.0893286743154003,
+   "L2/held2/structured/9-16": 0.05995726840963396,
+   "L3/novel-adj/likes/9-16": 0.0,
+   "L3/novel-adj/structured/9-16": 0.07845810672688706,
+   "L3/trained-adj/structured/9-16": 7.575757575757577e-05
+  },
+  "sibling_pair_exact": 0.0,
+  "strength": {
+   "child": {
+    "direction_cos_q25_med_q75": [
+     -0.39573150873184204,
+     -0.3360412120819092,
+     -0.2576369047164917
+    ],
+    "scale_q25_med_q75": [
+     -0.25864025950431824,
+     -0.20486027002334595,
+     -0.15288248658180237
+    ]
+   },
+   "child/child": {
+    "direction_cos_q25_med_q75": [
+     0.28751981258392334,
+     0.35822802782058716,
+     0.4080450236797333
+    ],
+    "scale_q25_med_q75": [
+     0.12647569179534912,
+     0.16257885098457336,
+     0.1964365839958191
+    ]
+   },
+   "parent": {
+    "direction_cos_q25_med_q75": [
+     -0.3192082345485687,
+     -0.25475969910621643,
+     -0.1427801549434662
+    ],
+    "scale_q25_med_q75": [
+     -0.23874661326408386,
+     -0.1753157079219818,
+     -0.09611941128969193
+    ]
+   },
+   "parent/parent": {
+    "direction_cos_q25_med_q75": [
+     0.22762730717658997,
+     0.32393884658813477,
+     0.3882629871368408
+    ],
+    "scale_q25_med_q75": [
+     0.1597444713115692,
+     0.22627931833267212,
+     0.29821154475212097
+    ]
+   }
+  }
+ },
+ "count_calibrated": {
+  "child_child_f1": 0.002710036716891241,
+  "failing": [
+   "L3_novel-adj_empty_rejection",
+   "L3_novel-adj_f1",
+   "L3_trained-adj_empty_rejection",
+   "L3_trained-adj_f1",
+   "L4_novel-adj_empty_rejection",
+   "L4_novel-adj_f1",
+   "L4_trained-adj_empty_rejection",
+   "L4_trained-adj_f1",
+   "edge_f1",
+   "held2_empty_rejection",
+   "held2_f1",
+   "identity",
+   "order",
+   "set_chain_f1",
+   "single_hop_empty_rejection",
+   "single_hop_set_f1"
+  ],
+  "mean_pass": false,
+  "mean_values": {
+   "L3_novel-adj_empty_rejection": 0.8862624007936508,
+   "L3_novel-adj_f1": 0.011131813222299532,
+   "L3_trained-adj_empty_rejection": 0.6773551968864469,
+   "L3_trained-adj_f1": 0.0041214891352412625,
+   "L4_novel-adj_empty_rejection": 0.26734399859399854,
+   "L4_novel-adj_f1": 0.007097034018165419,
+   "L4_trained-adj_empty_rejection": 0.1263392857142857,
+   "L4_trained-adj_f1": 0.00878177658435685,
+   "edge_empty_rejection": 1.0,
+   "edge_f1": 0.0027402792504577465,
+   "held2_empty_rejection": 0.1361111111111111,
+   "held2_f1": 0.00509115232183118,
+   "identity": 0.0,
+   "order": 0.54296875,
+   "set_chain_f1": 0.022580588180715684,
+   "single_hop_empty_rejection": 0.6666666666666666,
+   "single_hop_set_f1": 0.030514840411439544
+  },
+  "seed_passes": 0,
+  "tau_per_seed": [
+   {
+    "child": 0.0,
+    "flip": -1.0,
+    "likes": -2.5,
+    "made-in": -4.0,
+    "near": -1.0,
+    "owns": 0.0,
+    "parent": 0.0,
+    "step": -2.0
+   }
+  ]
+ },
+ "gate_pass": false,
+ "orig": {
+  "by_relation_size": {
+   "child/0": {
+    "empty_rejection": 1.0,
+    "f1": null
+   },
+   "child/1": {
+    "empty_rejection": 1.0,
+    "f1": 0.037037037037037035
+   },
+   "child/2-8": {
+    "empty_rejection": null,
+    "f1": 0.846908461908462
+   },
+   "child/9-16": {
+    "empty_rejection": null,
+    "f1": 0.8935659352512898
+   },
+   "flip/0": {
+    "empty_rejection": 1.0,
+    "f1": null
+   },
+   "flip/1": {
+    "empty_rejection": null,
+    "f1": 1.0
+   },
+   "flip/2-8": {
+    "empty_rejection": null,
+    "f1": 0.9684407096171802
+   },
+   "flip/9-16": {
+    "empty_rejection": null,
+    "f1": 0.9828814548448415
+   },
+   "likes/0": {
+    "empty_rejection": 1.0,
+    "f1": null
+   },
+   "likes/1": {
+    "empty_rejection": null,
+    "f1": 0.9888888888888888
+   },
+   "likes/2-8": {
+    "empty_rejection": null,
+    "f1": 1.0
+   },
+   "likes/9-16": {
+    "empty_rejection": null,
+    "f1": 0.982635379660632
+   },
+   "made-in/0": {
+    "empty_rejection": 1.0,
+    "f1": null
+   },
+   "made-in/1": {
+    "empty_rejection": null,
+    "f1": 1.0
+   },
+   "made-in/2-8": {
+    "empty_rejection": null,
+    "f1": 1.0
+   },
+   "made-in/9-16": {
+    "empty_rejection": null,
+    "f1": 0.9891666666666666
+   },
+   "near/0": {
+    "empty_rejection": 1.0,
+    "f1": null
+   },
+   "near/1": {
+    "empty_rejection": null,
+    "f1": 0.9444444444444445
+   },
+   "near/2-8": {
+    "empty_rejection": null,
+    "f1": 0.9664203566301202
+   },
+   "near/9-16": {
+    "empty_rejection": null,
+    "f1": 0.9932407750724399
+   },
+   "owns/0": {
+    "empty_rejection": 1.0,
+    "f1": null
+   },
+   "owns/1": {
+    "empty_rejection": 1.0,
+    "f1": 1.0
+   },
+   "owns/2-8": {
+    "empty_rejection": 1.0,
+    "f1": 1.0
+   },
+   "owns/9-16": {
+    "empty_rejection": null,
+    "f1": 0.9970000430163032
+   },
+   "parent/0": {
+    "empty_rejection": 1.0,
+    "f1": null
+   },
+   "parent/1": {
+    "empty_rejection": 1.0,
+    "f1": 1.0
+   },
+   "parent/2-8": {
+    "empty_rejection": 1.0,
+    "f1": 1.0
+   },
+   "parent/9-16": {
+    "empty_rejection": null,
+    "f1": 0.9989247311827957
+   },
+   "step/0": {
+    "empty_rejection": 1.0,
+    "f1": null
+   },
+   "step/1": {
+    "empty_rejection": null,
+    "f1": 0.9333333333333333
+   },
+   "step/2-8": {
+    "empty_rejection": null,
+    "f1": 0.86522880169939
+   },
+   "step/9-16": {
+    "empty_rejection": null,
+    "f1": 0.9543525413065087
+   }
+  },
+  "child_child_f1": 0.0,
+  "count_residual_median": {
+   "1": 0.2901177704334259,
+   "2": 0.3906024396419525
+  },
+  "gate": {
+   "failing": [
+    "L3_novel-adj_f1",
+    "L3_trained-adj_f1",
+    "L4_novel-adj_f1",
+    "L4_trained-adj_f1",
+    "edge_f1",
+    "held2_f1",
+    "single_hop_set_f1"
+   ],
+   "mean_pass": false,
+   "mean_values": {
+    "L3_novel-adj_empty_rejection": 1.0,
+    "L3_novel-adj_f1": 0.7458006779100531,
+    "L3_trained-adj_empty_rejection": 1.0,
+    "L3_trained-adj_f1": 0.7073567708333333,
+    "L4_novel-adj_empty_rejection": 1.0,
+    "L4_novel-adj_f1": 0.7044045383007077,
+    "L4_trained-adj_empty_rejection": 1.0,
+    "L4_trained-adj_f1": 0.6050121753246752,
+    "edge_empty_rejection": 1.0,
+    "edge_f1": 0.8559470663265306,
+    "held2_empty_rejection": 1.0,
+    "held2_f1": 0.804287574404762,
+    "identity": 1.0,
+    "order": 1.0,
+    "set_chain_f1": 0.9066937690133268,
+    "single_hop_empty_rejection": 1.0,
+    "single_hop_set_f1": 0.8972723674764262
+   },
+   "per_seed_failing": [
+    [
+     "L3_novel-adj_f1",
+     "L3_trained-adj_f1",
+     "L4_novel-adj_f1",
+     "L4_trained-adj_f1",
+     "edge_f1",
+     "held2_f1",
+     "single_hop_set_f1"
+    ]
+   ],
+   "seed_passes": 0,
+   "still_improving_seeds": 1
+  },
+  "per_type_2hop_f1": {
+   "child/child": 0.0,
+   "child/likes": 0.7744664866224499,
+   "child/parent": 0.9702380952380952,
+   "flip/flip": 1.0,
+   "flip/near": 0.9114583333333333,
+   "flip/step": 0.859375,
+   "likes/made-in": 0.9885567019187709,
+   "near/flip": 0.8984375,
+   "near/near": 0.8000000000000002,
+   "near/step": 0.9921875,
+   "owns/made-in": 1.0,
+   "parent/child": 0.9821428571428571,
+   "parent/likes": 0.981756338899196,
+   "parent/owns": 1.0,
+   "parent/parent": 1.0,
+   "step/flip": 0.859375,
+   "step/near": 0.9947916666666667,
+   "step/step": 0.0
+  },
+  "seeds": 1,
+  "set_chains_9_16": {
+   "L2/held2/likes/9-16": 0.9523623529897853,
+   "L2/held2/structured/9-16": 0.9770929946309276,
+   "L3/novel-adj/likes/9-16": 0.8934872602450937,
+   "L3/novel-adj/structured/9-16": 0.9497679490156112,
+   "L3/trained-adj/structured/9-16": 0.9350894284083284
+  },
+  "sibling_pair_exact": 0.9910714285714286,
+  "strength": {
+   "child": {
+    "direction_cos_q25_med_q75": [
+     0.9544833898544312,
+     0.9653986692428589,
+     0.9715463519096375
+    ],
+    "scale_q25_med_q75": [
+     0.779163658618927,
+     0.8050453662872314,
+     0.8270629644393921
+    ]
+   },
+   "child/child": {
+    "direction_cos_q25_med_q75": [
+     0.915656328201294,
+     0.9261056184768677,
+     0.9384437203407288
+    ],
+    "scale_q25_med_q75": [
+     0.6198763847351074,
+     0.6409890651702881,
+     0.6631802916526794
+    ]
+   },
+   "parent": {
+    "direction_cos_q25_med_q75": [
+     0.9963310360908508,
+     0.9971046447753906,
+     0.9976221323013306
+    ],
+    "scale_q25_med_q75": [
+     1.3744404315948486,
+     1.4283320903778076,
+     1.495408296585083
+    ]
+   },
+   "parent/parent": {
+    "direction_cos_q25_med_q75": [
+     0.9916607141494751,
+     0.9928877353668213,
+     0.9940815567970276
+    ],
+    "scale_q25_med_q75": [
+     1.4731942415237427,
+     1.5660226345062256,
+     1.6428825855255127
+    ]
+   }
+  }
+ },
+ "orig_calibrated_from_report": {
+  "450": {
+   "all_pass": false,
+   "gate_values": {
+    "L3_novel-adj_empty_rejection": 1.0,
+    "L3_novel-adj_f1": 0.809442584325397,
+    "L3_trained-adj_empty_rejection": 1.0,
+    "L3_trained-adj_f1": 0.7122395833333333,
+    "L4_novel-adj_empty_rejection": 1.0,
+    "L4_novel-adj_f1": 0.754317549516642,
+    "L4_trained-adj_empty_rejection": 1.0,
+    "L4_trained-adj_f1": 0.6065330961930225,
+    "edge_empty_rejection": 1.0,
+    "edge_f1": 0.9694674744897959,
+    "held2_empty_rejection": 1.0,
+    "held2_f1": 0.8417224702380952,
+    "identity": 1.0,
+    "order": 1.0,
+    "set_chain_f1": 0.9462572016652468,
+    "single_hop_empty_rejection": 1.0,
+    "single_hop_set_f1": 0.9732119099737233
+   },
+   "tau": {
+    "child": -2.0,
+    "flip": 0.0,
+    "likes": 0.0,
+    "made-in": 0.0,
+    "near": -1.5,
+    "owns": -0.5,
+    "parent": 0.0,
+    "step": -0.5
+   }
+  }
+ },
+ "outcome": "shrinkage not removed",
+ "skipped_by_cap": [],
+ "validity": {
+  "orig_sha_ok": true
+ }
+}

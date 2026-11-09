@@ -1,0 +1,91 @@
+{
+ "cap_seconds": 1800,
+ "command": "/home/debjit/code/sri/experiments/set_count_target.py",
+ "contract_sha256": "657248bbcd41be16cb47ffba12940a2868950efebcb6c04efe25c4ad520be0fb",
+ "device": "cpu",
+ "dirty_including_untracked": true,
+ "dtype": "float32",
+ "fit_wall_seconds": 17.53700177697465,
+ "largest_child_peak_rss_kib": 582800,
+ "load_average_at_end": [
+  0.61962890625,
+  1.32470703125,
+  15.5751953125
+ ],
+ "numpy": "2.5.4",
+ "os": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+ "parent_peak_rss_kib": 353772,
+ "python": "3.12.3",
+ "reads": [
+  {
+   "kind": "count",
+   "seconds": {
+    "calibrated": 9.267680810007732,
+    "original_reads": 10.44128631602507
+   },
+   "seed": 450
+  },
+  {
+   "kind": "orig",
+   "seconds": {
+    "calibrated": 9.500072337687016e-07,
+    "original_reads": 11.796271317987703
+   },
+   "seed": 450
+  }
+ ],
+ "reads_wall_seconds": 19.770722204004414,
+ "revision": "45259a96897bff25664e1e5b1d462468dd0316bc",
+ "runner_sha256": "a0ea113da46b2c5aa9e20237736c636c260f198266587c98ae49fc9e08b2b2c9",
+ "scope": "nondeterministic timing",
+ "smoke": true,
+ "source_hashes": {
+  "experiments/durable.py": "50024aaeb0527c8f7dec2fffe8dbd8d46d683d2e19aa29f7c37536461573ae05",
+  "experiments/set_scaling.py": "1fd23261e1049079b21a7e9e87755a2be1c23cb3e8066db94e13b80c43aa71c1",
+  "experiments/set_threshold_calibration.py": "f23011cf8ab1bbed9384c62526266371e583184ff325445a1722cd23d3b6c008"
+ },
+ "tasks": {
+  "copies8-bank-count-d256-T16000-seed450": {
+   "adam_moment_bytes": 3506440,
+   "batch": 64,
+   "candidate_labels": 8806400,
+   "checkpoint_bytes": 1756051,
+   "cpu_seconds": 17.466583594000003,
+   "distinct_queries_note": "python hash of (relation, set bytes); nondeterministic across processes, collisions negligible",
+   "distinct_supervised_queries": 10745,
+   "gate_probe_points": 8,
+   "generated_positive_targets": 67614,
+   "gradient_bytes": 1753220,
+   "ms_per_update_including_probes": 32.5707873,
+   "optimizer_steps": 200,
+   "parameter_bytes": 1753220,
+   "peak_rss_kib": 582800,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 10.057713187000001,
+     "wall_seconds": 10.061182639969047
+    },
+    "generation": {
+     "cpu_seconds": 0.889278064,
+     "wall_seconds": 0.8894281319808215
+    },
+    "save": {
+     "cpu_seconds": 0.003430622000003325,
+     "wall_seconds": 0.0034298060345463455
+    },
+    "training": {
+     "cpu_seconds": 6.514157460000001,
+     "wall_seconds": 6.5153948799706995
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 438305,
+   "wall_seconds": 17.471446575014852
+  }
+ },
+ "threads_per_worker": 1,
+ "torch": "2.14.1+cpu",
+ "tuning_cost": "the contracted calibration only",
+ "wall_seconds": 37.32498612097697
+}
