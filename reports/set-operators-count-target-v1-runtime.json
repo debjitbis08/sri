@@ -1,0 +1,253 @@
+{
+ "cap_seconds": 1800,
+ "command": "/home/debjit/code/sri/experiments/set_count_target.py",
+ "contract_sha256": "657248bbcd41be16cb47ffba12940a2868950efebcb6c04efe25c4ad520be0fb",
+ "device": "cpu",
+ "dirty_including_untracked": true,
+ "dtype": "float32",
+ "fit_wall_seconds": 353.4635895229876,
+ "largest_child_peak_rss_kib": 588556,
+ "load_average_at_end": [
+  4.14404296875,
+  3.27099609375,
+  11.423828125
+ ],
+ "numpy": "2.5.4",
+ "os": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+ "parent_peak_rss_kib": 355464,
+ "python": "3.12.3",
+ "reads": [
+  {
+   "kind": "count",
+   "seconds": {
+    "calibrated": 11.69523830799153,
+    "original_reads": 13.455602845002431
+   },
+   "seed": 450
+  },
+  {
+   "kind": "count",
+   "seconds": {
+    "calibrated": 11.057331977994181,
+    "original_reads": 19.146475129993632
+   },
+   "seed": 451
+  },
+  {
+   "kind": "count",
+   "seconds": {
+    "calibrated": 11.932922284002416,
+    "original_reads": 13.346239357022569
+   },
+   "seed": 452
+  },
+  {
+   "kind": "count",
+   "seconds": {
+    "calibrated": 11.3630065160105,
+    "original_reads": 13.389169422036503
+   },
+   "seed": 453
+  },
+  {
+   "kind": "orig",
+   "seconds": {
+    "calibrated": 1.2800446711480618e-06,
+    "original_reads": 13.194148887007032
+   },
+   "seed": 450
+  },
+  {
+   "kind": "orig",
+   "seconds": {
+    "calibrated": 9.100185707211494e-07,
+    "original_reads": 17.242661027994473
+   },
+   "seed": 451
+  },
+  {
+   "kind": "orig",
+   "seconds": {
+    "calibrated": 1.2300442904233932e-06,
+    "original_reads": 17.220883183996193
+   },
+   "seed": 452
+  },
+  {
+   "kind": "orig",
+   "seconds": {
+    "calibrated": 1.7700367607176304e-06,
+    "original_reads": 19.064287168963347
+   },
+   "seed": 453
+  }
+ ],
+ "reads_wall_seconds": 30.330113267991692,
+ "revision": "c7cfe6e01eb6b4c9086a1558106bc0fdeff3f8c1",
+ "runner_sha256": "a0ea113da46b2c5aa9e20237736c636c260f198266587c98ae49fc9e08b2b2c9",
+ "scope": "nondeterministic timing",
+ "smoke": false,
+ "source_hashes": {
+  "experiments/durable.py": "50024aaeb0527c8f7dec2fffe8dbd8d46d683d2e19aa29f7c37536461573ae05",
+  "experiments/set_scaling.py": "1fd23261e1049079b21a7e9e87755a2be1c23cb3e8066db94e13b80c43aa71c1",
+  "experiments/set_threshold_calibration.py": "f23011cf8ab1bbed9384c62526266371e583184ff325445a1722cd23d3b6c008"
+ },
+ "tasks": {
+  "copies8-bank-count-d256-T16000-seed450": {
+   "adam_moment_bytes": 3506440,
+   "batch": 64,
+   "candidate_labels": 704512000,
+   "checkpoint_bytes": 1756051,
+   "cpu_seconds": 309.823534176,
+   "distinct_queries_note": "python hash of (relation, set bytes); nondeterministic across processes, collisions negligible",
+   "distinct_supervised_queries": 625704,
+   "gate_probe_points": 8,
+   "generated_positive_targets": 5395539,
+   "gradient_bytes": 1753220,
+   "ms_per_update_including_probes": 18.3848382669375,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 1753220,
+   "peak_rss_kib": 588556,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 14.735857818,
+     "wall_seconds": 14.738340347015765
+    },
+    "generation": {
+     "cpu_seconds": 0.921444162,
+     "wall_seconds": 0.9224988929927349
+    },
+    "save": {
+     "cpu_seconds": 0.006035322999991877,
+     "wall_seconds": 0.006095186050515622
+    },
+    "training": {
+     "cpu_seconds": 294.157412271,
+     "wall_seconds": 294.2112288849894
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 438305,
+   "wall_seconds": 309.8809741339646
+  },
+  "copies8-bank-count-d256-T16000-seed451": {
+   "adam_moment_bytes": 3506440,
+   "batch": 64,
+   "candidate_labels": 704512000,
+   "checkpoint_bytes": 1756051,
+   "cpu_seconds": 340.195597969,
+   "distinct_queries_note": "python hash of (relation, set bytes); nondeterministic across processes, collisions negligible",
+   "distinct_supervised_queries": 626003,
+   "gate_probe_points": 8,
+   "generated_positive_targets": 5404040,
+   "gradient_bytes": 1753220,
+   "ms_per_update_including_probes": 20.360291081312504,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 1753220,
+   "peak_rss_kib": 583036,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 13.367858006999995,
+     "wall_seconds": 13.370055460021831
+    },
+    "generation": {
+     "cpu_seconds": 1.0559228170000001,
+     "wall_seconds": 1.056145615002606
+    },
+    "save": {
+     "cpu_seconds": 0.004543012999988605,
+     "wall_seconds": 0.004540366004221141
+    },
+    "training": {
+     "cpu_seconds": 325.764657301,
+     "wall_seconds": 325.8457662650035
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 438305,
+   "wall_seconds": 340.2791347549646
+  },
+  "copies8-bank-count-d256-T16000-seed452": {
+   "adam_moment_bytes": 3506440,
+   "batch": 64,
+   "candidate_labels": 704512000,
+   "checkpoint_bytes": 1756051,
+   "cpu_seconds": 341.375838984,
+   "distinct_queries_note": "python hash of (relation, set bytes); nondeterministic across processes, collisions negligible",
+   "distinct_supervised_queries": 625225,
+   "gate_probe_points": 8,
+   "generated_positive_targets": 5397566,
+   "gradient_bytes": 1753220,
+   "ms_per_update_including_probes": 20.45112999175,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 1753220,
+   "peak_rss_kib": 587404,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 13.267739741000014,
+     "wall_seconds": 13.269885025976691
+    },
+    "generation": {
+     "cpu_seconds": 0.8841616919999999,
+     "wall_seconds": 0.8862154710222967
+    },
+    "save": {
+     "cpu_seconds": 0.0036987220000241905,
+     "wall_seconds": 0.003697309992276132
+    },
+    "training": {
+     "cpu_seconds": 327.218079868,
+     "wall_seconds": 327.29050888103666
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 438305,
+   "wall_seconds": 341.4524758789921
+  },
+  "copies8-bank-count-d256-T16000-seed453": {
+   "adam_moment_bytes": 3506440,
+   "batch": 64,
+   "candidate_labels": 704512000,
+   "checkpoint_bytes": 1756051,
+   "cpu_seconds": 353.27048021400003,
+   "distinct_queries_note": "python hash of (relation, set bytes); nondeterministic across processes, collisions negligible",
+   "distinct_supervised_queries": 625806,
+   "gate_probe_points": 8,
+   "generated_positive_targets": 5397379,
+   "gradient_bytes": 1753220,
+   "ms_per_update_including_probes": 21.301032504,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 1753220,
+   "peak_rss_kib": 584900,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 11.374122450000016,
+     "wall_seconds": 11.375899699982256
+    },
+    "generation": {
+     "cpu_seconds": 1.0744702160000001,
+     "wall_seconds": 1.0795661630108953
+    },
+    "save": {
+     "cpu_seconds": 0.003385922000006758,
+     "wall_seconds": 0.0033843839773908257
+    },
+    "training": {
+     "cpu_seconds": 340.816520064,
+     "wall_seconds": 340.90255099901697
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 438305,
+   "wall_seconds": 353.36339919501916
+  }
+ },
+ "threads_per_worker": 1,
+ "torch": "2.14.1+cpu",
+ "tuning_cost": "the contracted calibration only",
+ "wall_seconds": 383.8176636159769
+}
