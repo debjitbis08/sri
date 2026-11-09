@@ -1,0 +1,265 @@
+{
+  "children_peak_rss_kib_max": 548080,
+  "command": ".venv/bin/python -m experiments.set_controller",
+  "contract_sha256": "70f763ea46984adfcc2b061a861d4b2294f552ffa33e7249315c8639c77b47f4",
+  "dtype": "float32",
+  "git_status": " M docs/prior-work.md\n?? docs/set-operators-upward-posthoc.md\n?? experiments/set_upward_posthoc.py\n?? reports/set-controller-v1-summary.json\n?? reports/set-controller-v1.json.gz\n?? reports/set-operators-upward-posthoc-runtime.json\n?? reports/set-operators-upward-posthoc.json\n",
+  "numpy": "2.5.4",
+  "parent_cpu_seconds": 0.20169726999999993,
+  "parent_peak_rss_kib": 352460,
+  "platform": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+  "python": "3.12.3 (main, Jun 19 2026, 12:46:00) [GCC 13.3.0]",
+  "revision": "ae4fd2df9c04b4bc0e7000a45a3e6ab20372f86d",
+  "script_sha256": "b23bbcb08b2e06dddd497b3b43eb31b9f0e256b88dbf8c0f6cf6225ca032293a",
+  "tasks": {
+    "copies8-d384-answer-nonovelty-seed450": {
+      "adam_moment_bytes": 317192,
+      "batch": 64,
+      "cpu_seconds": 204.862439862,
+      "ms_per_update": 64.43038604499695,
+      "optimizer_steps": 3000,
+      "parameter_bytes": 158596,
+      "peak_rss_kib": 548080,
+      "phases_wall_seconds": {
+        "evaluation": 10.54455578501802,
+        "load_calibrate": 1.1018399019958451,
+        "training": 193.29115813499084
+      },
+      "trainable_parameters": 39649,
+      "training_episodes": 192000,
+      "wall_seconds": 204.9453780639451
+    },
+    "copies8-d384-answer-nonovelty-seed451": {
+      "adam_moment_bytes": 317192,
+      "batch": 64,
+      "cpu_seconds": 233.651604236,
+      "ms_per_update": 73.70809481632507,
+      "optimizer_steps": 3000,
+      "parameter_bytes": 158596,
+      "peak_rss_kib": 548052,
+      "phases_wall_seconds": {
+        "evaluation": 11.854333828028757,
+        "load_calibrate": 0.759336135990452,
+        "training": 221.12428444897523
+      },
+      "trainable_parameters": 39649,
+      "training_episodes": 192000,
+      "wall_seconds": 233.74201552697923
+    },
+    "copies8-d384-answer-nonovelty-seed452": {
+      "adam_moment_bytes": 317192,
+      "batch": 64,
+      "cpu_seconds": 240.150954187,
+      "ms_per_update": 75.89543012966169,
+      "optimizer_steps": 3000,
+      "parameter_bytes": 158596,
+      "peak_rss_kib": 548028,
+      "phases_wall_seconds": {
+        "evaluation": 11.423281965020578,
+        "load_calibrate": 1.1305690389708616,
+        "training": 227.68629038898507
+      },
+      "trainable_parameters": 39649,
+      "training_episodes": 192000,
+      "wall_seconds": 240.24799691297812
+    },
+    "copies8-d384-answer-nonovelty-seed453": {
+      "adam_moment_bytes": 317192,
+      "batch": 64,
+      "cpu_seconds": 223.52275823099995,
+      "ms_per_update": 70.37650494634484,
+      "optimizer_steps": 3000,
+      "parameter_bytes": 158596,
+      "peak_rss_kib": 548064,
+      "phases_wall_seconds": {
+        "evaluation": 11.737668581015896,
+        "load_calibrate": 0.7470713559887372,
+        "training": 211.12951483903453
+      },
+      "trainable_parameters": 39649,
+      "training_episodes": 192000,
+      "wall_seconds": 223.6177036499721
+    },
+    "copies8-d384-answer-seed450": {
+      "adam_moment_bytes": 464904,
+      "batch": 64,
+      "cpu_seconds": 234.50549226699997,
+      "ms_per_update": 72.97135965898633,
+      "optimizer_steps": 3000,
+      "parameter_bytes": 232452,
+      "peak_rss_kib": 544444,
+      "phases_wall_seconds": {
+        "evaluation": 14.952199426013976,
+        "load_calibrate": 0.7327372510335408,
+        "training": 218.914078976959
+      },
+      "trainable_parameters": 58113,
+      "training_episodes": 192000,
+      "wall_seconds": 234.60271289100638
+    },
+    "copies8-d384-answer-seed451": {
+      "adam_moment_bytes": 464904,
+      "batch": 64,
+      "cpu_seconds": 229.711647404,
+      "ms_per_update": 72.42937814032969,
+      "optimizer_steps": 3000,
+      "parameter_bytes": 232452,
+      "peak_rss_kib": 548052,
+      "phases_wall_seconds": {
+        "evaluation": 11.392380743985996,
+        "load_calibrate": 1.0998343849787489,
+        "training": 217.28813442098908
+      },
+      "trainable_parameters": 58113,
+      "training_episodes": 192000,
+      "wall_seconds": 229.78740692901192
+    },
+    "copies8-d384-answer-seed452": {
+      "adam_moment_bytes": 464904,
+      "batch": 64,
+      "cpu_seconds": 244.600188662,
+      "ms_per_update": 77.3708335426636,
+      "optimizer_steps": 3000,
+      "parameter_bytes": 232452,
+      "peak_rss_kib": 544660,
+      "phases_wall_seconds": {
+        "evaluation": 11.829677884001285,
+        "load_calibrate": 0.743987436988391,
+        "training": 232.1125006279908
+      },
+      "trainable_parameters": 58113,
+      "training_episodes": 192000,
+      "wall_seconds": 244.6903851290117
+    },
+    "copies8-d384-answer-seed453": {
+      "adam_moment_bytes": 464904,
+      "batch": 64,
+      "cpu_seconds": 295.07110267900003,
+      "ms_per_update": 93.93461117699432,
+      "optimizer_steps": 3000,
+      "parameter_bytes": 232452,
+      "peak_rss_kib": 548064,
+      "phases_wall_seconds": {
+        "evaluation": 12.232689290016424,
+        "load_calibrate": 1.1427922410075553,
+        "training": 281.80383353098296
+      },
+      "trainable_parameters": 58113,
+      "training_episodes": 192000,
+      "wall_seconds": 295.1870432989672
+    },
+    "copies8-d384-refs-seed450": {
+      "cpu_seconds": 23.214033279,
+      "peak_rss_kib": 501360,
+      "phases_wall_seconds": {
+        "evaluation_oracle-program": 14.378796239965595,
+        "evaluation_stop-rule": 7.68115406204015,
+        "load_calibrate": 1.1594444019719958
+      },
+      "wall_seconds": 23.219438425032422
+    },
+    "copies8-d384-refs-seed451": {
+      "cpu_seconds": 23.12238415,
+      "peak_rss_kib": 503676,
+      "phases_wall_seconds": {
+        "evaluation_oracle-program": 14.906663674977608,
+        "evaluation_stop-rule": 7.4631658480502665,
+        "load_calibrate": 0.7628669110126793
+      },
+      "wall_seconds": 23.13272864400642
+    },
+    "copies8-d384-refs-seed452": {
+      "cpu_seconds": 23.40176205,
+      "peak_rss_kib": 501532,
+      "phases_wall_seconds": {
+        "evaluation_oracle-program": 14.829126083001029,
+        "evaluation_stop-rule": 7.447202316019684,
+        "load_calibrate": 1.1352700110292062
+      },
+      "wall_seconds": 23.411625420034397
+    },
+    "copies8-d384-refs-seed453": {
+      "cpu_seconds": 23.118288123,
+      "peak_rss_kib": 518476,
+      "phases_wall_seconds": {
+        "evaluation_oracle-program": 14.88968158600619,
+        "evaluation_stop-rule": 7.4798981329659,
+        "load_calibrate": 0.7563222110038623
+      },
+      "wall_seconds": 23.125926329987124
+    },
+    "copies8-d384-told-seed450": {
+      "adam_moment_bytes": 464904,
+      "batch": 64,
+      "cpu_seconds": 284.687140634,
+      "ms_per_update": 90.65433906298131,
+      "optimizer_steps": 3000,
+      "parameter_bytes": 232452,
+      "peak_rss_kib": 538436,
+      "phases_wall_seconds": {
+        "evaluation": 11.61856534803519,
+        "load_calibrate": 1.1834409690345638,
+        "training": 271.9630171889439
+      },
+      "trainable_parameters": 58113,
+      "training_episodes": 192000,
+      "wall_seconds": 284.7729604320484
+    },
+    "copies8-d384-told-seed451": {
+      "adam_moment_bytes": 464904,
+      "batch": 64,
+      "cpu_seconds": 283.97245958100007,
+      "ms_per_update": 90.7412491980164,
+      "optimizer_steps": 3000,
+      "parameter_bytes": 232452,
+      "peak_rss_kib": 548080,
+      "phases_wall_seconds": {
+        "evaluation": 11.091248003009241,
+        "load_calibrate": 0.7523621490108781,
+        "training": 272.2237475940492
+      },
+      "trainable_parameters": 58113,
+      "training_episodes": 192000,
+      "wall_seconds": 284.0708501189947
+    },
+    "copies8-d384-told-seed452": {
+      "adam_moment_bytes": 464904,
+      "batch": 64,
+      "cpu_seconds": 301.738814494,
+      "ms_per_update": 96.22153271532927,
+      "optimizer_steps": 3000,
+      "parameter_bytes": 232452,
+      "peak_rss_kib": 539608,
+      "phases_wall_seconds": {
+        "evaluation": 11.986214543983806,
+        "load_calibrate": 1.157178800960537,
+        "training": 288.66459814598784
+      },
+      "trainable_parameters": 58113,
+      "training_episodes": 192000,
+      "wall_seconds": 301.8159736490343
+    },
+    "copies8-d384-told-seed453": {
+      "adam_moment_bytes": 464904,
+      "batch": 64,
+      "cpu_seconds": 300.79565942899995,
+      "ms_per_update": 95.9191684589993,
+      "optimizer_steps": 3000,
+      "parameter_bytes": 232452,
+      "peak_rss_kib": 548028,
+      "phases_wall_seconds": {
+        "evaluation": 12.393289165978786,
+        "load_calibrate": 0.7412391849793494,
+        "training": 287.75750537699787
+      },
+      "trainable_parameters": 58113,
+      "training_episodes": 192000,
+      "wall_seconds": 300.8962276369566
+    }
+  },
+  "torch": "2.14.1+cpu",
+  "torch_threads": 1,
+  "wall_seconds": 3171.9819684830145,
+  "worker_cpu_seconds_sum": 3170.126729268,
+  "workers": 1
+}

@@ -1,0 +1,2596 @@
+{
+  "blas_threads": 1,
+  "children_peak_rss_kib_max": 478240,
+  "command": ".venv/bin/python -m experiments.set_processor",
+  "contract_sha256": "4526b7388e8f517f22b19c116ceb2f9840537ad5d50fe3b36320b2b13c39187b",
+  "cpu_count": 12,
+  "dtype": "float32",
+  "git_status": " M docs/prior-work.md\n?? docs/set-operators-upward-posthoc.md\n?? experiments/set_upward_posthoc.py\n?? reports/set-controller-v1-runtime.json\n?? reports/set-controller-v1-summary.json\n?? reports/set-controller-v1.json.gz\n?? reports/set-operators-upward-posthoc-runtime.json\n?? reports/set-operators-upward-posthoc.json\n?? reports/set-processor-v1-summary.json\n?? reports/set-processor-v1.json.gz\n",
+  "numpy": "2.5.4",
+  "parent_cpu_seconds": 2.2653476910000006,
+  "parent_peak_rss_kib": 383108,
+  "platform": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+  "python": "3.12.3 (main, Jun 19 2026, 12:46:00) [GCC 13.3.0]",
+  "revision": "ae4fd2df9c04b4bc0e7000a45a3e6ab20372f86d",
+  "script_sha256": "77783c75f754c24957dd60974b0e0da8a55b4fb99c39b5ea289f991c85aa7e08",
+  "source_sha256": {
+    "experiments/set_norm_decoder.py": "ff43f7114c6ff3b2ad877f8b9bfc426ae4bdc3de08cc8d121e5610eeb8728939",
+    "experiments/set_scaling.py": "1fd23261e1049079b21a7e9e87755a2be1c23cb3e8066db94e13b80c43aa71c1",
+    "experiments/set_threshold_calibration.py": "f23011cf8ab1bbed9384c62526266371e583184ff325445a1722cd23d3b6c008"
+  },
+  "tasks": {
+    "copies8-d256-count-fixed-seed450": {
+      "cpu_seconds": 24.382780418,
+      "peak_rss_kib": 363360,
+      "phases_wall_seconds": {
+        "evaluation_forced": 4.961276116024237,
+        "evaluation_hard": 6.093991560977884,
+        "evaluation_latent": 4.605857174959965,
+        "evaluation_soft-init": 6.655147713026963,
+        "load_calibrate_suite": 1.8526852530194446
+      },
+      "timing_hard": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.3641884832177311,
+          0.37048201193101704,
+          0.3856894909404218
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.425707280053757,
+          2.5223805278073996,
+          2.607617003377527
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "timing_soft-init": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.3638892521848902,
+          0.3706314892042428,
+          0.37449924275279045
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.3471520107705146,
+          2.4458845146000385,
+          2.549583761719987
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "wall_seconds": 24.387863390962593
+    },
+    "copies8-d256-count-fixed-seed451": {
+      "cpu_seconds": 23.066550417000002,
+      "peak_rss_kib": 382832,
+      "phases_wall_seconds": {
+        "evaluation_forced": 4.963547927967738,
+        "evaluation_hard": 5.895988360978663,
+        "evaluation_latent": 4.377911138988566,
+        "evaluation_soft-init": 6.121394521032926,
+        "load_calibrate_suite": 1.503501966013573
+      },
+      "timing_hard": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.3752862539840862,
+          0.3757869708351791,
+          0.38133950147312135
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.3285347560886294,
+          2.3542175185866654,
+          2.412355475826189
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "timing_soft-init": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.37515924486797303,
+          0.37599701317958534,
+          0.381874488084577
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.312644719495438,
+          2.381268481258303,
+          2.4309247528435662
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "wall_seconds": 23.072667489002924
+    },
+    "copies8-d256-count-fixed-seed452": {
+      "cpu_seconds": 26.804739514000005,
+      "peak_rss_kib": 390996,
+      "phases_wall_seconds": {
+        "evaluation_forced": 5.547256199992262,
+        "evaluation_hard": 6.9035889729857445,
+        "evaluation_latent": 5.290668481960893,
+        "evaluation_soft-init": 7.257209082017653,
+        "load_calibrate_suite": 1.5815993099822663
+      },
+      "timing_hard": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.3759870014619082,
+          0.3808220208156854,
+          0.38647273322567344
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.4105792690534145,
+          2.501351002138108,
+          2.587304508779198
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "timing_soft-init": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.3745817666640505,
+          0.3798414545599371,
+          0.3947480145143345
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.538836022722535,
+          2.6281730097252876,
+          2.7321650122758
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "wall_seconds": 26.806807627959643
+    },
+    "copies8-d256-count-fixed-seed453": {
+      "cpu_seconds": 26.102106854,
+      "peak_rss_kib": 370624,
+      "phases_wall_seconds": {
+        "evaluation_forced": 5.363246275985148,
+        "evaluation_hard": 6.634959595976397,
+        "evaluation_latent": 5.009809001989197,
+        "evaluation_soft-init": 6.937985820986796,
+        "load_calibrate_suite": 1.9409877330181189
+      },
+      "timing_hard": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.3762594860745594,
+          0.37971697747707367,
+          0.38261449662968516
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.4037140101427212,
+          2.4362594995182008,
+          2.5021152541739866
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "timing_soft-init": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.3788794856518507,
+          0.3812919894699007,
+          0.38557450170628726
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.3997339740162715,
+          2.4569899833295494,
+          2.504830772522837
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "wall_seconds": 26.105904638010543
+    },
+    "copies8-d256-count-mlp1-roll-seed450": {
+      "adam_moment_bytes": 2862080,
+      "batch": 64,
+      "cpu_seconds": 181.315278649,
+      "ms_per_update": 42.53862376075995,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 1431040,
+      "peak_rss_kib": 390996,
+      "phases_wall_seconds": {
+        "evaluation": 9.101301557966508,
+        "load_calibrate_suite": 2.0059771679807454,
+        "training": 170.1544950430398
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.37612952291965485,
+          0.3812020004261285,
+          0.38866198156028986
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.567614530562423,
+          2.681619022041559,
+          2.926561239291914
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 357760,
+      "wall_seconds": 181.3870289530023
+    },
+    "copies8-d256-count-mlp1-roll-seed451": {
+      "adam_moment_bytes": 2862080,
+      "batch": 64,
+      "cpu_seconds": 206.932036186,
+      "ms_per_update": 49.24152960701031,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 1431040,
+      "peak_rss_kib": 397676,
+      "phases_wall_seconds": {
+        "evaluation": 8.363070766965393,
+        "load_calibrate_suite": 1.5408497370081022,
+        "training": 196.96611842804123
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.36997128336224705,
+          0.37415698170661926,
+          0.3797169920289889
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.219250731286593,
+          2.3384180094581097,
+          2.5294710212619975
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 357760,
+      "wall_seconds": 206.97904746001586
+    },
+    "copies8-d256-count-mlp1-roll-seed452": {
+      "adam_moment_bytes": 2862080,
+      "batch": 64,
+      "cpu_seconds": 218.766890423,
+      "ms_per_update": 51.98084781273792,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 1431040,
+      "peak_rss_kib": 405228,
+      "phases_wall_seconds": {
+        "evaluation": 9.230803669022862,
+        "load_calibrate_suite": 1.5546798889990896,
+        "training": 207.92339125095168
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.38817976019345224,
+          0.3966020012740046,
+          0.4133904876653105
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.5517370231682435,
+          2.5992229930125177,
+          2.725544763961807
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 357760,
+      "wall_seconds": 218.83073198999045
+    },
+    "copies8-d256-count-mlp1-roll-seed453": {
+      "adam_moment_bytes": 2862080,
+      "batch": 64,
+      "cpu_seconds": 220.117031202,
+      "ms_per_update": 52.065122708751005,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 1431040,
+      "peak_rss_kib": 400756,
+      "phases_wall_seconds": {
+        "evaluation": 9.811147350992542,
+        "load_calibrate_suite": 1.9322933449875563,
+        "training": 208.26049083500402
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.39688947435934097,
+          0.4007769748568535,
+          0.4046095273224637
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.695044007850811,
+          2.8330410132184625,
+          3.1433327530976385
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 357760,
+      "wall_seconds": 220.13768015999813
+    },
+    "copies8-d256-count-mlp1-step-seed450": {
+      "adam_moment_bytes": 2862080,
+      "batch": 64,
+      "cpu_seconds": 268.111612258,
+      "ms_per_update": 64.52668632924906,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 1431040,
+      "peak_rss_kib": 405228,
+      "phases_wall_seconds": {
+        "evaluation": 8.141842780984007,
+        "load_calibrate_suite": 1.8798690980183892,
+        "training": 258.10674531699624
+      },
+      "rollout_queries": 0,
+      "single_step_queries": 512000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.36836099752690643,
+          0.369207002222538,
+          0.3743070410564542
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.2335785179166123,
+          2.2584014805033803,
+          2.353520510951057
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 357760,
+      "wall_seconds": 268.236189772957
+    },
+    "copies8-d256-count-mlp1-step-seed451": {
+      "adam_moment_bytes": 2862080,
+      "batch": 64,
+      "cpu_seconds": 288.216261217,
+      "ms_per_update": 69.07038374374679,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 1431040,
+      "peak_rss_kib": 423268,
+      "phases_wall_seconds": {
+        "evaluation": 9.397074200969655,
+        "load_calibrate_suite": 2.5342497910023667,
+        "training": 276.28153497498715
+      },
+      "rollout_queries": 0,
+      "single_step_queries": 512000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.37438925937749445,
+          0.3804120060522109,
+          0.38456196489278227
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.4889152264222503,
+          2.605747024063021,
+          2.7617827290669084
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 357760,
+      "wall_seconds": 288.33539960201597
+    },
+    "copies8-d256-count-mlp1-step-seed452": {
+      "adam_moment_bytes": 2862080,
+      "batch": 64,
+      "cpu_seconds": 289.23888887100003,
+      "ms_per_update": 69.5137626362557,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 1431040,
+      "peak_rss_kib": 426080,
+      "phases_wall_seconds": {
+        "evaluation": 9.596738532010932,
+        "load_calibrate_suite": 1.5334447509958409,
+        "training": 278.0550505450228
+      },
+      "rollout_queries": 0,
+      "single_step_queries": 512000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.3744194546015933,
+          0.3779665275942534,
+          0.3816095122601837
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.8921799967065454,
+          3.1338075059466064,
+          3.5062390234088525
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 357760,
+      "wall_seconds": 289.32633319101296
+    },
+    "copies8-d256-count-mlp1-step-seed453": {
+      "adam_moment_bytes": 2862080,
+      "batch": 64,
+      "cpu_seconds": 294.05955777500003,
+      "ms_per_update": 70.87845551500504,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 1431040,
+      "peak_rss_kib": 425844,
+      "phases_wall_seconds": {
+        "evaluation": 8.926056541968137,
+        "load_calibrate_suite": 1.5565847140387632,
+        "training": 283.5138220600202
+      },
+      "rollout_queries": 0,
+      "single_step_queries": 512000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.38447526458185166,
+          0.38770699757151306,
+          0.39533448580186814
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.5327437469968572,
+          2.6826789835467935,
+          2.786860990454443
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 357760,
+      "wall_seconds": 294.11870272498345
+    },
+    "copies8-d256-count-mlp2-roll-seed450": {
+      "adam_moment_bytes": 2842320,
+      "batch": 64,
+      "cpu_seconds": 188.187991208,
+      "ms_per_update": 44.30395965074422,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 1421160,
+      "peak_rss_kib": 392312,
+      "phases_wall_seconds": {
+        "evaluation": 10.137641364010051,
+        "load_calibrate_suite": 0.7828376549878158,
+        "training": 177.21583860297687
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.37845951737836003,
+          0.3876869741361588,
+          0.3944094787584618
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.7633552672341466,
+          2.8845219931099564,
+          3.0313107563415542
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 355290,
+      "wall_seconds": 188.26892085996224
+    },
+    "copies8-d256-count-mlp2-roll-seed451": {
+      "adam_moment_bytes": 2842320,
+      "batch": 64,
+      "cpu_seconds": 211.35805424699998,
+      "ms_per_update": 50.486863392739906,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 1421160,
+      "peak_rss_kib": 405228,
+      "phases_wall_seconds": {
+        "evaluation": 7.912154413992539,
+        "load_calibrate_suite": 1.5175732219940983,
+        "training": 201.94745357095962
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.37812198570463806,
+          0.3807920147664845,
+          0.38833700818940997
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.314066980034113,
+          2.3568480100948364,
+          2.4194265133701265
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 355290,
+      "wall_seconds": 211.48756926995702
+    },
+    "copies8-d256-count-mlp2-roll-seed452": {
+      "adam_moment_bytes": 2842320,
+      "batch": 64,
+      "cpu_seconds": 225.42024476100005,
+      "ms_per_update": 53.59521605174814,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 1421160,
+      "peak_rss_kib": 423268,
+      "phases_wall_seconds": {
+        "evaluation": 9.37835797999287,
+        "load_calibrate_suite": 1.565505197038874,
+        "training": 214.38086420699256
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.37331171915866435,
+          0.37828198401257396,
+          0.3849869826808572
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.5572862359695137,
+          2.6231975061818957,
+          2.758570743026212
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 355290,
+      "wall_seconds": 225.44863823294872
+    },
+    "copies8-d256-count-mlp2-roll-seed453": {
+      "adam_moment_bytes": 2842320,
+      "batch": 64,
+      "cpu_seconds": 227.55406255700007,
+      "ms_per_update": 54.137915982501,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 1421160,
+      "peak_rss_kib": 426080,
+      "phases_wall_seconds": {
+        "evaluation": 9.380371776991524,
+        "load_calibrate_suite": 1.5509412399842404,
+        "training": 216.551663930004
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.3795170196099207,
+          0.38383202627301216,
+          0.38712701643817127
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.5404712359886616,
+          2.711198991164565,
+          2.9068760195514187
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 355290,
+      "wall_seconds": 227.6060438019922
+    },
+    "copies8-d256-count-soft-roll-seed450": {
+      "adam_moment_bytes": 72,
+      "batch": 64,
+      "cpu_seconds": 151.050153188,
+      "ms_per_update": 35.745172770737554,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 36,
+      "peak_rss_kib": 382832,
+      "phases_wall_seconds": {
+        "evaluation": 6.140606930013746,
+        "load_calibrate_suite": 1.874891856976319,
+        "training": 142.98069108295022
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.37807949411217123,
+          0.3829119959846139,
+          0.39217452285811305
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.3017895146040246,
+          2.3455829941667616,
+          2.385226238402538
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 9,
+      "wall_seconds": 151.10256879997905
+    },
+    "copies8-d256-count-soft-roll-seed451": {
+      "adam_moment_bytes": 72,
+      "batch": 64,
+      "cpu_seconds": 167.87188454199998,
+      "ms_per_update": 39.83844796150515,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 36,
+      "peak_rss_kib": 390996,
+      "phases_wall_seconds": {
+        "evaluation": 6.8834185259765945,
+        "load_calibrate_suite": 1.5673297889879905,
+        "training": 159.3537918460206
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.3792169882217422,
+          0.3967869852203876,
+          0.4082027298863977
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.458377493894659,
+          2.5436769938096404,
+          2.6291980175301433
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 9,
+      "wall_seconds": 167.91841246699914
+    },
+    "copies8-d256-count-soft-roll-seed452": {
+      "adam_moment_bytes": 72,
+      "batch": 64,
+      "cpu_seconds": 168.97006304000007,
+      "ms_per_update": 40.10873209574493,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 36,
+      "peak_rss_kib": 413892,
+      "phases_wall_seconds": {
+        "evaluation": 6.927879976981785,
+        "load_calibrate_suite": 1.580145813000854,
+        "training": 160.4349283829797
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.39028949686326087,
+          0.3963370400015265,
+          0.404719467042014
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.472970023518428,
+          2.556477003963664,
+          2.6146305026486516
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 9,
+      "wall_seconds": 169.05682190897642
+    },
+    "copies8-d256-count-soft-roll-seed453": {
+      "adam_moment_bytes": 72,
+      "batch": 64,
+      "cpu_seconds": 172.895675685,
+      "ms_per_update": 40.893444621004164,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 36,
+      "peak_rss_kib": 391260,
+      "phases_wall_seconds": {
+        "evaluation": 7.256275473977439,
+        "load_calibrate_suite": 1.9674981660209596,
+        "training": 163.57377848401666
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.38069950824137777,
+          0.38560701068490744,
+          0.3890120278811082
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.5960152415791526,
+          2.7033040241803974,
+          2.7879959961865097
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 9,
+      "wall_seconds": 172.91739272000268
+    },
+    "copies8-d256-count-soft-step-seed450": {
+      "adam_moment_bytes": 72,
+      "batch": 64,
+      "cpu_seconds": 264.933562681,
+      "ms_per_update": 64.0452602860023,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 36,
+      "peak_rss_kib": 397676,
+      "phases_wall_seconds": {
+        "evaluation": 6.9398094530333765,
+        "load_calibrate_suite": 1.8129879289772362,
+        "training": 256.1810411440092
+      },
+      "rollout_queries": 0,
+      "single_step_queries": 512000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.38177199894562364,
+          0.39411199395544827,
+          0.42971801303792745
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.396914002019912,
+          2.5326309842057526,
+          2.667083783308044
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 9,
+      "wall_seconds": 265.04940619302215
+    },
+    "copies8-d256-count-soft-step-seed451": {
+      "adam_moment_bytes": 72,
+      "batch": 64,
+      "cpu_seconds": 268.349440293,
+      "ms_per_update": 65.03252904526016,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 36,
+      "peak_rss_kib": 413892,
+      "phases_wall_seconds": {
+        "evaluation": 7.41346185101429,
+        "load_calibrate_suite": 0.8047247130307369,
+        "training": 260.13011618104065
+      },
+      "rollout_queries": 0,
+      "single_step_queries": 512000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.3750692558242008,
+          0.38184699951671064,
+          0.3900944866472855
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.5830522790784016,
+          2.7521300071384758,
+          2.914021024480462
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 9,
+      "wall_seconds": 268.47104745398974
+    },
+    "copies8-d256-count-soft-step-seed452": {
+      "adam_moment_bytes": 72,
+      "batch": 64,
+      "cpu_seconds": 272.25439106,
+      "ms_per_update": 66.0498364862433,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 36,
+      "peak_rss_kib": 422724,
+      "phases_wall_seconds": {
+        "evaluation": 7.198556111950893,
+        "load_calibrate_suite": 0.804977908032015,
+        "training": 264.1993459449732
+      },
+      "rollout_queries": 0,
+      "single_step_queries": 512000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.3808069886872545,
+          0.38274700636975467,
+          0.388937012758106
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.462204502080567,
+          2.6025724946521223,
+          2.742444776231423
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 9,
+      "wall_seconds": 272.319031224004
+    },
+    "copies8-d256-count-soft-step-seed453": {
+      "adam_moment_bytes": 72,
+      "batch": 64,
+      "cpu_seconds": 274.815806473,
+      "ms_per_update": 66.5716941504943,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 36,
+      "peak_rss_kib": 409504,
+      "phases_wall_seconds": {
+        "evaluation": 7.661318419966847,
+        "load_calibrate_suite": 0.7961674379766919,
+        "training": 266.2867766019772
+      },
+      "rollout_queries": 0,
+      "single_step_queries": 512000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.3836244868580252,
+          0.3906574856955558,
+          0.3986279771197587
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.6389904669485986,
+          2.790295984596014,
+          2.9357262537814677
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 9,
+      "wall_seconds": 274.8667071730015
+    },
+    "copies8-d256-std-fixed-seed450": {
+      "cpu_seconds": 26.05625535500002,
+      "peak_rss_kib": 391260,
+      "phases_wall_seconds": {
+        "evaluation_forced": 5.405921323981602,
+        "evaluation_hard": 6.710463682014961,
+        "evaluation_latent": 5.144100470002741,
+        "evaluation_soft-init": 7.0266677379840985,
+        "load_calibrate_suite": 1.552522099984344
+      },
+      "timing_hard": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.3779019752983004,
+          0.3819919948000461,
+          0.38741203024983406
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.4924999743234366,
+          2.559842017944902,
+          2.69621898769401
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "timing_soft-init": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.38246453914325684,
+          0.3881569718942046,
+          0.4129195149289444
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.4847507593221962,
+          2.550706994952634,
+          2.608647002489306
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "wall_seconds": 26.06514534499729
+    },
+    "copies8-d256-std-fixed-seed451": {
+      "cpu_seconds": 27.872921845000008,
+      "peak_rss_kib": 409504,
+      "phases_wall_seconds": {
+        "evaluation_forced": 5.858755271008704,
+        "evaluation_hard": 7.076113729039207,
+        "evaluation_latent": 5.393731912015937,
+        "evaluation_soft-init": 7.7268300139694475,
+        "load_calibrate_suite": 1.5786737170419656
+      },
+      "timing_hard": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.3748017334146425,
+          0.3816370153799653,
+          0.38355951255653054
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.6098497764905915,
+          2.7056295366492122,
+          2.8159484936622903
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "timing_soft-init": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.3762692795135081,
+          0.38947199936956167,
+          0.4067077243234962
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.773530228296295,
+          2.9548339953180403,
+          3.096603526500985
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "wall_seconds": 27.877199637005106
+    },
+    "copies8-d256-std-fixed-seed452": {
+      "cpu_seconds": 26.621360021999998,
+      "peak_rss_kib": 378040,
+      "phases_wall_seconds": {
+        "evaluation_forced": 5.484375984990038,
+        "evaluation_hard": 6.765391474007629,
+        "evaluation_latent": 5.026171209989116,
+        "evaluation_soft-init": 7.1903694630018435,
+        "load_calibrate_suite": 1.9338427530019544
+      },
+      "timing_hard": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.3949122765334323,
+          0.40041800821200013,
+          0.41905771649908274
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.4663074873387814,
+          2.5676020013634115,
+          2.6399604830658063
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "timing_soft-init": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.3947045042878017,
+          0.40649701259098947,
+          0.4250205238349736
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.4843574938131496,
+          2.582512010121718,
+          2.71053978940472
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "wall_seconds": 26.62825312302448
+    },
+    "copies8-d256-std-fixed-seed453": {
+      "cpu_seconds": 25.20800074600004,
+      "peak_rss_kib": 409420,
+      "phases_wall_seconds": {
+        "evaluation_forced": 5.327967272954993,
+        "evaluation_hard": 6.423274786036927,
+        "evaluation_latent": 4.878997986030299,
+        "evaluation_soft-init": 6.822224519972224,
+        "load_calibrate_suite": 1.534452429972589
+      },
+      "timing_hard": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.3810994967352599,
+          0.3849620115943253,
+          0.3907444479409605
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.352812953176908,
+          2.3786930250935256,
+          2.411256529740058
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "timing_soft-init": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.381901249056682,
+          0.38633201620541513,
+          0.403667741920799
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.5442312471568584,
+          2.6495384809095412,
+          2.8161309601273388
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "wall_seconds": 25.21091492898995
+    },
+    "copies8-d256-std-mlp1-roll-seed450": {
+      "adam_moment_bytes": 2862080,
+      "batch": 64,
+      "cpu_seconds": 231.014022329,
+      "ms_per_update": 54.991216897251434,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 1431040,
+      "peak_rss_kib": 403476,
+      "phases_wall_seconds": {
+        "evaluation": 9.01923217100557,
+        "load_calibrate_suite": 1.9868187890388072,
+        "training": 219.96486758900573
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.37895199784543365,
+          0.382772006560117,
+          0.3888495120918378
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.4260047503048554,
+          2.4954254913609475,
+          2.5570142752258107
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 357760,
+      "wall_seconds": 231.09008258098038
+    },
+    "copies8-d256-std-mlp1-roll-seed451": {
+      "adam_moment_bytes": 2862080,
+      "batch": 64,
+      "cpu_seconds": 217.24184619599998,
+      "ms_per_update": 51.54641068050114,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 1431040,
+      "peak_rss_kib": 404040,
+      "phases_wall_seconds": {
+        "evaluation": 9.399697849003132,
+        "load_calibrate_suite": 1.5438315299688838,
+        "training": 206.18564272200456
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.3745920112123713,
+          0.3802069986704737,
+          0.3847845073323697
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.7032264915760607,
+          2.8161960071884096,
+          3.101709284237586
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 357760,
+      "wall_seconds": 217.26109721703688
+    },
+    "copies8-d256-std-mlp1-roll-seed452": {
+      "adam_moment_bytes": 2862080,
+      "batch": 64,
+      "cpu_seconds": 222.37172724100003,
+      "ms_per_update": 52.78437666625541,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 1431040,
+      "peak_rss_kib": 431584,
+      "phases_wall_seconds": {
+        "evaluation": 9.588593133026734,
+        "load_calibrate_suite": 1.5454935809830204,
+        "training": 211.13750666502165
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.375034476746805,
+          0.37981700734235346,
+          0.3852594963973388
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.6303607737645507,
+          2.838671993231401,
+          3.0552657699445263
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 357760,
+      "wall_seconds": 222.4006172019872
+    },
+    "copies8-d256-std-mlp1-roll-seed453": {
+      "adam_moment_bytes": 2862080,
+      "batch": 64,
+      "cpu_seconds": 223.3548671110001,
+      "ms_per_update": 53.04243442974985,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 1431040,
+      "peak_rss_kib": 436952,
+      "phases_wall_seconds": {
+        "evaluation": 9.514568262035027,
+        "load_calibrate_suite": 1.5579389680060558,
+        "training": 212.1697377189994
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.3749595198314637,
+          0.379222008632496,
+          0.3829345077974722
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.6832315052160993,
+          2.9771190020255744,
+          3.256371506722644
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 357760,
+      "wall_seconds": 223.37630726298084
+    },
+    "copies8-d256-std-mlp1-step-seed450": {
+      "adam_moment_bytes": 2862080,
+      "batch": 64,
+      "cpu_seconds": 300.87909813,
+      "ms_per_update": 72.39305897324812,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 1431040,
+      "peak_rss_kib": 431584,
+      "phases_wall_seconds": {
+        "evaluation": 9.662367428012658,
+        "load_calibrate_suite": 1.5800508319516666,
+        "training": 289.57223589299247
+      },
+      "rollout_queries": 0,
+      "single_step_queries": 512000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.37420452281367034,
+          0.38093197508715093,
+          0.41512472671456635
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.7885610033990815,
+          3.246649488573894,
+          3.5586297453846782
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 357760,
+      "wall_seconds": 300.9551469850121
+    },
+    "copies8-d256-std-mlp1-step-seed451": {
+      "adam_moment_bytes": 2862080,
+      "batch": 64,
+      "cpu_seconds": 295.487710094,
+      "ms_per_update": 71.14432681800099,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 1431040,
+      "peak_rss_kib": 434312,
+      "phases_wall_seconds": {
+        "evaluation": 9.318624321022071,
+        "load_calibrate_suite": 1.556700236047618,
+        "training": 284.57730727200396
+      },
+      "rollout_queries": 0,
+      "single_step_queries": 512000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.3798092802753672,
+          0.3848019696306437,
+          0.39019201358314604
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.5584462127881125,
+          2.69973449758254,
+          2.8487767704064026
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 357760,
+      "wall_seconds": 295.5763292439515
+    },
+    "copies8-d256-std-mlp1-step-seed452": {
+      "adam_moment_bytes": 2862080,
+      "batch": 64,
+      "cpu_seconds": 299.27714004,
+      "ms_per_update": 72.04026622300444,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 1431040,
+      "peak_rss_kib": 436952,
+      "phases_wall_seconds": {
+        "evaluation": 9.493394108023494,
+        "load_calibrate_suite": 1.548183300998062,
+        "training": 288.16106489201775
+      },
+      "rollout_queries": 0,
+      "single_step_queries": 512000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.3891920205205679,
+          0.403342506615445,
+          0.40819273272063583
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.4772925244178623,
+          2.7061295113526285,
+          2.932226241682656
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 357760,
+      "wall_seconds": 299.32757439801935
+    },
+    "copies8-d256-std-mlp1-step-seed453": {
+      "adam_moment_bytes": 2862080,
+      "batch": 64,
+      "cpu_seconds": 298.11754243300004,
+      "ms_per_update": 71.55815192950831,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 1431040,
+      "peak_rss_kib": 421464,
+      "phases_wall_seconds": {
+        "evaluation": 9.851171821996104,
+        "load_calibrate_suite": 1.9579228720394894,
+        "training": 286.23260771803325
+      },
+      "rollout_queries": 0,
+      "single_step_queries": 512000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.38702203892171383,
+          0.3942424664273858,
+          0.4131044988753274
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.6408529956825078,
+          2.808201010338962,
+          3.090490776230581
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 357760,
+      "wall_seconds": 298.173865070974
+    },
+    "copies8-d256-std-mlp2-roll-seed450": {
+      "adam_moment_bytes": 2842320,
+      "batch": 64,
+      "cpu_seconds": 230.149072596,
+      "ms_per_update": 54.8772554667521,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 1421160,
+      "peak_rss_kib": 402892,
+      "phases_wall_seconds": {
+        "evaluation": 8.61487584799761,
+        "load_calibrate_suite": 1.961956464976538,
+        "training": 219.5090218670084
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.3881572774844244,
+          0.39664754876866937,
+          0.4043027583975345
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.4147464864654467,
+          2.4422790156677365,
+          2.5083675282076
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 355290,
+      "wall_seconds": 230.20215551002184
+    },
+    "copies8-d256-std-mlp2-roll-seed451": {
+      "adam_moment_bytes": 2842320,
+      "batch": 64,
+      "cpu_seconds": 220.03107081299993,
+      "ms_per_update": 52.29219760725391,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 1421160,
+      "peak_rss_kib": 431584,
+      "phases_wall_seconds": {
+        "evaluation": 9.16162093699677,
+        "load_calibrate_suite": 1.6083502380060963,
+        "training": 209.16879042901564
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.374299255781807,
+          0.37616200279444456,
+          0.3816419921349734
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.4959077854873613,
+          2.5782620068639517,
+          2.6424804964335635
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 355290,
+      "wall_seconds": 220.05764203105355
+    },
+    "copies8-d256-std-mlp2-roll-seed452": {
+      "adam_moment_bytes": 2842320,
+      "batch": 64,
+      "cpu_seconds": 230.35669134399996,
+      "ms_per_update": 54.862016736500664,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 1421160,
+      "peak_rss_kib": 434312,
+      "phases_wall_seconds": {
+        "evaluation": 9.26588384801289,
+        "load_calibrate_suite": 1.564619490003679,
+        "training": 219.44806694600265
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.3900194860761985,
+          0.41060749208554626,
+          0.4220777627779171
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.5428467633901164,
+          2.7077389822807163,
+          2.884817760786973
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 355290,
+      "wall_seconds": 230.4037421969697
+    },
+    "copies8-d256-std-mlp2-roll-seed453": {
+      "adam_moment_bytes": 2842320,
+      "batch": 64,
+      "cpu_seconds": 225.34854141200003,
+      "ms_per_update": 53.518568661253084,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 1421160,
+      "peak_rss_kib": 434312,
+      "phases_wall_seconds": {
+        "evaluation": 9.638011154951528,
+        "load_calibrate_suite": 1.5524347979808226,
+        "training": 214.07427464501234
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.36909196933265775,
+          0.3732370096258819,
+          0.379447010345757
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.4184139911085367,
+          2.548106509493664,
+          2.720874239457771
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 355290,
+      "wall_seconds": 225.38490738999099
+    },
+    "copies8-d256-std-soft-roll-seed450": {
+      "adam_moment_bytes": 72,
+      "batch": 64,
+      "cpu_seconds": 181.736552179,
+      "ms_per_update": 43.210088739491766,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 36,
+      "peak_rss_kib": 409504,
+      "phases_wall_seconds": {
+        "evaluation": 7.21040131902555,
+        "load_calibrate_suite": 1.5874258250114508,
+        "training": 172.84035495796707
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.372696275007911,
+          0.3771314804907888,
+          0.3826920146821067
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.496900226105936,
+          2.6433529856149107,
+          2.800186019157991
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 9,
+      "wall_seconds": 181.7542479779804
+    },
+    "copies8-d256-std-soft-roll-seed451": {
+      "adam_moment_bytes": 72,
+      "batch": 64,
+      "cpu_seconds": 180.161810952,
+      "ms_per_update": 42.90791880150209,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 36,
+      "peak_rss_kib": 422424,
+      "phases_wall_seconds": {
+        "evaluation": 6.889873453998007,
+        "load_calibrate_suite": 1.5475116279558279,
+        "training": 171.63167520600837
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.3895780100720003,
+          0.4012624849565327,
+          0.4124777187826112
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.569837000919506,
+          2.6828889967873693,
+          2.7859582332894206
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 9,
+      "wall_seconds": 180.18717049102997
+    },
+    "copies8-d256-std-soft-roll-seed452": {
+      "adam_moment_bytes": 72,
+      "batch": 64,
+      "cpu_seconds": 173.24652492799999,
+      "ms_per_update": 41.19600120076211,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 36,
+      "peak_rss_kib": 409420,
+      "phases_wall_seconds": {
+        "evaluation": 6.8317652239929885,
+        "load_calibrate_suite": 1.5519664490129799,
+        "training": 164.78400480304845
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.38682699960190803,
+          0.39322199882008135,
+          0.3979219764005393
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.3651712253922597,
+          2.426479506539181,
+          2.479030765243806
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 9,
+      "wall_seconds": 173.27619368303567
+    },
+    "copies8-d256-std-soft-roll-seed453": {
+      "adam_moment_bytes": 72,
+      "batch": 64,
+      "cpu_seconds": 177.19477542700002,
+      "ms_per_update": 42.10767697248957,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 36,
+      "peak_rss_kib": 417172,
+      "phases_wall_seconds": {
+        "evaluation": 7.129764688026626,
+        "load_calibrate_suite": 1.5488712530350313,
+        "training": 168.43070788995828
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.3853094967780635,
+          0.38960698293522,
+          0.3932544932467863
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.5305019808001816,
+          2.610742492834106,
+          2.786395780276507
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 9,
+      "wall_seconds": 177.22618272097316
+    },
+    "copies8-d256-std-soft-step-seed450": {
+      "adam_moment_bytes": 72,
+      "batch": 64,
+      "cpu_seconds": 277.581681181,
+      "ms_per_update": 67.44227949574997,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 36,
+      "peak_rss_kib": 422424,
+      "phases_wall_seconds": {
+        "evaluation": 6.961564050987363,
+        "load_calibrate_suite": 0.8025404930231161,
+        "training": 269.7691179829999
+      },
+      "rollout_queries": 0,
+      "single_step_queries": 512000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.37473448901437223,
+          0.38148200837895274,
+          0.39134947292041034
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.4595199938630685,
+          2.649708476383239,
+          2.775163491605781
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 9,
+      "wall_seconds": 277.6495859689894
+    },
+    "copies8-d256-std-soft-step-seed451": {
+      "adam_moment_bytes": 72,
+      "batch": 64,
+      "cpu_seconds": 282.656051219,
+      "ms_per_update": 68.34926606675435,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 36,
+      "peak_rss_kib": 409420,
+      "phases_wall_seconds": {
+        "evaluation": 7.178450926032383,
+        "load_calibrate_suite": 2.023724371974822,
+        "training": 273.3970642670174
+      },
+      "rollout_queries": 0,
+      "single_step_queries": 512000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.37551697460003197,
+          0.38188204052858055,
+          0.3941144677810371
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.5283487484557554,
+          2.66562303295359,
+          2.747185018961318
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 9,
+      "wall_seconds": 282.7168251280091
+    },
+    "copies8-d256-std-soft-step-seed452": {
+      "adam_moment_bytes": 72,
+      "batch": 64,
+      "cpu_seconds": 272.845304588,
+      "ms_per_update": 66.28824494550645,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 36,
+      "peak_rss_kib": 417172,
+      "phases_wall_seconds": {
+        "evaluation": 6.828133138013072,
+        "load_calibrate_suite": 0.801392262976151,
+        "training": 265.1529797820258
+      },
+      "rollout_queries": 0,
+      "single_step_queries": 512000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.38442974619101733,
+          0.3862570156343281,
+          0.3895820118486881
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.418053991277702,
+          2.4575699935667217,
+          2.55013674905058
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 9,
+      "wall_seconds": 272.89433024200844
+    },
+    "copies8-d256-std-soft-step-seed453": {
+      "adam_moment_bytes": 72,
+      "batch": 64,
+      "cpu_seconds": 278.460947556,
+      "ms_per_update": 67.58572241675574,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 36,
+      "peak_rss_kib": 429644,
+      "phases_wall_seconds": {
+        "evaluation": 7.245416595949791,
+        "load_calibrate_suite": 0.8060756379854865,
+        "training": 270.342889667023
+      },
+      "rollout_queries": 0,
+      "single_step_queries": 512000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.38417449104599655,
+          0.38737201248295605,
+          0.3903594915755093
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          2.537001229939051,
+          2.725929516600445,
+          2.7892384969163686
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 9,
+      "wall_seconds": 278.51254636602243
+    },
+    "copies8-d384-std-fixed-seed450": {
+      "cpu_seconds": 35.31392878199995,
+      "peak_rss_kib": 417172,
+      "phases_wall_seconds": {
+        "evaluation_forced": 7.249180584971327,
+        "evaluation_hard": 9.344094054948073,
+        "evaluation_latent": 6.969592135981657,
+        "evaluation_soft-init": 9.819742478022818,
+        "load_calibrate_suite": 1.5502432179637253
+      },
+      "timing_hard": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.8438174991169944,
+          0.8556210086680949,
+          0.8662727486807853
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          3.8056574849179015,
+          4.053933516843244,
+          4.161541044595651
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "timing_soft-init": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.8251849794760346,
+          0.8364905370399356,
+          0.8441350364591926
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          4.409015251439996,
+          4.671670001698658,
+          4.977468517608941
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "wall_seconds": 35.315950498043094
+    },
+    "copies8-d384-std-fixed-seed451": {
+      "cpu_seconds": 34.508421064000004,
+      "peak_rss_kib": 429556,
+      "phases_wall_seconds": {
+        "evaluation_forced": 7.129905969020911,
+        "evaluation_hard": 9.034893108997494,
+        "evaluation_latent": 6.756746525992639,
+        "evaluation_soft-init": 9.660653029975947,
+        "load_calibrate_suite": 1.557511491002515
+      },
+      "timing_hard": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.8392109884880483,
+          0.8475409995298833,
+          0.8578095294069499
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          3.76033948850818,
+          3.9995260012801737,
+          4.188457241980359
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "timing_soft-init": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.8426334970863536,
+          0.8549059857614338,
+          0.8663162734592333
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          4.024323774501681,
+          4.1932395251933485,
+          4.57573973108083
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "wall_seconds": 34.510151019028854
+    },
+    "copies8-d384-std-fixed-seed452": {
+      "cpu_seconds": 35.44468131200006,
+      "peak_rss_kib": 462860,
+      "phases_wall_seconds": {
+        "evaluation_forced": 7.265176415035967,
+        "evaluation_hard": 9.384599333978258,
+        "evaluation_latent": 7.029731370974332,
+        "evaluation_soft-init": 9.82140806200914,
+        "load_calibrate_suite": 1.5782568339491263
+      },
+      "timing_hard": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.8511010091751814,
+          0.8582860173191875,
+          0.8663167973281816
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          3.9596624701516703,
+          4.175944020971656,
+          4.2544317548163235
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "timing_soft-init": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.8610834629507735,
+          0.8719964826013893,
+          0.8818867499940097
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          3.8880807696841657,
+          4.111448477488011,
+          4.263106005964801
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "wall_seconds": 35.45376776898047
+    },
+    "copies8-d384-std-fixed-seed453": {
+      "cpu_seconds": 34.896657389,
+      "peak_rss_kib": 394476,
+      "phases_wall_seconds": {
+        "evaluation_forced": 7.224135013995692,
+        "evaluation_hard": 9.10982182098087,
+        "evaluation_latent": 6.817019669979345,
+        "evaluation_soft-init": 9.441615899966564,
+        "load_calibrate_suite": 1.9502376570017077
+      },
+      "timing_hard": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.8408360008616,
+          0.8511809865012765,
+          0.858014274854213
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          3.651164995972067,
+          3.8823839859105647,
+          3.987440242781304
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "timing_soft-init": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.843096015159972,
+          0.8573860104661435,
+          0.8680467581143603
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          3.8545532734133303,
+          4.059137485455722,
+          4.264416478690691
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "wall_seconds": 34.901406899036374
+    },
+    "copies8-d384-std-mlp1-roll-seed450": {
+      "adam_moment_bytes": 4271104,
+      "batch": 64,
+      "cpu_seconds": 458.88220254699996,
+      "ms_per_update": 110.96389218575496,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 2135552,
+      "peak_rss_kib": 442200,
+      "phases_wall_seconds": {
+        "evaluation": 13.00988187699113,
+        "load_calibrate_suite": 1.9558935139793903,
+        "training": 443.85556874301983
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.8543260191800073,
+          0.8619365107733756,
+          0.876169215189293
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          3.7523085047723725,
+          4.0971529961097986,
+          4.2471457563806325
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 533888,
+      "wall_seconds": 459.0164172659861
+    },
+    "copies8-d384-std-mlp1-roll-seed451": {
+      "adam_moment_bytes": 4271104,
+      "batch": 64,
+      "cpu_seconds": 471.897502045,
+      "ms_per_update": 114.27438348499709,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 2135552,
+      "peak_rss_kib": 441492,
+      "phases_wall_seconds": {
+        "evaluation": 13.156596560962498,
+        "load_calibrate_suite": 1.5730992979952134,
+        "training": 457.09753393998835
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.8308434917125851,
+          0.837286002933979,
+          0.845378526719287
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          4.049924740684219,
+          4.315077007049695,
+          4.530849226284772
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 533888,
+      "wall_seconds": 472.02780119801173
+    },
+    "copies8-d384-std-mlp1-roll-seed452": {
+      "adam_moment_bytes": 4271104,
+      "batch": 64,
+      "cpu_seconds": 460.4667292879999,
+      "ms_per_update": 111.39296839050076,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 2135552,
+      "peak_rss_kib": 476268,
+      "phases_wall_seconds": {
+        "evaluation": 13.277626316004898,
+        "load_calibrate_suite": 1.547828175011091,
+        "training": 445.571873562003
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.822277768747881,
+          0.8275955042336136,
+          0.832558493129909
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          4.436519229784608,
+          4.971424525137991,
+          5.277442483929917
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 533888,
+      "wall_seconds": 460.6189971040003
+    },
+    "copies8-d384-std-mlp1-roll-seed453": {
+      "adam_moment_bytes": 4271104,
+      "batch": 64,
+      "cpu_seconds": 382.50549130600007,
+      "ms_per_update": 92.5481981797493,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 2135552,
+      "peak_rss_kib": 473956,
+      "phases_wall_seconds": {
+        "evaluation": 10.757486097048968,
+        "load_calibrate_suite": 1.5721290769870393,
+        "training": 370.1927927189972
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.8237109868787229,
+          0.831510522402823,
+          0.8408785215578973
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          3.603781238780357,
+          3.9427104929927737,
+          4.030961717944592
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 533888,
+      "wall_seconds": 382.7011014939635
+    },
+    "copies8-d384-std-mlp1-step-seed450": {
+      "adam_moment_bytes": 4271104,
+      "batch": 64,
+      "cpu_seconds": 563.8708913950001,
+      "ms_per_update": 137.16761833849887,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 2135552,
+      "peak_rss_kib": 473956,
+      "phases_wall_seconds": {
+        "evaluation": 13.250452767999377,
+        "load_calibrate_suite": 1.941422361007426,
+        "training": 548.6704733539955
+      },
+      "rollout_queries": 0,
+      "single_step_queries": 512000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.8318924810737371,
+          0.8364710083696991,
+          0.8422585087828338
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          4.474689994822256,
+          4.701904021203518,
+          4.977422271622345
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 533888,
+      "wall_seconds": 564.0759648379753
+    },
+    "copies8-d384-std-mlp1-step-seed451": {
+      "adam_moment_bytes": 4271104,
+      "batch": 64,
+      "cpu_seconds": 568.7026831679999,
+      "ms_per_update": 138.5893349514954,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 2135552,
+      "peak_rss_kib": 476268,
+      "phases_wall_seconds": {
+        "evaluation": 12.764361452020239,
+        "load_calibrate_suite": 1.5391375489998609,
+        "training": 554.3573398059816
+      },
+      "rollout_queries": 0,
+      "single_step_queries": 512000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.8326259994646534,
+          0.8541860152035952,
+          0.8596385014243424
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          3.8773092528572306,
+          4.184894496574998,
+          4.4847132376162335
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 533888,
+      "wall_seconds": 568.8613142439863
+    },
+    "copies8-d384-std-mlp1-step-seed452": {
+      "adam_moment_bytes": 4271104,
+      "batch": 64,
+      "cpu_seconds": 555.8172224900002,
+      "ms_per_update": 135.18090852125897,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 2135552,
+      "peak_rss_kib": 478240,
+      "phases_wall_seconds": {
+        "evaluation": 13.509838407044299,
+        "load_calibrate_suite": 1.5441887350170873,
+        "training": 540.7236340850359
+      },
+      "rollout_queries": 0,
+      "single_step_queries": 512000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.8263809722848237,
+          0.8297705207951367,
+          0.839043510495685
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          4.135121533181518,
+          4.2977269913535565,
+          4.486152713070624
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 533888,
+      "wall_seconds": 555.9789651999599
+    },
+    "copies8-d384-std-mlp1-step-seed453": {
+      "adam_moment_bytes": 4271104,
+      "batch": 64,
+      "cpu_seconds": 453.55009507299997,
+      "ms_per_update": 111.01710853925033,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 2135552,
+      "peak_rss_kib": 477404,
+      "phases_wall_seconds": {
+        "evaluation": 7.930204733042046,
+        "load_calibrate_suite": 1.5637554980348796,
+        "training": 444.0684341570013
+      },
+      "rollout_queries": 0,
+      "single_step_queries": 512000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.7959774957271293,
+          0.7964950054883957,
+          0.7970150036271662
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          3.019381736521609,
+          3.026176505954936,
+          3.0344120314111933
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 533888,
+      "wall_seconds": 453.70849627495045
+    },
+    "copies8-d384-std-mlp2-roll-seed450": {
+      "adam_moment_bytes": 4257360,
+      "batch": 64,
+      "cpu_seconds": 470.05832731399994,
+      "ms_per_update": 113.68808097249712,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 2128680,
+      "peak_rss_kib": 441492,
+      "phases_wall_seconds": {
+        "evaluation": 13.664928680984303,
+        "load_calibrate_suite": 1.573072784987744,
+        "training": 454.7523238899885
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.8368134876945987,
+          0.8455259667243809,
+          0.8563817682443187
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          3.9592605317011476,
+          4.199294518912211,
+          4.400063247885555
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 532170,
+      "wall_seconds": 470.1913023900124
+    },
+    "copies8-d384-std-mlp2-roll-seed451": {
+      "adam_moment_bytes": 4257360,
+      "batch": 64,
+      "cpu_seconds": 476.06791304500007,
+      "ms_per_update": 115.45783739349281,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 2128680,
+      "peak_rss_kib": 473956,
+      "phases_wall_seconds": {
+        "evaluation": 12.641359911009204,
+        "load_calibrate_suite": 1.5525994850322604,
+        "training": 461.83134957397124
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.8352852601092309,
+          0.8485410071443766,
+          0.8686219662195072
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          3.8798964815214276,
+          4.143719008425251,
+          4.3575577437877655
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 532170,
+      "wall_seconds": 476.2180079189711
+    },
+    "copies8-d384-std-mlp2-roll-seed452": {
+      "adam_moment_bytes": 4257360,
+      "batch": 64,
+      "cpu_seconds": 465.3066529319999,
+      "ms_per_update": 112.60230418624997,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 2128680,
+      "peak_rss_kib": 473956,
+      "phases_wall_seconds": {
+        "evaluation": 13.278946410981007,
+        "load_calibrate_suite": 1.5573437149869278,
+        "training": 450.40921674499987
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.8302360365632921,
+          0.8368510170839727,
+          0.8665994828334078
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          4.354623277322389,
+          4.634328011889011,
+          4.957309734891169
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 532170,
+      "wall_seconds": 465.4597294809646
+    },
+    "copies8-d384-std-mlp2-roll-seed453": {
+      "adam_moment_bytes": 4257360,
+      "batch": 64,
+      "cpu_seconds": 388.595681576,
+      "ms_per_update": 94.3456229637377,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 2128680,
+      "peak_rss_kib": 450792,
+      "phases_wall_seconds": {
+        "evaluation": 9.258353348996025,
+        "load_calibrate_suite": 1.944076470041182,
+        "training": 377.3824918549508
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.8060407417360693,
+          0.8096959791146219,
+          0.8120802813209593
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          3.1970810086932033,
+          3.264962520916015,
+          3.2950922468444332
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 532170,
+      "wall_seconds": 388.74517031700816
+    },
+    "copies8-d384-std-soft-roll-seed450": {
+      "adam_moment_bytes": 72,
+      "batch": 64,
+      "cpu_seconds": 375.11422459299996,
+      "ms_per_update": 90.8710230562574,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 36,
+      "peak_rss_kib": 429556,
+      "phases_wall_seconds": {
+        "evaluation": 9.591728330997285,
+        "load_calibrate_suite": 1.9663911359966733,
+        "training": 363.4840922250296
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.8410927839577198,
+          0.8532905194442719,
+          0.8772884903009981
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          3.990942976088263,
+          4.236212465912104,
+          4.539355271845125
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 9,
+      "wall_seconds": 375.23743935098173
+    },
+    "copies8-d384-std-soft-roll-seed451": {
+      "adam_moment_bytes": 72,
+      "batch": 64,
+      "cpu_seconds": 380.6700481969999,
+      "ms_per_update": 92.27499382199312,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 36,
+      "peak_rss_kib": 462860,
+      "phases_wall_seconds": {
+        "evaluation": 9.91084750398295,
+        "load_calibrate_suite": 1.5654793199501,
+        "training": 369.0999752879725
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.8545117307221517,
+          0.8728065295144916,
+          0.8873894839780405
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          4.218169997329824,
+          4.3982790084555745,
+          4.703057275037281
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 9,
+      "wall_seconds": 380.773317373998
+    },
+    "copies8-d384-std-soft-roll-seed452": {
+      "adam_moment_bytes": 72,
+      "batch": 64,
+      "cpu_seconds": 372.06608862999997,
+      "ms_per_update": 90.21639010449871,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 36,
+      "peak_rss_kib": 469316,
+      "phases_wall_seconds": {
+        "evaluation": 9.563763785001356,
+        "load_calibrate_suite": 1.54558094200911,
+        "training": 360.86556041799486
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.832168516353704,
+          0.8470609900541604,
+          0.8624167530797422
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          3.7940427573630586,
+          3.960590489441529,
+          4.18175476079341
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 9,
+      "wall_seconds": 372.15774113702355
+    },
+    "copies8-d384-std-soft-roll-seed453": {
+      "adam_moment_bytes": 72,
+      "batch": 64,
+      "cpu_seconds": 378.499815316,
+      "ms_per_update": 91.7291625654907,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 36,
+      "peak_rss_kib": 436792,
+      "phases_wall_seconds": {
+        "evaluation": 9.604973409965169,
+        "load_calibrate_suite": 1.9424478280125186,
+        "training": 366.9166502619628
+      },
+      "rollout_queries": 256000,
+      "single_step_queries": 256000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.8822120289551094,
+          0.9221570217050612,
+          0.9518155275145546
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          3.6812499893130735,
+          3.8042475061956793,
+          4.31279226904735
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 9,
+      "wall_seconds": 378.64925714797573
+    },
+    "copies8-d384-std-soft-step-seed450": {
+      "adam_moment_bytes": 72,
+      "batch": 64,
+      "cpu_seconds": 521.4518561919999,
+      "ms_per_update": 127.47659103749902,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 36,
+      "peak_rss_kib": 462860,
+      "phases_wall_seconds": {
+        "evaluation": 9.531328386976384,
+        "load_calibrate_suite": 1.9574107020162046,
+        "training": 509.9063641499961
+      },
+      "rollout_queries": 0,
+      "single_step_queries": 512000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.8434562623733655,
+          0.8573810337111354,
+          0.8843970281304792
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          4.2377185163786635,
+          4.423423990374431,
+          4.577561994665302
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 9,
+      "wall_seconds": 521.5938245439902
+    },
+    "copies8-d384-std-soft-step-seed451": {
+      "adam_moment_bytes": 72,
+      "batch": 64,
+      "cpu_seconds": 546.556481198,
+      "ms_per_update": 134.0732497745048,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 36,
+      "peak_rss_kib": 469316,
+      "phases_wall_seconds": {
+        "evaluation": 9.449475180008449,
+        "load_calibrate_suite": 0.7937548650079407,
+        "training": 536.2929990980192
+      },
+      "rollout_queries": 0,
+      "single_step_queries": 512000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.8408209832850844,
+          0.8660165185574442,
+          0.8877245272742584
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          3.795437020016834,
+          3.9203990309033543,
+          4.033619508845732
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 9,
+      "wall_seconds": 546.7158682130394
+    },
+    "copies8-d384-std-soft-step-seed452": {
+      "adam_moment_bytes": 72,
+      "batch": 64,
+      "cpu_seconds": 528.1383326429999,
+      "ms_per_update": 129.4597981767438,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 36,
+      "peak_rss_kib": 470020,
+      "phases_wall_seconds": {
+        "evaluation": 9.434426182007883,
+        "load_calibrate_suite": 0.8014750420115888,
+        "training": 517.8391927069752
+      },
+      "rollout_queries": 0,
+      "single_step_queries": 512000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.8327735122293234,
+          0.8371259900741279,
+          0.8441135141765699
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          3.6007007292937487,
+          3.6675494629889727,
+          3.850311244605109
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 9,
+      "wall_seconds": 528.2501721050357
+    },
+    "copies8-d384-std-soft-step-seed453": {
+      "adam_moment_bytes": 72,
+      "batch": 64,
+      "cpu_seconds": 505.60396671300003,
+      "ms_per_update": 124.07249387724733,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 36,
+      "peak_rss_kib": 474672,
+      "phases_wall_seconds": {
+        "evaluation": 8.516637095017359,
+        "load_calibrate_suite": 0.791997761989478,
+        "training": 496.2899755089893
+      },
+      "rollout_queries": 0,
+      "single_step_queries": 512000,
+      "timing": {
+        "batch": 256,
+        "hop_ms_q25_q50_q75": [
+          0.829006006824784,
+          0.835285522043705,
+          0.8519086986780167
+        ],
+        "includes": "forward only, CPU float32, one thread, no allocation reuse",
+        "processor_ms_q25_q50_q75": [
+          3.5280017618788406,
+          3.8200874987524003,
+          3.9652832492720336
+        ],
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 9,
+      "wall_seconds": 505.7710551599739
+    }
+  },
+  "torch": "2.14.1+cpu",
+  "torch_threads": 1,
+  "wall_seconds": 3915.8015201489907,
+  "worker_cpu_seconds_sum_this_invocation_or_resumed_records": 19048.032473464,
+  "workers": 5
+}
