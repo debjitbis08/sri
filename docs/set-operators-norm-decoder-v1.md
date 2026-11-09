@@ -1,6 +1,6 @@
-# Set operator norm-relative decoder v1 (contract draft)
+# Set operator norm-relative decoder v1 (contract)
 
-2026-11-09. **Draft, not frozen.** Built from the external [proposal](set-operators-norm-decoder-v1-proposal.md)
+2026-11-09. **Frozen 2026-11-09**; changes after this point go in the results doc as deviations. Built from the external [proposal](set-operators-norm-decoder-v1-proposal.md)
 after the [count-target results](set-operators-count-target-v1-results.md). Results will go in
 `docs/set-operators-norm-decoder-v1-results.md`.
 
@@ -152,7 +152,7 @@ The one-thread math-library limit is set before numpy is imported. Measured cost
 
 ## Runner and commands
 
-`experiments/set_norm_decoder.py` (written after freeze) imports `experiments/set_threshold_calibration.py` for its
+`experiments/set_norm_decoder.py` imports `experiments/set_threshold_calibration.py` for its
 threshold hooks, and generalizes the calibration to the norm-relative score.
 
 ```
