@@ -1,0 +1,94 @@
+{
+ "blas_configuration": "{\n  \"Compilers\": {\n    \"c\": {\n      \"name\": \"gcc\",\n      \"linker\": \"ld.bfd\",\n      \"version\": \"14.2.1\",\n      \"commands\": \"cc\"\n    },\n    \"cython\": {\n      \"name\": \"cython\",\n      \"linker\": \"cython\",\n      \"version\": \"3.3.0\",\n      \"commands\": \"cython\"\n    },\n    \"c++\": {\n      \"name\": \"gcc\",\n      \"linker\": \"ld.bfd\",\n      \"version\": \"14.2.1\",\n      \"commands\": \"c++\"\n    }\n  },\n  \"Machine Information\": {\n    \"host\": {\n      \"cpu\": \"x86_64\",\n      \"family\": \"x86_64\",\n      \"endian\": \"little\",\n      \"system\": \"linux\"\n    },\n    \"build\": {\n      \"cpu\": \"x86_64\",\n      \"family\": \"x86_64\",\n      \"endian\": \"little\",\n      \"system\": \"linux\"\n    }\n  },\n  \"Build Dependencies\": {\n    \"blas\": {\n      \"name\": \"scipy-openblas\",\n      \"found\": true,\n      \"version\": \"0.3.34.106.0\",\n      \"detection method\": \"pkgconfig\",\n      \"include directory\": \"/opt/_internal/cpython-3.12.13/lib/python3.12/site-packages/scipy_openblas64/include\",\n      \"lib directory\": \"/opt/_internal/cpython-3.12.13/lib/python3.12/site-packages/scipy_openblas64/lib\",\n      \"openblas configuration\": \"OpenBLAS 0.3.34.106.0  USE64BITINT DYNAMIC_ARCH NO_AFFINITY SkylakeX MAX_THREADS=64\",\n      \"pc file directory\": \"/project/.openblas\"\n    },\n    \"lapack\": {\n      \"name\": \"scipy-openblas\",\n      \"found\": true,\n      \"version\": \"0.3.34.106.0\",\n      \"detection method\": \"pkgconfig\",\n      \"include directory\": \"/opt/_internal/cpython-3.12.13/lib/python3.12/site-packages/scipy_openblas64/include\",\n      \"lib directory\": \"/opt/_internal/cpython-3.12.13/lib/python3.12/site-packages/scipy_openblas64/lib\",\n      \"openblas configuration\": \"OpenBLAS 0.3.34.106.0  USE64BITINT DYNAMIC_ARCH NO_AFFINITY SkylakeX MAX_THREADS=64\",\n      \"pc file directory\": \"/project/.openblas\"\n    }\n  },\n  \"Python Information\": {\n    \"path\": \"/tmp/build-env-ptu49_tp/bin/python\",\n    \"version\": \"3.12\"\n  },\n  \"SIMD Extensions\": {\n    \"baseline\": [\n      \"X86_V2\"\n    ],\n    \"found\": [\n      \"X86_V3\"\n    ],\n    \"not found\": [\n      \"X86_V4\",\n      \"AVX512_ICL\",\n      \"AVX512_SPR\"\n    ]\n  }\n}\n",
+ "cap_seconds": 1800,
+ "command": "/home/debjit/code/sri/experiments/set_balanced_grown8.py",
+ "contract_sha256": "123ecea376c89e02de39eb58c422eaf8fab85f6ba00f568e1b222ef0f2b63e91",
+ "device": "cpu",
+ "dirty_including_untracked": true,
+ "dtype": "float32",
+ "largest_child_peak_rss_kib": 484036,
+ "load_average_at_end": [
+  8.37890625,
+  6.54443359375,
+  10.216796875
+ ],
+ "numpy": "2.5.4",
+ "os": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+ "parent_peak_rss_kib": 354268,
+ "python": "3.12.3",
+ "reads": [
+  {
+   "kind": "balanced",
+   "seed": 450,
+   "wall_seconds": 1.1645755720091984
+  },
+  {
+   "kind": "cover",
+   "seed": 450,
+   "wall_seconds": 12.927307468024082
+  },
+  {
+   "kind": "orig",
+   "seed": 450,
+   "wall_seconds": 12.593207900004927
+  }
+ ],
+ "reads_wall_seconds": 13.840110300981905,
+ "revision": "e34d43eb05eae781d9c3af2d6820a3dd4cef731b",
+ "rss_convention": "ru_maxrss in KiB per process",
+ "runner_sha256": "bd77cae3daeba237f8a33ad989ba9e3b80c453f28c1e860f99a45e15086ddcbd",
+ "scope": "nondeterministic timing",
+ "smoke": true,
+ "source_hashes": {
+  "experiments/durable.py": "50024aaeb0527c8f7dec2fffe8dbd8d46d683d2e19aa29f7c37536461573ae05",
+  "experiments/set_coverage.py": "0c1114052167b8dd3a23abae4620b4944545726b934dd556a2180a0f97c30859",
+  "experiments/set_coverage_grown8.py": "8b7051663777d12831a2d2769ecd37dadc42882801b23663048c3fb3eceb5a25",
+  "experiments/set_scaling.py": "1fd23261e1049079b21a7e9e87755a2be1c23cb3e8066db94e13b80c43aa71c1"
+ },
+ "tasks": {
+  "grown8-balanced-std-d256-T16000-seed450": {
+   "adam_moment_bytes": 3535112,
+   "batch": 64,
+   "candidate_labels": 8985600,
+   "checkpoint_bytes": 1770357,
+   "counted_positive_targets_match": true,
+   "cpu_seconds": 250.87707164,
+   "distinct_queries_note": "python hash of (relation, set bytes); nondeterministic across processes, collisions negligible",
+   "distinct_supervised_queries": 10754,
+   "gate_probe_points": 8,
+   "generated_positive_targets": 68036,
+   "gradient_bytes": 1767556,
+   "ms_per_update_including_probes": 491.37753245500005,
+   "optimizer_steps": 200,
+   "parameter_bytes": 1767556,
+   "peak_rss_kib": 484036,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 150.708552415,
+     "wall_seconds": 12.694772633025423
+    },
+    "generation": {
+     "cpu_seconds": 1.808841986,
+     "wall_seconds": 0.9860796770080924
+    },
+    "save": {
+     "cpu_seconds": 0.0598993250000035,
+     "wall_seconds": 0.005056308000348508
+    },
+    "training": {
+     "cpu_seconds": 98.275506491,
+     "wall_seconds": 9.513023103005253
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 441889,
+   "wall_seconds": 23.201251334976405
+  }
+ },
+ "threads_per_worker": 1,
+ "torch": "2.14.1+cpu",
+ "tuning_cost": "none run",
+ "wall_seconds": 37.38698358600959,
+ "workers": 2
+}
