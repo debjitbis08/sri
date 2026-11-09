@@ -1,0 +1,56 @@
+{
+ "calibration_seconds_total": 0.19291592901572585,
+ "cap_seconds": 1200,
+ "command": "/home/debjit/code/sri/experiments/set_norm_decoder_wide.py",
+ "contract_sha256": "07b301e9ae812b298f7c2bbe346d05a733a4219df0de045bac160de3844eec36",
+ "device": "cpu",
+ "dirty_including_untracked": true,
+ "dtype": "float32",
+ "evaluation_seconds_total": 81.29576528689358,
+ "largest_child_peak_rss_kib": 568376,
+ "load_average_at_end": [
+  1.11767578125,
+  0.466796875,
+  3.0322265625
+ ],
+ "numpy": "2.5.4",
+ "os": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+ "python": "3.12.3",
+ "revision": "b6673a64fd87950822c210c28d2b097284e72ce0",
+ "runner_sha256": "8f095014a7d2feca213de57a4970ad360a3007c3399d2d4f257339edf4317e54",
+ "scope": "nondeterministic timing",
+ "smoke": true,
+ "source_hashes": {
+  "experiments/set_norm_decoder.py": "ff43f7114c6ff3b2ad877f8b9bfc426ae4bdc3de08cc8d121e5610eeb8728939",
+  "experiments/set_scaling.py": "1fd23261e1049079b21a7e9e87755a2be1c23cb3e8066db94e13b80c43aa71c1",
+  "experiments/set_threshold_calibration.py": "f23011cf8ab1bbed9384c62526266371e583184ff325445a1722cd23d3b6c008"
+ },
+ "tasks": {
+  "count-d256-seed450": {
+   "calibration_seconds": 0.09621448500547558,
+   "evaluation_seconds": {
+    "bias-cal": 10.921850341022946,
+    "norm-cal": 10.90690901700873,
+    "normwide-cal": 10.952349339961074,
+    "normwide-global": 10.71579548396403
+   },
+   "peak_rss_kib": 568376,
+   "wall_seconds": 44.23517700098455
+  },
+  "orig-d384-seed450": {
+   "calibration_seconds": 0.09670144401025027,
+   "evaluation_seconds": {
+    "norm-cal": 12.519889552961104,
+    "normwide-cal": 12.553846706985496,
+    "original": 12.725124844990205
+   },
+   "peak_rss_kib": 561336,
+   "wall_seconds": 38.70322430296801
+  }
+ },
+ "threads_per_worker": 1,
+ "torch": "2.14.1+cpu",
+ "tuning_cost": "the contracted calibration only",
+ "wall_seconds": 44.311292844009586,
+ "workers": 2
+}
