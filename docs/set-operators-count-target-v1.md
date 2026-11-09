@@ -1,6 +1,6 @@
-# Set operator count-preserving mapping target v1 (contract draft)
+# Set operator count-preserving mapping target v1 (contract)
 
-2026-11-09. **Draft, not frozen.** Built from the external [proposal](set-operators-count-target-v1-proposal.md)
+2026-11-09. **Frozen 2026-11-09**; changes after this point go in the results doc as deviations. Built from the external [proposal](set-operators-count-target-v1-proposal.md)
 after the [threshold calibration results](set-operators-threshold-calibration-v1-results.md). Results will go in
 `docs/set-operators-count-target-v1-results.md`.
 
@@ -167,7 +167,7 @@ The runner sets the one-thread math-library limit before importing numpy. Measur
 
 ## Runner and commands
 
-`experiments/set_count_target.py` (written after freeze) imports `experiments/set_scaling.py` and
+`experiments/set_count_target.py` imports `experiments/set_scaling.py` and
 `experiments/set_threshold_calibration.py`. It adds the count-target loss, the strength and direction reads, and
 this contract's classification. It is resumable through durable per-fit records.
 
