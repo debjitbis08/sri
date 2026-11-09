@@ -109,7 +109,7 @@ chains against large sets and empty answers. This is the same trade-off the
   fixed readout sufficient. That requires a nonlinearity in the hop or between hops, which is the
   shared nonlinear processor direction under discussion (no proposal yet). These reads do not show that such a state can be
   learned at d < n. A check on the direct route — decode, threshold and re-encode between hops — is cheaper and
-  bounds what a latent nonlinear block could gain.
+  gives a reference for a latent nonlinear block (see the [re-encoding note](set-operators-reencode-posthoc.md)).
 - In grown8, 11–22% of set-chain queries mis-rank a member, which no readout fixes. That part belongs to the state,
   and it overlaps with the grown-window coverage gap.
 

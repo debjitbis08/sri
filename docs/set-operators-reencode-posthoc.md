@@ -14,7 +14,7 @@ whatever its path count.
 |---|---|
 | `latent` | the trained chain, scored at the end (the published read) |
 | `reencode` | after every hop, decode to a boolean set (score > τ_r), re-encode it as c(S) = S E, and continue |
-| `forced` | oracle: the last hop starts from the code of the true intermediate set; the upper bound for `reencode` |
+| `forced` | true-intermediate reference: the last hop starts from the code of the true intermediate set. It measures the existing final hop and decoder on correct input. It is not an upper bound: an imperfect intermediate state can compensate for their errors, and a learned processor could do so systematically. (The runner's docstring still calls it an upper bound.) |
 
 Every training input was a canonical code c(S) of a boolean set, so `reencode` keeps each hop's input in the training
 format.
@@ -34,6 +34,10 @@ The comparisons were named in the runner before the run:
 
 Families and query scoring are as in the score-distribution note. F1 is over queries with answers; rejection is over
 empty-answer queries.
+
+Revised the same day after an external review: `forced` renamed as a reference rather than an upper bound;
+canonicalization separated from a multiplicity attribution; claims about soft cleanup, cost and unrecoverable hop
+errors narrowed. The numbers are unchanged.
 
 ## Findings
 
@@ -63,14 +67,15 @@ Means over 4 seeds; each cell is latent / reencode / forced. The `cal` arm is th
 - At copies8 d256 with standard loss, singleton L4 rises from 0.85 to 0.97 (`forced` 0.99), and `child/child` from
   0.27 to 0.71 (`forced` 0.74).
 
-On singleton chains `reencode` lands within 0.01–0.07 of `forced`. The latent chain's extra loss there is state
-drift and multiplicity, not wrong hops.
+On singleton chains `reencode` lands within 0.01–0.07 of `forced`. So most of the latent chain's extra loss there
+can be removed by canonicalization. Re-encoding changes support, amplitude and multiplicity together, so this does
+not attribute the loss to path multiplicity specifically; that needs a separate control.
 
-**2. The ceiling is single-hop accuracy.** `reencode` cannot beat `forced`, and `forced` is limited by the hop
-itself. Examples:
+**2. With hard decoding, single-hop errors pass straight through.** In these reads `reencode` never exceeds `forced`,
+and `forced` is limited by the final hop and decoder. Examples:
 - `child` at d256: 0.87–0.89 even with calibration.
-- grown8 `parent/parent`: 0.77 latent, 0.90 forced; re-encoding does not move it, because the first hop is already
-  wrong.
+- grown8 `parent/parent`: 0.77 latent, 0.90 forced; re-encoding does not move it, because the first decoded set is
+  already wrong.
 - grown8 overall: gains are smaller, consistent with the single-hop and coverage errors already found there.
 
 **3. Large sets are limited by decoding the large intermediate sets.**
@@ -83,8 +88,8 @@ itself. Examples:
 - Empty-answer rejection on grown8 9–16 L3 improves, from 0.88 to 0.92 at d256 and to 0.98 at d384.
 
 **4. Hard re-encoding needs calibrated thresholds.**
-- At τ = 0 a missed member is lost for good. At d256, singleton L2 and L3 fall below `latent` (copies8 L2:
-  0.85 → 0.80).
+- At τ = 0, a member missed at one hop is removed from the state. Its descendants survive only if another member also
+  reaches them. At d256, singleton L2 and L3 fall below `latent` (copies8 L2: 0.85 → 0.80).
 - On random `likes` chains at τ = 0, `reencode` collapses: singleton L4 likes 0.71 → 0.34.
 
 With per-relation calibration these losses largely disappear. One exception remains: the 9–16 held-out 2-hop chains
@@ -92,22 +97,32 @@ at d256 lose 0.01–0.02.
 
 ## Interpretation
 
-- **[read]** A bounded state is worth having. On deployable thresholds it recovers most of the gap between the latent
-  chain and the oracle intermediate state on singleton chains. On count-target checkpoints it does the same for
-  large-set chains. It is not a full repair: it inherits every single-hop error, and at d = 256 large intermediate
-  sets often decode imperfectly.
+- **[read]** Canonicalization is worth having. On deployable thresholds it recovers most of the gap between the latent
+  chain and the true-intermediate reference on singleton chains. On count-target checkpoints it does the same for
+  large-set chains. It is not a full repair: hard decoding passes on every decoding error, and at d = 256 large
+  intermediate sets often decode imperfectly.
 - **[derived]** Re-encoding is itself a fixed two-layer block with weights tied to the entity codes:
-  v′ = Eᵀ · 1[E v + β > τ]. A soft version, Eᵀ σ(k(E v + β − τ)), is differentiable. It is the classic cleanup
-  memory of vector-symbolic architectures; with softmax in place of the gate it becomes the modern-Hopfield and
-  attention update.
-  - Its cost per hop is about 2 n d, against d² for the hop.
-  - At the scaling study's d* ≈ 0.55 n, that is roughly 3.6 times a hop: the same order, not prohibitive.
+  v′ = Eᵀ · 1[E v + β > τ]. A soft version, Eᵀ σ(k(E v + β − τ)), is differentiable.
+  - Its independent gates allow any number of members. Vector-symbolic cleanup memories usually return a single
+    nearest item.
+  - A softmax update (modern Hopfield networks, attention; Ramsauer et al. 2020) normalizes weights to sum to one,
+    which changes how a set sum is represented. Guarantees for that update do not carry over to the sigmoid block.
+  - The soft block is a hypothesis to test, not a demonstrated baseline. Calibrated hard re-encoding is the
+    demonstrated one.
+- **[derived]** Arithmetic per hop: cleanup costs about 2 n d multiply-adds, against d² for the hop.
+  - At the scaling study's d* ≈ 0.55 n, cleanup is about 3.6 hops, and hop plus cleanup about 4.6, before the
+    shared final decoder.
+  - Whether that is affordable has to be measured; this diagnostic's 169 s is not an inference benchmark.
+  - Cleanup reuses the existing codes. A dense block of matched arithmetic therefore has far more trainable
+    parameters, so width matching and parameter matching are different controls.
   - A latent processor saves compute only in a regime where d grows much more slowly than n. Scaling v1 left the
     growth undetermined (d* ~ n^0.66–1.0).
-- **[hypothesis]** For the shared nonlinear processor, the tied cleanup block is the natural reference arm. An untied
-  MLP of matched width trained through rollouts would have to match it, and would be judged on the same chains.
-  Improving the single hop is a separate problem: neither re-encoding nor any between-hop block can fix a hop that is
-  already wrong.
+- **[hypothesis]** For the shared nonlinear processor, calibrated hard re-encoding is the established baseline.
+  Soft cleanup and an untied MLP trained through rollouts are the experimental arms, judged on the same chains.
+- **[open]** A wrong hard decision does not show that the hop lost the information. At copies8 d256 the true parent
+  outranks every other entity in every upward singleton query (score-distribution note), so those misses come from
+  the threshold. A processor reading continuous scores could recover such members; it cannot recover information the
+  hop genuinely lost. Which errors are which is for the processor experiment to measure.
 
 Limits:
 - The calibration grid is coarse (0.5).
@@ -131,6 +146,6 @@ Cost of the run:
 Cost per hop and query:
 - latent: O(d²), plus O(n d) at the end;
 - reencode: O(d²) + 2 O(n d);
-- forced: as reencode, using the oracle intermediate code instead of the decoded one.
+- forced: as reencode, using the true intermediate code instead of the decoded one.
 
 Calibration is O(B n d) for B calibration queries over the 11 grid thresholds. The stored output is scalar summaries.
