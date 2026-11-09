@@ -1,6 +1,6 @@
-# Set operator coverage check at grown8 v1 (contract draft)
+# Set operator coverage check at grown8 v1 (contract)
 
-2026-11-09. **Draft, not frozen.** Built from the external [proposal](set-operators-coverage-grown8-v1-proposal.md)
+2026-11-09. **Frozen 2026-11-09**; changes after this point go in the results doc as deviations. Built from the external [proposal](set-operators-coverage-grown8-v1-proposal.md)
 after the [coverage repair v1 results](set-operators-coverage-v1-results.md). Results will go in
 `docs/set-operators-coverage-grown8-v1-results.md`.
 
@@ -130,7 +130,7 @@ Measured timing goes to `reports/set-operators-coverage-grown8-v1-runtime.json`.
 
 ## Runner and commands
 
-`experiments/set_coverage_grown8.py` (written after freeze) imports `experiments/set_coverage.py`. It reuses its
+`experiments/set_coverage_grown8.py` imports `experiments/set_coverage.py`. It reuses its
 sampler, counting, replay and reads, with the fixture, d, losses, floor and cap set as above, and adds this
 contract's classification.
 
