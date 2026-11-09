@@ -266,12 +266,12 @@ def loss_on(model, fx, rs, Ss, loss_kind):
         idx = np.flatnonzero(S)
         if len(idx):
             Y[i] = fx.A[RELS[r]][idx].any(0)
-    M = model.ops()
+    Ms = model.ops().unbind(0)          # one gradient write for all relations (indexing M[r] per group filled R full copies)
     v0 = model.code(Ss)
     parts = []
     for r in np.unique(rs):
         m = rs == r
-        parts.append(v0[torch.as_tensor(m)] @ M[r].T)
+        parts.append(v0[torch.as_tensor(m)] @ Ms[r].T)
     v = torch.cat(parts)
     y = torch.as_tensor(Y, dtype=torch.float32)
     bce = F.binary_cross_entropy_with_logits(model.score(v), y, reduction='none')
