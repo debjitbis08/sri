@@ -2463,9 +2463,3 @@ boundary extension at every scale; fixed-share loss and exposure-matched control
 bracket and censoring rules; geometry compared on RMS and maximum cosine against the frame and Welch bounds
 (**[derived]**; v1 d = 64 codes: RMS 0.085 against bound 0.064 and random 0.127, max 0.80–0.90, highest pairs
 behaviourally twin siblings); verdict on empirical growth intervals only, no mechanism claims.
-**Revised 2026-11-09** after the [draft review](set-operators-scaling-v1-review.md): windowed set sampling matched
-to s = 1 (merge rates otherwise fall with n), mixed sets reported separately; gate-level learning curves and
-boundary extension at every scale; fixed-share loss and exposure-matched controls; matched grids and seeds with
-bracket and censoring rules; geometry compared on RMS and maximum cosine against the frame and Welch bounds
-(**[derived]**; v1 d = 64 codes: RMS 0.085 against bound 0.064 and random 0.127, max 0.80–0.90, highest pairs
-behaviourally twin siblings); verdict on empirical growth intervals only, no mechanism claims.
