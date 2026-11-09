@@ -32,6 +32,8 @@ enough; the fixed-share loss is not needed for the repair.**
   their non-empty F1 rises from 0.91 to 0.93 (std) and from 0.94 to 0.97 (share).
 
 Verdicts: std **repaired**, share **repaired**. Under the contract's reading this is "coverage alone suffices".
+That statement is scoped to this repair at this point (grown2, d = 128). Scaling v1's evidence that the
+fixed-share loss lowers the threshold in the copies family is unaffected.
 
 ## Gate (seed means; passing seeds)
 
