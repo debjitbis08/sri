@@ -1,0 +1,441 @@
+{
+ "blas_configuration": "{\n  \"Compilers\": {\n    \"c\": {\n      \"name\": \"gcc\",\n      \"linker\": \"ld.bfd\",\n      \"version\": \"14.2.1\",\n      \"commands\": \"cc\"\n    },\n    \"cython\": {\n      \"name\": \"cython\",\n      \"linker\": \"cython\",\n      \"version\": \"3.3.0\",\n      \"commands\": \"cython\"\n    },\n    \"c++\": {\n      \"name\": \"gcc\",\n      \"linker\": \"ld.bfd\",\n      \"version\": \"14.2.1\",\n      \"commands\": \"c++\"\n    }\n  },\n  \"Machine Information\": {\n    \"host\": {\n      \"cpu\": \"x86_64\",\n      \"family\": \"x86_64\",\n      \"endian\": \"little\",\n      \"system\": \"linux\"\n    },\n    \"build\": {\n      \"cpu\": \"x86_64\",\n      \"family\": \"x86_64\",\n      \"endian\": \"little\",\n      \"system\": \"linux\"\n    }\n  },\n  \"Build Dependencies\": {\n    \"blas\": {\n      \"name\": \"scipy-openblas\",\n      \"found\": true,\n      \"version\": \"0.3.34.106.0\",\n      \"detection method\": \"pkgconfig\",\n      \"include directory\": \"/opt/_internal/cpython-3.12.13/lib/python3.12/site-packages/scipy_openblas64/include\",\n      \"lib directory\": \"/opt/_internal/cpython-3.12.13/lib/python3.12/site-packages/scipy_openblas64/lib\",\n      \"openblas configuration\": \"OpenBLAS 0.3.34.106.0  USE64BITINT DYNAMIC_ARCH NO_AFFINITY SkylakeX MAX_THREADS=64\",\n      \"pc file directory\": \"/project/.openblas\"\n    },\n    \"lapack\": {\n      \"name\": \"scipy-openblas\",\n      \"found\": true,\n      \"version\": \"0.3.34.106.0\",\n      \"detection method\": \"pkgconfig\",\n      \"include directory\": \"/opt/_internal/cpython-3.12.13/lib/python3.12/site-packages/scipy_openblas64/include\",\n      \"lib directory\": \"/opt/_internal/cpython-3.12.13/lib/python3.12/site-packages/scipy_openblas64/lib\",\n      \"openblas configuration\": \"OpenBLAS 0.3.34.106.0  USE64BITINT DYNAMIC_ARCH NO_AFFINITY SkylakeX MAX_THREADS=64\",\n      \"pc file directory\": \"/project/.openblas\"\n    }\n  },\n  \"Python Information\": {\n    \"path\": \"/tmp/build-env-ptu49_tp/bin/python\",\n    \"version\": \"3.12\"\n  },\n  \"SIMD Extensions\": {\n    \"baseline\": [\n      \"X86_V2\"\n    ],\n    \"found\": [\n      \"X86_V3\"\n    ],\n    \"not found\": [\n      \"X86_V4\",\n      \"AVX512_ICL\",\n      \"AVX512_SPR\"\n    ]\n  }\n}\n",
+ "cap_seconds": 2700,
+ "command": "/home/debjit/code/sri/experiments/set_coverage.py",
+ "contract_sha256": "909cd3a97d3ff6b798ac1f910208122f80b438c14a40fb53d9119e5904389fab",
+ "device": "cpu",
+ "dirty_including_untracked": false,
+ "dtype": "float32",
+ "largest_child_peak_rss_kib": 357628,
+ "numpy": "2.5.4",
+ "os": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+ "parent_peak_rss_kib": 357628,
+ "python": "3.12.3",
+ "reads": [
+  {
+   "kind": "cover",
+   "loss": "share",
+   "seed": 450,
+   "wall_seconds": 0.18254495703149587
+  },
+  {
+   "kind": "cover",
+   "loss": "share",
+   "seed": 451,
+   "wall_seconds": 0.1608560019521974
+  },
+  {
+   "kind": "cover",
+   "loss": "share",
+   "seed": 452,
+   "wall_seconds": 0.1561550399637781
+  },
+  {
+   "kind": "cover",
+   "loss": "share",
+   "seed": 453,
+   "wall_seconds": 0.15551068697823212
+  },
+  {
+   "kind": "cover",
+   "loss": "std",
+   "seed": 450,
+   "wall_seconds": 0.17345983802806586
+  },
+  {
+   "kind": "cover",
+   "loss": "std",
+   "seed": 451,
+   "wall_seconds": 0.16033408202929422
+  },
+  {
+   "kind": "cover",
+   "loss": "std",
+   "seed": 452,
+   "wall_seconds": 0.13608695700531825
+  },
+  {
+   "kind": "cover",
+   "loss": "std",
+   "seed": 453,
+   "wall_seconds": 0.1736096710083075
+  },
+  {
+   "kind": "orig",
+   "loss": "share",
+   "seed": 450,
+   "wall_seconds": 39.61282597098034
+  },
+  {
+   "kind": "orig",
+   "loss": "share",
+   "seed": 451,
+   "wall_seconds": 41.01865407603327
+  },
+  {
+   "kind": "orig",
+   "loss": "share",
+   "seed": 452,
+   "wall_seconds": 41.16931598796509
+  },
+  {
+   "kind": "orig",
+   "loss": "share",
+   "seed": 453,
+   "wall_seconds": 41.123838257975876
+  },
+  {
+   "kind": "orig",
+   "loss": "std",
+   "seed": 450,
+   "wall_seconds": 42.786084678024054
+  },
+  {
+   "kind": "orig",
+   "loss": "std",
+   "seed": 451,
+   "wall_seconds": 42.55820518301334
+  },
+  {
+   "kind": "orig",
+   "loss": "std",
+   "seed": 452,
+   "wall_seconds": 42.64467343699653
+  },
+  {
+   "kind": "orig",
+   "loss": "std",
+   "seed": 453,
+   "wall_seconds": 42.71935097000096
+  }
+ ],
+ "reads_and_replay_wall_seconds": 84.030109120009,
+ "revision": "6e3062cf4008b93cf9c0ee562ad6e23af6adaa20",
+ "rss_convention": "ru_maxrss in KiB per process",
+ "runner_sha256": "0c1114052167b8dd3a23abae4620b4944545726b934dd556a2180a0f97c30859",
+ "scope": "nondeterministic timing",
+ "smoke": false,
+ "source_hashes": {
+  "experiments/durable.py": "50024aaeb0527c8f7dec2fffe8dbd8d46d683d2e19aa29f7c37536461573ae05",
+  "experiments/set_scaling.py": "1fd23261e1049079b21a7e9e87755a2be1c23cb3e8066db94e13b80c43aa71c1"
+ },
+ "tasks": {
+  "grown2-cover-share-d128-T16000-seed450": {
+   "adam_moment_bytes": 702728,
+   "batch": 64,
+   "candidate_labels": 178176000,
+   "checkpoint_bytes": 354185,
+   "counted_positive_targets_match": true,
+   "cpu_seconds": 103.77752825500001,
+   "distinct_queries_note": "python hash of (relation, set bytes); nondeterministic across processes, collisions negligible",
+   "distinct_supervised_queries": 597162,
+   "gate_probe_points": 8,
+   "generated_positive_targets": 5322801,
+   "gradient_bytes": 351364,
+   "ms_per_update_including_probes": 5.4779169305,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 351364,
+   "peak_rss_kib": 348032,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 14.646435111999992,
+     "wall_seconds": 3.2007255950011313
+    },
+    "generation": {
+     "cpu_seconds": 1.439585589,
+     "wall_seconds": 1.017467406054493
+    },
+    "save": {
+     "cpu_seconds": 0.035451365000000123,
+     "wall_seconds": 0.003828715009149164
+    },
+    "training": {
+     "cpu_seconds": 87.646670888,
+     "wall_seconds": 85.14504135603784
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 87841,
+   "wall_seconds": 89.36845641903346
+  },
+  "grown2-cover-share-d128-T16000-seed451": {
+   "adam_moment_bytes": 702728,
+   "batch": 64,
+   "candidate_labels": 178176000,
+   "checkpoint_bytes": 354185,
+   "counted_positive_targets_match": true,
+   "cpu_seconds": 98.530767533,
+   "distinct_queries_note": "python hash of (relation, set bytes); nondeterministic across processes, collisions negligible",
+   "distinct_supervised_queries": 596951,
+   "gate_probe_points": 8,
+   "generated_positive_targets": 5326908,
+   "gradient_bytes": 351364,
+   "ms_per_update_including_probes": 5.12155136875,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 351364,
+   "peak_rss_kib": 347876,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 15.051827388999996,
+     "wall_seconds": 3.19958959298674
+    },
+    "generation": {
+     "cpu_seconds": 1.495449472,
+     "wall_seconds": 1.2146309989620931
+    },
+    "save": {
+     "cpu_seconds": 0.030242231000002562,
+     "wall_seconds": 0.004198412992991507
+    },
+    "training": {
+     "cpu_seconds": 81.9448219,
+     "wall_seconds": 79.18365572905168
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 87841,
+   "wall_seconds": 83.60367530497024
+  },
+  "grown2-cover-share-d128-T16000-seed452": {
+   "adam_moment_bytes": 702728,
+   "batch": 64,
+   "candidate_labels": 178176000,
+   "checkpoint_bytes": 354185,
+   "counted_positive_targets_match": true,
+   "cpu_seconds": 100.889230353,
+   "distinct_queries_note": "python hash of (relation, set bytes); nondeterministic across processes, collisions negligible",
+   "distinct_supervised_queries": 596730,
+   "gate_probe_points": 8,
+   "generated_positive_targets": 5322294,
+   "gradient_bytes": 351364,
+   "ms_per_update_including_probes": 5.563111898375,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 351364,
+   "peak_rss_kib": 348136,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 10.355376858,
+     "wall_seconds": 2.224912494944874
+    },
+    "generation": {
+     "cpu_seconds": 1.4788939939999999,
+     "wall_seconds": 1.0529481520061381
+    },
+    "save": {
+     "cpu_seconds": 0.02780023900000117,
+     "wall_seconds": 0.0038315849960781634
+    },
+    "training": {
+     "cpu_seconds": 89.009790374,
+     "wall_seconds": 86.42534752195934
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 87841,
+   "wall_seconds": 89.70842061098665
+  },
+  "grown2-cover-share-d128-T16000-seed453": {
+   "adam_moment_bytes": 702728,
+   "batch": 64,
+   "candidate_labels": 178176000,
+   "checkpoint_bytes": 354185,
+   "counted_positive_targets_match": true,
+   "cpu_seconds": 99.71983198699999,
+   "distinct_queries_note": "python hash of (relation, set bytes); nondeterministic across processes, collisions negligible",
+   "distinct_supervised_queries": 596684,
+   "gate_probe_points": 8,
+   "generated_positive_targets": 5329754,
+   "gradient_bytes": 351364,
+   "ms_per_update_including_probes": 5.546494636249999,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 351364,
+   "peak_rss_kib": 348304,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 9.493677373999986,
+     "wall_seconds": 2.0259185360046104
+    },
+    "generation": {
+     "cpu_seconds": 1.441634712,
+     "wall_seconds": 1.0177828219602816
+    },
+    "save": {
+     "cpu_seconds": 0.03039713999999094,
+     "wall_seconds": 0.0033968259813264012
+    },
+    "training": {
+     "cpu_seconds": 88.74391417999999,
+     "wall_seconds": 86.12396553700091
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 87841,
+   "wall_seconds": 89.17228644498391
+  },
+  "grown2-cover-std-d128-T16000-seed450": {
+   "adam_moment_bytes": 702728,
+   "batch": 64,
+   "candidate_labels": 178176000,
+   "checkpoint_bytes": 354165,
+   "counted_positive_targets_match": true,
+   "cpu_seconds": 96.44211445799999,
+   "distinct_queries_note": "python hash of (relation, set bytes); nondeterministic across processes, collisions negligible",
+   "distinct_supervised_queries": 597162,
+   "gate_probe_points": 8,
+   "generated_positive_targets": 5322801,
+   "gradient_bytes": 351364,
+   "ms_per_update_including_probes": 5.2959609501875,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 351364,
+   "peak_rss_kib": 346388,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 10.462553694999997,
+     "wall_seconds": 2.4028601620229892
+    },
+    "generation": {
+     "cpu_seconds": 1.2189297549999996,
+     "wall_seconds": 1.0692493510141503
+    },
+    "save": {
+     "cpu_seconds": 0.013810649000006947,
+     "wall_seconds": 0.0038029050338082016
+    },
+    "training": {
+     "cpu_seconds": 84.735375203,
+     "wall_seconds": 81.85517812496983
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 87841,
+   "wall_seconds": 85.33255511999596
+  },
+  "grown2-cover-std-d128-T16000-seed451": {
+   "adam_moment_bytes": 702728,
+   "batch": 64,
+   "candidate_labels": 178176000,
+   "checkpoint_bytes": 354165,
+   "counted_positive_targets_match": true,
+   "cpu_seconds": 97.37481911600001,
+   "distinct_queries_note": "python hash of (relation, set bytes); nondeterministic across processes, collisions negligible",
+   "distinct_supervised_queries": 596951,
+   "gate_probe_points": 8,
+   "generated_positive_targets": 5326908,
+   "gradient_bytes": 351364,
+   "ms_per_update_including_probes": 5.3437829415625,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 351364,
+   "peak_rss_kib": 346228,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 10.624783966999999,
+     "wall_seconds": 2.8299436299712397
+    },
+    "generation": {
+     "cpu_seconds": 1.2204288089999995,
+     "wall_seconds": 1.03870435297722
+    },
+    "save": {
+     "cpu_seconds": 0.021756053999993696,
+     "wall_seconds": 0.0037548430263996124
+    },
+    "training": {
+     "cpu_seconds": 85.500527065,
+     "wall_seconds": 82.6580070250202
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 87841,
+   "wall_seconds": 86.53174111701082
+  },
+  "grown2-cover-std-d128-T16000-seed452": {
+   "adam_moment_bytes": 702728,
+   "batch": 64,
+   "candidate_labels": 178176000,
+   "checkpoint_bytes": 354165,
+   "counted_positive_targets_match": true,
+   "cpu_seconds": 89.696500294,
+   "distinct_queries_note": "python hash of (relation, set bytes); nondeterministic across processes, collisions negligible",
+   "distinct_supervised_queries": 596730,
+   "gate_probe_points": 8,
+   "generated_positive_targets": 5322294,
+   "gradient_bytes": 351364,
+   "ms_per_update_including_probes": 5.007805891499999,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 351364,
+   "peak_rss_kib": 346164,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 8.154124025000002,
+     "wall_seconds": 1.7252391049987637
+    },
+    "generation": {
+     "cpu_seconds": 1.3092992609999996,
+     "wall_seconds": 1.0476047770061996
+    },
+    "save": {
+     "cpu_seconds": 0.06368730700000924,
+     "wall_seconds": 0.007355014036875218
+    },
+    "training": {
+     "cpu_seconds": 80.12489426399999,
+     "wall_seconds": 77.34511343500344
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 87841,
+   "wall_seconds": 80.1302105949726
+  },
+  "grown2-cover-std-d128-T16000-seed453": {
+   "adam_moment_bytes": 702728,
+   "batch": 64,
+   "candidate_labels": 178176000,
+   "checkpoint_bytes": 354165,
+   "counted_positive_targets_match": true,
+   "cpu_seconds": 99.71548478700001,
+   "distinct_queries_note": "python hash of (relation, set bytes); nondeterministic across processes, collisions negligible",
+   "distinct_supervised_queries": 596684,
+   "gate_probe_points": 8,
+   "generated_positive_targets": 5329754,
+   "gradient_bytes": 351364,
+   "ms_per_update_including_probes": 5.401507912875,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 351364,
+   "peak_rss_kib": 346432,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 11.934512455000004,
+     "wall_seconds": 2.6425363380112685
+    },
+    "generation": {
+     "cpu_seconds": 1.2996085659999999,
+     "wall_seconds": 1.1934490940184332
+    },
+    "save": {
+     "cpu_seconds": 0.03610014799998851,
+     "wall_seconds": 0.003942616982385516
+    },
+    "training": {
+     "cpu_seconds": 86.424126606,
+     "wall_seconds": 83.59080491299392
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 87841,
+   "wall_seconds": 87.43212152799242
+  }
+ },
+ "threads_per_worker": 1,
+ "torch": "2.14.1+cpu",
+ "tuning_cost": "none run",
+ "wall_seconds": 262.2257492430217,
+ "workers": 4
+}
