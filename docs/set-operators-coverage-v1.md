@@ -1,6 +1,6 @@
-# Set operator coverage repair v1 (contract draft)
+# Set operator coverage repair v1 (contract)
 
-2026-11-09. **Draft, not frozen.** Built from the external [proposal](set-operators-coverage-v1-proposal.md) after
+2026-11-09. **Frozen 2026-11-09**; changes after this point go in the results doc as deviations. Built from the external [proposal](set-operators-coverage-v1-proposal.md) after
 the [scaling v1 results](set-operators-scaling-v1-results.md). Results will go in
 `docs/set-operators-coverage-v1-results.md`.
 
@@ -193,7 +193,7 @@ No tuning is run.
 
 ## Runner and commands
 
-`experiments/set_coverage.py` (to be written after freeze) imports `experiments/set_scaling.py`. It adds the
+`experiments/set_coverage.py` imports `experiments/set_scaling.py`. It adds the
 `cover` sampler, appearance counting, the replay, the coverage reads and the cap. It is resumable through durable
 per-fit records in `runs/set-operators-coverage-v1/done/`.
 
