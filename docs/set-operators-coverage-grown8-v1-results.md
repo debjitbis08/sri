@@ -17,7 +17,7 @@ stays far below everyone else's.
   - Under `cover`, every uncovered person gets at least 37 singleton appearances per people-domain relation (per-fit minimum 37–43). The floor is 25 and
     the expectation 56. The reused checkpoints' hashes match.
 - **The gate does not move.**
-  - It fails in 0 of 4 seeds for both samplings.
+  - It passes in 0 of 4 seeds for both samplings.
   - The failing checks are the same in every seed under both: single-hop set F1, edge F1, held-out 2-hop F1 and
     length-4 trained-adjacent F1 (plus length-3 trained-adjacent in seed 450).
   - The seed means change by at most 0.02: single-hop 0.93 → 0.93, edge 0.88 → 0.87, held-out 2-hop 0.84 → 0.82,
