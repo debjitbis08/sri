@@ -44,7 +44,8 @@ carry.
 **2. The norm decoder costs precision on large sets, with or without re-encoding.**
 - Single hops from 9–16 sets drop by 0.01–0.04.
 - 9–16 L3 set chains after re-encoding fall to 0.93 with count targets, against 0.96 under bias.
-- grown8 (in the report) loses more: singleton chains 0.04–0.10 and empty rejection on 9–16 sets 0.08–0.17.
+- grown8 (in the report) loses more under re-encoding: singleton chains 0.015–0.04 lower, and empty rejection on
+  9–16 set chains 0.05–0.16 lower.
 
 This repeats the cost found in the wide-grid norm-decoder study.
 
