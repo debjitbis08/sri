@@ -1,6 +1,6 @@
 # Learned relation types v1 (draft contract, revision 2)
 
-2026-11-10. **Draft, not frozen.** No runner yet.
+2026-11-10. Frozen when committed with `experiments/set_types.py`.
 
 Revision 2 follows an external review of revision 1 (2026-11-10), pasted by the user. The changes:
 
@@ -128,6 +128,9 @@ overlapping or union types.
   - Sharing (a slot learned from taught relations, which cover all copies) predicts "meaningful".
 - **Starts:** singletons and windowed sets of sizes 1–8. For taught relations, classes are drawn in equal proportion.
   For held-out relations, only in-type starts are drawn.
+- **Query kinds:** each training query's kind is drawn uniformly from 13 supervised kinds: 5 taught relations forward,
+  5 taught relations converse (applicability only), and 3 held-out relations forward.
+- **Decision gradient:** the answer term's gradient reaches only the target gate; the decoded scores are frozen.
 
 ## Arms
 
@@ -147,6 +150,8 @@ J = 8, and J is not chosen afterwards.
 - one logistic probe per class on the frozen codes, trained on all entities, to test separability;
 - the same probe trained on copies 0–3 and tested on copies 4–7.
 
+Probe training: Adam, lr 10⁻², 1,500 full-batch steps.
+
 It separates representation limits from optimization or transfer failures.
 
 Training: Adam, lr 10⁻³, 2,000 updates of 128 queries, stream `[2080, seed]`. No tuning.
@@ -161,12 +166,12 @@ Stream 2081, the same suite for every arm. For every relation and both direction
 | Off-type singletons | meaningless |
 | In-type sets, 2–8 and 9–16 | answer |
 | Off-type sets, 2–8 | meaningless |
-| Mixed sets | meaningless (reported apart) |
+| Mixed sets: 10 per relation and direction, each 2–7 in-type members plus 1–2 members of one other class | meaningless (reported apart) |
 
 **Chains.**
 - Well-typed chains with one converse, as in the converse study.
-- **Ill-typed chains** (range of r ≠ source type of s, for example `made-in`;`parent`), restricted to cases where the
-  true intermediate set is nonempty. Empty-intermediate cases are reported apart: the empty-input convention makes them
+- **Ill-typed chains** (range of r ≠ source type of s, for example `made-in`;`parent`): 30 sampled length-2 types, from
+  singletons, restricted to cases where the true intermediate set is nonempty. Empty-intermediate cases are reported apart: the empty-input convention makes them
   undetectable by design.
 
 **Reads.**
@@ -271,7 +276,12 @@ learned only from applicability examples:
 - J sensitivity: 2 × 4 = 8;
 - plus fixed-arm and probe evaluations.
 
-Seconds to a few minutes each; 5 workers, 1 thread each; cap 1 hour. Timing and runtime JSON as in the converse study.
+- The smoke run (200 updates) took 4–6 s per fit, so about 40–60 s per full fit is expected.
+- 5 workers, 1 thread each; cap 1 hour.
+- Timing: a typed converse hop on a batch of 256 sets, with cached masks, median of 30 repeats after 5 warm-ups. The
+  runtime JSON is kept separate.
+- Smoke run: `EV_SMOKE=1`, seed 450, main condition, smoke-mode calibration. It checks mechanics only and was run
+  before the freeze.
 
 ## Scaling
 
