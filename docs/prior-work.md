@@ -8,6 +8,38 @@ studies are not yet reviewed.
 
 ## Search record and evidence levels
 
+2026-11-10: [extensible base v1](set-extensible-base-v1.md) revised after its review: retitled to partial code
+resets; exhaustive joint-seed outcomes with B; oracle facts stated as a fixed procedure, not an upper bound; claims
+kept to the complete trained base; per-copy exposure since reset recorded; oracle-only evaluator (R_oracle) checked
+against v1's stored values; old-chain interference reads added; active-forgetting differences listed. No run.
+
+2026-11-10: [extensible-base draft review](set-extensible-base-v1-review.md).
+Active forgetting **[read: primary §3/Algorithm 1/§4.1/tables]** also restarts
+embedding LR and selects checkpoints by validation perplexity; partial resets
+here are an inspired variant. GEN **[abstract]** reopened. **[derived]** Oracle
+labels do not upper-bound replay policies, reset exposure differs from fold-in,
+and frozen old codes affect the adaptation problem. Outcome and evaluator gaps
+recorded; no contract change or run.
+
+2026-11-10: [extensible base v1 contract draft](set-extensible-base-v1.md). Standard web searches on active
+forgetting, simulated unseen entities in KG meta-learning, loss of plasticity, and new-word embeddings in frozen
+models. **[read, §3–4 via fetched summary; verified in the review]** Chen et al. 2023 (NeurIPS) reset RoBERTa's token embeddings every 1,000
+updates (optimizer state too); embedding-only adaptation then converges faster and transfers better in low data
+(XNLI 62.7 vs 53.3), at about 1% English cost; both too-frequent and too-rare resets hurt. **[abstract]** Dohare et
+al. 2024 (Nature): re-initializing a small fraction of units maintains plasticity. GEN (Baek et al. 2020) simulates
+unseen entities by holding out seen ones during meta-training. **[secondary]** Lampinen and McClelland 2017 and
+Nonce2Vec fit a new word's vector with the rest frozen, the established form of gradient fold-in; Nonce2Vec does not
+beat an additive initialization on realistic data. Implication **[analogy]**: try partial code resets in base
+training before episodic or amortized acquisition. No run.
+
+2026-11-10: [broader ML lessons for fold-in](fold-in-ml-lessons.md), following the
+scale-long result. ResNet **[read: introduction/§3.1]** distinguishes representable
+solutions from trainable ones; SimCLR, VICReg, MAML and inductive KG embeddings
+**[abstract]** motivate separating representation roles, preventing collapse, and
+training for future acquisition. Project implications are **[analogy/hypothesis]**,
+not validated repairs. MIR, GEM, RotatE and DAgger inform narrower diagnostics;
+source scope, queries and limitations are in the note. No run or contract freeze.
+
 2026-11-10: [new entities v1 contract](set-new-entities-v1.md). Standard web searches on out-of-knowledge-base
 entities, inductive KG embedding and LSI folding-in. **[abstract]** Hamaguchi et al. 2017 (IJCAI) embed test-time
 entities with a GNN over auxiliary triples, without retraining; NodePiece (Galkin et al. 2021) and MorsE (Chen et al.
@@ -17,6 +49,16 @@ leaving old items untouched, at a cost in accuracy. **[hypothesis]** With frozen
 target b of an old source a can be added by its new row alone only if B ‖M_r x_a‖ ≥ τ_r − β for its norm bound B.
 Whether this fails at normal code norms is unmeasured, so incoming attachment is deferred for scope, not shown
 impossible. Revised after the user's review the same day. No run.
+
+2026-11-09: [upward-hop checkpoint diagnostic](set-operators-upward-posthoc.md)
+applies the original set-operator review's canonical-code read and merge-target
+inconsistency analysis. **[read: local checkpoints]** At copies8 d256 the correct
+parent ranks first for every singleton, but 77.7% return empty at the trained
+threshold; canonical parent decoding also sometimes fails. **[derived]** Exact
+linear singleton and deduplicated sibling-pair mapping targets conflict.
+**[hypothesis]** Mapping-loss compromise and decoder margins may explain the
+scale-dependent failure; causality is not established. No external search,
+training, or contract freeze; details and computation in the linked note.
 
 2026-11-09: [set operators v1 review](set-operators-v1-review.md) distinguishes
 the free-matrix orthogonal construction from the K=4 learned bank, calls for
