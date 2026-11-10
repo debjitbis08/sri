@@ -1,232 +1,296 @@
-# Relation converse v1 (draft contract)
+# Relation converse v1 (draft contract, revision 2)
 
-2026-11-10. **Draft for review, not frozen.** No runner yet.
+2026-11-10. **Draft, not frozen.** No runner yet.
+
+Revision 2 follows an external review of revision 1 (2026-11-10), pasted by the user, which accepted transpose as a
+candidate core operation. Changes:
+- The question is narrowed to answering converse queries.
+- The predicted-domain mask is no longer an explanation for singleton errors. It is measured against an oracle domain
+  instead.
+- An aggregation reference (`transpose-union`) is added.
+- `net-2` and `net-4` are deferred.
+- Empty-answer sampling is defined.
+- Claims and the cost accounting are tightened.
 
 ## Background
 
-This follows the user's decision (2026-11-10) to keep relation algebra as the core. Composition and closure now run
-exactly at the entity-set level, using hard re-encoding between hops
-([processor results](set-processor-v1-results.md), [controller results](set-controller-v1-results.md)). The part of
-the [relation-algebra design note](relation-algebra-code-space-notes.md) still untested is relations as objects:
-operations that take a relation and return a relation. Converse, R⁻¹, is the first such operation in relation
-algebra, and [relation operator space v1](relation-operator-space-v1-results.md) found that it does not appear from
-data: operators did not become transposes of each other.
+This study follows the user's decision (2026-11-10) to keep relation algebra as the core, and their acceptance of
+transpose as a candidate fixed operation of that core. A success would show that this primitive works with the
+learned representation. It would not show that converse was learned.
+
+What the executor established at copies8, d = 384 (bias decoder, calibrated hard re-encoding):
+
+| Read | Result | Source |
+|---|---|---|
+| Chain F1, every structured stratum (lengths 2–6, all three start bands; chains with `likes` reach 0.975) | ≥ 0.979 | [processor results](set-processor-v1-results.md) |
+| 9- and 17-hop closures under the built-in stop rule | exact | [controller results](set-controller-v1-results.md) |
+
+Exceptions in the same studies:
+- intermediate sets from 9–16 starts on novel chains decode exactly only 84–86% of the time;
+- `owns` closure is exact at 0.73, because of an off-domain hop;
+- at d = 256 the same chains reach 0.87–0.99.
 
 ## Question
 
-Can the converse of a relation, learned in one direction only, be obtained by an operation on that relation, and
-then answer the converse's queries without any converse facts? We compare:
-- the fixed algebraic operation, transpose of the operator;
-- learned converse operations, including MLPs of depth 1, 2 and 4.
+Can the converse queries of a relation learned in one direction be answered from that relation alone? A converse
+query asks for r⁻¹(T) = {a : ∃ b ∈ T, r(a, b)}. Answers must come without any facts of the converse, except in the
+one reference labelled as using them. The candidate is the fixed transpose of the relation's operator; the rest of
+the study diagnoses where it fails.
 
-The answer decides whether converse belongs in the core as a fixed operation, like hard re-encoding, or can be
-learned content.
+**How a converse is represented.** Transpose returns an operator,
+
+M_r⁻¹ := M_rᵀ = Σ_k α_rk B_kᵀ,
+
+which is generally outside the span of the original bank. Its representation is therefore the pair (α_r, converse
+flag). The flag selects the transposed bank. This adds one bit to the relation code rather than a new point in the
+original α space.
+
+The operator is reusable: the executor applies it like any other hop, including inside chains. `sandwich` also
+returns an operator. `net-1` returns only answer codes for a given input set, not a reusable relation, so it is a
+few-pair transfer baseline for answering converse queries.
+
+Representing converses inside the original code space, and learning the converse operation, are left to the
+many-pairs stage (below).
 
 ## Setup
 
-**Base checkpoints.** No new base training. copies8 (n = 688), seeds 450–453, with hashes verified on load.
+**Base checkpoints.** No new base training. copies8 (n = 688), seeds 450–453, hashes verified on load.
 
 | Condition | Role | Checkpoints | Decoder |
 |---|---|---|---|
 | d = 384, standard loss | **main** | scaling v1, T = 16,000 | bias, calibrated per relation |
 | d = 256, count targets | secondary | count-target v1 | norm-relative (normwide), calibrated |
 
-The decoders are those fixed for these conditions in the processor study. Hard re-encoding between hops follows the
-processor study's `hard` arm.
+Hops use the processor study's `hard` arm. A hop is v = M c(S), and candidate a is scored as s_a = x_aᵀ v + β (bias
+decoder).
 
-**Relation representation.** Each operator is M_r = Σ_k α_rk B_k: a code α_r ∈ ℝ⁴ over a shared bank of four d × d
-matrices. A hop is v = M_r c(S), and a candidate b is scored as s_b = x_bᵀ v + β (bias decoder).
+**Relations, types and actual domains.** "Type" is the class of the relation's source or target. "Actual" means the
+entities with at least one edge.
 
-**Relations and their converses in the fixture.**
+| r | source type (size) | actual dom | target type (size) | actual range | converse in fixture | use |
+|---|---|---|---|---|---|---|
+| `parent` | people (240) | 112 | people (240) | 224 | `child` | training pair |
+| `child` | people (240) | 224 | people (240) | 112 | `parent` | training pair |
+| `flip` | positions (128) | 128 | positions (128) | 128 | itself | training pair |
+| `near` | positions (128) | 128 | positions (128) | 128 | itself | training pair |
+| `step` | positions (128) | 128 | positions (128) | 128 | none | **held out** |
+| `owns` | people (240) | 128 | objects (256) | 256 | none | **held out** |
+| `made-in` | objects (256) | 256 | places (64) | 64 | none | **held out** |
+| `likes` | people (240) | 232 | objects (256) | 246 | none | held out, reported apart |
 
-| Relation | Domain → range | Converse in the fixture | Use |
-|---|---|---|---|
-| `parent` | people → people | `child` | training pair |
-| `child` | people → people | `parent` | training pair |
-| `flip` | positions → positions | itself (symmetric) | training pair |
-| `near` | positions → positions | itself (symmetric) | training pair |
-| `step` | positions → positions | none (step back) | **held out** |
-| `owns` | people → objects | none (owned by) | **held out** |
-| `made-in` | objects → places | none (origin of) | **held out** |
-| `likes` | people → objects | none | held out, reported apart (random relation) |
-
-Truth for each converse is the transpose of the fixture's adjacency. **No arm uses facts of a held-out converse**,
-except the `transpose-cal` reference, which is labelled as such.
+- **No natural empty queries.** For every held-out relation, actual range = target type. So converse queries from
+  the target type never have empty answers, and empty answers are tested through explicit outside-type starts (see
+  Evaluation).
+- **Type is not domain for `owns`.** 112 people own nothing, so the source type and the actual domain differ.
+- **Truth.** For each converse, the transposed adjacency.
 
 ## Arms
 
-Each arm defines an operator, or a map, that is applied in place of M_{r⁻¹}.
+| Arm | Converse query r⁻¹(T) | Converse facts used | Trained | Role |
+|---|---|---|---|---|
+| `learned` | the trained operator of the fixture converse | (its own training) | — | reference, training pairs only |
+| `transpose` | hop with M_rᵀ, read with τ_r | none | 0 | **candidate core operation** |
+| `transpose-union` | for each b ∈ T, hop {b} with M_rᵀ and read with τ_r; union of the results | none | 0 | reference: isolates aggregation over sets from pair scores |
+| `transpose-type` | `transpose`, with candidates limited to r's source type (oracle) | none (type of r) | 0 | diagnostic |
+| `transpose-odom` | `transpose`, with candidates limited to r's actual domain (oracle) | none (r's own facts) | 0 | diagnostic |
+| `transpose-pdom` | `transpose`, with candidates limited to the predicted domain: a such that the forward hop of r from {a} is nonempty | none | 0 | diagnostic; set queries only (see below) |
+| `transpose-cal` | `transpose`, with τ calibrated on the converse's own single-step stream | **yes** | 0 | reference; excluded from every "no converse facts" claim |
+| `sandwich` | hop with P M_rᵀ Q; P and Q start at I | none | 2 d² | few-pair learned correction of transpose; returns an operator |
+| `net-1` | MLP g([c(T); α_r]) → answer code; 1 hidden layer of width n, ReLU; no transpose in its form | none | (d + 4) n + n d | few-pair transfer baseline; returns answers only |
 
-| Arm | Converse of r | Trained parameters | Role |
+**Deferred: `net-2`, `net-4`.** With four training codes, their failure would say nothing about depth or about
+general learnability.
+
+**The predicted domain cannot change singleton converse answers [derived].** Suppose a is accepted for start b:
+
+x_aᵀ M_rᵀ x_b + β > τ_r.
+
+That is the same inequality as the forward hop from {a} accepting b. So the forward hop from a is nonempty, and a
+lies in the predicted domain. This holds even when a lies outside r's true domain: off-domain aliases enter the mask
+itself.
+
+`transpose-pdom` is therefore reported only for set queries. On singletons, its agreement with `transpose` is checked
+as an identity, and the mask is read for precision and recall against the actual domain.
+
+## Training (`sandwich` and `net-1` only)
+
+- **Data.** The four training pairs only. The target for the converse of r applied to T is c(r⁻¹(T)). T is a windowed
+  set over r's target type, of size 0–8, with relation drawn uniformly.
+- **Loss.** Mapping loss ‖ĉ − c(r⁻¹(T))‖² / d, plus binary cross-entropy of the calibrated read with τ_r.
+- **Schedule.** Adam, lr 10⁻³, 4,000 updates of 128 queries, stream `[2070, seed]`. No tuning.
+
+**What a failure would and would not show.** It would show that these two architectures fail under this supervision
+and recipe. It would not show that converse is unlearnable from this world.
+
+**Measured before the run.** The four training codes (α of `parent`, `child`, `flip`, `near`) are nearly rank 3:
+
+| Condition | Singular values | Smallest | Condition number |
 |---|---|---|---|
-| `learned` | the trained operator of the fixture's converse, where one exists (`child` for `parent`⁻¹, and so on) | 0 | reference, training pairs only |
-| `transpose` | M_rᵀ = Σ_k α_rk B_kᵀ: the same code over the transposed bank; threshold τ_r reused | 0 | **fixed algebraic operation** (candidate core primitive) |
-| `transpose-domain` | transpose, with candidates limited to dom(r) as found by the executor (a ∈ dom(r) iff the hop of r from {a} is nonempty) | 0 | diagnostic: built-in domain test |
-| `transpose-cal` | transpose, with τ calibrated on the converse's own single-step stream | 0 | reference that uses converse facts |
-| `sandwich` | P M_rᵀ Q, with P and Q initialized to I (so it starts at `transpose`) | 2 d² | learned correction of transpose |
-| `net-1`, `net-2`, `net-4` | an MLP g([c(T); α_r]) that outputs a code; 1, 2 or 4 hidden layers of width n, ReLU; no transpose in its form | 2 d n + 4 n, plus n² per extra layer | learned converse, no built-in form |
+| d = 384 | 0.96–1.02, 0.53–0.80, 0.29–0.61, then the smallest | 0.020–0.178 | 5.7–50 |
+| d = 256 | | 0.003–0.043 | 32–488 |
 
-`transpose` and its variants use no training and no converse facts. Whether a fixed transpose fits the project's
-"no built-in form" rule is the user's decision. This study measures whether it is sufficient, and whether learned
-arms reach it.
-
-## Training (learned arms only)
-
-**Data.** Only the four training pairs. The target for "converse of r applied to T" is c(r⁻¹(T)), where r⁻¹ is
-`child`, `parent`, `flip` or `near`. T is a windowed set over r's range, of size 0–8, with relation chosen
-uniformly.
-
-**Loss.** Mapping loss ‖ĉ − c(r⁻¹(T))‖² / d, plus binary cross-entropy of the calibrated read. The read uses τ_r,
-reused as in `transpose`.
-
-**Schedule.** Adam, lr 10⁻³, 4,000 updates of 128 queries, stream `[2070, seed]`. No tuning: every learned arm uses
-these values.
-
-**Derived limitation, recorded in advance.**
-- The learned arms see four relation codes in a 4-dimensional α space, and two of them are their own converses.
-- Nothing in the training data determines the map at the held-out codes.
-- A failure here therefore shows only that converse is **not learnable from this world's pairs**, not that it is
-  unlearnable.
-- A fair test of a learned converse needs a world with many relation pairs. That would be stage 2, a separate
-  contract, and it is warranted only if the user wants converse learned rather than fixed.
+Any map that relies on the code is poorly determined along one direction. Whether this matters for `net-1` is a
+hypothesis, not a derived prediction.
 
 ## Evaluation
 
-The suite uses stream 2071; every arm is evaluated on the same suite.
+The suite uses stream 2071; every arm uses the same suite.
 
-1. **Single converse hops**, for every relation:
-   - from every member of r's range (singletons);
-   - from 10 windowed sets over the range in each of the bands 2–8 and 9–16.
-2. **Chains containing one converse**, with hard re-encoding between hops:
-   - all composable length-2 types r⁻¹;s and s;r⁻¹;
-   - 20 sampled length-3 types with one converse;
-   - all from singletons and 2–8 sets.
-3. **Reads:**
-   - nonempty F1, empty-answer rejection, exact answers;
-   - **false positives split by domain**: in dom(r), or outside it. This tests the prediction below that transpose
-     fails through candidates the forward relation never scored.
+**Queries for the converse of r:**
+1. **Target-type singletons:** every member of r's target type. For the held-out relations, every one has a nonempty
+   answer.
+2. **Outside-type singletons:** every entity not of r's target type. Every truth is empty: these are the explicit
+   empty queries.
+3. **Target-type sets:** windowed sets of sizes 2–8 and 9–16, 10 per band and relation.
+4. **Outside-type sets:** windowed sets of sizes 2–8 drawn from one other type, 10 per relation and type. Every truth
+   is empty.
+
+**Deduplication.** Sets are deduplicated by exact membership, with up to 100 redraws per set. Unique counts are
+reported per stratum.
+
+**Chains with one converse,** hard re-encoding between hops:
+- all composable length-2 types r⁻¹;s and s;r⁻¹;
+- 20 sampled length-3 types;
+- from target-type singletons and 2–8 sets.
+
+**Reads per stratum:**
+- nonempty F1, macro-averaged over queries;
+- empty rejection, on strata that have empty truths; otherwise n/a, and the stratum is excluded from rejection
+  guards;
+- exact answers;
+- **false positives split three ways:** in r's actual domain (wrong partner), in r's source type but outside its
+  actual domain, or outside the type;
+- **the forward relation's macro F1 on the same pairs,** beside the converse's. Pair-score identity does not
+  guarantee equal query-averaged accuracy, because reversal regroups errors across queries.
+
+**Domain mask reads:** precision and recall of the predicted domain against r's actual domain and against its source
+type.
 
 ## Decision rule
 
-The rule applies to the main condition, per arm, over 4 seeds.
+Main condition, per arm, over 4 seeds.
 
-- **Primary value:** mean nonempty F1 of single converse hops over the held-out relations `step`, `owns` and
-  `made-in`, averaged over singleton, 2–8 and 9–16 starts.
-- **Chain value:** mean nonempty F1 over chains containing a held-out converse.
+- **Primary value:** mean nonempty F1 of single converse hops for the held-out relations `step`, `owns` and
+  `made-in`, averaged over target-type singletons, 2–8 sets and 9–16 sets.
+- **Chain value:** mean nonempty F1 over chains that contain a held-out converse.
+- **Rejection value:** empty rejection over the outside-type singleton and set queries of the held-out relations.
 
 | Verdict | Condition, in ≥ 3/4 seeds |
 |---|---|
-| **derived** | primary ≥ 0.95, chain value ≥ 0.90, empty rejection ≥ 0.95 in every stratum |
+| **answers converse queries** | primary ≥ 0.95, chain value ≥ 0.90, rejection value ≥ 0.95 |
 | **partial** | primary ≥ 0.80 |
-| **not derived** | otherwise |
+| **fails** | otherwise |
 
-Flags and comparisons:
-- **domain-limited**: `transpose-domain` is derived and `transpose` is not.
-- **Learned arms against `transpose`:** gain in primary value per seed. Thresholds as in the processor study: ±0.02,
-  positive in ≥ 3/4 seeds.
-- **Depth:** `net-2` and `net-4` against `net-1`, a secondary read.
-- **Checks on the training pairs:** each arm's single-hop F1 on the training pairs' converses beside `learned`. For
-  the learned arms this measures fit; for `transpose` it is a check.
+**Flags, for `transpose`:**
+- **aggregation-limited:** `transpose-union` reaches "answers" on set queries and `transpose` does not.
+- **domain-limited:** `transpose-odom` reaches "answers" and `transpose` does not. False-positive counts outside the
+  domain are reported beside the flag. A flag from `transpose-type` alone indicates type leakage.
+
+**Learned arms against `transpose`:** gain in the primary value per seed; the outcome terms (outperforms, matches,
+worse) and thresholds (±0.02, positive in ≥ 3/4 seeds) are as in the processor study.
 
 ## Expectations recorded before the run
 
-- **[derived] Transpose is exact on scored pairs.** Under the bias decoder, x_aᵀ M_rᵀ x_b + β = x_bᵀ M_r x_a + β. So
-  for a ∈ dom(r), `transpose` gives exactly the forward relation's pair decisions. At d = 384 those are ≥ 0.99 on
-  single hops.
-- **[derived] Transpose is unconstrained off domain.** r was never applied to entities outside its domain, and the
-  [alias read](set-controller-v1-results.md) shows that off-domain outputs are not near zero. `transpose` may
-  therefore admit false positives outside dom(r). Expect `transpose` partial or derived, and `transpose-domain`
-  derived.
-- **[derived] The norm decoder breaks score identity.** It divides by the candidate's squared norm, so transposed
-  scores differ from forward scores by ‖x_b‖²/‖x_a‖². Expect `transpose` to be weaker in the secondary condition.
-- **[derived] The learned nets are underdetermined at held-out codes**, as recorded above. Expect them not derived
-  on held-out relations, while fitting the training pairs.
-- **[familiar] Depth will not fix this.** ReLU MLPs extrapolate roughly linearly (Xu et al. 2021). In the processor
-  study, a second layer did not help transfer.
+- **[derived] Pair scores are identical under the bias decoder.** For singleton queries, `transpose` makes exactly
+  the forward relation's pair decisions. Query-averaged F1 may still differ from the forward value.
+- **[derived] The predicted domain has no effect on singleton queries** (shown above).
+- **[derived] Summing over a set is not an OR.** For T, `transpose` scores x_aᵀ M_rᵀ Σ_{b∈T} x_b + β. It adds β once
+  and sums the signed pair contributions, so true members can be cancelled and false ones accumulated.
+  `transpose-union` decides each pair on its own. Gaps between the two measure aggregation failure.
+- **[derived] The norm decoder breaks pair-score identity** by the factor ‖x_b‖²/‖x_a‖². Expect weaker `transpose`
+  in the secondary condition.
+- **[hypothesis] Wrong answers outside the domain.** The [alias read](set-controller-v1-results.md) suggests off-domain
+  false positives where the forward operator was never applied, especially for `owns`, whose type and actual domain
+  differ.
+- **[hypothesis] `sandwich` and `net-1` fit the training pairs.** Their transfer to held-out relations is not
+  predicted.
 
 ## Prior work
 
-The searches were run on 2026-11-10 (standard web search):
+Searches 2026-11-10, standard web search:
 - "RotatE relation patterns inversion composition knowledge graph embedding";
 - "RESCAL bilinear tensor factorization relation matrix inverse relation transpose";
 - "Tarski Givant relation algebra three-variable first-order logic equivalence".
 
-Evidence tags follow [prior work](prior-work.md).
+Evidence tags as in [prior work](prior-work.md).
 
-**Established methods each component corresponds to.**
-- **The operator scorer** x_bᵀ M_r x_a is the RESCAL bilinear model **[abstract]**
-  ([Nickel et al. 2011](https://www.dbs.ifi.lmu.de/~tresp/papers/ICML2011-final.pdf)). In a bilinear model the
-  inverse relation is the transposed relation matrix. That follows from the form **[derived]**; these searches found
-  no source that discusses it.
-- **Converse as a property of the relation representation:**
-  - RotatE ([Sun et al. 2019](https://arxiv.org/abs/1902.10197)) **[abstract]** represents relations as rotations
-    and shows inversion as complex conjugation.
-  - The same paper tabulates which embedding families can express inversion: TransE and ComplEx can, DistMult cannot
-    **[abstract]**.
-  - In those models inversion is a fixed operation of the representation, and it is not learned. That matches the
-    `transpose` arm.
-- **Relation algebra:** converse is one of its basic operations. By Tarski and Givant, relation algebra is as
-  expressive as three-variable first-order logic **[familiar, with
-  [summary](https://en.wikipedia.org/wiki/Relation_algebra) as pointer]**.
+**Components and their established counterparts.**
+- **The scorer** x_aᵀ M x_b is the RESCAL bilinear form [abstract]
+  ([Nickel et al. 2011](https://www.dbs.ifi.lmu.de/~tresp/papers/ICML2011-final.pdf)). A bilinear form can express
+  the inverse relation as Wᵀ [derived]. In RESCAL, separately learned relations get separate matrices, so nothing ties
+  a learned inverse to Wᵀ. The searches found no source on this.
+- **RotatE** ([Sun et al. 2019](https://arxiv.org/abs/1902.10197)) [abstract] shows that its representation *can*
+  express inversion, as complex conjugation. It also tabulates which embedding families can express inversion. That
+  is representational capacity. It does not show that separately learned inverse relations become conjugates.
+- **Here `transpose` enforces the tie by construction.** It is a parameter-tying primitive, not a learned regularity.
+- **Relation algebra:** converse is a basic operation. By Tarski and Givant, relation algebra matches three-variable
+  first-order logic in expressive power [familiar; [pointer](https://en.wikipedia.org/wiki/Relation_algebra)].
 
-**What prior results predict.** The form of the model already predicts that transpose is exact on scored pairs; this
-study does not need to discover that. The open, empirical questions:
-- the off-domain behaviour of operators trained only on their domains;
-- whether learned maps reach transpose from few pairs.
+**What theory settles in advance.** Pair-score identity under the bias decoder, and the predicted domain's lack of
+effect on singletons. Both are checked as identities, not tested.
 
-**Known failure modes.**
-- **Off-domain false positives:** measured directly through the domain split.
-- **Threshold mismatch when the converse changes multiplicity** (for example, `made-in`⁻¹ branches where `made-in`
-  merges): measured through the 9–16 sets and `transpose-cal`.
-- **Underdetermined learned maps:** stated above.
+**Known failure modes and how they are measured.**
 
-**Cheaper alternatives included.**
-- `transpose`, at no cost;
-- `learned`, where a trained converse exists.
+| Failure mode | Where measured |
+|---|---|
+| Off-domain aliasing | false-positive split, `transpose-odom` |
+| Aggregation over sets | `transpose-union` |
+| Thresholds when multiplicity changes (for example `made-in`⁻¹ branches where `made-in` merges) | 9–16 sets, `transpose-cal` |
+| Ill-conditioned training codes | measured above |
+
+**Cheaper alternatives included.** `transpose` and `learned`.
 
 **What this adds.** No new method. It is the internal test of whether the program's learned operators support the
-algebra's converse operation, by transpose, without converse data, and whether learned alternatives reach that.
+algebra's converse by enforced transpose, and of where that fails.
 
-A survey entry for `docs/prior-work.md` is to be added at freeze time. That file currently carries another session's
+**Survey entry.** One for `docs/prior-work.md` is to be added at freeze time; that file carries another session's
 uncommitted edit.
 
 ## Computation
 
-**Transpose arms.**
-- No training.
-- Storage: K = 4 transposed bank matrices, 4 d² floats, shared by every relation's converse.
-- Per hop: O(d²) plus O(n d) for the read, as for a forward hop.
-- Domain test (diagnostic): n singleton hops per relation, O(n d² + n² d), computed once. It stores n bits per
-  relation.
+**Transposes.** B_kᵀ is a view of the stored bank, so it needs no extra storage. M_rᵀ is formed as Σ α_rk B_kᵀ: K d²
+work once per relation and d² floats while in use.
 
-**Learned arms.**
+**Per query, d² + n d for a hop and its read:**
 
-| Arm | Parameters |
-|---|---|
-| `sandwich` | 2 d² (295k at d = 384) |
-| `net-1` | about 2 d n (0.53M) |
-| `net-2` | about 2 d n + n² (1.0M) |
-| `net-4` | about 2 d n + 3 n² (1.95M) |
+| Arm | Time | Storage |
+|---|---|---|
+| `transpose`, oracle-masked variants | d² + n d | n bits per mask |
+| `transpose-union` | \|T\| (d² + n d), up to 16× a single hop here | — |
+| `transpose-pdom` mask | built once per relation: n singleton hops and reads, n (d² + n d) | n bits per relation |
+| `sandwich` | Q, Mᵀ and P applied in sequence, 3 d², plus the read n d | 2 d² parameters |
+| `net-1` | (d + 4) n + n d, plus the read n d | (d + 4) n + n d + n + d parameters |
 
-- Per call: O(d n + (L − 1) n²).
-- Training: 4,000 × 128 queries; Adam keeps 2 extra floats per parameter.
+**Training** (`sandwich`, `net-1`):
+- Each query costs about three times its forward cost, for forward and backward. That includes the read and the
+  binary cross-entropy, O(n d) per query.
+- Gradients take 1× and Adam moments 2× parameter storage. Temporaries are batch × n scores.
+
+**Calibration.** About 5,500 queries per checkpoint and decoder, at d² + n d each. For `transpose-cal`, add the same
+amount on the converse stream.
 
 **Run size.**
-- 4 learned arms × 2 conditions × 4 seeds = 32 fits, plus 8 fixed-arm evaluations.
-- Expected time: 3–8 minutes per fit, based on the processor study; under 1 hour on 5 workers with 1 thread each.
-  Cap: 2 hours.
-- Timing is measured as in the processor study (forward time per call, batch 256) and kept in a separate runtime
-  JSON.
+- 2 learned arms × 2 conditions × 4 seeds = 16 fits, plus 8 fixed-arm evaluations.
+- About 3–8 minutes per fit, judging from the processor study.
+- Under 30 minutes on 5 workers with 1 thread each; cap 1 hour.
+- Timing as in the processor study (forward time per call, batch 256), with runtime JSON kept separate.
 
 ## Scaling
 
-- **Transpose:** converse costs nothing extra per relation. Transposing the bank once gives the converse of every
-  relation expressed in it, including relations added later. Its cost grows with the bank (K d²), not with the
-  number of relations.
-- **Domain test:** O(n) storage per relation, plus a one-off O(n) hops to build it. A learned domain code would avoid
-  the hops; that is not tested here.
-- **Learned converse nets:** cost independent of the number of relations, but they need many relation pairs to train.
-  That is stage 2.
+- **`transpose`:** O(K d²) once per bank, then the same per-hop cost as a forward hop. It covers every relation in
+  the bank, including later ones. Each converse adds one flag bit to the relation code.
+- **`transpose-union`:** grows with |T|. It is a diagnostic, not a candidate.
+- **Domain masks:** O(n) bits per relation. Building the predicted mask costs O(n) hops.
+
+## Many-pairs stage (planned, separate contract)
+
+A meaningful target for learning converse, specified after this study:
+- **Representation of a learned converse.** For example, a map on relation codes that returns a reusable operator,
+  inside or beside the bank span.
+- **Hypothesis class.** For example, linear on α with output in a stated span, versus nonlinear.
+- **Relation codes.** Rank and conditioning measured.
+- **Variation.** Relational *structure* varied (branching, merging, symmetric, cyclic, partial domains), not only
+  relation names.
 
 ## Outputs (planned)
 
