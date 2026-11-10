@@ -8,6 +8,15 @@ studies are not yet reviewed.
 
 ## Search record and evidence levels
 
+2026-11-10: [multi-step fold-in v1 contract draft](set-multistep-fold-in-v1.md). Standard web searches on
+compositional training of KB embeddings and query embeddings. **[abstract]** Guu, Miller and Liang 2015: training
+bilinear and other embeddings on paths of varying length reduces cascading errors on path queries and also improves
+single-edge completion (up to 43% fewer errors). Hamilton et al. 2018 (GQE): multi-hop query training beats edge-only
+training (about 13% AUC). **[read: internal]** the number line's multi-step objective repaired short successor steps.
+Implication **[hypothesis]**: fold-in's half-gain hop outputs are a single-hop optimum that chain training penalizes;
+old-chain rehearsal places negatives where retention fails. Exposure bias (latent training, re-encoded evaluation) is
+named, not addressed. No run.
+
 2026-11-10: [extensible base v1](set-extensible-base-v1.md) revised after its review: retitled to partial code
 resets; exhaustive joint-seed outcomes with B; oracle facts stated as a fixed procedure, not an upper bound; claims
 kept to the complete trained base; per-copy exposure since reset recorded; oracle-only evaluator (R_oracle) checked
