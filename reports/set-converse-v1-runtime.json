@@ -1,0 +1,812 @@
+{
+  "blas_threads": 1,
+  "children_peak_rss_kib_max": 735928,
+  "command": ".venv/bin/python -m experiments.set_converse",
+  "contract_sha256": "932b54b7a3a416094754ea13c7c6f5fdb66eaaad17fc0c597a01246a7bcc3f99",
+  "cpu_count": 12,
+  "dtype": "float32",
+  "git_status": " M docs/prior-work.md\n?? docs/set-operators-upward-posthoc.md\n?? experiments/set_upward_posthoc.py\n?? reports/set-converse-v1-summary.json\n?? reports/set-converse-v1.json.gz\n?? reports/set-operators-upward-posthoc-runtime.json\n?? reports/set-operators-upward-posthoc.json\n",
+  "numpy": "2.5.4",
+  "parent_cpu_seconds": 0.2888393009999999,
+  "parent_peak_rss_kib": 356852,
+  "platform": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+  "python": "3.12.3 (main, Jun 19 2026, 12:46:00) [GCC 13.3.0]",
+  "revision": "3b31b1e19c231cbcfe311d631564657ced8194e0",
+  "script_sha256": "e368528380cfa041dfa75228f17d9507cc830abf72ac77d1d8593cac4f51a8c9",
+  "source_sha256": {
+    "experiments/set_norm_decoder.py": "ff43f7114c6ff3b2ad877f8b9bfc426ae4bdc3de08cc8d121e5610eeb8728939",
+    "experiments/set_scaling.py": "1fd23261e1049079b21a7e9e87755a2be1c23cb3e8066db94e13b80c43aa71c1",
+    "experiments/set_threshold_calibration.py": "f23011cf8ab1bbed9384c62526266371e583184ff325445a1722cd23d3b6c008"
+  },
+  "tasks": {
+    "copies8-d256-count-fixed-seed450": {
+      "cpu_seconds": 8.004700507,
+      "peak_rss_kib": 352284,
+      "phases_wall_seconds": {
+        "calibration": 0.371470935002435,
+        "converse_calibration": 0.35032261797459796,
+        "evaluation_learned": 0.5245191939757206,
+        "evaluation_transpose": 0.9305832399986684,
+        "evaluation_transpose-cal": 0.9469925860175863,
+        "evaluation_transpose-odom": 1.0119788239826448,
+        "evaluation_transpose-pdom": 0.9436959180166014,
+        "evaluation_transpose-type": 0.9529552590101957,
+        "evaluation_transpose-union": 0.9162938119843602,
+        "load_calibrate_suite": 1.0883165709674358,
+        "union_tables_and_predicted_domains": 0.0777178899734281
+      },
+      "timing_transpose": {
+        "batch": 256,
+        "converse_hop_and_read_ms_q25_q50_q75": [
+          2.618922750116326,
+          2.654806012287736,
+          2.7609255048446357
+        ],
+        "includes": "converse hop plus read, CPU float32, one thread; union table and masks prebuilt",
+        "repeats": 30,
+        "warmup": 5
+      },
+      "timing_transpose-union": {
+        "batch": 256,
+        "converse_hop_and_read_ms_q25_q50_q75": [
+          2.1867379982722923,
+          2.2446789953392,
+          2.2796840348746628
+        ],
+        "includes": "converse hop plus read, CPU float32, one thread; union table and masks prebuilt",
+        "repeats": 30,
+        "warmup": 5
+      },
+      "wall_seconds": 8.005748670024332
+    },
+    "copies8-d256-count-fixed-seed451": {
+      "cpu_seconds": 7.305141097999922,
+      "peak_rss_kib": 727160,
+      "phases_wall_seconds": {
+        "calibration": 0.3536595700425096,
+        "converse_calibration": 0.3391782770049758,
+        "evaluation_learned": 0.5003355129738338,
+        "evaluation_transpose": 0.8959922480280511,
+        "evaluation_transpose-cal": 0.9012532099732198,
+        "evaluation_transpose-odom": 0.9283461929881014,
+        "evaluation_transpose-pdom": 0.9113092549960129,
+        "evaluation_transpose-type": 0.8991347720148042,
+        "evaluation_transpose-union": 0.8719933380489238,
+        "load_calibrate_suite": 0.7310940359602682,
+        "union_tables_and_predicted_domains": 0.07339573203353211
+      },
+      "timing_transpose": {
+        "batch": 256,
+        "converse_hop_and_read_ms_q25_q50_q75": [
+          2.6422662631375715,
+          2.661066479049623,
+          2.681666985154152
+        ],
+        "includes": "converse hop plus read, CPU float32, one thread; union table and masks prebuilt",
+        "repeats": 30,
+        "warmup": 5
+      },
+      "timing_transpose-union": {
+        "batch": 256,
+        "converse_hop_and_read_ms_q25_q50_q75": [
+          2.17577803414315,
+          2.189603983424604,
+          2.224433235824108
+        ],
+        "includes": "converse hop plus read, CPU float32, one thread; union table and masks prebuilt",
+        "repeats": 30,
+        "warmup": 5
+      },
+      "wall_seconds": 7.306592074979562
+    },
+    "copies8-d256-count-fixed-seed452": {
+      "cpu_seconds": 7.595753470999966,
+      "peak_rss_kib": 725652,
+      "phases_wall_seconds": {
+        "calibration": 0.3671367460046895,
+        "converse_calibration": 0.35201801097719,
+        "evaluation_learned": 0.5549058970063925,
+        "evaluation_transpose": 0.9948684560367838,
+        "evaluation_transpose-cal": 0.8853867120342329,
+        "evaluation_transpose-odom": 0.8796921530156396,
+        "evaluation_transpose-pdom": 0.8785546230501495,
+        "evaluation_transpose-type": 0.9773002690053545,
+        "evaluation_transpose-union": 0.9724435630487278,
+        "load_calibrate_suite": 0.751734777004458,
+        "union_tables_and_predicted_domains": 0.08221303694881499
+      },
+      "timing_transpose": {
+        "batch": 256,
+        "converse_hop_and_read_ms_q25_q50_q75": [
+          2.7170430112164468,
+          2.833053993526846,
+          2.9997672245372087
+        ],
+        "includes": "converse hop plus read, CPU float32, one thread; union table and masks prebuilt",
+        "repeats": 30,
+        "warmup": 5
+      },
+      "timing_transpose-union": {
+        "batch": 256,
+        "converse_hop_and_read_ms_q25_q50_q75": [
+          2.276362487464212,
+          2.426147024380043,
+          2.5195090129273012
+        ],
+        "includes": "converse hop plus read, CPU float32, one thread; union table and masks prebuilt",
+        "repeats": 30,
+        "warmup": 5
+      },
+      "wall_seconds": 7.597772223001812
+    },
+    "copies8-d256-count-fixed-seed453": {
+      "cpu_seconds": 7.165669653000009,
+      "peak_rss_kib": 521404,
+      "phases_wall_seconds": {
+        "calibration": 0.3655681789969094,
+        "converse_calibration": 0.3249027369893156,
+        "evaluation_learned": 0.4865027409978211,
+        "evaluation_transpose": 0.9127453310065903,
+        "evaluation_transpose-cal": 0.884447516000364,
+        "evaluation_transpose-odom": 0.8776764580397867,
+        "evaluation_transpose-pdom": 0.8832816149806604,
+        "evaluation_transpose-type": 0.8756043710163794,
+        "evaluation_transpose-union": 0.8533374719554558,
+        "load_calibrate_suite": 0.752372857008595,
+        "union_tables_and_predicted_domains": 0.06948455498786643
+      },
+      "timing_transpose": {
+        "batch": 256,
+        "converse_hop_and_read_ms_q25_q50_q75": [
+          2.6287417276762426,
+          2.6483465335331857,
+          2.669683482963592
+        ],
+        "includes": "converse hop plus read, CPU float32, one thread; union table and masks prebuilt",
+        "repeats": 30,
+        "warmup": 5
+      },
+      "timing_transpose-union": {
+        "batch": 256,
+        "converse_hop_and_read_ms_q25_q50_q75": [
+          2.1870429918635637,
+          2.203168492997065,
+          2.2205364948604256
+        ],
+        "includes": "converse hop plus read, CPU float32, one thread; union table and masks prebuilt",
+        "repeats": 30,
+        "warmup": 5
+      },
+      "wall_seconds": 7.17074142099591
+    },
+    "copies8-d256-count-net-1-seed450": {
+      "adam_moment_bytes": 2847616,
+      "batch": 128,
+      "cpu_seconds": 99.25239183600002,
+      "ms_per_update": 24.266496739990544,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 1423808,
+      "peak_rss_kib": 725652,
+      "phases_wall_seconds": {
+        "calibration": 0.37175481603480875,
+        "evaluation": 1.2487211319967173,
+        "load_calibrate_suite": 0.7544179440010339,
+        "training": 97.06598695996217
+      },
+      "timing": {
+        "batch": 256,
+        "converse_hop_and_read_ms_q25_q50_q75": [
+          4.915813493425958,
+          5.307307525072247,
+          5.610848747892305
+        ],
+        "includes": "converse hop plus read, CPU float32, one thread; union table and masks prebuilt",
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 355952,
+      "training_queries": 512000,
+      "wall_seconds": 99.27253344003111
+    },
+    "copies8-d256-count-net-1-seed451": {
+      "adam_moment_bytes": 2847616,
+      "batch": 128,
+      "cpu_seconds": 95.356235122,
+      "ms_per_update": 23.249080902998685,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 1423808,
+      "peak_rss_kib": 357320,
+      "phases_wall_seconds": {
+        "calibration": 0.36444869899423793,
+        "evaluation": 1.1121569250244647,
+        "load_calibrate_suite": 1.0731024630367756,
+        "training": 92.99632361199474
+      },
+      "timing": {
+        "batch": 256,
+        "converse_hop_and_read_ms_q25_q50_q75": [
+          4.581477769534104,
+          4.901630512904376,
+          5.2375965169630945
+        ],
+        "includes": "converse hop plus read, CPU float32, one thread; union table and masks prebuilt",
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 355952,
+      "training_queries": 512000,
+      "wall_seconds": 95.36722993396688
+    },
+    "copies8-d256-count-net-1-seed452": {
+      "adam_moment_bytes": 2847616,
+      "batch": 128,
+      "cpu_seconds": 97.641141711,
+      "ms_per_update": 23.878146011498757,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 1423808,
+      "peak_rss_kib": 359292,
+      "phases_wall_seconds": {
+        "calibration": 0.3556591449887492,
+        "evaluation": 1.2150987240020186,
+        "load_calibrate_suite": 0.7260393869946711,
+        "training": 95.51258404599503
+      },
+      "timing": {
+        "batch": 256,
+        "converse_hop_and_read_ms_q25_q50_q75": [
+          5.11415401706472,
+          5.535466509172693,
+          5.927915990469046
+        ],
+        "includes": "converse hop plus read, CPU float32, one thread; union table and masks prebuilt",
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 355952,
+      "training_queries": 512000,
+      "wall_seconds": 97.6541643300443
+    },
+    "copies8-d256-count-net-1-seed453": {
+      "adam_moment_bytes": 2847616,
+      "batch": 128,
+      "cpu_seconds": 99.099275044,
+      "ms_per_update": 24.171622427747934,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 1423808,
+      "peak_rss_kib": 357824,
+      "phases_wall_seconds": {
+        "calibration": 0.35292511800071225,
+        "evaluation": 1.1724405479617417,
+        "load_calibrate_suite": 1.0593361420324072,
+        "training": 96.68648971099174
+      },
+      "timing": {
+        "batch": 256,
+        "converse_hop_and_read_ms_q25_q50_q75": [
+          4.7550352464895695,
+          5.183570494409651,
+          5.4318395123118535
+        ],
+        "includes": "converse hop plus read, CPU float32, one thread; union table and masks prebuilt",
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 355952,
+      "training_queries": 512000,
+      "wall_seconds": 99.11005485296482
+    },
+    "copies8-d256-count-sandwich-seed450": {
+      "adam_moment_bytes": 1048576,
+      "batch": 128,
+      "cpu_seconds": 282.478093705,
+      "ms_per_update": 68.42838702000154,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 524288,
+      "peak_rss_kib": 521404,
+      "phases_wall_seconds": {
+        "calibration": 0.371470935002435,
+        "evaluation": 6.169489414023701,
+        "load_calibrate_suite": 0.028099848015699536,
+        "training": 273.71354808000615
+      },
+      "timing": {
+        "batch": 256,
+        "converse_hop_and_read_ms_q25_q50_q75": [
+          72.8866815334186,
+          74.7743115061894,
+          76.09545499144588
+        ],
+        "includes": "converse hop plus read, CPU float32, one thread; union table and masks prebuilt",
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 131072,
+      "training_queries": 512000,
+      "wall_seconds": 282.53111981600523
+    },
+    "copies8-d256-count-sandwich-seed451": {
+      "adam_moment_bytes": 1048576,
+      "batch": 128,
+      "cpu_seconds": 260.3690439190001,
+      "ms_per_update": 63.253805122498306,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 524288,
+      "peak_rss_kib": 727160,
+      "phases_wall_seconds": {
+        "calibration": 0.3536595700425096,
+        "evaluation": 5.191684375982732,
+        "load_calibrate_suite": 0.027109834016300738,
+        "training": 253.01522048999323
+      },
+      "timing": {
+        "batch": 256,
+        "converse_hop_and_read_ms_q25_q50_q75": [
+          60.76910697447602,
+          61.30845201550983,
+          62.9259144916432
+        ],
+        "includes": "converse hop plus read, CPU float32, one thread; union table and masks prebuilt",
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 131072,
+      "training_queries": 512000,
+      "wall_seconds": 260.41166620497825
+    },
+    "copies8-d256-count-sandwich-seed452": {
+      "adam_moment_bytes": 1048576,
+      "batch": 128,
+      "cpu_seconds": 242.226313483,
+      "ms_per_update": 58.59349306025251,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 524288,
+      "peak_rss_kib": 512176,
+      "phases_wall_seconds": {
+        "calibration": 0.35994992998894304,
+        "evaluation": 4.8061565089738,
+        "load_calibrate_suite": 1.0633190419757739,
+        "training": 234.37397224101005
+      },
+      "timing": {
+        "batch": 256,
+        "converse_hop_and_read_ms_q25_q50_q75": [
+          56.93124952085782,
+          57.23181500798091,
+          58.56783626950346
+        ],
+        "includes": "converse hop plus read, CPU float32, one thread; union table and masks prebuilt",
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 131072,
+      "training_queries": 512000,
+      "wall_seconds": 242.26630080095492
+    },
+    "copies8-d256-count-sandwich-seed453": {
+      "adam_moment_bytes": 1048576,
+      "batch": 128,
+      "cpu_seconds": 236.19743268000002,
+      "ms_per_update": 57.299830855743494,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 524288,
+      "peak_rss_kib": 735016,
+      "phases_wall_seconds": {
+        "calibration": 0.3687438140041195,
+        "evaluation": 4.427760216000024,
+        "load_calibrate_suite": 0.7491015110281296,
+        "training": 229.19932342297398
+      },
+      "timing": {
+        "batch": 256,
+        "converse_hop_and_read_ms_q25_q50_q75": [
+          52.94783327553887,
+          53.072508017066866,
+          53.14529125462286
+        ],
+        "includes": "converse hop plus read, CPU float32, one thread; union table and masks prebuilt",
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 131072,
+      "training_queries": 512000,
+      "wall_seconds": 236.23951806197874
+    },
+    "copies8-d384-std-fixed-seed450": {
+      "cpu_seconds": 10.016760155,
+      "peak_rss_kib": 356072,
+      "phases_wall_seconds": {
+        "calibration": 0.2989782950025983,
+        "converse_calibration": 0.29272744699846953,
+        "evaluation_learned": 0.6917271800339222,
+        "evaluation_transpose": 1.2583225650014356,
+        "evaluation_transpose-cal": 1.266373785038013,
+        "evaluation_transpose-odom": 1.2762447359855287,
+        "evaluation_transpose-pdom": 1.3155763700488023,
+        "evaluation_transpose-type": 1.2930610780022107,
+        "evaluation_transpose-union": 1.1152615189785138,
+        "load_calibrate_suite": 0.9810602579964325,
+        "union_tables_and_predicted_domains": 0.15506174403708428
+      },
+      "timing_transpose": {
+        "batch": 256,
+        "converse_hop_and_read_ms_q25_q50_q75": [
+          4.46351726714056,
+          4.685356019763276,
+          4.834144507185556
+        ],
+        "includes": "converse hop plus read, CPU float32, one thread; union table and masks prebuilt",
+        "repeats": 30,
+        "warmup": 5
+      },
+      "timing_transpose-union": {
+        "batch": 256,
+        "converse_hop_and_read_ms_q25_q50_q75": [
+          2.346668465179391,
+          2.390781504800543,
+          2.570220225607045
+        ],
+        "includes": "converse hop plus read, CPU float32, one thread; union table and masks prebuilt",
+        "repeats": 30,
+        "warmup": 5
+      },
+      "wall_seconds": 10.018504004983697
+    },
+    "copies8-d384-std-fixed-seed451": {
+      "cpu_seconds": 9.607794308,
+      "peak_rss_kib": 355820,
+      "phases_wall_seconds": {
+        "calibration": 0.31912930496037006,
+        "converse_calibration": 0.3119848209898919,
+        "evaluation_learned": 0.688520363997668,
+        "evaluation_transpose": 1.24129943898879,
+        "evaluation_transpose-cal": 1.2000403929851018,
+        "evaluation_transpose-odom": 1.202764589979779,
+        "evaluation_transpose-pdom": 1.191487443051301,
+        "evaluation_transpose-type": 1.1962107259896584,
+        "evaluation_transpose-union": 0.9942290860344656,
+        "load_calibrate_suite": 1.0823184570181184,
+        "union_tables_and_predicted_domains": 0.14061637298436835
+      },
+      "timing_transpose": {
+        "batch": 256,
+        "converse_hop_and_read_ms_q25_q50_q75": [
+          4.143799465964548,
+          4.363205982372165,
+          4.815770997083746
+        ],
+        "includes": "converse hop plus read, CPU float32, one thread; union table and masks prebuilt",
+        "repeats": 30,
+        "warmup": 5
+      },
+      "timing_transpose-union": {
+        "batch": 256,
+        "converse_hop_and_read_ms_q25_q50_q75": [
+          2.1199144975980744,
+          2.1333769836928695,
+          2.1729404979851097
+        ],
+        "includes": "converse hop plus read, CPU float32, one thread; union table and masks prebuilt",
+        "repeats": 30,
+        "warmup": 5
+      },
+      "wall_seconds": 9.610212781000882
+    },
+    "copies8-d384-std-fixed-seed452": {
+      "cpu_seconds": 9.913228111,
+      "peak_rss_kib": 362724,
+      "phases_wall_seconds": {
+        "calibration": 0.35666943702381104,
+        "converse_calibration": 0.32593398401513696,
+        "evaluation_learned": 0.7401794219622388,
+        "evaluation_transpose": 1.2977199589950033,
+        "evaluation_transpose-cal": 1.2843924379558302,
+        "evaluation_transpose-odom": 1.262044640025124,
+        "evaluation_transpose-pdom": 1.3019426030223258,
+        "evaluation_transpose-type": 1.3099241110030562,
+        "evaluation_transpose-union": 1.1225386860314757,
+        "load_calibrate_suite": 0.7447750009596348,
+        "union_tables_and_predicted_domains": 0.15785775298718363
+      },
+      "timing_transpose": {
+        "batch": 256,
+        "converse_hop_and_read_ms_q25_q50_q75": [
+          4.413567265146412,
+          4.703311511548236,
+          5.0400074978824705
+        ],
+        "includes": "converse hop plus read, CPU float32, one thread; union table and masks prebuilt",
+        "repeats": 30,
+        "warmup": 5
+      },
+      "timing_transpose-union": {
+        "batch": 256,
+        "converse_hop_and_read_ms_q25_q50_q75": [
+          2.2667917364742607,
+          2.3808269761502743,
+          2.506401011487469
+        ],
+        "includes": "converse hop plus read, CPU float32, one thread; union table and masks prebuilt",
+        "repeats": 30,
+        "warmup": 5
+      },
+      "wall_seconds": 9.91884974297136
+    },
+    "copies8-d384-std-fixed-seed453": {
+      "cpu_seconds": 9.129094032000012,
+      "peak_rss_kib": 378016,
+      "phases_wall_seconds": {
+        "calibration": 0.33324112102854997,
+        "converse_calibration": 0.3128868769854307,
+        "evaluation_learned": 0.6817365359747782,
+        "evaluation_transpose": 1.195349080953747,
+        "evaluation_transpose-cal": 1.1809631600044668,
+        "evaluation_transpose-odom": 1.173872097977437,
+        "evaluation_transpose-pdom": 1.1786553210113198,
+        "evaluation_transpose-type": 1.1886053630150855,
+        "evaluation_transpose-union": 1.0303780639660545,
+        "load_calibrate_suite": 0.7203480569878593,
+        "union_tables_and_predicted_domains": 0.12387968302937225
+      },
+      "timing_transpose": {
+        "batch": 256,
+        "converse_hop_and_read_ms_q25_q50_q75": [
+          4.145777289522812,
+          4.258523986209184,
+          4.4894177408423275
+        ],
+        "includes": "converse hop plus read, CPU float32, one thread; union table and masks prebuilt",
+        "repeats": 30,
+        "warmup": 5
+      },
+      "timing_transpose-union": {
+        "batch": 256,
+        "converse_hop_and_read_ms_q25_q50_q75": [
+          2.172247986891307,
+          2.202738483902067,
+          2.2368939535226673
+        ],
+        "includes": "converse hop plus read, CPU float32, one thread; union table and masks prebuilt",
+        "repeats": 30,
+        "warmup": 5
+      },
+      "wall_seconds": 9.130219540034886
+    },
+    "copies8-d384-std-net-1-seed450": {
+      "adam_moment_bytes": 4257664,
+      "batch": 128,
+      "cpu_seconds": 121.97358668700001,
+      "ms_per_update": 29.71212267674855,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 2128832,
+      "peak_rss_kib": 362236,
+      "phases_wall_seconds": {
+        "calibration": 0.38215292000677437,
+        "evaluation": 1.6897353120148182,
+        "load_calibrate_suite": 1.166034420952201,
+        "training": 118.8484907069942
+      },
+      "timing": {
+        "batch": 256,
+        "converse_hop_and_read_ms_q25_q50_q75": [
+          7.7728277537971735,
+          8.485142490826547,
+          8.819468726869673
+        ],
+        "includes": "converse hop plus read, CPU float32, one thread; union table and masks prebuilt",
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 532208,
+      "training_queries": 512000,
+      "wall_seconds": 122.00515282800188
+    },
+    "copies8-d384-std-net-1-seed451": {
+      "adam_moment_bytes": 4257664,
+      "batch": 128,
+      "cpu_seconds": 117.130181044,
+      "ms_per_update": 28.8498917567631,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 2128832,
+      "peak_rss_kib": 367744,
+      "phases_wall_seconds": {
+        "calibration": 0.31912930496037006,
+        "evaluation": 1.4532174519845285,
+        "load_calibrate_suite": 0.028767610026989132,
+        "training": 115.3995670270524
+      },
+      "timing": {
+        "batch": 256,
+        "converse_hop_and_read_ms_q25_q50_q75": [
+          6.69747126812581,
+          7.004491984844208,
+          7.211885516881011
+        ],
+        "includes": "converse hop plus read, CPU float32, one thread; union table and masks prebuilt",
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 532208,
+      "training_queries": 512000,
+      "wall_seconds": 117.14748952997616
+    },
+    "copies8-d384-std-net-1-seed452": {
+      "adam_moment_bytes": 4257664,
+      "batch": 128,
+      "cpu_seconds": 118.82204248800001,
+      "ms_per_update": 28.999946514246403,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 2128832,
+      "peak_rss_kib": 370340,
+      "phases_wall_seconds": {
+        "calibration": 0.35569175996351987,
+        "evaluation": 1.770960762980394,
+        "load_calibrate_suite": 0.7505640820018016,
+        "training": 115.99978605698561
+      },
+      "timing": {
+        "batch": 256,
+        "converse_hop_and_read_ms_q25_q50_q75": [
+          8.003861759789288,
+          8.983136503957212,
+          9.100837967707776
+        ],
+        "includes": "converse hop plus read, CPU float32, one thread; union table and masks prebuilt",
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 532208,
+      "training_queries": 512000,
+      "wall_seconds": 118.83453613502206
+    },
+    "copies8-d384-std-net-1-seed453": {
+      "adam_moment_bytes": 4257664,
+      "batch": 128,
+      "cpu_seconds": 121.370028523,
+      "ms_per_update": 29.705777474009665,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 2128832,
+      "peak_rss_kib": 375984,
+      "phases_wall_seconds": {
+        "calibration": 0.366245673969388,
+        "evaluation": 1.5386723569827154,
+        "load_calibrate_suite": 0.7553320650476962,
+        "training": 118.82310989603866
+      },
+      "timing": {
+        "batch": 256,
+        "converse_hop_and_read_ms_q25_q50_q75": [
+          6.830126265413128,
+          7.492440025089309,
+          7.706796488491818
+        ],
+        "includes": "converse hop plus read, CPU float32, one thread; union table and masks prebuilt",
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 532208,
+      "training_queries": 512000,
+      "wall_seconds": 121.39146247500321
+    },
+    "copies8-d384-std-sandwich-seed450": {
+      "adam_moment_bytes": 2359296,
+      "batch": 128,
+      "cpu_seconds": 524.780450877,
+      "ms_per_update": 126.05213987300522,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 1179648,
+      "peak_rss_kib": 725652,
+      "phases_wall_seconds": {
+        "calibration": 0.38877597596729174,
+        "evaluation": 13.45858432201203,
+        "load_calibrate_suite": 1.226865298987832,
+        "training": 504.20855949202087
+      },
+      "timing": {
+        "batch": 256,
+        "converse_hop_and_read_ms_q25_q50_q75": [
+          170.25436753465328,
+          171.1809965199791,
+          172.49310403713025
+        ],
+        "includes": "converse hop plus read, CPU float32, one thread; union table and masks prebuilt",
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 294912,
+      "training_queries": 512000,
+      "wall_seconds": 524.9035510609974
+    },
+    "copies8-d384-std-sandwich-seed451": {
+      "adam_moment_bytes": 2359296,
+      "batch": 128,
+      "cpu_seconds": 528.412895071,
+      "ms_per_update": 127.03470410624868,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 1179648,
+      "peak_rss_kib": 727160,
+      "phases_wall_seconds": {
+        "calibration": 0.31749332702020183,
+        "evaluation": 13.56405463500414,
+        "load_calibrate_suite": 1.0350894359871745,
+        "training": 508.13881642499473
+      },
+      "timing": {
+        "batch": 256,
+        "converse_hop_and_read_ms_q25_q50_q75": [
+          160.39441552129574,
+          164.36638252343982,
+          169.5756085246103
+        ],
+        "includes": "converse hop plus read, CPU float32, one thread; union table and masks prebuilt",
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 294912,
+      "training_queries": 512000,
+      "wall_seconds": 528.5475511110271
+    },
+    "copies8-d384-std-sandwich-seed452": {
+      "adam_moment_bytes": 2359296,
+      "batch": 128,
+      "cpu_seconds": 524.804562469,
+      "ms_per_update": 126.83583906275453,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 1179648,
+      "peak_rss_kib": 735928,
+      "phases_wall_seconds": {
+        "calibration": 0.35666943702381104,
+        "evaluation": 12.041038369992748,
+        "load_calibrate_suite": 0.029667155991774052,
+        "training": 507.3433562510181
+      },
+      "timing": {
+        "batch": 256,
+        "converse_hop_and_read_ms_q25_q50_q75": [
+          156.48259202134795,
+          157.5355880195275,
+          158.96332252305
+        ],
+        "includes": "converse hop plus read, CPU float32, one thread; union table and masks prebuilt",
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 294912,
+      "training_queries": 512000,
+      "wall_seconds": 524.9246528149815
+    },
+    "copies8-d384-std-sandwich-seed453": {
+      "adam_moment_bytes": 2359296,
+      "batch": 128,
+      "cpu_seconds": 517.5123061529999,
+      "ms_per_update": 124.70155172799423,
+      "optimizer_steps": 4000,
+      "parameter_bytes": 1179648,
+      "peak_rss_kib": 735016,
+      "phases_wall_seconds": {
+        "calibration": 0.337721728021279,
+        "evaluation": 12.299638979020528,
+        "load_calibrate_suite": 1.0546557559864596,
+        "training": 498.8062069119769
+      },
+      "timing": {
+        "batch": 256,
+        "converse_hop_and_read_ms_q25_q50_q75": [
+          155.81297302560415,
+          157.29623846709728,
+          158.94295525504276
+        ],
+        "includes": "converse hop plus read, CPU float32, one thread; union table and masks prebuilt",
+        "repeats": 30,
+        "warmup": 5
+      },
+      "trainable_parameters": 294912,
+      "training_queries": 512000,
+      "wall_seconds": 517.6288731070235
+    }
+  },
+  "torch": "2.14.1+cpu",
+  "torch_threads": 1,
+  "wall_seconds": 890.0736568090506,
+  "worker_cpu_seconds_sum": 4056.164122147,
+  "workers": 5
+}
