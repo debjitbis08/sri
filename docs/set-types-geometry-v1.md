@@ -1,6 +1,6 @@
 # Types from operator geometry v1 (draft contract)
 
-2026-11-10. **Draft for review, not frozen.** No runner yet.
+2026-11-10. Frozen when committed with `experiments/set_types_geometry.py`.
 
 ## Background
 
@@ -167,15 +167,17 @@ code space's geometry, as the operators expose it, gives reuse of types without 
 - Built-in propagation of "meaningless" through chains.
 - Only 8 relations, so relation-geometry reads are coarse.
 
-## Decisions for the user before freezing
+## Decisions (user, 2026-11-10)
 
-1. **The response features.** Are fixed operator-response norms acceptable as a built-in readout? The alternative is a
-   learned quadratic reader of M_r x_e, with more capacity and less disclosure.
-2. **Held-out operators in z.** Should held-out relations' own operators be included in z? Excluding them is
-   possible: z would then use only the 5 taught relations' operators.
+1. **The response features.** Fixed operator-response norms are accepted as a disclosed built-in readout.
+2. **Held-out operators in z.** The held-out relations' own operators stay in z: all 8 relations.
 
 ## Outputs (planned)
 
 - Runner: `experiments/set_types_geometry.py`.
 - Reports: `reports/set-types-geometry-v1.json.gz`, `-summary.json` and `-runtime.json`.
 - Durable records: `runs/set-types-geometry-v1/done/`.
+- **Convergence read:** relative loss change over the last 20% of training, with converged meaning a change under 5%,
+  as in the longer run.
+- **Smoke run:** `EV_SMOKE=1`, seed 450, main condition, 200 updates, smoke-mode calibration. It checks mechanics only
+  and was run before the freeze.
