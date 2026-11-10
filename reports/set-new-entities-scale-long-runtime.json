@@ -1,0 +1,169 @@
+{
+  "command": ".venv/bin/python -m experiments.set_new_entities_scale_long",
+  "cpu_count": 12,
+  "doc_sha256_at_run": "4ee8b7cae9c13e10a2ddac272a87a9030eeba3506cac6b2787ac1a9e08571f22",
+  "dtype": "float32",
+  "git_status": " M docs/experiment-index.md\n M docs/prior-work.md\n M docs/set-new-entities-scale.md\n?? docs/set-new-entities-scale-long.md\n?? docs/set-operators-upward-posthoc.md\n?? experiments/set_new_entities_scale_long.py\n?? experiments/set_upward_posthoc.py\n?? reports/set-new-entities-scale-long.json.gz\n?? reports/set-new-entities-v1-smoke-runtime.json\n?? reports/set-new-entities-v1-smoke-summary.json\n?? reports/set-new-entities-v1-smoke.json.gz\n?? reports/set-operators-upward-posthoc-runtime.json\n?? reports/set-operators-upward-posthoc.json\n",
+  "numpy": "2.5.4",
+  "parent_cpu_seconds": 0.23873408399999985,
+  "platform": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+  "python": "3.12.3 (main, Jun 19 2026, 12:46:00) [GCC 13.3.0]",
+  "revision": "8e65a0a1a397431ad763e50092781ab8989eea08",
+  "script_sha256": "888f70f711b2fb8a4bc61b6affbc465cbaa927b5dee7455308dd98af85d41819",
+  "source_sha256": {
+    "experiments/set_new_entities.py": "8d4b46c0d5ac594b5ed9fdcb951713bb3a9d2a4b4997069f9b56639c8a5dabed",
+    "experiments/set_new_entities_mapping_posthoc.py": "ccc78cb9f8dfe646716a21b3bf4ad29e81c891ef3b2591e6fef206adff5c16b1",
+    "experiments/set_new_entities_scale.py": "95f5aa8d53dab8b37587c709b0c0a975dfc72729db1a9b2f5e19eb9e8b3ffede"
+  },
+  "tasks": {
+    "full-normfix-attached-seed450": {
+      "cpu_seconds": 461.550383937,
+      "ms_per_update": 20.390516551898326,
+      "peak_rss_kib": 755584,
+      "phases_wall_seconds": {
+        "evaluation": 45.23166853899602,
+        "fitting": 407.81033103796653,
+        "suites_and_pre_introduction": 7.286467849044129
+      },
+      "updates": 20000,
+      "wall_seconds": 461.65233257599175
+    },
+    "full-normfix-attached-seed451": {
+      "cpu_seconds": 445.360265237,
+      "ms_per_update": 19.66682694659976,
+      "peak_rss_kib": 765552,
+      "phases_wall_seconds": {
+        "evaluation": 44.41993347200332,
+        "fitting": 393.33653893199516,
+        "suites_and_pre_introduction": 6.841217239038087
+      },
+      "updates": 20000,
+      "wall_seconds": 445.5157740559662
+    },
+    "full-normfix-attached-seed452": {
+      "cpu_seconds": 456.39927266899997,
+      "ms_per_update": 20.248419133550488,
+      "peak_rss_kib": 766888,
+      "phases_wall_seconds": {
+        "evaluation": 44.12998482200783,
+        "fitting": 404.96838267100975,
+        "suites_and_pre_introduction": 7.233696637034882
+      },
+      "updates": 20000,
+      "wall_seconds": 456.56761785800336
+    },
+    "full-normfix-attached-seed453": {
+      "cpu_seconds": 461.636258452,
+      "ms_per_update": 20.453800691699143,
+      "peak_rss_kib": 767852,
+      "phases_wall_seconds": {
+        "evaluation": 45.128095866995864,
+        "fitting": 409.07601383398287,
+        "suites_and_pre_introduction": 7.293570479960181
+      },
+      "updates": 20000,
+      "wall_seconds": 461.7397482289816
+    },
+    "full-normfix-seed450": {
+      "cpu_seconds": 459.40234247300003,
+      "ms_per_update": 20.525660169200272,
+      "peak_rss_kib": 741784,
+      "phases_wall_seconds": {
+        "evaluation": 40.76840420498047,
+        "fitting": 410.51320338400546,
+        "suites_and_pre_introduction": 6.916690821002703
+      },
+      "updates": 20000,
+      "wall_seconds": 459.4890747900354
+    },
+    "full-normfix-seed451": {
+      "cpu_seconds": 461.459245467,
+      "ms_per_update": 20.61285194584925,
+      "peak_rss_kib": 741356,
+      "phases_wall_seconds": {
+        "evaluation": 41.01687103701988,
+        "fitting": 412.25703891698504,
+        "suites_and_pre_introduction": 6.924566305999178
+      },
+      "updates": 20000,
+      "wall_seconds": 461.52674190100515
+    },
+    "full-normfix-seed452": {
+      "cpu_seconds": 460.285662394,
+      "ms_per_update": 20.572206657900825,
+      "peak_rss_kib": 743800,
+      "phases_wall_seconds": {
+        "evaluation": 41.1741477859905,
+        "fitting": 411.4441331580165,
+        "suites_and_pre_introduction": 6.486782724969089
+      },
+      "updates": 20000,
+      "wall_seconds": 460.3642597660073
+    },
+    "full-normfix-seed453": {
+      "cpu_seconds": 460.952698561,
+      "ms_per_update": 20.626211267701002,
+      "peak_rss_kib": 742948,
+      "phases_wall_seconds": {
+        "evaluation": 40.543898805975914,
+        "fitting": 412.52422535402,
+        "suites_and_pre_introduction": 6.721074623987079
+      },
+      "updates": 20000,
+      "wall_seconds": 461.0669933439931
+    },
+    "full-normfix-warm-seed450": {
+      "cpu_seconds": 436.91163712799994,
+      "ms_per_update": 19.77940360955254,
+      "peak_rss_kib": 753092,
+      "phases_wall_seconds": {
+        "evaluation": 33.99034413398476,
+        "fitting": 395.58807219105074,
+        "suites_and_pre_introduction": 6.5483085790183395
+      },
+      "updates": 20000,
+      "wall_seconds": 437.0553608709597
+    },
+    "full-normfix-warm-seed451": {
+      "cpu_seconds": 447.73666367400006,
+      "ms_per_update": 20.3312755277002,
+      "peak_rss_kib": 755584,
+      "phases_wall_seconds": {
+        "evaluation": 33.30017098196549,
+        "fitting": 406.625510554004,
+        "suites_and_pre_introduction": 7.015701097028796
+      },
+      "updates": 20000,
+      "wall_seconds": 447.87211544899037
+    },
+    "full-normfix-warm-seed452": {
+      "cpu_seconds": 328.62464946700015,
+      "ms_per_update": 14.571403443699818,
+      "peak_rss_kib": 761412,
+      "phases_wall_seconds": {
+        "evaluation": 29.795720892958343,
+        "fitting": 291.4280688739964,
+        "suites_and_pre_introduction": 6.577095351996832
+      },
+      "updates": 20000,
+      "wall_seconds": 328.70650740200654
+    },
+    "full-normfix-warm-seed453": {
+      "cpu_seconds": 327.50784823200013,
+      "ms_per_update": 14.526657143549528,
+      "peak_rss_kib": 765552,
+      "phases_wall_seconds": {
+        "evaluation": 29.36394247598946,
+        "fitting": 290.53314287099056,
+        "suites_and_pre_introduction": 6.772690395009704
+      },
+      "updates": 20000,
+      "wall_seconds": 327.5739980079816
+    }
+  },
+  "torch": "2.14.1+cpu",
+  "torch_threads": 1,
+  "wall_seconds": 1232.9624977629865,
+  "worker_cpu_seconds_sum": 5207.8269276910005,
+  "workers": 5
+}

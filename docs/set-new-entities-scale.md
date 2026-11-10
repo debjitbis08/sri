@@ -63,7 +63,9 @@ seeds; "above τ" is the single-start true-pair fraction over structural relatio
 ### Headline
 
 - **Option 1 works partly, and needs both of its parts.** An undetached mapping with code norms held at their class
-  median places most of the copy, and types it, for the first time in one arm.
+  median places most of the copy, and the learned gates type it, for the first time in one arm. The norm hold is
+  given each new entity's class: this is class-identity assistance, so its T result is not unassisted type transfer
+  (see finding 3).
   - With the same norm hold, the detached mapping stays at fold-in's half-gain failure.
   - None of the three options gives "placed" in ≥ 3 of 4 seeds.
 - **Option 2 types new codes at d = 256 but costs retention.**
@@ -100,7 +102,13 @@ C′ passes nowhere. J (attached, `full-normfix`, 9,000) gives hop 0.94–0.97 a
    - `made-in` falls below τ in 1–2 seeds (0.06–1.00); the class median makes objects 0.94 of the trained median,
      smaller than v1's placed bce codes (1.2–1.4).
    - Started from bce codes, the same loss keeps P1 at 0.92–0.98, with `child` at 0.50–0.82.
-3. **Type transfer comes with satisfying the mapping.**
+3. **Type transfer comes with satisfying the mapping, with class assistance in the norm-held arms.**
+   - **Assistance:** `full-normfix` rescales each new code to its own class's median trained norm. So fitting is
+     given each new entity's class. The gates read a scale-free profile (‖M_r x‖ / ‖x‖), so the norm itself does not
+     enter their input, but the class-dependent norm shapes where the codes settle. Its T results are therefore
+     *class-assisted*.
+   - **Without class assistance:** the undetached run without a norm hold (false meaningless 0.00–0.29) and
+     `count-full` (T 4/4) were given no class information beyond v1's.
    - False meaningless is 0.00–0.12 in every `full-normfix` arm, against 0.30–0.61 for v1's arms.
    - T passes in 3 of 4 seeds for `full-normfix-warm`, and in all 4 for `count-full`.
    - Arms that leave the mapping violated (detached, or weight ≤ 0.1) keep false meaningless at 0.14–0.56.
@@ -122,7 +130,8 @@ C′ passes nowhere. J (attached, `full-normfix`, 9,000) gives hop 0.94–0.97 a
 ### Decision
 
 **Option 1 is the direction**: an undetached mapping with the norm held at the class median. It is the only arm that
-gets placement and type transfer together at d = 384, and both of its parts are needed. It is not yet a pass:
+gets placement and (class-assisted) type transfer together at d = 384, and both of its parts are needed. It is not
+yet a pass:
 - P1 passes in 2 of 4 seeds at 9,000 updates, and `child` is the weak relation;
 - R fails, as in every arm.
 
