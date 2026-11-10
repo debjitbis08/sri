@@ -8,6 +8,16 @@ studies are not yet reviewed.
 
 ## Search record and evidence levels
 
+2026-11-10: [new entities v1 contract](set-new-entities-v1.md). Standard web searches on out-of-knowledge-base
+entities, inductive KG embedding and LSI folding-in. **[abstract]** Hamaguchi et al. 2017 (IJCAI) embed test-time
+entities with a GNN over auxiliary triples, without retraining; NodePiece (Galkin et al. 2021) and MorsE (Chen et al.
+2021) build representations of unseen entities from anchors or entity-independent meta-knowledge. **[familiar;
+secondary sources]** LSI folding-in (Berry, Dumais and O'Brien 1995) places new items in a fixed space cheaply,
+leaving old items untouched, at a cost in accuracy. **[hypothesis]** With frozen operators and a bias decoder, a new
+target b of an old source a can be added by its new row alone only if B ‖M_r x_a‖ ≥ τ_r − β for its norm bound B.
+Whether this fails at normal code norms is unmeasured, so incoming attachment is deferred for scope, not shown
+impossible. Revised after the user's review the same day. No run.
+
 2026-11-09: [set operators v1 review](set-operators-v1-review.md) distinguishes
 the free-matrix orthogonal construction from the K=4 learned bank, calls for
 canonical-set decoding and single-hop set diagnostics, and corrects oracle-size
