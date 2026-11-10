@@ -1,0 +1,75 @@
+{
+  "command": ".venv/bin/python -m experiments.set_new_entities_mapping_posthoc",
+  "cpu_count": 12,
+  "doc_sha256_at_run": "cd3db063e982a34ea5902d356914194a2b1da4c7096a5c72cce5e42278874514",
+  "dtype": "float32",
+  "git_status": " M docs/prior-work.md\n?? docs/set-new-entities-mapping-posthoc.md\n?? docs/set-operators-upward-posthoc.md\n?? experiments/set_new_entities_mapping_posthoc.py\n?? experiments/set_upward_posthoc.py\n?? reports/set-new-entities-mapping-posthoc.json.gz\n?? reports/set-new-entities-v1-smoke-runtime.json\n?? reports/set-new-entities-v1-smoke-summary.json\n?? reports/set-new-entities-v1-smoke.json.gz\n?? reports/set-operators-upward-posthoc-runtime.json\n?? reports/set-operators-upward-posthoc.json\n",
+  "numpy": "2.5.4",
+  "parent_cpu_seconds": 0.06229853299999988,
+  "platform": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+  "python": "3.12.3 (main, Jun 19 2026, 12:46:00) [GCC 13.3.0]",
+  "revision": "83eb26e4dcacf10f9cf035ba43b0eab0c19b0556",
+  "script_sha256": "ccc78cb9f8dfe646716a21b3bf4ad29e81c891ef3b2591e6fef206adff5c16b1",
+  "source_sha256": {
+    "experiments/set_new_entities.py": "8d4b46c0d5ac594b5ed9fdcb951713bb3a9d2a4b4997069f9b56639c8a5dabed"
+  },
+  "tasks": {
+    "450": {
+      "cpu_seconds": 104.94225989899999,
+      "peak_rss_kib": 402628,
+      "phases_wall_seconds": {
+        "reads_copy7": 11.644900631974451,
+        "reads_new": 15.10399834398413,
+        "warm_copy7_fit": 36.512338318978436,
+        "warm_new_fit": 37.5615421590046
+      },
+      "sample_queries_per_part": 2048,
+      "wall_seconds": 104.98528697201982,
+      "warm_updates_per_case": 2250
+    },
+    "451": {
+      "cpu_seconds": 106.250444143,
+      "peak_rss_kib": 403296,
+      "phases_wall_seconds": {
+        "reads_copy7": 11.524925250967499,
+        "reads_new": 15.163499075977597,
+        "warm_copy7_fit": 34.90014732198324,
+        "warm_new_fit": 40.412262488971464
+      },
+      "sample_queries_per_part": 2048,
+      "wall_seconds": 106.28771650703857,
+      "warm_updates_per_case": 2250
+    },
+    "452": {
+      "cpu_seconds": 106.68434893899999,
+      "peak_rss_kib": 403156,
+      "phases_wall_seconds": {
+        "reads_copy7": 11.657107356004417,
+        "reads_new": 15.71473548799986,
+        "warm_copy7_fit": 36.159408705017995,
+        "warm_new_fit": 39.176370044995565
+      },
+      "sample_queries_per_part": 2048,
+      "wall_seconds": 106.71331012499286,
+      "warm_updates_per_case": 2250
+    },
+    "453": {
+      "cpu_seconds": 102.76155018,
+      "peak_rss_kib": 403036,
+      "phases_wall_seconds": {
+        "reads_copy7": 10.375893631018698,
+        "reads_new": 15.448227799963206,
+        "warm_copy7_fit": 32.26095324201742,
+        "warm_new_fit": 40.43093691201648
+      },
+      "sample_queries_per_part": 2048,
+      "wall_seconds": 102.78922351199435,
+      "warm_updates_per_case": 2250
+    }
+  },
+  "torch": "2.14.1+cpu",
+  "torch_threads": 1,
+  "wall_seconds": 106.82181197497994,
+  "worker_cpu_seconds_sum": 420.638603161,
+  "workers": 4
+}
