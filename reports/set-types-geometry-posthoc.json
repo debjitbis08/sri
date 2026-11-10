@@ -1,0 +1,1502 @@
+{
+  "d256-count": {
+    "450": {
+      "alpha": [
+        [
+          -0.4224,
+          -0.7521,
+          -0.5514,
+          0.6869
+        ],
+        [
+          0.2567,
+          0.1505,
+          -0.2793,
+          0.151
+        ],
+        [
+          0.4055,
+          -0.4288,
+          -0.159,
+          -0.298
+        ],
+        [
+          0.3887,
+          0.0063,
+          -0.8487,
+          0.6239
+        ],
+        [
+          -0.0111,
+          -0.3792,
+          0.0068,
+          -0.3209
+        ],
+        [
+          -0.9348,
+          -0.2631,
+          0.5344,
+          0.216
+        ],
+        [
+          0.0157,
+          -0.7293,
+          0.1076,
+          -0.5644
+        ],
+        [
+          -0.5773,
+          0.3943,
+          -0.7566,
+          -0.7408
+        ]
+      ],
+      "entity": {
+        "centroid": 0.3953488372093023,
+        "chance_majority": 0.37209302325581395,
+        "copy_group_separability_code": {
+          "objects": 0.9609375,
+          "people": 0.7666666666666667,
+          "places": 0.59375,
+          "positions": 0.328125
+        },
+        "copy_group_separability_response": {
+          "objects": 0.5390625,
+          "people": 0.44166666666666665,
+          "places": 0.375,
+          "positions": 0.5
+        },
+        "cosine_any_pair_mean": -0.0004456366896873804,
+        "cosine_same_class_any_mean": 0.0038900597429126216,
+        "cosine_same_role_across_copies_mean": 0.002474814870870126,
+        "knn_code_k1": 0.5145348837209303,
+        "knn_code_k5": 0.46511627906976744,
+        "knn_response_k1": 1.0,
+        "knn_response_k5": 0.997093023255814,
+        "linear_probe_code": {
+          "objects": 0.563953488372093,
+          "people": 0.6453488372093024,
+          "places": 0.5261627906976745,
+          "positions": 0.5436046511627907
+        },
+        "linear_probe_response": {
+          "objects": 1.0,
+          "people": 1.0,
+          "places": 0.9883720930232558,
+          "positions": 1.0
+        }
+      },
+      "operator_response_auc": {
+        "child": 0.8993024553571428,
+        "flip": 0.028529575892857144,
+        "likes": 0.17000558035714286,
+        "made-in": 0.03218135127314815,
+        "near": 0.20018136160714287,
+        "owns": 0.4746651785714286,
+        "parent": 0.08326822916666667,
+        "step": 0.20030691964285716
+      },
+      "relation": {
+        "alpha/source": {
+          "loo_1nn_accuracy": 0.25,
+          "nearest": {
+            "child": "made-in",
+            "flip": "parent",
+            "likes": "step",
+            "made-in": "child",
+            "near": "step",
+            "owns": "step",
+            "parent": "made-in",
+            "step": "near"
+          }
+        },
+        "alpha/target": {
+          "loo_1nn_accuracy": 0.25,
+          "nearest": {
+            "child": "made-in",
+            "flip": "parent",
+            "likes": "step",
+            "made-in": "child",
+            "near": "step",
+            "owns": "step",
+            "parent": "made-in",
+            "step": "near"
+          }
+        },
+        "alpha_cosine_source_same_vs_diff": [
+          0.14164225712779074,
+          -0.007535972372466521
+        ],
+        "alpha_cosine_target_same_vs_diff": [
+          0.23504955017465684,
+          -0.0018978657304361624
+        ],
+        "chance/source": 0.3214285714285714,
+        "chance/target": 0.17857142857142858,
+        "input-space/source": {
+          "loo_1nn_accuracy": 0.375,
+          "nearest": {
+            "child": "made-in",
+            "flip": "child",
+            "likes": "parent",
+            "made-in": "child",
+            "near": "step",
+            "owns": "near",
+            "parent": "made-in",
+            "step": "near"
+          }
+        },
+        "input-space/target": {
+          "loo_1nn_accuracy": 0.25,
+          "nearest": {
+            "child": "made-in",
+            "flip": "child",
+            "likes": "parent",
+            "made-in": "child",
+            "near": "step",
+            "owns": "near",
+            "parent": "made-in",
+            "step": "near"
+          }
+        },
+        "output-space/source": {
+          "loo_1nn_accuracy": 0.375,
+          "nearest": {
+            "child": "made-in",
+            "flip": "child",
+            "likes": "owns",
+            "made-in": "child",
+            "near": "step",
+            "owns": "step",
+            "parent": "made-in",
+            "step": "near"
+          }
+        },
+        "output-space/target": {
+          "loo_1nn_accuracy": 0.375,
+          "nearest": {
+            "child": "made-in",
+            "flip": "child",
+            "likes": "owns",
+            "made-in": "child",
+            "near": "step",
+            "owns": "step",
+            "parent": "made-in",
+            "step": "near"
+          }
+        }
+      }
+    },
+    "451": {
+      "alpha": [
+        [
+          -0.3721,
+          0.7545,
+          0.4017,
+          0.284
+        ],
+        [
+          -0.3452,
+          0.0425,
+          -0.2274,
+          -0.106
+        ],
+        [
+          -0.0941,
+          0.2186,
+          0.0628,
+          -0.7186
+        ],
+        [
+          0.5977,
+          -0.9465,
+          0.0075,
+          -0.3536
+        ],
+        [
+          0.3733,
+          0.153,
+          0.2904,
+          -0.1423
+        ],
+        [
+          0.4862,
+          -0.5997,
+          0.3537,
+          1.0162
+        ],
+        [
+          0.7358,
+          0.2755,
+          0.2153,
+          -0.4857
+        ],
+        [
+          0.6774,
+          0.7487,
+          -0.716,
+          0.3237
+        ]
+      ],
+      "entity": {
+        "centroid": 0.2558139534883721,
+        "chance_majority": 0.37209302325581395,
+        "copy_group_separability_code": {
+          "objects": 1.0,
+          "people": 0.775,
+          "places": 0.59375,
+          "positions": 0.53125
+        },
+        "copy_group_separability_response": {
+          "objects": 0.5546875,
+          "people": 0.4666666666666667,
+          "places": 0.46875,
+          "positions": 0.75
+        },
+        "cosine_any_pair_mean": -9.951741665863113e-05,
+        "cosine_same_class_any_mean": 0.0023103659023919467,
+        "cosine_same_role_across_copies_mean": -0.0004214528900985674,
+        "knn_code_k1": 0.6453488372093024,
+        "knn_code_k5": 0.5843023255813954,
+        "knn_response_k1": 1.0,
+        "knn_response_k5": 1.0,
+        "linear_probe_code": {
+          "objects": 0.35174418604651164,
+          "people": 0.38372093023255816,
+          "places": 0.7093023255813954,
+          "positions": 0.47674418604651164
+        },
+        "linear_probe_response": {
+          "objects": 1.0,
+          "people": 1.0,
+          "places": 0.9738372093023255,
+          "positions": 1.0
+        }
+      },
+      "operator_response_auc": {
+        "child": 0.8849609375,
+        "flip": 0.028501674107142858,
+        "likes": 0.18879278273809524,
+        "made-in": 0.0860912181712963,
+        "near": 0.028585379464285715,
+        "owns": 0.3740792410714286,
+        "parent": 0.3269903273809524,
+        "step": 0.030636160714285713
+      },
+      "relation": {
+        "alpha/source": {
+          "loo_1nn_accuracy": 0.375,
+          "nearest": {
+            "child": "owns",
+            "flip": "made-in",
+            "likes": "near",
+            "made-in": "flip",
+            "near": "step",
+            "owns": "near",
+            "parent": "step",
+            "step": "near"
+          }
+        },
+        "alpha/target": {
+          "loo_1nn_accuracy": 0.25,
+          "nearest": {
+            "child": "owns",
+            "flip": "made-in",
+            "likes": "near",
+            "made-in": "flip",
+            "near": "step",
+            "owns": "near",
+            "parent": "step",
+            "step": "near"
+          }
+        },
+        "alpha_cosine_source_same_vs_diff": [
+          0.11364799580608707,
+          -0.13675974662153956
+        ],
+        "alpha_cosine_target_same_vs_diff": [
+          0.14320018906351017,
+          -0.09963496386400081
+        ],
+        "chance/source": 0.3214285714285714,
+        "chance/target": 0.17857142857142858,
+        "input-space/source": {
+          "loo_1nn_accuracy": 0.25,
+          "nearest": {
+            "child": "step",
+            "flip": "owns",
+            "likes": "made-in",
+            "made-in": "parent",
+            "near": "step",
+            "owns": "flip",
+            "parent": "made-in",
+            "step": "near"
+          }
+        },
+        "input-space/target": {
+          "loo_1nn_accuracy": 0.25,
+          "nearest": {
+            "child": "step",
+            "flip": "owns",
+            "likes": "made-in",
+            "made-in": "parent",
+            "near": "step",
+            "owns": "flip",
+            "parent": "made-in",
+            "step": "near"
+          }
+        },
+        "output-space/source": {
+          "loo_1nn_accuracy": 0.375,
+          "nearest": {
+            "child": "step",
+            "flip": "owns",
+            "likes": "owns",
+            "made-in": "parent",
+            "near": "step",
+            "owns": "flip",
+            "parent": "made-in",
+            "step": "near"
+          }
+        },
+        "output-space/target": {
+          "loo_1nn_accuracy": 0.375,
+          "nearest": {
+            "child": "step",
+            "flip": "owns",
+            "likes": "owns",
+            "made-in": "parent",
+            "near": "step",
+            "owns": "flip",
+            "parent": "made-in",
+            "step": "near"
+          }
+        }
+      }
+    },
+    "452": {
+      "alpha": [
+        [
+          0.7076,
+          -0.0696,
+          0.0232,
+          -0.296
+        ],
+        [
+          0.1219,
+          0.2658,
+          0.0449,
+          0.3468
+        ],
+        [
+          0.1394,
+          -0.0461,
+          -0.8754,
+          0.2373
+        ],
+        [
+          -0.1653,
+          -0.4099,
+          -0.6106,
+          -0.9106
+        ],
+        [
+          0.056,
+          0.693,
+          0.2492,
+          0.1918
+        ],
+        [
+          0.5648,
+          0.0075,
+          -0.3382,
+          0.776
+        ],
+        [
+          0.3452,
+          0.9747,
+          0.561,
+          -0.1731
+        ],
+        [
+          0.1635,
+          -0.8833,
+          0.6927,
+          0.3925
+        ]
+      ],
+      "entity": {
+        "centroid": 0.2819767441860465,
+        "chance_majority": 0.37209302325581395,
+        "copy_group_separability_code": {
+          "objects": 1.0,
+          "people": 0.8333333333333334,
+          "places": 0.71875,
+          "positions": 0.59375
+        },
+        "copy_group_separability_response": {
+          "objects": 0.546875,
+          "people": 0.5083333333333333,
+          "places": 0.4375,
+          "positions": 0.578125
+        },
+        "cosine_any_pair_mean": -2.244230401613553e-05,
+        "cosine_same_class_any_mean": 0.002753531477670731,
+        "cosine_same_role_across_copies_mean": 0.0021450313441749884,
+        "knn_code_k1": 0.6976744186046512,
+        "knn_code_k5": 0.6366279069767442,
+        "knn_response_k1": 1.0,
+        "knn_response_k5": 1.0,
+        "linear_probe_code": {
+          "objects": 0.38372093023255816,
+          "people": 0.41569767441860467,
+          "places": 0.6976744186046512,
+          "positions": 0.4069767441860465
+        },
+        "linear_probe_response": {
+          "objects": 1.0,
+          "people": 1.0,
+          "places": 0.997093023255814,
+          "positions": 1.0
+        }
+      },
+      "operator_response_auc": {
+        "child": 0.8726841517857142,
+        "flip": 0.004422433035714286,
+        "likes": 0.21702008928571428,
+        "made-in": 0.03487594039351852,
+        "near": 0.0020786830357142857,
+        "owns": 0.2775762648809524,
+        "parent": 0.15010230654761905,
+        "step": 0.014801897321428571
+      },
+      "relation": {
+        "alpha/source": {
+          "loo_1nn_accuracy": 0.25,
+          "nearest": {
+            "child": "step",
+            "flip": "child",
+            "likes": "flip",
+            "made-in": "owns",
+            "near": "step",
+            "owns": "flip",
+            "parent": "near",
+            "step": "near"
+          }
+        },
+        "alpha/target": {
+          "loo_1nn_accuracy": 0.25,
+          "nearest": {
+            "child": "step",
+            "flip": "child",
+            "likes": "flip",
+            "made-in": "owns",
+            "near": "step",
+            "owns": "flip",
+            "parent": "near",
+            "step": "near"
+          }
+        },
+        "alpha_cosine_source_same_vs_diff": [
+          0.059444376935854346,
+          -0.0417135117094405
+        ],
+        "alpha_cosine_target_same_vs_diff": [
+          0.08176797632845309,
+          -0.02897379181299764
+        ],
+        "chance/source": 0.3214285714285714,
+        "chance/target": 0.17857142857142858,
+        "input-space/source": {
+          "loo_1nn_accuracy": 0.375,
+          "nearest": {
+            "child": "made-in",
+            "flip": "child",
+            "likes": "made-in",
+            "made-in": "child",
+            "near": "step",
+            "owns": "flip",
+            "parent": "likes",
+            "step": "near"
+          }
+        },
+        "input-space/target": {
+          "loo_1nn_accuracy": 0.25,
+          "nearest": {
+            "child": "made-in",
+            "flip": "child",
+            "likes": "made-in",
+            "made-in": "child",
+            "near": "step",
+            "owns": "flip",
+            "parent": "likes",
+            "step": "near"
+          }
+        },
+        "output-space/source": {
+          "loo_1nn_accuracy": 0.625,
+          "nearest": {
+            "child": "made-in",
+            "flip": "child",
+            "likes": "owns",
+            "made-in": "child",
+            "near": "step",
+            "owns": "likes",
+            "parent": "child",
+            "step": "near"
+          }
+        },
+        "output-space/target": {
+          "loo_1nn_accuracy": 0.625,
+          "nearest": {
+            "child": "made-in",
+            "flip": "child",
+            "likes": "owns",
+            "made-in": "child",
+            "near": "step",
+            "owns": "likes",
+            "parent": "child",
+            "step": "near"
+          }
+        }
+      }
+    },
+    "453": {
+      "alpha": [
+        [
+          0.3189,
+          -0.1719,
+          -0.6352,
+          -0.067
+        ],
+        [
+          -0.2257,
+          -0.2876,
+          -0.0689,
+          0.3985
+        ],
+        [
+          -0.0487,
+          0.5972,
+          -0.0388,
+          0.4736
+        ],
+        [
+          1.0313,
+          -0.5584,
+          0.4303,
+          0.1032
+        ],
+        [
+          0.326,
+          0.154,
+          -0.6979,
+          -0.111
+        ],
+        [
+          0.4418,
+          0.811,
+          0.2566,
+          -0.7353
+        ],
+        [
+          0.3314,
+          0.2504,
+          -1.1874,
+          0.3568
+        ],
+        [
+          1.0115,
+          0.0914,
+          0.5149,
+          0.3835
+        ]
+      ],
+      "entity": {
+        "centroid": 0.38953488372093026,
+        "chance_majority": 0.37209302325581395,
+        "copy_group_separability_code": {
+          "objects": 1.0,
+          "people": 0.7,
+          "places": 0.53125,
+          "positions": 0.5625
+        },
+        "copy_group_separability_response": {
+          "objects": 0.5390625,
+          "people": 0.5166666666666667,
+          "places": 0.53125,
+          "positions": 0.484375
+        },
+        "cosine_any_pair_mean": -0.00031028907149460537,
+        "cosine_same_class_any_mean": 0.002968349235779605,
+        "cosine_same_role_across_copies_mean": 0.0038027221292031865,
+        "knn_code_k1": 0.688953488372093,
+        "knn_code_k5": 0.7267441860465116,
+        "knn_response_k1": 1.0,
+        "knn_response_k5": 1.0,
+        "linear_probe_code": {
+          "objects": 0.44476744186046513,
+          "people": 0.5930232558139535,
+          "places": 0.6191860465116279,
+          "positions": 0.4563953488372093
+        },
+        "linear_probe_response": {
+          "objects": 1.0,
+          "people": 1.0,
+          "places": 0.9912790697674418,
+          "positions": 1.0
+        }
+      },
+      "operator_response_auc": {
+        "child": 0.6567708333333333,
+        "flip": 0.02857142857142857,
+        "likes": 0.41171875,
+        "made-in": 0.02613208912037037,
+        "near": 0.0022042410714285714,
+        "owns": 0.1992280505952381,
+        "parent": 0.2645182291666667,
+        "step": 0.22548828125
+      },
+      "relation": {
+        "alpha/source": {
+          "loo_1nn_accuracy": 0.125,
+          "nearest": {
+            "child": "near",
+            "flip": "likes",
+            "likes": "made-in",
+            "made-in": "likes",
+            "near": "step",
+            "owns": "near",
+            "parent": "step",
+            "step": "parent"
+          }
+        },
+        "alpha/target": {
+          "loo_1nn_accuracy": 0.125,
+          "nearest": {
+            "child": "near",
+            "flip": "likes",
+            "likes": "made-in",
+            "made-in": "likes",
+            "near": "step",
+            "owns": "near",
+            "parent": "step",
+            "step": "parent"
+          }
+        },
+        "alpha_cosine_source_same_vs_diff": [
+          0.0777756348959002,
+          0.07733353310832228
+        ],
+        "alpha_cosine_target_same_vs_diff": [
+          0.22223086889658816,
+          0.04600710863644713
+        ],
+        "chance/source": 0.3214285714285714,
+        "chance/target": 0.17857142857142858,
+        "input-space/source": {
+          "loo_1nn_accuracy": 0.25,
+          "nearest": {
+            "child": "flip",
+            "flip": "child",
+            "likes": "made-in",
+            "made-in": "likes",
+            "near": "step",
+            "owns": "near",
+            "parent": "step",
+            "step": "near"
+          }
+        },
+        "input-space/target": {
+          "loo_1nn_accuracy": 0.25,
+          "nearest": {
+            "child": "flip",
+            "flip": "child",
+            "likes": "made-in",
+            "made-in": "likes",
+            "near": "step",
+            "owns": "near",
+            "parent": "step",
+            "step": "near"
+          }
+        },
+        "output-space/source": {
+          "loo_1nn_accuracy": 0.25,
+          "nearest": {
+            "child": "flip",
+            "flip": "child",
+            "likes": "made-in",
+            "made-in": "likes",
+            "near": "step",
+            "owns": "likes",
+            "parent": "step",
+            "step": "parent"
+          }
+        },
+        "output-space/target": {
+          "loo_1nn_accuracy": 0.25,
+          "nearest": {
+            "child": "flip",
+            "flip": "child",
+            "likes": "made-in",
+            "made-in": "likes",
+            "near": "step",
+            "owns": "likes",
+            "parent": "step",
+            "step": "parent"
+          }
+        }
+      }
+    }
+  },
+  "d384-std": {
+    "450": {
+      "alpha": [
+        [
+          -0.7115,
+          0.2197,
+          0.2073,
+          -0.5536
+        ],
+        [
+          -0.0339,
+          -0.2798,
+          -0.3354,
+          -0.2293
+        ],
+        [
+          -0.4865,
+          -0.5497,
+          0.2994,
+          0.3335
+        ],
+        [
+          -0.2835,
+          -0.2668,
+          0.0747,
+          0.0952
+        ],
+        [
+          -0.3131,
+          0.3522,
+          0.1981,
+          -0.2802
+        ],
+        [
+          -0.2165,
+          0.2881,
+          -0.5613,
+          0.2885
+        ],
+        [
+          -0.0924,
+          0.2334,
+          0.2732,
+          0.1377
+        ],
+        [
+          -0.3272,
+          0.21,
+          -0.4473,
+          0.2855
+        ]
+      ],
+      "entity": {
+        "centroid": 0.5116279069767442,
+        "chance_majority": 0.37209302325581395,
+        "copy_group_separability_code": {
+          "objects": 0.953125,
+          "people": 0.6083333333333333,
+          "places": 0.46875,
+          "positions": 0.25
+        },
+        "copy_group_separability_response": {
+          "objects": 0.5234375,
+          "people": 0.5166666666666667,
+          "places": 0.375,
+          "positions": 0.484375
+        },
+        "cosine_any_pair_mean": -0.0007818695197083173,
+        "cosine_same_class_any_mean": 0.002317498672552612,
+        "cosine_same_role_across_copies_mean": 0.0025731734380737654,
+        "knn_code_k1": 0.5930232558139535,
+        "knn_code_k5": 0.5494186046511628,
+        "knn_response_k1": 1.0,
+        "knn_response_k5": 0.9941860465116279,
+        "linear_probe_code": {
+          "objects": 0.5901162790697675,
+          "people": 0.5290697674418605,
+          "places": 0.5668604651162791,
+          "positions": 0.6017441860465116
+        },
+        "linear_probe_response": {
+          "objects": 1.0,
+          "people": 1.0,
+          "places": 0.997093023255814,
+          "positions": 0.9883720930232558
+        }
+      },
+      "operator_response_auc": {
+        "child": 0.14405691964285713,
+        "flip": 0.016043526785714284,
+        "likes": 0.7937220982142857,
+        "made-in": 0.8003472222222222,
+        "near": 1.0,
+        "owns": 0.061811755952380955,
+        "parent": 0.18485863095238095,
+        "step": 0.5285574776785714
+      },
+      "relation": {
+        "alpha/source": {
+          "loo_1nn_accuracy": 0.125,
+          "nearest": {
+            "child": "made-in",
+            "flip": "likes",
+            "likes": "flip",
+            "made-in": "owns",
+            "near": "step",
+            "owns": "made-in",
+            "parent": "step",
+            "step": "parent"
+          }
+        },
+        "alpha/target": {
+          "loo_1nn_accuracy": 0.125,
+          "nearest": {
+            "child": "made-in",
+            "flip": "likes",
+            "likes": "flip",
+            "made-in": "owns",
+            "near": "step",
+            "owns": "made-in",
+            "parent": "step",
+            "step": "parent"
+          }
+        },
+        "alpha_cosine_source_same_vs_diff": [
+          0.08039085356194195,
+          0.10805373769377538
+        ],
+        "alpha_cosine_target_same_vs_diff": [
+          0.09098550870729898,
+          0.10093961542185717
+        ],
+        "chance/source": 0.3214285714285714,
+        "chance/target": 0.17857142857142858,
+        "input-space/source": {
+          "loo_1nn_accuracy": 0.0,
+          "nearest": {
+            "child": "near",
+            "flip": "likes",
+            "likes": "flip",
+            "made-in": "owns",
+            "near": "child",
+            "owns": "made-in",
+            "parent": "step",
+            "step": "parent"
+          }
+        },
+        "input-space/target": {
+          "loo_1nn_accuracy": 0.0,
+          "nearest": {
+            "child": "near",
+            "flip": "likes",
+            "likes": "flip",
+            "made-in": "owns",
+            "near": "child",
+            "owns": "made-in",
+            "parent": "step",
+            "step": "parent"
+          }
+        },
+        "output-space/source": {
+          "loo_1nn_accuracy": 0.0,
+          "nearest": {
+            "child": "near",
+            "flip": "likes",
+            "likes": "flip",
+            "made-in": "owns",
+            "near": "child",
+            "owns": "made-in",
+            "parent": "step",
+            "step": "parent"
+          }
+        },
+        "output-space/target": {
+          "loo_1nn_accuracy": 0.0,
+          "nearest": {
+            "child": "near",
+            "flip": "likes",
+            "likes": "flip",
+            "made-in": "owns",
+            "near": "child",
+            "owns": "made-in",
+            "parent": "step",
+            "step": "parent"
+          }
+        }
+      }
+    },
+    "451": {
+      "alpha": [
+        [
+          0.448,
+          0.5462,
+          -0.5417,
+          -0.1273
+        ],
+        [
+          -0.3596,
+          0.2087,
+          -0.0564,
+          -0.0129
+        ],
+        [
+          -0.1445,
+          -0.0713,
+          -0.3353,
+          0.7718
+        ],
+        [
+          0.4376,
+          -0.0288,
+          -0.0604,
+          -0.0946
+        ],
+        [
+          0.1575,
+          -0.3674,
+          -0.1243,
+          0.19
+        ],
+        [
+          -0.3005,
+          0.2276,
+          -0.6292,
+          0.1803
+        ],
+        [
+          0.2216,
+          -0.0538,
+          0.0146,
+          0.2977
+        ],
+        [
+          -0.1695,
+          -0.2934,
+          -0.441,
+          -0.2119
+        ]
+      ],
+      "entity": {
+        "centroid": 0.4273255813953488,
+        "chance_majority": 0.37209302325581395,
+        "copy_group_separability_code": {
+          "objects": 0.953125,
+          "people": 0.5416666666666666,
+          "places": 0.40625,
+          "positions": 0.25
+        },
+        "copy_group_separability_response": {
+          "objects": 0.5234375,
+          "people": 0.5,
+          "places": 0.53125,
+          "positions": 0.5625
+        },
+        "cosine_any_pair_mean": -0.0005797371157637194,
+        "cosine_same_class_any_mean": 0.0020364258867397777,
+        "cosine_same_role_across_copies_mean": 0.0009923029559863736,
+        "knn_code_k1": 0.6337209302325582,
+        "knn_code_k5": 0.5581395348837209,
+        "knn_response_k1": 0.997093023255814,
+        "knn_response_k5": 1.0,
+        "linear_probe_code": {
+          "objects": 0.5436046511627907,
+          "people": 0.43023255813953487,
+          "places": 0.6366279069767442,
+          "positions": 0.5406976744186046
+        },
+        "linear_probe_response": {
+          "objects": 0.9941860465116279,
+          "people": 1.0,
+          "places": 0.9912790697674418,
+          "positions": 1.0
+        }
+      },
+      "operator_response_auc": {
+        "child": 0.698930431547619,
+        "flip": 0.0040736607142857146,
+        "likes": 0.6902250744047619,
+        "made-in": 0.8092809606481481,
+        "near": 1.0,
+        "owns": 0.0861235119047619,
+        "parent": 0.07762276785714285,
+        "step": 0.21700613839285715
+      },
+      "relation": {
+        "alpha/source": {
+          "loo_1nn_accuracy": 0.25,
+          "nearest": {
+            "child": "flip",
+            "flip": "child",
+            "likes": "flip",
+            "made-in": "parent",
+            "near": "step",
+            "owns": "near",
+            "parent": "made-in",
+            "step": "near"
+          }
+        },
+        "alpha/target": {
+          "loo_1nn_accuracy": 0.25,
+          "nearest": {
+            "child": "flip",
+            "flip": "child",
+            "likes": "flip",
+            "made-in": "parent",
+            "near": "step",
+            "owns": "near",
+            "parent": "made-in",
+            "step": "near"
+          }
+        },
+        "alpha_cosine_source_same_vs_diff": [
+          0.082811233742849,
+          0.07928445144694626
+        ],
+        "alpha_cosine_target_same_vs_diff": [
+          0.09574316409037659,
+          0.07708651568372772
+        ],
+        "chance/source": 0.3214285714285714,
+        "chance/target": 0.17857142857142858,
+        "input-space/source": {
+          "loo_1nn_accuracy": 0.125,
+          "nearest": {
+            "child": "made-in",
+            "flip": "step",
+            "likes": "flip",
+            "made-in": "child",
+            "near": "owns",
+            "owns": "near",
+            "parent": "made-in",
+            "step": "child"
+          }
+        },
+        "input-space/target": {
+          "loo_1nn_accuracy": 0.125,
+          "nearest": {
+            "child": "made-in",
+            "flip": "step",
+            "likes": "flip",
+            "made-in": "child",
+            "near": "owns",
+            "owns": "near",
+            "parent": "made-in",
+            "step": "child"
+          }
+        },
+        "output-space/source": {
+          "loo_1nn_accuracy": 0.125,
+          "nearest": {
+            "child": "made-in",
+            "flip": "likes",
+            "likes": "flip",
+            "made-in": "child",
+            "near": "owns",
+            "owns": "near",
+            "parent": "made-in",
+            "step": "near"
+          }
+        },
+        "output-space/target": {
+          "loo_1nn_accuracy": 0.125,
+          "nearest": {
+            "child": "made-in",
+            "flip": "likes",
+            "likes": "flip",
+            "made-in": "child",
+            "near": "owns",
+            "owns": "near",
+            "parent": "made-in",
+            "step": "near"
+          }
+        }
+      }
+    },
+    "452": {
+      "alpha": [
+        [
+          -0.1394,
+          -0.3636,
+          0.302,
+          0.658
+        ],
+        [
+          -0.3413,
+          -0.0136,
+          -0.1544,
+          0.0053
+        ],
+        [
+          -0.3781,
+          0.4318,
+          0.5958,
+          -0.1166
+        ],
+        [
+          -0.2503,
+          -0.1185,
+          -0.2497,
+          0.049
+        ],
+        [
+          -0.4994,
+          0.137,
+          0.0516,
+          0.0827
+        ],
+        [
+          0.206,
+          0.4132,
+          -0.4111,
+          -0.0244
+        ],
+        [
+          -0.1892,
+          0.1009,
+          0.0212,
+          -0.3326
+        ],
+        [
+          0.076,
+          0.3514,
+          -0.1239,
+          0.4853
+        ]
+      ],
+      "entity": {
+        "centroid": 0.5581395348837209,
+        "chance_majority": 0.37209302325581395,
+        "copy_group_separability_code": {
+          "objects": 0.9296875,
+          "people": 0.6666666666666666,
+          "places": 0.5,
+          "positions": 0.390625
+        },
+        "copy_group_separability_response": {
+          "objects": 0.5078125,
+          "people": 0.5416666666666666,
+          "places": 0.53125,
+          "positions": 0.5625
+        },
+        "cosine_any_pair_mean": -0.0008372815836904328,
+        "cosine_same_class_any_mean": 0.002586170697507032,
+        "cosine_same_role_across_copies_mean": 0.0013783641115242525,
+        "knn_code_k1": 0.5988372093023255,
+        "knn_code_k5": 0.5261627906976745,
+        "knn_response_k1": 0.9941860465116279,
+        "knn_response_k5": 0.9912790697674418,
+        "linear_probe_code": {
+          "objects": 0.6773255813953488,
+          "people": 0.6627906976744186,
+          "places": 0.686046511627907,
+          "positions": 0.48255813953488375
+        },
+        "linear_probe_response": {
+          "objects": 1.0,
+          "people": 1.0,
+          "places": 0.9825581395348837,
+          "positions": 1.0
+        }
+      },
+      "operator_response_auc": {
+        "child": 0.6295293898809524,
+        "flip": 0.04161551339285714,
+        "likes": 0.6658668154761904,
+        "made-in": 0.7673249421296297,
+        "near": 0.9997907366071429,
+        "owns": 0.0685546875,
+        "parent": 0.10107886904761905,
+        "step": 0.22868303571428572
+      },
+      "relation": {
+        "alpha/source": {
+          "loo_1nn_accuracy": 0.125,
+          "nearest": {
+            "child": "made-in",
+            "flip": "likes",
+            "likes": "flip",
+            "made-in": "child",
+            "near": "owns",
+            "owns": "step",
+            "parent": "likes",
+            "step": "child"
+          }
+        },
+        "alpha/target": {
+          "loo_1nn_accuracy": 0.0,
+          "nearest": {
+            "child": "made-in",
+            "flip": "likes",
+            "likes": "flip",
+            "made-in": "child",
+            "near": "owns",
+            "owns": "step",
+            "parent": "likes",
+            "step": "child"
+          }
+        },
+        "alpha_cosine_source_same_vs_diff": [
+          0.06045164282349261,
+          0.11528458713758317
+        ],
+        "alpha_cosine_target_same_vs_diff": [
+          0.040778664898226014,
+          0.11002515724062537
+        ],
+        "chance/source": 0.3214285714285714,
+        "chance/target": 0.17857142857142858,
+        "input-space/source": {
+          "loo_1nn_accuracy": 0.0,
+          "nearest": {
+            "child": "made-in",
+            "flip": "likes",
+            "likes": "flip",
+            "made-in": "child",
+            "near": "parent",
+            "owns": "near",
+            "parent": "near",
+            "step": "child"
+          }
+        },
+        "input-space/target": {
+          "loo_1nn_accuracy": 0.0,
+          "nearest": {
+            "child": "made-in",
+            "flip": "likes",
+            "likes": "flip",
+            "made-in": "child",
+            "near": "parent",
+            "owns": "near",
+            "parent": "near",
+            "step": "child"
+          }
+        },
+        "output-space/source": {
+          "loo_1nn_accuracy": 0.0,
+          "nearest": {
+            "child": "made-in",
+            "flip": "likes",
+            "likes": "flip",
+            "made-in": "child",
+            "near": "parent",
+            "owns": "near",
+            "parent": "near",
+            "step": "child"
+          }
+        },
+        "output-space/target": {
+          "loo_1nn_accuracy": 0.0,
+          "nearest": {
+            "child": "made-in",
+            "flip": "likes",
+            "likes": "flip",
+            "made-in": "child",
+            "near": "parent",
+            "owns": "near",
+            "parent": "near",
+            "step": "child"
+          }
+        }
+      }
+    },
+    "453": {
+      "alpha": [
+        [
+          -0.5541,
+          -0.1224,
+          -0.1812,
+          -0.5899
+        ],
+        [
+          0.2858,
+          -0.0326,
+          -0.3613,
+          -0.153
+        ],
+        [
+          -0.1367,
+          0.8032,
+          -0.0489,
+          -0.0532
+        ],
+        [
+          -0.0951,
+          0.4316,
+          -0.0643,
+          0.12
+        ],
+        [
+          -0.2614,
+          -0.2775,
+          -0.3233,
+          -0.1138
+        ],
+        [
+          0.2389,
+          0.3515,
+          -0.3309,
+          -0.5602
+        ],
+        [
+          -0.3593,
+          -0.0539,
+          -0.0019,
+          -0.2199
+        ],
+        [
+          0.3446,
+          0.0549,
+          0.2932,
+          -0.5439
+        ]
+      ],
+      "entity": {
+        "centroid": 0.5058139534883721,
+        "chance_majority": 0.37209302325581395,
+        "copy_group_separability_code": {
+          "objects": 0.9765625,
+          "people": 0.625,
+          "places": 0.46875,
+          "positions": 0.28125
+        },
+        "copy_group_separability_response": {
+          "objects": 0.4453125,
+          "people": 0.5416666666666666,
+          "places": 0.625,
+          "positions": 0.484375
+        },
+        "cosine_any_pair_mean": -0.0006149626866960832,
+        "cosine_same_class_any_mean": 0.0025363037148993205,
+        "cosine_same_role_across_copies_mean": 0.002462188817551828,
+        "knn_code_k1": 0.5988372093023255,
+        "knn_code_k5": 0.561046511627907,
+        "knn_response_k1": 1.0,
+        "knn_response_k5": 1.0,
+        "linear_probe_code": {
+          "objects": 0.6191860465116279,
+          "people": 0.5319767441860465,
+          "places": 0.625,
+          "positions": 0.5581395348837209
+        },
+        "linear_probe_response": {
+          "objects": 1.0,
+          "people": 1.0,
+          "places": 0.997093023255814,
+          "positions": 1.0
+        }
+      },
+      "operator_response_auc": {
+        "child": 0.5739490327380953,
+        "flip": 0.01669921875,
+        "likes": 0.6818452380952381,
+        "made-in": 0.48463722511574076,
+        "near": 0.9982979910714286,
+        "owns": 0.3414899553571429,
+        "parent": 0.06666666666666667,
+        "step": 0.2515625
+      },
+      "relation": {
+        "alpha/source": {
+          "loo_1nn_accuracy": 0.0,
+          "nearest": {
+            "child": "flip",
+            "flip": "child",
+            "likes": "flip",
+            "made-in": "owns",
+            "near": "parent",
+            "owns": "made-in",
+            "parent": "near",
+            "step": "parent"
+          }
+        },
+        "alpha/target": {
+          "loo_1nn_accuracy": 0.0,
+          "nearest": {
+            "child": "flip",
+            "flip": "child",
+            "likes": "flip",
+            "made-in": "owns",
+            "near": "parent",
+            "owns": "made-in",
+            "parent": "near",
+            "step": "parent"
+          }
+        },
+        "alpha_cosine_source_same_vs_diff": [
+          0.10937153960451085,
+          0.15952295978081898
+        ],
+        "alpha_cosine_target_same_vs_diff": [
+          0.1451478112861898,
+          0.1430235232976178
+        ],
+        "chance/source": 0.3214285714285714,
+        "chance/target": 0.17857142857142858,
+        "input-space/source": {
+          "loo_1nn_accuracy": 0.0,
+          "nearest": {
+            "child": "flip",
+            "flip": "child",
+            "likes": "step",
+            "made-in": "owns",
+            "near": "parent",
+            "owns": "made-in",
+            "parent": "near",
+            "step": "likes"
+          }
+        },
+        "input-space/target": {
+          "loo_1nn_accuracy": 0.0,
+          "nearest": {
+            "child": "flip",
+            "flip": "child",
+            "likes": "step",
+            "made-in": "owns",
+            "near": "parent",
+            "owns": "made-in",
+            "parent": "near",
+            "step": "likes"
+          }
+        },
+        "output-space/source": {
+          "loo_1nn_accuracy": 0.0,
+          "nearest": {
+            "child": "flip",
+            "flip": "child",
+            "likes": "step",
+            "made-in": "owns",
+            "near": "parent",
+            "owns": "made-in",
+            "parent": "near",
+            "step": "likes"
+          }
+        },
+        "output-space/target": {
+          "loo_1nn_accuracy": 0.0,
+          "nearest": {
+            "child": "flip",
+            "flip": "child",
+            "likes": "step",
+            "made-in": "owns",
+            "near": "parent",
+            "owns": "made-in",
+            "parent": "near",
+            "step": "likes"
+          }
+        }
+      }
+    }
+  }
+}
