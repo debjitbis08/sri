@@ -8,6 +8,13 @@ studies are not yet reviewed.
 
 ## Search record and evidence levels
 
+2026-11-10: [co-adaptive fold-in v1 contract](set-coadaptive-fold-in-v1.md). Standard web searches on CLS
+integration of new information and on experience replay. **[secondary]** McClelland, McNaughton and Lampinen 2020:
+schema-consistent items integrate quickly, and similarity-weighted interleaving (SWIL) needed about 40% fewer old-item
+presentations in a small setting (from later papers' summaries). **[abstract]** Chaudhry et al. 2019: joint training
+with a tiny replay memory beats specialized continual-learning methods. Implication: co-adaptive fold-in is the
+standard rehearsal baseline applied to entity introduction, and SWIL is the cheaper alternative left for later.
+
 2026-11-10: [multi-step fold-in v1 contract draft](set-multistep-fold-in-v1.md). Standard web searches on
 compositional training of KB embeddings and query embeddings. **[abstract]** Guu, Miller and Liang 2015: training
 bilinear and other embeddings on paths of varying length reduces cascading errors on path queries and also improves
