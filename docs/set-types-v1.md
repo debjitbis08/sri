@@ -1,161 +1,227 @@
-# Learned relation types v1 (draft contract)
+# Learned relation types v1 (draft contract, revision 2)
 
-2026-11-10. **Draft for review, not frozen.** No runner yet.
+2026-11-10. **Draft, not frozen.** No runner yet.
+
+Revision 2 follows an external review of revision 1 (2026-11-10), pasted by the user. The changes:
+
+**Supervision**
+- Every answer-labelled query is a positive applicability example, empty answers included.
+- Answer facts are forward only and come from the fixture's adjacency. Converse queries get no answer supervision.
+- Held-out relations train on starts from copies 0–3 only, so that sharing can be told apart from shrinkage.
+
+**Naming and claims**
+- The gates are renamed source and target **types**; they are not the relation's algebraic domain.
+- The capacity and projection claims are replaced by hypotheses, with a linear-probe diagnostic added.
+- The claim that soft selection forms unions is removed.
+
+**Arms and checks**
+- A `private-parsimony` control is added.
+- A predeclared check runs J = 4 and J = 16.
+
+**Semantics and verdict**
+- Strict semantics for applying a relation; the executable rules are specified.
+- The verdict logic is repaired.
 
 ## Background
 
-The [converse results](set-converse-v1-results.md) left one gap. `transpose` is exact on starts of the right type,
-but every false positive it produced was an entity of the wrong type (off-type). None was an in-type entity without
-edges. An oracle type mask alone gives "answers converse queries". The forward operators answer off-type inputs too,
-as the alias read in the [controller study](set-controller-v1-results.md) showed.
+The [converse results](set-converse-v1-results.md) found that `transpose` is exact on starts of the right type.
+- Every false positive was outside the relation's source type.
+- None was inside the type but without edges.
+- An oracle type mask alone gives "answers converse queries".
+- The forward operators also respond to off-type inputs, as the alias read in the
+  [controller study](set-controller-v1-results.md) showed.
 
-Two of the user's earlier decisions shape the design:
-- [Type meanings v1](type-meanings-v1.md): an off-type query is **meaningless**, not false and not empty. Applicability
-  is a separate learned output, taught by example. That study's applicability reached 0.96 on trained relations but
-  only 0.35–0.41 on held-out relations.
+Two of the user's earlier decisions apply:
+- [Type meanings v1](type-meanings-v1.md): an off-type query is **meaningless**, not false and not empty.
+  Applicability is a separate learned output, taught by example. There it reached 0.96 on trained relations but only
+  0.35–0.41 on held-out relations.
 - Relation meanings, types included, are **learned**, with no fixed starting vocabulary.
 
-The user approved this direction on 2026-11-10.
+The user approved this direction on 2026-11-10. They accepted a gate-mass penalty as an explicit inductive bias, strict
+semantics, and J = 8 as the main capacity.
 
-**Why types are part of the algebra.** In relation algebra, a relation's domain is a subidentity: a partial identity
-that keeps exactly the entities R applies to. In this executor, sets are decoded and re-encoded after every hop, so a
-subidentity is simply a per-entity gate. A well-typed relation then acts as
+**Types are not domains.** The relational domain of `owns` is the 128 people with at least one ownership edge. Its
+applicability type is all 240 people: a person who owns nothing is a meaningful start with an empty answer.
 
-answer(S) = range_r ∧ hop_r(S ∧ dom_r),
+These are deliberately different sets. The gates here learn **source and target types**: independently learned
+constraints on applicability. A hard mask of this kind is a subidentity, a partial identity relation, so a typed
+application has the shape
 
-and the converse swaps the two gates: dom(r⁻¹) = range(r) and range(r⁻¹) = dom(r).
+answer(S) = target_r ∧ hop_r(S), defined only when S lies within source_r.
 
-**Why not projection operators.** Projections onto type subspaces are not usable here. At d = 384 and n = 688, the
-four classes would need subspaces of dimension 240 + 256 + 64 + 128 = 688 > d, so they cannot be orthogonal. A
-linear read of each entity's code can still express any partition: the capacity of a linear threshold unit is about
-2d = 768 random points.
+Under converse the two types swap: source(r⁻¹) = target(r) and target(r⁻¹) = source(r). That swap is built in.
+[Kleene algebra with domain](https://arxiv.org/abs/cs/0310054) gives context for domain operations; it does not make
+them equivalent to these broader types.
 
 ## Question
 
-Can relation types be learned as gates read from entity codes, with no type labels? Applicability is taught by
-example on some relations. Three questions follow:
-1. Is meaningless separated from empty? In particular, are the 112 people who own nothing answered "empty" and not
-   "meaningless"?
-2. Does applicability transfer to relations never taught it, when their types are already learned from other
-   relations?
-3. Does typed `transpose` then answer converse queries with no oracle mask?
+Can source and target types be learned as gates read from frozen entity codes, with no type labels and with
+applicability taught by example on some relations? Four questions follow:
+1. Is meaningless kept apart from empty? In particular, are the 112 people who own nothing answered "empty"?
+2. Does applicability transfer to relations never taught it, and to entities of their type never seen as their
+   starts?
+3. Is that transfer due to **sharing** gates across relations, or merely to **shrinking** gate mass?
+4. With the swapped gates, does `transpose` answer converse queries with no oracle mask and no converse answer data?
 
 ## Setup
 
-**Base.** Frozen copies8 checkpoints, seeds 450–453, the same two conditions as the converse study:
+**Base.** Frozen copies8 checkpoints, seeds 450–453, with the converse study's conditions:
 - main: d = 384, standard loss, bias decoder;
 - secondary: d = 256, count targets, norm decoder.
 
-Entity codes E, the operator bank, α, β and the calibrated thresholds stay fixed. Only the type readers are trained.
-Every hop is decoded and re-encoded. Converse hops use `transpose`.
+E, the operator bank, α, β and the calibrated thresholds stay fixed; only the gates train. Forward hops use the trained
+operators and converse hops use `transpose`.
 
-**Type readers.** A pool of J = 8 unlabeled gate units, twice the number of classes in the fixture:
+**Gate pool.** J = 8 unlabeled units, g_j(e) = σ(w_jᵀ x_e + b_j). Each relation selects its source and target types by
+soft selection over the pool:
 
-g_j(e) = σ(w_jᵀ x_e + b_j).
+source_r(e) = Σ_j softmax(δ_r)_j g_j(e),  target_r(e) = Σ_j softmax(ρ_r)_j g_j(e).
 
-Each relation picks its domain and range by soft selection over the pool:
+The converse uses the same selectors, swapped by construction. The slots are capacity, not a vocabulary: unnamed and
+unlabeled. Choosing J = 8, twice this fixture's class count, still uses knowledge of the fixture, hence the J check
+below.
 
-dom_r(e) = Σ_j softmax(δ_r)_j g_j(e),  range_r(e) = Σ_j softmax(ρ_r)_j g_j(e).
+Soft selection is a mixture, not a union. With disjoint slots A and B, a 40:60 mixture drops A's members under a 0.5
+threshold. It suits this fixture, which has disjoint classes and one type per relation slot. It does **not** handle
+overlapping or union types.
 
-The slots are capacity, not a vocabulary: no slot is named or labelled, and nothing says how many are used.
+## Executable semantics
 
-**Query outcome.** A query (r or r⁻¹, S) on a pure set S (all members from one class) has one of three outcomes:
-- **meaningless**, if the mean domain gate over S is < 0.5;
-- **empty**;
-- an **answer**: range_r ∧ hop_r(S ∧ dom_r), read by the calibrated decoder.
+**Evaluation (hard).**
+1. **Applicability.** For a hop (r or r⁻¹) on a nonempty set S: applicable iff min over members of source(e) ≥ 0.5.
+   This is strict: any off-type member makes the whole query meaningless.
+2. **Answer.** If applicable, the answer is {a : decoded hop(S) contains a, and target(a) ≥ 0.5}. Otherwise the outcome
+   is **meaningless**.
+3. **Empty input.** A hop on an empty set is applicable, and its answer is empty. This is a convention: an empty set
+   carries no evidence about its type.
+4. **Chains.** If any hop is meaningless, the chain is meaningless. That propagation rule is **built into the
+   executor**, not learned. Detection at each hop is learned.
+5. **Mixed sets** (members from more than one class) are specified as meaningless under strict semantics. They are
+   reported apart, with no verdict.
 
-Mixed sets, with members from more than one class, are reported apart and carry no verdict.
+**Training (soft).**
+- Applicability probability of a training query (pure sets only): p_app(S) = mean over members of source(e).
+- Answer probability for candidate a: p(a) = σ(k (s(a) − τ_r)) · target(a), with k = 4 for the bias decoder and 40
+  for the norm decoder, as in the processor study.
+- **Loss** = BCE(p_app, applicability label) + BCE(p, answer) on applicable queries + λ · gate mass (parsimony arms
+  only). Applicability and answer terms have weight 1.
+- **Gate mass** = mean over all n entities of source_r and target_r, averaged over relations; λ = 0.1. This is a
+  penalty on average gate activation. It is not a guarantee of the smallest consistent semantic type.
+- Every update recomputes the full gate vectors (J × n).
 
 ## Relations and supervision
 
-| Group | Relations | Applicability examples | Answer facts |
-|---|---|---|---|
-| taught | `parent`, `child`, `owns`, `flip`, `near` | yes: off-type starts labelled meaningless, for both directions | yes |
-| held out, types covered | `likes` (people → objects, as `owns`), `step` (positions → positions, as `flip` and `near`) | **none** | yes, from in-type starts |
-| held out, type uncovered | `made-in` (objects → places; no taught relation touches places) | **none** | yes |
+| Group | Relations | Applicability labels | Answer facts (forward only) | Training starts |
+|---|---|---|---|---|
+| taught | `parent`, `child`, `owns`, `flip`, `near` | off-type starts labelled meaningless; in-type starts, including empty answers, labelled meaningful; for both directions | yes | all copies |
+| held out, covered | `likes` (people → objects), `step` (positions → positions) | positive only: in-type starts with answer labels, including empties | yes | **copies 0–3 only** |
+| held out, uncovered | `made-in` (objects → places; no taught relation touches places) | positive only | yes | copies 0–3 only |
 
-**Answer facts** are the forward and converse single-step queries from in-type starts. For the held-out relations,
-which have no trained converse operator, the converse targets come from the transpose. These starts include
-meaningful empties, such as the people who own nothing for `owns`. The supervision never contains a type label;
-types are only implied by which queries are meaningless.
+- **Converse queries get no answer facts.** Converse answers come only from `transpose` gated by the swapped types.
+- **Converse applicability labels** for the taught relations are type information about their arguments, not converse
+  answers.
+- **What the copies split separates.**
+  - With positive labels on every member of a held-out relation's type, a private gate plus gate mass could shrink
+    exactly onto that type, without sharing.
+  - Training held-out relations only on copies 0–3 makes shrinkage predict "meaningless" for their type's members in
+    copies 4–7.
+  - Sharing (a slot learned from taught relations, which cover all copies) predicts "meaningful".
+- **Starts:** singletons and windowed sets of sizes 1–8. For taught relations, classes are drawn in equal proportion.
+  For held-out relations, only in-type starts are drawn.
 
 ## Arms
 
-| Arm | Readers | Selection | Bias |
+| Arm | Gates | Gate mass | Role |
 |---|---|---|---|
-| `untyped` | none (the converse study's `transpose`) | — | — |
-| `shared-parsimony` | shared pool | soft over the pool | parsimony: λ · mean over entities of dom_r and range_r, so that each relation takes the smallest gate consistent with its examples |
-| `shared` | shared pool | soft over the pool | none |
-| `private` | one domain and one range reader per relation, no pool | — | none; corresponds to type meanings v1's per-relation applicability |
+| `untyped` | none (the converse study's `transpose`) | — | baseline |
+| `shared-parsimony` | shared pool, J = 8 | λ = 0.1 | **main** |
+| `shared` | shared pool, J = 8 | none | |
+| `private-parsimony` | a source and a target gate per relation | λ = 0.1 | separates shrinkage from sharing |
+| `private` | a source and a target gate per relation | none | the type meanings v1 design |
 | `oracle-type` | true class masks | — | reference |
 
-There are no observed-domain arms, of the local closed-world kind that infers types from observed facts. Such a gate
-would exclude meaningful empties by construction, as the converse study found for the predicted domain.
+**J sensitivity** (predeclared): `shared-parsimony` at J = 4 and J = 16, main condition only. It is reported beside
+J = 8, and J is not chosen afterwards.
 
-## Training
+**Linear-probe diagnostic.** Kept apart from the arms, and it uses true class labels:
+- one logistic probe per class on the frozen codes, trained on all entities, to test separability;
+- the same probe trained on copies 0–3 and tested on copies 4–7.
 
-- **Loss:**
-  - binary cross-entropy of applicability, from the taught relations' meaningless and meaningful starts;
-  - binary cross-entropy of the gated answer read, on answer facts from every relation;
-  - the parsimony term, in `shared-parsimony` only.
-- **Schedule:** Adam, lr 10⁻³, 2,000 updates of 128 queries, stream `[2080, seed]`.
-- **λ:** 0.1, fixed before the run. One value, no tuning; a different λ would be a new contract.
-- **Starts:** singletons and windowed sets of sizes 1–8 from all four classes, in equal proportion.
+It separates representation limits from optimization or transfer failures.
+
+Training: Adam, lr 10⁻³, 2,000 updates of 128 queries, stream `[2080, seed]`. No tuning.
 
 ## Evaluation
 
-The suite uses stream 2081; every arm uses the same suite. For every relation, in both directions:
+Stream 2081, the same suite for every arm. For every relation and both directions:
 
 | Query family | Expected outcome |
 |---|---|
-| In-type singletons | answer, or empty (non-owners for `owns`; roots for `parent`⁻¹) |
+| In-type singletons, by copy group (0–3 and 4–7) | answer, or meaningful empty (non-owners for `owns`; roots for `parent`⁻¹) |
 | Off-type singletons | meaningless |
 | In-type sets, 2–8 and 9–16 | answer |
 | Off-type sets, 2–8 | meaningless |
-| Mixed sets | reported apart, no verdict |
+| Mixed sets | meaningless (reported apart) |
 
-**Chains:**
+**Chains.**
 - Well-typed chains with one converse, as in the converse study.
-- **Ill-typed chains**, where the range of r is not the domain of s (for example `made-in`;`parent`). These should
-  become meaningless at the second hop. Whether meaningless propagates through composition is measured, not taught.
+- **Ill-typed chains** (range of r ≠ source type of s, for example `made-in`;`parent`), restricted to cases where the
+  true intermediate set is nonempty. Empty-intermediate cases are reported apart: the empty-input convention makes them
+  undetectable by design.
 
-**Reads:**
-- Three-way outcome accuracy.
+**Reads.**
+- Outcome accuracy over the three outcomes.
 - Meaningless recall on off-type queries.
-- **False meaningless** on meaningful queries, with meaningful empties reported apart.
-- Nonempty F1 and empty-answer correctness on meaningful queries.
-- The learned selection: which slots each relation uses; whether `likes` shares a slot with `owns` and `step` with
-  `flip`.
+- False meaningless on meaningful queries.
+- **Meaningful-empty correctness**: the outcome is "empty", not "meaningless" and not a nonempty answer.
+- Nonempty F1 on meaningful queries.
+- **Sharing evidence.** Agreement over all entities between each held-out relation's gate and each taught relation's
+  gate, with slot use reported beside it. Slot identity alone is weak evidence: slots can duplicate.
 
 ## Decision rule
 
-Main condition, per arm, over 4 seeds. Each criterion must hold in ≥ 3/4 seeds.
+Main condition, J = 8. Every criterion must hold in ≥ 3/4 seeds.
 
 | Criterion | Condition |
 |---|---|
-| **A. applicability taught** | on taught relations, meaningless recall ≥ 0.95 and false meaningless ≤ 0.05 in both directions; false meaningless on meaningful empties ≤ 0.05 |
-| **B. applicability transfers** | the same thresholds on `likes` and `step`, both directions |
-| **C. typed converse** | the converse study's rule (primary ≥ 0.95, chain ≥ 0.90), with its rejection value replaced by meaningless recall on off-type converse starts (≥ 0.95) |
+| **A. taught** | on taught relations, both directions: meaningless recall ≥ 0.95, false meaningless ≤ 0.05, meaningful-empty correctness ≥ 0.95 |
+| **B. transfers** | the same three thresholds on `likes` and `step`, both directions, **including copies 4–7** |
+| **C. typed converse** | on converse queries of `step`, `owns` and `likes`: nonempty F1 ≥ 0.95 over in-type singleton, 2–8 and 9–16 starts; well-typed chain F1 ≥ 0.90; meaningless recall on off-type converse starts ≥ 0.95; meaningful-empty correctness ≥ 0.95 |
 
-Verdicts:
-- **typed algebra works:** A, B and C hold.
-- **taught only:** A holds, but not B.
-- **fails:** A does not hold.
+| A | B | C | Outcome |
+|---|---|---|---|
+| ✓ | ✓ | ✓ | **typed algebra works** |
+| ✓ | ✓ | ✗ | **types transfer, converse fails** |
+| ✓ | ✗ | ✓ | **taught only, converse works** |
+| ✓ | ✗ | ✗ | **taught only** |
+| ✗ | | | **fails** |
 
-`made-in` (type uncovered) is reported apart. A fall-back to "meaningful" there is the expected limit, not a failure.
+C is tested independently: approximate applicability accuracy does not imply chain accuracy.
+
+**Sharing versus shrinkage.**
+- **Sharing:** `shared-parsimony` passes B and `private-parsimony` fails B on copies 4–7.
+- **Shrinkage:** both pass B.
+- `made-in` is reported apart. "Meaningful" for places that were never seen is the expected limit.
 
 ## Expectations recorded before the run
 
-- **[derived] Capacity.** A linear gate on frozen codes can express every class at d = 384, so A should be reachable
-  by every typed arm.
-- **[hypothesis] Transfer needs sharing and parsimony.** Without parsimony, a held-out relation's gate is pushed up by
-  its starts and pushed down by nothing. It can settle on any slot that covers its starts, including one that covers
-  everything. `private` should repeat type meanings v1's poor transfer. Only `shared-parsimony` is predicted to pass
-  B.
-- **[hypothesis] Meaningful empties stay meaningful,** because they appear as in-type starts with empty answers. The
-  risk is a slot that tracks the actual domain instead of the type.
-- **[derived] Typed converse.** With exact domain and range gates, the converse study's off-type errors are removed by
-  construction. C then reduces to A and B in the converse direction.
+**[hypothesis] Representation.** Classes are linearly separable on the frozen codes, at d = 384 and probably at
+d = 256. The probe tests this; neither capacity nor projectability is claimed.
+
+**[hypothesis] Taught relations.** Every typed arm passes A on taught relations if the probe separates.
+
+**[hypothesis] Held-out relations, copies 0–3.** With positive-only labels on all of these starts:
+- `private-parsimony` and `shared-parsimony` pass;
+- `shared` and `private` may over-include, since nothing in their labels pulls the gate down. Answer BCE and negative
+  gradients reaching a shared slot from taught relations are other downward pressures; whether they constrain
+  held-out gates is empirical.
+
+**[hypothesis] Held-out relations, copies 4–7.**
+- `private-parsimony` marks them meaningless: it shrinks to the starts it saw.
+- `shared-parsimony` passes only if its held-out gate selects a slot that taught relations made span all copies.
+
+**[hypothesis] Converse.** C follows from correct gates on `step`, `owns` and `likes`. Set aggregation was the
+converse study's other failure. It was off-type candidates summed over the set, which the target gate masks.
 
 ## Prior work
 
@@ -165,64 +231,61 @@ Searches 2026-11-10, standard web search:
 
 Evidence tags as in [prior work](prior-work.md).
 
-- **Domain and range as algebraic operations.** Kleene algebra with domain
-  ([Desharnais, Möller and Struth](https://arxiv.org/abs/cs/0310054)) [abstract] adds equational axioms for domain
-  and codomain operations. That domain is a subidentity (a test) is [familiar], not confirmed in these results. The
-  gates here correspond to those operations.
-- **Type constraints in knowledge-graph embedding.**
-  [Krompaß, Baier and Tresp 2015](https://arxiv.org/abs/1508.02593) [abstract] add RDF-Schema domain and range
-  constraints to RESCAL, TransE and mwNN, and report gains. Where the schema is missing, they infer domain and range
-  from observed triples (a local closed-world assumption).
-  - Differs from here: their types are given or observed, not learned from applicability examples.
-  - That inference corresponds to the predicted or observed domain, which by construction excludes meaningful empties
-    (non-owners).
-- **Treating type-violating negatives differently.**
-  [Hubert et al. 2023](https://arxiv.org/abs/2303.00286) [abstract] add domain and range constraints to the loss
-  functions of link prediction, so that type-violating negatives are treated apart from other negatives. That is
-  close to the user's meaningless-versus-false distinction, with types given there.
-- **Three-valued logic with a meaningless value:** Bochvar [familiar], as in type meanings v1.
-- **Internal.** [Type meanings v1](type-meanings-v1.md): applicability taught by example; poor transfer to held-out
-  relations (0.35–0.41) with per-relation applicability. This study adds shared, parsimonious gates.
+- **Domain operations.** [Desharnais, Möller and Struth](https://arxiv.org/abs/cs/0310054) **[abstract]** extend
+  Kleene algebra with domain and codomain operations. That is context: the applicability types here are
+  independently learned constraints, broader than the relational domain.
+- **Type constraints in knowledge-graph embedding.** [Krompaß, Baier and Tresp 2015](https://arxiv.org/abs/1508.02593)
+  **[abstract]**:
+  - Shown: RDF-Schema domain and range constraints, added to RESCAL, TransE and mwNN, improve link prediction. Where
+    no schema is given, they infer domain and range from observed triples (a local closed-world assumption).
+  - Differs from here: types are given or observed, not learned from applicability examples. Observed domains exclude
+    meaningful empties by construction, so no observed-domain arm is included.
+- **Type-violating negatives.** [Hubert et al. 2023](https://arxiv.org/abs/2303.00286) **[abstract]** treat negatives
+  that violate domain or range constraints differently in link-prediction losses. That is close to the user's
+  distinction between meaningless and false, with types given.
+- **Three-valued logic** with a meaningless value: Bochvar **[familiar]**, as in type meanings v1.
+- **Internal.** Type meanings v1 found poor transfer of per-relation applicability. This study adds shared gates, a
+  gate-mass penalty, and a copies split that separates sharing from shrinkage.
 
-**Cheaper alternatives included.** `oracle-type`, an upper reference, and `untyped`.
+**Cheaper alternatives included:** `oracle-type` (upper reference), `untyped`, and the probe.
 
-**What this adds.** As far as these searches show, nothing new as a method. It is an internal test of whether types,
-learned only from applicability examples as shared gates, separate meaningless from empty and transfer to relations
-never taught applicability.
+**What this adds.** Nothing new as a method, as far as these searches show. It is an internal test of whether types
+learned only from applicability examples:
+- separate meaningless from empty;
+- transfer to relations never taught them;
+- do so through sharing rather than shrinkage.
 
 ## Computation
 
 **Gates.**
-- Pool: J (d + 1) parameters, plus 2 J selection logits per relation.
-- Each gate vector over all n entities costs O(J n d) to compute, and can be cached per relation as n floats.
-- Per query: O(|S|) for applicability and O(n) to mask the candidates, the same order as the read.
+- Pool: J (d + 1) parameters, plus 2 J selection logits per relation (`private` arms: 2 (d + 1) per relation).
+- **Every training update:** full gate vectors for all n entities, O(J n d), about 2.1 × 10⁶ multiply-adds at J = 8,
+  d = 384. Gate mass reuses them, O(n) per relation.
+- **Per query:** gated hop and soft read, O(d² + n d), plus applicability O(|S|).
+- **Training totals:** 2,000 × 128 queries. Adam keeps 2 extra floats per parameter.
+- **Evaluation:** two cached masks per relation, source and target: 2 n floats each, 16 n in all. Applicability costs
+  O(|S|) per query and target masking O(n).
 
-**Training.** 2,000 × 128 queries, each a gated hop and read, O(d² + n d). Adam keeps 2 extra floats per parameter.
+**Fits.**
+- 4 trained arms × 2 conditions × 4 seeds = 32;
+- J sensitivity: 2 × 4 = 8;
+- plus fixed-arm and probe evaluations.
 
-**Fits.** 3 typed arms × 2 conditions × 4 seeds = 24, expected at seconds to a few minutes each, plus fixed-arm
-evaluations. 5 workers, 1 thread each; cap 1 hour. Timing and runtime JSON kept as in the converse study.
+Seconds to a few minutes each; 5 workers, 1 thread each; cap 1 hour. Timing and runtime JSON as in the converse study.
 
 ## Scaling
 
 - Gates cost O(n) per relation per hop, the order of decoding.
 - The pool grows with the number of types, not relations.
-- Selection costs 2 J per relation.
-- With overlapping or nested types (a pet is an animal and an owned thing), a relation may need a union of slots.
-  Soft selection allows that, but this fixture has only disjoint classes.
+- Overlapping, nested or union types would need a different combination rule than a softmax mixture, such as a
+  learned OR of slots. That is not tested here.
 
 ## Limits
 
-- **Frozen codes.** Every entity was in base training, so this study cannot test the type of a **new** entity.
-  Integration will need that: types inferred from a new entity's code or relations. That is a later study.
-- **Disjoint classes.** The fixture's classes are disjoint, so overlapping and nested types are not tested.
-
-## Decisions for the user before freezing
-
-1. **Parsimony bias.** Is a bias toward the smallest consistent type acceptable as part of learning, or is it too close
-   to building in a form?
-2. **Mixed sets.** Should a query on a mixed set be meaningless if any member is off-type? Or should it answer for the
-   applicable members? The draft reports mixed sets apart with no verdict.
-3. **J = 8 slots.** Acceptable, or should the pool size vary?
+- **Frozen codes.** Every entity was in base training, so the type of a **new** entity is not tested here. The copies
+  split tests unseen *starts* of known entities only. Integration will need types of new entities.
+- **Disjoint classes,** one type per relation slot.
+- **Built-in propagation.** Meaningless propagation through chains is built into the executor.
 
 ## Outputs (planned)
 
