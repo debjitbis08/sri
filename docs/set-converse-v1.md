@@ -1,6 +1,6 @@
 # Relation converse v1 (draft contract, revision 2)
 
-2026-11-10. **Draft, not frozen.** No runner yet.
+2026-11-10. Frozen when committed with `experiments/set_converse.py`.
 
 Revision 2 follows an external review of revision 1 (2026-11-10), pasted by the user, which accepted transpose as a
 candidate core operation. Changes:
@@ -94,7 +94,7 @@ entities with at least one edge.
 | `transpose-type` | `transpose`, with candidates limited to r's source type (oracle) | none (type of r) | 0 | diagnostic |
 | `transpose-odom` | `transpose`, with candidates limited to r's actual domain (oracle) | none (r's own facts) | 0 | diagnostic |
 | `transpose-pdom` | `transpose`, with candidates limited to the predicted domain: a such that the forward hop of r from {a} is nonempty | none | 0 | diagnostic; set queries only (see below) |
-| `transpose-cal` | `transpose`, with τ calibrated on the converse's own single-step stream | **yes** | 0 | reference; excluded from every "no converse facts" claim |
+| `transpose-cal` | `transpose`, with τ calibrated on the converse's own single-step stream: 700 windowed sets of size 0–8 per relation, stream `[2072, seed]`, the decoder's grid, highest mean query F1 | **yes** | 0 | reference; excluded from every "no converse facts" claim |
 | `sandwich` | hop with P M_rᵀ Q; P and Q start at I | none | 2 d² | few-pair learned correction of transpose; returns an operator |
 | `net-1` | MLP g([c(T); α_r]) → answer code; 1 hidden layer of width n, ReLU; no transpose in its form | none | (d + 4) n + n d | few-pair transfer baseline; returns answers only |
 
@@ -141,7 +141,9 @@ The suite uses stream 2071; every arm uses the same suite.
    answer.
 2. **Outside-type singletons:** every entity not of r's target type. Every truth is empty: these are the explicit
    empty queries.
-3. **Target-type sets:** windowed sets of sizes 2–8 and 9–16, 10 per band and relation.
+3. **Target-type sets:** windowed sets of sizes 2–8 and 9–16, 10 per band and relation. Where the class window is
+   smaller than the band's lower bound, sets in that band are drawn from the whole class. This applies only to 9–16
+   sets of places for `made-in`⁻¹, because the place window is 8.
 4. **Outside-type sets:** windowed sets of sizes 2–8 drawn from one other type, 10 per relation and type. Every truth
    is empty.
 
@@ -151,7 +153,8 @@ reported per stratum.
 **Chains with one converse,** hard re-encoding between hops:
 - all composable length-2 types r⁻¹;s and s;r⁻¹;
 - 20 sampled length-3 types;
-- from target-type singletons and 2–8 sets.
+- from the start type's singletons and from 10 deduplicated 2–8 sets per type;
+- chains containing `likes` are reported apart and are excluded from the chain value.
 
 **Reads per stratum:**
 - nonempty F1, macro-averaged over queries;
@@ -182,7 +185,8 @@ Main condition, per arm, over 4 seeds.
 | **fails** | otherwise |
 
 **Flags, for `transpose`:**
-- **aggregation-limited:** `transpose-union` reaches "answers" on set queries and `transpose` does not.
+- **aggregation-limited:** the set-query primary value (2–8 and 9–16 starts only) is ≥ 0.95 in ≥ 3/4 seeds for
+  `transpose-union` and not for `transpose`.
 - **domain-limited:** `transpose-odom` reaches "answers" and `transpose` does not. False-positive counts outside the
   domain are reported beside the flag. A flag from `transpose-type` alone indicates type leakage.
 
@@ -271,7 +275,8 @@ amount on the converse stream.
 
 **Run size.**
 - 2 learned arms × 2 conditions × 4 seeds = 16 fits, plus 8 fixed-arm evaluations.
-- About 3–8 minutes per fit, judging from the processor study.
+- Smoke run (200 updates, d = 384): about 30 s for the sandwich fit, 8 s for `net-1`, 9 s for the fixed arms. Full
+  fits are expected to take up to about 10 minutes each.
 - Under 30 minutes on 5 workers with 1 thread each; cap 1 hour.
 - Timing as in the processor study (forward time per call, batch 256), with runtime JSON kept separate.
 
@@ -297,4 +302,5 @@ A meaningful target for learning converse, specified after this study:
 - Runner: `experiments/set_converse.py`.
 - Reports: `reports/set-converse-v1.json.gz`, `-summary.json`, `-runtime.json`.
 - Durable records: `runs/set-converse-v1/done/`.
-- Smoke run: `EV_SMOKE=1`, seed 450, main condition, 200 updates; mechanics only.
+- Smoke run: `EV_SMOKE=1`, seed 450, main condition, 200 updates, with smoke-mode calibration (10 batches). It
+  checks mechanics only. It was run before the freeze; its numbers are not results.
