@@ -8,6 +8,17 @@ studies are not yet reviewed.
 
 ## Search record and evidence levels
 
+2026-11-13: [fold-in headroom and continuation control v1 contract](set-fold-in-headroom-v1.md). Standard web
+searches on prediction churn, width and forgetting, and warm starts. **[abstract]** Cormier, Milani Fard, Canini and
+Gupta 2016: a retrained classifier changes many individual predictions at unchanged accuracy (churn); remedy is
+regularizing towards the previous classifier. **[secondary: search summary]** Bahri and Jiang 2021: churn between
+retrainings of one network from initialization and mini-batch order alone. **[abstract]** Mirzadeh et al. 2022: width
+strongly reduces catastrophic forgetting (sequential tasks, mostly no rehearsal, nonlinear classifiers); explanations
+studied are gradient orthogonality, sparsity and the lazy regime. **[abstract]** Ash and Adams 2020: warm starts hurt
+generalization; about generalization, not stability of old predictions, so context only. Implication: change of old
+answers against a base's predictions conflates churn with introduction and needs a continuation control; lower drift
+at larger d is predicted but would not separate the width explanations.
+
 2026-11-10: [co-adaptive fold-in v1 contract](set-coadaptive-fold-in-v1.md). Standard web searches on CLS
 integration of new information and on experience replay. **[secondary]** McClelland, McNaughton and Lampinen 2020:
 schema-consistent items integrate quickly, and similarity-weighted interleaving (SWIL) needed about 40% fewer old-item

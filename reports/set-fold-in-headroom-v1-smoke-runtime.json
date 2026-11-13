@@ -1,0 +1,254 @@
+{
+  "blas_threads": 1,
+  "children_peak_rss_kib_max": 594348,
+  "command": "EV_SMOKE=1 EV_WORKERS=4 .venv/bin/python -m experiments.set_fold_in_headroom",
+  "contract_sha256": null,
+  "cpu_count": 12,
+  "cpu_model": "AMD Ryzen 5 3600 6-Core Processor",
+  "device": "cpu",
+  "dtype": "float32",
+  "fits": 9,
+  "git_status": "?? docs/set-operators-upward-posthoc.md\n?? experiments/set_fold_in_headroom.py\n?? experiments/set_upward_posthoc.py\n?? reports/set-coadaptive-fold-in-v1-runtime.json\n?? reports/set-coadaptive-fold-in-v1-smoke-runtime.json\n?? reports/set-coadaptive-fold-in-v1-smoke-summary.json\n?? reports/set-coadaptive-fold-in-v1-smoke.json.gz\n?? reports/set-coadaptive-fold-in-v1-summary.json\n?? reports/set-coadaptive-fold-in-v1.json.gz\n?? reports/set-extensible-base-v1-runtime.json\n?? reports/set-extensible-base-v1-smoke-runtime.json\n?? reports/set-extensible-base-v1-smoke-summary.json\n?? reports/set-extensible-base-v1-smoke.json.gz\n?? reports/set-extensible-base-v1-summary.json\n?? reports/set-extensible-base-v1.json.gz\n?? reports/set-fold-in-headroom-v1-smoke-summary.json\n?? reports/set-fold-in-headroom-v1-smoke.json.gz\n?? reports/set-multistep-fold-in-v1-runtime.json\n?? reports/set-multistep-fold-in-v1-smoke-runtime.json\n?? reports/set-multistep-fold-in-v1-smoke-summary.json\n?? reports/set-multistep-fold-in-v1-smoke.json.gz\n?? reports/set-multistep-fold-in-v1-summary.json\n?? reports/set-multistep-fold-in-v1.json.gz\n?? reports/set-new-entities-v1-smoke-runtime.json\n?? reports/set-new-entities-v1-smoke-summary.json\n?? reports/set-new-entities-v1-smoke.json.gz\n?? reports/set-operators-upward-posthoc-runtime.json\n?? reports/set-operators-upward-posthoc.json\n",
+  "numpy": "2.5.4",
+  "optimizer_updates": 3080,
+  "parent_cpu_seconds": 0.20528897399999968,
+  "parent_peak_rss_kib": 353624,
+  "platform": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+  "python": "3.12.3 (main, Jun 19 2026, 12:46:00) [GCC 13.3.0]",
+  "revision": "b6f073488333abf9e799dcad8e000ee3a330b437",
+  "rss_convention": "ru_maxrss, KiB on Linux; per process, not whole-job",
+  "script_sha256": "28ac679a40ad9aa3ffc2c4ecfc18c05ae8d234a69607c1b6c076d707448d838e",
+  "seed_policy": "base seeds 450-453; streams [2099, seed, arm] (introduction, as co-adaptive v1), [2100, seed, arm] (continuation), v1 streams for bce-frozen",
+  "selection": "none",
+  "source_sha256": {
+    "experiments/set_coadaptive_fold_in.py": "e1ad99d472c07311ca09b00722567e30a2814a0b7daa5ee3b02bd8664a7183c5",
+    "experiments/set_converse.py": "e368528380cfa041dfa75228f17d9507cc830abf72ac77d1d8593cac4f51a8c9",
+    "experiments/set_extensible_base.py": "fd52144205a9a2a6a2cd46d17d34bdd73e6242b4fd01d591eabdde13d13b8549",
+    "experiments/set_new_entities.py": "8d4b46c0d5ac594b5ed9fdcb951713bb3a9d2a4b4997069f9b56639c8a5dabed",
+    "experiments/set_new_entities_mapping_posthoc.py": "ccc78cb9f8dfe646716a21b3bf4ad29e81c891ef3b2591e6fef206adff5c16b1",
+    "experiments/set_scaling.py": "1fd23261e1049079b21a7e9e87755a2be1c23cb3e8066db94e13b80c43aa71c1",
+    "experiments/set_types.py": "5a5a6e0a7f73941d4bdcd35299f57970981efefb8bf31581ade4f80abcbe6867"
+  },
+  "tasks": {
+    "d384-continue-all-seed450": {
+      "batch": 64,
+      "calibration_seconds": 0.32133164803963155,
+      "cpu_seconds": 32.635717617000005,
+      "ms_per_update": 27.59659341956851,
+      "old_suite_queries": 30416,
+      "peak_rss_kib": 644268,
+      "phases_wall_seconds": {
+        "evaluation": 17.285718093975447,
+        "fitting": 9.934773631044663,
+        "setup": 5.575645090895705
+      },
+      "resumed": true,
+      "snapshots_evaluated": 3,
+      "trainable_parameters": 854049,
+      "updates": 360,
+      "wall_seconds": 33.01896732102614
+    },
+    "d384-continue-ops-seed450": {
+      "batch": 64,
+      "calibration_seconds": 0.3009286670712754,
+      "cpu_seconds": 52.196440681999995,
+      "ms_per_update": 19.94891339143376,
+      "old_suite_queries": 30416,
+      "peak_rss_kib": 649000,
+      "phases_wall_seconds": {
+        "evaluation": 19.165640271035954,
+        "fitting": 7.1816088209161535,
+        "setup": 5.167347349924967
+      },
+      "resumed": true,
+      "snapshots_evaluated": 3,
+      "trainable_parameters": 589857,
+      "updates": 360,
+      "wall_seconds": 52.597808415070176
+    },
+    "d384-long-continue-ops-seed450": {
+      "batch": 64,
+      "calibration_seconds": 0.36620634503196925,
+      "cpu_seconds": 34.760177674,
+      "ms_per_update": 19.003041566530655,
+      "old_suite_queries": 30416,
+      "peak_rss_kib": 633420,
+      "phases_wall_seconds": {
+        "evaluation": 16.77383636694867,
+        "fitting": 6.841094963951036,
+        "setup": 5.9384616549359635
+      },
+      "resumed": true,
+      "snapshots_evaluated": 3,
+      "trainable_parameters": 589857,
+      "updates": 360,
+      "wall_seconds": 34.97235525492579
+    },
+    "d384-long-ops-interleaved-seed450": {
+      "batch": 64,
+      "calibration_seconds": 0.36662684299517423,
+      "cpu_seconds": 28.143052402,
+      "ms_per_update": 26.109903277635265,
+      "old_suite_queries": 30416,
+      "peak_rss_kib": 605140,
+      "phases_wall_seconds": {
+        "evaluation": 12.445601079962216,
+        "fitting": 9.399565179948695,
+        "setup": 6.37128495296929
+      },
+      "resumed": true,
+      "snapshots_evaluated": 2,
+      "trainable_parameters": 622881,
+      "updates": 360,
+      "wall_seconds": 28.395635684020817
+    },
+    "d384-reread-all-interleaved-seed450": {
+      "batch": 64,
+      "calibration_seconds": 0.36748212901875377,
+      "cpu_seconds": 16.606576436999998,
+      "ms_per_update": null,
+      "old_suite_queries": 30416,
+      "peak_rss_kib": 594268,
+      "phases_wall_seconds": {
+        "evaluation": 10.953070263029076,
+        "fitting": 0.0,
+        "setup": 5.490749689051881
+      },
+      "snapshots_evaluated": 2,
+      "trainable_parameters": 0,
+      "updates": 0,
+      "wall_seconds": 16.608743804041296
+    },
+    "d384-reread-bce-frozen-seed450": {
+      "batch": 64,
+      "calibration_seconds": 0.35320618900004774,
+      "cpu_seconds": 11.49999097,
+      "ms_per_update": null,
+      "old_suite_queries": 30416,
+      "peak_rss_kib": 583488,
+      "phases_wall_seconds": {
+        "evaluation": 5.738180642947555,
+        "fitting": 0.0,
+        "setup": 5.610891633084975
+      },
+      "resumed": true,
+      "snapshots_evaluated": 1,
+      "trainable_parameters": 0,
+      "updates": 0,
+      "wall_seconds": 11.501400675042532
+    },
+    "d384-reread-ops-interleaved-seed450": {
+      "batch": 64,
+      "calibration_seconds": 0.2953348580049351,
+      "cpu_seconds": 16.291152270999998,
+      "ms_per_update": null,
+      "old_suite_queries": 30416,
+      "peak_rss_kib": 594348,
+      "phases_wall_seconds": {
+        "evaluation": 10.980620691087097,
+        "fitting": 0.0,
+        "setup": 5.1549280929612
+      },
+      "snapshots_evaluated": 2,
+      "trainable_parameters": 0,
+      "updates": 0,
+      "wall_seconds": 16.294571868958883
+    },
+    "d512-all-interleaved-seed450": {
+      "batch": 64,
+      "calibration_seconds": 0.42511415702756494,
+      "cpu_seconds": 47.231381657,
+      "ms_per_update": 70.87804862207526,
+      "old_suite_queries": 30416,
+      "peak_rss_kib": 634388,
+      "phases_wall_seconds": {
+        "evaluation": 15.85231217497494,
+        "fitting": 25.516097503947094,
+        "setup": 6.277539185946807
+      },
+      "resumed": true,
+      "snapshots_evaluated": 2,
+      "trainable_parameters": 1444897,
+      "updates": 360,
+      "wall_seconds": 47.89192653191276
+    },
+    "d512-bce-frozen-seed450": {
+      "batch": 64,
+      "calibration_seconds": 0.3569113740231842,
+      "cpu_seconds": 23.247313956,
+      "ms_per_update": 15.180906369932927,
+      "old_suite_queries": 30416,
+      "peak_rss_kib": 610440,
+      "phases_wall_seconds": {
+        "evaluation": 14.379378263023682,
+        "fitting": 3.0361812739865854,
+        "setup": 5.673011370003223
+      },
+      "resumed": true,
+      "snapshots_evaluated": 2,
+      "trainable_parameters": 44032,
+      "updates": 200,
+      "wall_seconds": 23.261588517925702
+    },
+    "d512-continue-all-seed450": {
+      "batch": 64,
+      "calibration_seconds": 0.4248933830531314,
+      "cpu_seconds": 52.595628311,
+      "ms_per_update": 65.57230424724467,
+      "old_suite_queries": 30416,
+      "peak_rss_kib": 664176,
+      "phases_wall_seconds": {
+        "evaluation": 22.964537293068133,
+        "fitting": 23.606029529008083,
+        "setup": 6.220662861014716
+      },
+      "resumed": true,
+      "snapshots_evaluated": 3,
+      "trainable_parameters": 1400865,
+      "updates": 360,
+      "wall_seconds": 53.06946747691836
+    },
+    "d512-continue-ops-seed450": {
+      "batch": 64,
+      "calibration_seconds": 0.33521671197377145,
+      "cpu_seconds": 60.537043409000006,
+      "ms_per_update": 56.13104135296049,
+      "old_suite_queries": 30416,
+      "peak_rss_kib": 645224,
+      "phases_wall_seconds": {
+        "evaluation": 25.288979758974165,
+        "fitting": 20.207174887065776,
+        "setup": 5.928601175080985
+      },
+      "resumed": true,
+      "snapshots_evaluated": 3,
+      "trainable_parameters": 1048609,
+      "updates": 360,
+      "wall_seconds": 61.04076629097108
+    },
+    "d512-ops-interleaved-seed450": {
+      "batch": 64,
+      "calibration_seconds": 0.3474912450183183,
+      "cpu_seconds": 46.299906854999996,
+      "ms_per_update": 66.02004842231206,
+      "old_suite_queries": 30416,
+      "peak_rss_kib": 622812,
+      "phases_wall_seconds": {
+        "evaluation": 17.17844598100055,
+        "fitting": 23.76721743203234,
+        "setup": 5.547941326978616
+      },
+      "resumed": true,
+      "snapshots_evaluated": 2,
+      "trainable_parameters": 1092641,
+      "updates": 360,
+      "wall_seconds": 46.66891525196843
+    }
+  },
+  "torch": "2.14.1+cpu",
+  "torch_threads": 1,
+  "wall_seconds": 16.82605833199341,
+  "worker_cpu_note": "sums the tasks run in this invocation and the recorded times of resumed tasks; a fit resumed from a partial checkpoint counts only its last segment in cpu_seconds (phases_wall_seconds.fitting covers the whole fit)",
+  "worker_cpu_seconds_sum": 422.044382241,
+  "workers": 4
+}
