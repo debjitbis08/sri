@@ -8,6 +8,21 @@ studies are not yet reviewed.
 
 ## Search record and evidence levels
 
+2026-11-13: [split code prior work](split-code-prior-work.md), reading notes for the direction review's B1 (position
+and identity codes bound in memory) and B2, at the user's request; thirteen standard web searches, queries in the
+note. **[read: preprint main text, supplement §2.5–2.9, §4]** Tolman–Eichenbaum Machine: abstract location moved by
+one learned matrix per action, conjunction with the sensory code stored by Hebbian learning in a memory reset per
+environment, trained by prediction over hundreds of environments; relations are functions (children numbered).
+**[read: §3–5]** its transformer form: memory retrieval as attention over stored (g, x) pairs. **[read: abstract, §2]**
+schema rebinding in clone-structured graphs. **[read: abstract, §3, §5, §6.1]** ESBN. **[abstract]** Abstractors,
+double equivariance, ULTRA, structural against positional representations, Chan et al. 2022 (in-context against
+in-weights learning), Yin et al. 2020, Lake and Baroni 2023, tensor-product recurrent networks, Frady et al. 2018,
+Vector-HaSH, DORA. **[computed]** Without `likes`, colour refinement separates one fixture copy into 7 classes (14
+orbits **[derived]**), so a position there is mostly an arbitrary labelling chosen at binding time. Implications
+**[hypothesis]**: B1 is the Tolman–Eichenbaum factorization with set-valued operators and told facts; the learned arm
+needs generated instances (merging with B2); slot assignment must be designed; a fixture of orders has rigid
+positions; message passing over told facts is the baseline. No contract and no run.
+
 2026-11-13: [fold-in headroom and continuation control v1 contract](set-fold-in-headroom-v1.md). Standard web
 searches on prediction churn, width and forgetting, and warm starts. **[abstract]** Cormier, Milani Fard, Canini and
 Gupta 2016: a retrained classifier changes many individual predictions at unchanged accuracy (churn); remedy is
