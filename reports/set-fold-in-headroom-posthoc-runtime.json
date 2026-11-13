@@ -1,0 +1,24 @@
+{
+  "added_fit_wall_seconds_4_workers": 177.21107391698752,
+  "added_fit_worker_wall_seconds": {
+    "450": 172.05843096401077,
+    "451": 168.16764424997382,
+    "452": 175.9500987000065,
+    "453": 177.10059498494957
+  },
+  "children_peak_rss_kib_max": 760408,
+  "command": ".venv/bin/python -m experiments.set_fold_in_headroom_posthoc",
+  "cpu_seconds": 134.106962397,
+  "fits": 4,
+  "numpy": "2.5.4",
+  "optimizer_updates": 36000,
+  "peak_rss_kib": 760408,
+  "python": "3.12.3 (main, Jun 19 2026, 12:46:00) [GCC 13.3.0]",
+  "revision": "d4a47f1069483012a5cddf792e1e4b2944902ac9",
+  "script_sha256": "9d17c09ab1eb8b489d5172fa037e7cb09beff43448350957179c78d068ae4f22",
+  "selection": "none",
+  "states_read": 64,
+  "torch": "2.14.1+cpu",
+  "torch_threads": 1,
+  "wall_seconds": 311.29683813394513
+}
