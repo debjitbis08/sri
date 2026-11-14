@@ -1,0 +1,111 @@
+{
+  "blas_threads": 1,
+  "children_peak_rss_kib_max": 738064,
+  "command": "EV_SMOKE=1 .venv/bin/python -m experiments.set_multistep_fold_in",
+  "contract_sha256": "301154674c6cb83804142c62093ef64abbb4a2e20123a577bfb90b3b8758d51b",
+  "cpu_count": 12,
+  "dtype": "float32",
+  "git_status": " M docs/prior-work.md\n?? docs/set-multistep-fold-in-v1.md\n?? docs/set-operators-upward-posthoc.md\n?? experiments/set_multistep_fold_in.py\n?? experiments/set_upward_posthoc.py\n?? reports/set-extensible-base-v1-runtime.json\n?? reports/set-extensible-base-v1-smoke-runtime.json\n?? reports/set-extensible-base-v1-smoke-summary.json\n?? reports/set-extensible-base-v1-smoke.json.gz\n?? reports/set-extensible-base-v1-summary.json\n?? reports/set-extensible-base-v1.json.gz\n?? reports/set-multistep-fold-in-v1-smoke-summary.json\n?? reports/set-multistep-fold-in-v1-smoke.json.gz\n?? reports/set-new-entities-v1-smoke-runtime.json\n?? reports/set-new-entities-v1-smoke-summary.json\n?? reports/set-new-entities-v1-smoke.json.gz\n?? reports/set-operators-upward-posthoc-runtime.json\n?? reports/set-operators-upward-posthoc.json\n",
+  "numpy": "2.5.4",
+  "parent_cpu_seconds": 0.10910669100000003,
+  "parent_peak_rss_kib": 353372,
+  "platform": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+  "python": "3.12.3 (main, Jun 19 2026, 12:46:00) [GCC 13.3.0]",
+  "revision": "8870614d804cf3cfb1d2cc3ac6ace88386da4d08",
+  "script_sha256": "74020ffd02c0a8480e3fb8cdcc3dba5df47e390e8eb21e4e9cd17d7e8468ee28",
+  "source_sha256": {
+    "experiments/set_converse.py": "e368528380cfa041dfa75228f17d9507cc830abf72ac77d1d8593cac4f51a8c9",
+    "experiments/set_extensible_base.py": "fd52144205a9a2a6a2cd46d17d34bdd73e6242b4fd01d591eabdde13d13b8549",
+    "experiments/set_new_entities.py": "8d4b46c0d5ac594b5ed9fdcb951713bb3a9d2a4b4997069f9b56639c8a5dabed",
+    "experiments/set_new_entities_mapping_posthoc.py": "ccc78cb9f8dfe646716a21b3bf4ad29e81c891ef3b2591e6fef206adff5c16b1",
+    "experiments/set_scaling.py": "1fd23261e1049079b21a7e9e87755a2be1c23cb3e8066db94e13b80c43aa71c1",
+    "experiments/set_types.py": "5a5a6e0a7f73941d4bdcd35299f57970981efefb8bf31581ade4f80abcbe6867"
+  },
+  "tasks": {
+    "fit-multistep-oldchains-seed450": {
+      "calibration_seconds": 0.3182759110350162,
+      "cpu_seconds": 41.285653857,
+      "hops_trained": 25687,
+      "ms_per_update": 37.45365202485118,
+      "peak_rss_kib": 737424,
+      "phases_wall_seconds": {
+        "evaluation": 25.18730550003238,
+        "fitting": 7.490730404970236,
+        "setup_and_filter": 2.126762959000189,
+        "suites_and_pre_introduction": 6.458848372974899
+      },
+      "queries_trained": 12800,
+      "updates": 200,
+      "wall_seconds": 41.304542272002436
+    },
+    "fit-multistep-seed450": {
+      "calibration_seconds": 0.3774123140028678,
+      "cpu_seconds": 42.935283727,
+      "hops_trained": 24181,
+      "ms_per_update": 44.57076229999075,
+      "peak_rss_kib": 738064,
+      "phases_wall_seconds": {
+        "evaluation": 24.68231606000336,
+        "fitting": 8.91415245999815,
+        "setup_and_filter": 2.25331209495198,
+        "suites_and_pre_introduction": 7.0634460839792155
+      },
+      "queries_trained": 12800,
+      "updates": 200,
+      "wall_seconds": 42.95067468797788
+    },
+    "fit-refit-copy7-multistep-seed450": {
+      "calibration_seconds": 0.37036751001141965,
+      "cpu_seconds": 24.144274254000003,
+      "hops_trained": 12676,
+      "ms_per_update": 43.32981151994318,
+      "peak_rss_kib": 681680,
+      "phases_wall_seconds": {
+        "evaluation": 12.26198154699523,
+        "fitting": 4.332981151994318,
+        "setup_and_filter": 2.145334615954198,
+        "suites_and_pre_introduction": 5.386508127034176
+      },
+      "queries_trained": 6400,
+      "updates": 100,
+      "wall_seconds": 24.157893007970415
+    },
+    "v1-fold-in-bce-seed450": {
+      "cpu_seconds": 11.391429170999999,
+      "peak_rss_kib": 556100,
+      "phases_wall_seconds": {
+        "all": 11.39215549302753
+      },
+      "wall_seconds": 11.39326544495998
+    },
+    "v1-fold-in-seed450": {
+      "cpu_seconds": 19.640044350999997,
+      "peak_rss_kib": 538416,
+      "phases_wall_seconds": {
+        "all": 19.639531661989167
+      },
+      "wall_seconds": 19.642908587004058
+    },
+    "v1-random-code-seed450": {
+      "cpu_seconds": 11.065386438,
+      "peak_rss_kib": 681680,
+      "phases_wall_seconds": {
+        "all": 11.071164419990964
+      },
+      "wall_seconds": 11.072446814039722
+    },
+    "v1-refit-copy7-seed450": {
+      "cpu_seconds": 10.94100508,
+      "peak_rss_kib": 521752,
+      "phases_wall_seconds": {
+        "all": 10.945903049025219
+      },
+      "wall_seconds": 10.946964718983509
+    }
+  },
+  "torch": "2.14.1+cpu",
+  "torch_threads": 1,
+  "wall_seconds": 43.11043989000609,
+  "worker_cpu_seconds_sum": 161.403076878,
+  "workers": 4
+}

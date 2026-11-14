@@ -1,0 +1,674 @@
+{
+  "fits": {
+    "all-interleaved": {
+      "100": {
+        "P1": [
+          0.00037313432835820896
+        ],
+        "P2": [
+          0.0
+        ],
+        "R_oracle": [
+          {
+            "changed_fraction": 0.008449500263019464,
+            "delta": {
+              "A_fm": 0.0,
+              "A_me": 0.0,
+              "A_mr": 0.0,
+              "B47_fm": 0.0,
+              "B47_me": 0.0,
+              "B_fm": 0.0,
+              "B_me": 0.0,
+              "B_mr": 0.0,
+              "C_chain": -0.0019654813427651963,
+              "C_f1": 0.00125425086192954,
+              "C_me": 0.0,
+              "C_mr": 0.0
+            }
+          }
+        ],
+        "R_resp_changed": [
+          0.008515255128879537
+        ],
+        "T": [
+          {
+            "all": {
+              "false_meaningless": 0.9774193548387097,
+              "meaningful_empty": 0.018867924528301886,
+              "meaningless_recall": 1.0
+            },
+            "likes": {
+              "false_meaningless": 0.9117647058823529,
+              "meaningful_empty": null,
+              "meaningless_recall": 1.0
+            },
+            "pass": false,
+            "step": {
+              "false_meaningless": 1.0,
+              "meaningful_empty": null,
+              "meaningless_recall": 1.0
+            }
+          }
+        ],
+        "change_split": [
+          {
+            "chain": {
+              "changed": 212,
+              "changed_drift_only": 195,
+              "changed_with_new": 17,
+              "unaffected": 18128
+            },
+            "hop": {
+              "changed": 45,
+              "changed_drift_only": 45,
+              "changed_with_new": 0,
+              "unaffected": 12288
+            }
+          }
+        ],
+        "cold_P1": [
+          0.998247155981123
+        ],
+        "criteria_per_seed": [
+          {
+            "Cp": false,
+            "P1": false,
+            "P2": false,
+            "R": true,
+            "T": false
+          }
+        ],
+        "gain_child": [
+          {
+            "projection_gain_median": 0.11922703683376312,
+            "single_f1": 0.0,
+            "true_above_tau": 0.0
+          }
+        ],
+        "gain_parent": [
+          {
+            "projection_gain_median": 0.22891560196876526,
+            "single_f1": 0.0,
+            "true_above_tau": 0.0
+          }
+        ],
+        "movement": [
+          {
+            "M_relative_change": {
+              "child": 0.08618888258934021,
+              "flip": 0.08766187727451324,
+              "likes": 0.08781541138887405,
+              "made-in": 0.09157853573560715,
+              "near": 0.08424180001020432,
+              "owns": 0.09227977693080902,
+              "parent": 0.07952483743429184,
+              "step": 0.07262039929628372
+            },
+            "beta_change": 0.07619285583496094,
+            "old_code_relative_change_median": 0.04525163397192955
+          }
+        ],
+        "outcome": null,
+        "verdict_snapshot": false
+      },
+      "400": {
+        "P1": [
+          0.21215382882353997
+        ],
+        "P2": [
+          0.06512230356452589
+        ],
+        "R_oracle": [
+          {
+            "changed_fraction": 0.010422146238821673,
+            "delta": {
+              "A_fm": 0.0,
+              "A_me": 0.0,
+              "A_mr": 0.0,
+              "B47_fm": 0.0,
+              "B47_me": 0.0,
+              "B_fm": 0.0,
+              "B_me": 0.0,
+              "B_mr": 0.0,
+              "C_chain": -0.000328760429817776,
+              "C_f1": 0.0026180037754623964,
+              "C_me": 0.0,
+              "C_mr": 0.0
+            }
+          }
+        ],
+        "R_resp_changed": [
+          0.010520778537611783
+        ],
+        "T": [
+          {
+            "all": {
+              "false_meaningless": 0.42258064516129035,
+              "meaningful_empty": 0.3584905660377358,
+              "meaningless_recall": 0.9127725856697819
+            },
+            "likes": {
+              "false_meaningless": 0.5882352941176471,
+              "meaningful_empty": null,
+              "meaningless_recall": 0.8823529411764706
+            },
+            "pass": false,
+            "step": {
+              "false_meaningless": 0.0,
+              "meaningful_empty": null,
+              "meaningless_recall": 1.0
+            }
+          }
+        ],
+        "change_split": [
+          {
+            "chain": {
+              "changed": 261,
+              "changed_drift_only": 258,
+              "changed_with_new": 3,
+              "unaffected": 18128
+            },
+            "hop": {
+              "changed": 56,
+              "changed_drift_only": 56,
+              "changed_with_new": 0,
+              "unaffected": 12288
+            }
+          }
+        ],
+        "cold_P1": [
+          0.9984557240362008
+        ],
+        "criteria_per_seed": [
+          {
+            "Cp": false,
+            "P1": false,
+            "P2": false,
+            "R": false,
+            "T": false
+          }
+        ],
+        "gain_child": [
+          {
+            "projection_gain_median": 0.677375316619873,
+            "single_f1": 0.0,
+            "true_above_tau": 0.0
+          }
+        ],
+        "gain_parent": [
+          {
+            "projection_gain_median": 0.6107207536697388,
+            "single_f1": 0.0,
+            "true_above_tau": 0.0
+          }
+        ],
+        "movement": [
+          {
+            "M_relative_change": {
+              "child": 0.14542646706104279,
+              "flip": 0.12980064749717712,
+              "likes": 0.13204635679721832,
+              "made-in": 0.1338987648487091,
+              "near": 0.14033007621765137,
+              "owns": 0.13416790962219238,
+              "parent": 0.13086636364459991,
+              "step": 0.1198580265045166
+            },
+            "beta_change": 0.07775211334228516,
+            "old_code_relative_change_median": 0.0769014060497284
+          }
+        ],
+        "outcome": null,
+        "verdict_snapshot": true
+      }
+    },
+    "ops-interleaved": {
+      "100": {
+        "P1": [
+          0.0
+        ],
+        "P2": [
+          0.0
+        ],
+        "R_oracle": [
+          {
+            "changed_fraction": 0.006739873750657549,
+            "delta": {
+              "A_fm": 0.0,
+              "A_me": 0.0,
+              "A_mr": 0.0,
+              "B47_fm": 0.0,
+              "B47_me": 0.0,
+              "B_fm": 0.0,
+              "B_me": 0.0,
+              "B_mr": 0.0,
+              "C_chain": -0.000708399745182442,
+              "C_f1": -0.000732248792495227,
+              "C_me": 0.0,
+              "C_mr": 0.0
+            }
+          }
+        ],
+        "R_resp_changed": [
+          0.007528932140978432
+        ],
+        "T": [
+          {
+            "all": {
+              "false_meaningless": 0.9290322580645162,
+              "meaningful_empty": 0.1509433962264151,
+              "meaningless_recall": 1.0
+            },
+            "likes": {
+              "false_meaningless": 0.8627450980392157,
+              "meaningful_empty": null,
+              "meaningless_recall": 1.0
+            },
+            "pass": false,
+            "step": {
+              "false_meaningless": 1.0,
+              "meaningful_empty": null,
+              "meaningless_recall": 1.0
+            }
+          }
+        ],
+        "change_split": [
+          {
+            "chain": {
+              "changed": 166,
+              "changed_drift_only": 159,
+              "changed_with_new": 7,
+              "unaffected": 18128
+            },
+            "hop": {
+              "changed": 39,
+              "changed_drift_only": 39,
+              "changed_with_new": 0,
+              "unaffected": 12288
+            }
+          }
+        ],
+        "cold_P1": [
+          0.9979409047351316
+        ],
+        "criteria_per_seed": [
+          {
+            "Cp": false,
+            "P1": false,
+            "P2": false,
+            "R": true,
+            "T": false
+          }
+        ],
+        "gain_child": [
+          {
+            "projection_gain_median": 0.1229248195886612,
+            "single_f1": 0.0,
+            "true_above_tau": 0.0
+          }
+        ],
+        "gain_parent": [
+          {
+            "projection_gain_median": 0.22002995014190674,
+            "single_f1": 0.0,
+            "true_above_tau": 0.0
+          }
+        ],
+        "movement": [
+          {
+            "M_relative_change": {
+              "child": 0.0916481763124466,
+              "flip": 0.08198509365320206,
+              "likes": 0.08243858814239502,
+              "made-in": 0.09732647240161896,
+              "near": 0.09391547739505768,
+              "owns": 0.09807226061820984,
+              "parent": 0.0748882070183754,
+              "step": 0.07058176398277283
+            },
+            "beta_change": 0.08641242980957031
+          }
+        ],
+        "outcome": null,
+        "verdict_snapshot": false
+      },
+      "400": {
+        "P1": [
+          0.19323311310373728
+        ],
+        "P2": [
+          0.04262342676596626
+        ],
+        "R_oracle": [
+          {
+            "changed_fraction": 0.009172803787480274,
+            "delta": {
+              "A_fm": 0.0,
+              "A_me": 0.0,
+              "A_mr": 0.0,
+              "B47_fm": 0.0,
+              "B47_me": 0.0,
+              "B_fm": 0.0,
+              "B_me": 0.0,
+              "B_mr": 0.0,
+              "C_chain": -0.0014359455259314036,
+              "C_f1": -0.0011852806970064078,
+              "C_me": 0.0,
+              "C_mr": 0.0
+            }
+          }
+        ],
+        "R_resp_changed": [
+          0.009797475013150973
+        ],
+        "T": [
+          {
+            "all": {
+              "false_meaningless": 0.4403225806451613,
+              "meaningful_empty": 0.4339622641509434,
+              "meaningless_recall": 0.9221183800623053
+            },
+            "likes": {
+              "false_meaningless": 0.6764705882352942,
+              "meaningful_empty": null,
+              "meaningless_recall": 0.8823529411764706
+            },
+            "pass": false,
+            "step": {
+              "false_meaningless": 0.0,
+              "meaningful_empty": null,
+              "meaningless_recall": 1.0
+            }
+          }
+        ],
+        "change_split": [
+          {
+            "chain": {
+              "changed": 224,
+              "changed_drift_only": 190,
+              "changed_with_new": 34,
+              "unaffected": 18128
+            },
+            "hop": {
+              "changed": 55,
+              "changed_drift_only": 49,
+              "changed_with_new": 6,
+              "unaffected": 12288
+            }
+          }
+        ],
+        "cold_P1": [
+          0.9977131600620004
+        ],
+        "criteria_per_seed": [
+          {
+            "Cp": false,
+            "P1": false,
+            "P2": false,
+            "R": true,
+            "T": false
+          }
+        ],
+        "gain_child": [
+          {
+            "projection_gain_median": 0.7163418531417847,
+            "single_f1": 0.0,
+            "true_above_tau": 0.0
+          }
+        ],
+        "gain_parent": [
+          {
+            "projection_gain_median": 0.49555814266204834,
+            "single_f1": 0.0,
+            "true_above_tau": 0.0
+          }
+        ],
+        "movement": [
+          {
+            "M_relative_change": {
+              "child": 0.14899760484695435,
+              "flip": 0.12731990218162537,
+              "likes": 0.12934072315692902,
+              "made-in": 0.14119331538677216,
+              "near": 0.1479596346616745,
+              "owns": 0.14083202183246613,
+              "parent": 0.12095899879932404,
+              "step": 0.11409393697977066
+            },
+            "beta_change": 0.07578659057617188
+          }
+        ],
+        "outcome": null,
+        "verdict_snapshot": true
+      }
+    },
+    "ops-v1replay": {
+      "100": {
+        "P1": [
+          0.1636179500823959
+        ],
+        "P2": [
+          0.02842303158591895
+        ],
+        "R_oracle": [
+          {
+            "changed_fraction": 0.030608890057864283,
+            "delta": {
+              "A_fm": 0.0,
+              "A_me": 0.0,
+              "A_mr": 0.0,
+              "B47_fm": 0.0,
+              "B47_me": 0.0,
+              "B_fm": 0.0,
+              "B_me": 0.0,
+              "B_mr": 0.0,
+              "C_chain": -0.009868807927697842,
+              "C_f1": -0.0030457257581710806,
+              "C_me": 0.0,
+              "C_mr": 0.0
+            }
+          }
+        ],
+        "R_resp_changed": [
+          0.030773277222514467
+        ],
+        "T": [
+          {
+            "all": {
+              "false_meaningless": 0.44516129032258067,
+              "meaningful_empty": 0.3584905660377358,
+              "meaningless_recall": 0.8792834890965732
+            },
+            "likes": {
+              "false_meaningless": 0.6568627450980392,
+              "meaningful_empty": null,
+              "meaningless_recall": 0.8588235294117647
+            },
+            "pass": false,
+            "step": {
+              "false_meaningless": 0.0,
+              "meaningful_empty": null,
+              "meaningless_recall": 1.0
+            }
+          }
+        ],
+        "change_split": [
+          {
+            "chain": {
+              "changed": 783,
+              "changed_drift_only": 746,
+              "changed_with_new": 37,
+              "unaffected": 18128
+            },
+            "hop": {
+              "changed": 148,
+              "changed_drift_only": 144,
+              "changed_with_new": 4,
+              "unaffected": 12288
+            }
+          }
+        ],
+        "cold_P1": [
+          0.9714170462182292
+        ],
+        "criteria_per_seed": [
+          {
+            "Cp": false,
+            "P1": false,
+            "P2": false,
+            "R": false,
+            "T": false
+          }
+        ],
+        "gain_child": [
+          {
+            "projection_gain_median": 0.46113812923431396,
+            "single_f1": 0.0,
+            "true_above_tau": 0.0
+          }
+        ],
+        "gain_parent": [
+          {
+            "projection_gain_median": 0.759337306022644,
+            "single_f1": 0.0,
+            "true_above_tau": 0.0
+          }
+        ],
+        "movement": [
+          {
+            "M_relative_change": {
+              "child": 0.196956604719162,
+              "flip": 0.22972923517227173,
+              "likes": 0.22210381925106049,
+              "made-in": 0.2257762998342514,
+              "near": 0.19402742385864258,
+              "owns": 0.2197481095790863,
+              "parent": 0.25493648648262024,
+              "step": 0.2558738589286804
+            },
+            "beta_change": 0.08339786529541016
+          }
+        ],
+        "outcome": null,
+        "verdict_snapshot": true
+      },
+      "200": {
+        "P1": [
+          0.1970716022213395
+        ],
+        "P2": [
+          0.056803415265305864
+        ],
+        "R_oracle": [
+          {
+            "changed_fraction": 0.03412677538137822,
+            "delta": {
+              "A_fm": 0.0,
+              "A_me": 0.0,
+              "A_mr": 0.0,
+              "B47_fm": 0.0,
+              "B47_me": 0.0,
+              "B_fm": 0.0,
+              "B_me": 0.0,
+              "B_mr": 0.0,
+              "C_chain": -0.013052017129591365,
+              "C_f1": -0.002078536813782561,
+              "C_me": 0.0,
+              "C_mr": 0.0
+            }
+          }
+        ],
+        "R_resp_changed": [
+          0.03902551288795371
+        ],
+        "T": [
+          {
+            "all": {
+              "false_meaningless": 0.44516129032258067,
+              "meaningful_empty": 0.4339622641509434,
+              "meaningless_recall": 0.9228971962616822
+            },
+            "likes": {
+              "false_meaningless": 0.7058823529411765,
+              "meaningful_empty": null,
+              "meaningless_recall": 0.9
+            },
+            "pass": false,
+            "step": {
+              "false_meaningless": 0.0,
+              "meaningful_empty": null,
+              "meaningless_recall": 1.0
+            }
+          }
+        ],
+        "change_split": [
+          {
+            "chain": {
+              "changed": 878,
+              "changed_drift_only": 815,
+              "changed_with_new": 63,
+              "unaffected": 18128
+            },
+            "hop": {
+              "changed": 160,
+              "changed_drift_only": 154,
+              "changed_with_new": 6,
+              "unaffected": 12288
+            }
+          }
+        ],
+        "cold_P1": [
+          0.9667694545727424
+        ],
+        "criteria_per_seed": [
+          {
+            "Cp": false,
+            "P1": false,
+            "P2": false,
+            "R": false,
+            "T": false
+          }
+        ],
+        "gain_child": [
+          {
+            "projection_gain_median": 0.6870178580284119,
+            "single_f1": 0.0,
+            "true_above_tau": 0.0
+          }
+        ],
+        "gain_parent": [
+          {
+            "projection_gain_median": 0.9907210469245911,
+            "single_f1": 0.0,
+            "true_above_tau": 0.0
+          }
+        ],
+        "movement": [
+          {
+            "M_relative_change": {
+              "child": 0.2432200014591217,
+              "flip": 0.2690175473690033,
+              "likes": 0.26368406414985657,
+              "made-in": 0.2677447497844696,
+              "near": 0.25691351294517517,
+              "owns": 0.2721932530403137,
+              "parent": 0.3353915810585022,
+              "step": 0.3322538435459137
+            },
+            "beta_change": 0.12659740447998047
+          }
+        ],
+        "outcome": null,
+        "verdict_snapshot": false
+      }
+    }
+  },
+  "smoke_reproduction": {
+    "450": {
+      "groups/new/placement/P1": true,
+      "groups/new/typing/resp/T": true,
+      "retention/oracle/changed_fraction": true,
+      "retention/resp/changed_fraction": true
+    }
+  }
+}

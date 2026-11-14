@@ -1,0 +1,176 @@
+{
+  "blas_threads": 1,
+  "children_peak_rss_kib_max": 665744,
+  "command": "EV_SMOKE=1 .venv/bin/python -m experiments.set_extensible_base",
+  "contract_sha256": "ff5d96715b9c3da9b9c9deb636ed3bf7876135e53968ac38225fdf7e116e5cea",
+  "cpu_count": 12,
+  "dtype": "float32",
+  "git_status": " M docs/prior-work.md\n?? docs/fold-in-ml-lessons.md\n?? docs/set-extensible-base-v1-review.md\n?? docs/set-extensible-base-v1.md\n?? docs/set-operators-upward-posthoc.md\n?? experiments/set_extensible_base.py\n?? experiments/set_upward_posthoc.py\n?? reports/set-extensible-base-v1-smoke-summary.json\n?? reports/set-extensible-base-v1-smoke.json.gz\n?? reports/set-new-entities-v1-smoke-runtime.json\n?? reports/set-new-entities-v1-smoke-summary.json\n?? reports/set-new-entities-v1-smoke.json.gz\n?? reports/set-operators-upward-posthoc-runtime.json\n?? reports/set-operators-upward-posthoc.json\n",
+  "numpy": "2.5.4",
+  "parent_cpu_seconds": 0.13126426400000035,
+  "parent_peak_rss_kib": 352996,
+  "platform": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+  "python": "3.12.3 (main, Jun 19 2026, 12:46:00) [GCC 13.3.0]",
+  "revision": "e4fb47f6db48a2e42b8715fe2a688ee77186a2ea",
+  "script_sha256": "fd52144205a9a2a6a2cd46d17d34bdd73e6242b4fd01d591eabdde13d13b8549",
+  "source_sha256": {
+    "experiments/set_converse.py": "e368528380cfa041dfa75228f17d9507cc830abf72ac77d1d8593cac4f51a8c9",
+    "experiments/set_new_entities.py": "8d4b46c0d5ac594b5ed9fdcb951713bb3a9d2a4b4997069f9b56639c8a5dabed",
+    "experiments/set_new_entities_mapping_posthoc.py": "ccc78cb9f8dfe646716a21b3bf4ad29e81c891ef3b2591e6fef206adff5c16b1",
+    "experiments/set_norm_decoder.py": "ff43f7114c6ff3b2ad877f8b9bfc426ae4bdc3de08cc8d121e5610eeb8728939",
+    "experiments/set_scaling.py": "1fd23261e1049079b21a7e9e87755a2be1c23cb3e8066db94e13b80c43aa71c1",
+    "experiments/set_types.py": "5a5a6e0a7f73941d4bdcd35299f57970981efefb8bf31581ade4f80abcbe6867"
+  },
+  "tasks": {
+    "base-forget-copy-1000-seed450": {
+      "cpu_seconds": 23.071753159,
+      "ms_per_update": 24.705362728971522,
+      "peak_rss_kib": 351876,
+      "phases_wall_seconds": {
+        "training": 24.705362728971522
+      },
+      "resets": 3,
+      "resumed": true,
+      "updates": 1000,
+      "wall_seconds": 25.066462608985603
+    },
+    "base-plain-seed450": {
+      "cpu_seconds": 208.443297971,
+      "ms_per_update": 13.009116581688431,
+      "peak_rss_kib": 354004,
+      "phases_wall_seconds": {
+        "training": 208.1458653070149
+      },
+      "resets": 0,
+      "updates": 16000,
+      "wall_seconds": 208.50022281100973
+    },
+    "fit-forget-copy-1000-fold-in-bce-seed450": {
+      "calibration_seconds": 0.3256437549716793,
+      "cpu_seconds": 14.909371785,
+      "ms_per_update": 15.343244399991818,
+      "peak_rss_kib": 588116,
+      "phases_wall_seconds": {
+        "evaluation": 7.7589266240247525,
+        "fitting": 1.5343244399991818,
+        "setup": 5.611410679004621
+      },
+      "updates": 100,
+      "wall_seconds": 14.916222070984077
+    },
+    "fit-forget-copy-1000-fold-in-seed450": {
+      "calibration_seconds": 0.3840340510359965,
+      "cpu_seconds": 25.28224944,
+      "ms_per_update": 15.646400849800557,
+      "peak_rss_kib": 588316,
+      "phases_wall_seconds": {
+        "evaluation": 16.176745530974586,
+        "fitting": 3.1292801699601114,
+        "setup": 5.971513480995782
+      },
+      "updates": 200,
+      "wall_seconds": 25.291472064040136
+    },
+    "fit-forget-copy-1000-random-code-seed450": {
+      "calibration_seconds": 0.3253362189861946,
+      "cpu_seconds": 13.303732521999999,
+      "ms_per_update": null,
+      "peak_rss_kib": 585920,
+      "phases_wall_seconds": {
+        "evaluation": 7.810948111990001,
+        "fitting": 0.0,
+        "setup": 5.486802549043205
+      },
+      "updates": 0,
+      "wall_seconds": 13.308695896004792
+    },
+    "fit-forget-copy-1000-refit-copy7-seed450": {
+      "calibration_seconds": 0.297503326961305,
+      "cpu_seconds": 13.122515472,
+      "ms_per_update": 13.913701660349034,
+      "peak_rss_kib": 554104,
+      "phases_wall_seconds": {
+        "evaluation": 7.204198157996871,
+        "fitting": 1.3913701660349034,
+        "setup": 4.521186427038629
+      },
+      "updates": 100,
+      "wall_seconds": 13.13087244599592
+    },
+    "fit-plain-fold-in-bce-seed450": {
+      "calibration_seconds": 0.3382543220068328,
+      "cpu_seconds": 13.022571127,
+      "ms_per_update": null,
+      "peak_rss_kib": 595420,
+      "phases_wall_seconds": {
+        "evaluation": 7.8342752089956775,
+        "fitting": 0.0,
+        "setup": 5.186540980997961
+      },
+      "updates": 0,
+      "wall_seconds": 13.023987570020836
+    },
+    "fit-plain-fold-in-seed450": {
+      "calibration_seconds": 0.37688034697202966,
+      "cpu_seconds": 22.182773687,
+      "ms_per_update": null,
+      "peak_rss_kib": 585356,
+      "phases_wall_seconds": {
+        "evaluation": 16.279817426984664,
+        "fitting": 0.0,
+        "setup": 5.9004615360172465
+      },
+      "updates": 0,
+      "wall_seconds": 22.1876603809651
+    },
+    "fit-plain-random-code-seed450": {
+      "calibration_seconds": 0.3071629469632171,
+      "cpu_seconds": 12.185103572000001,
+      "ms_per_update": null,
+      "peak_rss_kib": 597272,
+      "phases_wall_seconds": {
+        "evaluation": 7.36538567498792,
+        "fitting": 0.0,
+        "setup": 4.819172953022644
+      },
+      "updates": 0,
+      "wall_seconds": 12.187337248993572
+    },
+    "fit-plain-refit-copy7-seed450": {
+      "calibration_seconds": 0.3206653710221872,
+      "cpu_seconds": 10.542068256,
+      "ms_per_update": null,
+      "peak_rss_kib": 585920,
+      "phases_wall_seconds": {
+        "evaluation": 6.483536184998229,
+        "fitting": 0.0,
+        "setup": 4.056232125964016
+      },
+      "updates": 0,
+      "wall_seconds": 10.54284283897141
+    },
+    "fixed-forget-copy-1000-seed450": {
+      "calibration_seconds": 0.3078858919907361,
+      "cpu_seconds": 11.670084115000002,
+      "peak_rss_kib": 665744,
+      "phases_wall_seconds": {
+        "all": 11.668715961044654
+      },
+      "wall_seconds": 11.67136182001559
+    },
+    "fixed-plain-seed450": {
+      "calibration_seconds": 0.32284425204852596,
+      "cpu_seconds": 11.866408703000001,
+      "peak_rss_kib": 664420,
+      "phases_wall_seconds": {
+        "all": 11.86532497301232
+      },
+      "wall_seconds": 11.868057224026415
+    }
+  },
+  "torch": "2.14.1+cpu",
+  "torch_threads": 1,
+  "wall_seconds": 244.2760265559773,
+  "worker_cpu_seconds_sum": 379.601929809,
+  "workers": 5
+}

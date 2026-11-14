@@ -1,0 +1,73 @@
+{
+  "blas_threads": 1,
+  "children_peak_rss_kib_max": 758820,
+  "command": "EV_SMOKE=1 .venv/bin/python -m experiments.set_coadaptive_fold_in",
+  "contract_sha256": "fad8977c955b5404fa6934ff6f67b43ef4bbad5aab25b633ec20d0196a14ddc3",
+  "cpu_count": 12,
+  "dtype": "float32",
+  "git_status": "?? docs/set-coadaptive-fold-in-v1.md\n?? docs/set-operators-upward-posthoc.md\n?? experiments/set_coadaptive_fold_in.py\n?? experiments/set_upward_posthoc.py\n?? reports/set-coadaptive-fold-in-v1-smoke-runtime.json\n?? reports/set-coadaptive-fold-in-v1-smoke-summary.json\n?? reports/set-coadaptive-fold-in-v1-smoke.json.gz\n?? reports/set-extensible-base-v1-runtime.json\n?? reports/set-extensible-base-v1-smoke-runtime.json\n?? reports/set-extensible-base-v1-smoke-summary.json\n?? reports/set-extensible-base-v1-smoke.json.gz\n?? reports/set-extensible-base-v1-summary.json\n?? reports/set-extensible-base-v1.json.gz\n?? reports/set-multistep-fold-in-v1-runtime.json\n?? reports/set-multistep-fold-in-v1-smoke-runtime.json\n?? reports/set-multistep-fold-in-v1-smoke-summary.json\n?? reports/set-multistep-fold-in-v1-smoke.json.gz\n?? reports/set-multistep-fold-in-v1-summary.json\n?? reports/set-multistep-fold-in-v1.json.gz\n?? reports/set-new-entities-v1-smoke-runtime.json\n?? reports/set-new-entities-v1-smoke-summary.json\n?? reports/set-new-entities-v1-smoke.json.gz\n?? reports/set-operators-upward-posthoc-runtime.json\n?? reports/set-operators-upward-posthoc.json\n",
+  "numpy": "2.5.4",
+  "parent_cpu_seconds": 0.05198747800000003,
+  "parent_peak_rss_kib": 352892,
+  "platform": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+  "python": "3.12.3 (main, Jun 19 2026, 12:46:00) [GCC 13.3.0]",
+  "revision": "68ad7331af2c69ebc7ecbad393b438d4f0f27cd9",
+  "script_sha256": "e1ad99d472c07311ca09b00722567e30a2814a0b7daa5ee3b02bd8664a7183c5",
+  "source_sha256": {
+    "experiments/set_converse.py": "e368528380cfa041dfa75228f17d9507cc830abf72ac77d1d8593cac4f51a8c9",
+    "experiments/set_extensible_base.py": "fd52144205a9a2a6a2cd46d17d34bdd73e6242b4fd01d591eabdde13d13b8549",
+    "experiments/set_new_entities.py": "8d4b46c0d5ac594b5ed9fdcb951713bb3a9d2a4b4997069f9b56639c8a5dabed",
+    "experiments/set_new_entities_mapping_posthoc.py": "ccc78cb9f8dfe646716a21b3bf4ad29e81c891ef3b2591e6fef206adff5c16b1",
+    "experiments/set_scaling.py": "1fd23261e1049079b21a7e9e87755a2be1c23cb3e8066db94e13b80c43aa71c1",
+    "experiments/set_types.py": "5a5a6e0a7f73941d4bdcd35299f57970981efefb8bf31581ade4f80abcbe6867"
+  },
+  "tasks": {
+    "all-interleaved-seed450": {
+      "calibration_seconds": 0.3870684140129015,
+      "cpu_seconds": 66.039076555,
+      "ms_per_update": 56.677353227569256,
+      "peak_rss_kib": 758820,
+      "phases_wall_seconds": {
+        "evaluation": 23.77370277000591,
+        "fitting": 22.670941291027702,
+        "setup": 8.185582072008401
+      },
+      "trainable_parameters": 887073,
+      "updates": 400,
+      "wall_seconds": 66.08677917002933
+    },
+    "ops-interleaved-seed450": {
+      "calibration_seconds": 0.3843397820019163,
+      "cpu_seconds": 65.79638085799999,
+      "ms_per_update": 56.38741208749707,
+      "peak_rss_kib": 755084,
+      "phases_wall_seconds": {
+        "evaluation": 23.752623033011332,
+        "fitting": 22.554964834998827,
+        "setup": 8.049767931981478
+      },
+      "trainable_parameters": 622881,
+      "updates": 400,
+      "wall_seconds": 65.82201205001911
+    },
+    "ops-v1replay-seed450": {
+      "calibration_seconds": 0.30433849402470514,
+      "cpu_seconds": 59.101542473,
+      "ms_per_update": 62.90850638994016,
+      "peak_rss_kib": 755260,
+      "phases_wall_seconds": {
+        "evaluation": 26.860189919010736,
+        "fitting": 12.581701277988032,
+        "setup": 7.864024612994399
+      },
+      "trainable_parameters": 622881,
+      "updates": 200,
+      "wall_seconds": 59.15684664901346
+    }
+  },
+  "torch": "2.14.1+cpu",
+  "torch_threads": 1,
+  "wall_seconds": 66.22727096703602,
+  "worker_cpu_seconds_sum": 190.936999886,
+  "workers": 3
+}

@@ -1,0 +1,2083 @@
+{
+  "bases": {
+    "forget-copy-1000": {
+      "450": {
+        "B": {
+          "all": {
+            "chain_f1": 0.12568286783944033,
+            "meaningful_empty": 0.01,
+            "single_f1": 0.18409489296574738
+          },
+          "copy0": {
+            "chain_f1": 0.20593220999759365,
+            "meaningful_empty": 0.0,
+            "single_f1": 0.28829457898292427
+          },
+          "copy1": {
+            "chain_f1": 0.21700163235119668,
+            "meaningful_empty": 0.03773584905660377,
+            "single_f1": 0.31499064967761464
+          },
+          "copy2": {
+            "chain_f1": 0.17835010044689295,
+            "meaningful_empty": 0.037037037037037035,
+            "single_f1": 0.29152267119047715
+          },
+          "copy3": {
+            "chain_f1": 0.21191640808927156,
+            "meaningful_empty": 0.0,
+            "single_f1": 0.30883924984987543
+          },
+          "copy4": {
+            "chain_f1": 0.19054199558075988,
+            "meaningful_empty": 0.0,
+            "single_f1": 0.30034454399759647
+          },
+          "copy5": {
+            "chain_f1": 0.17991768743010922,
+            "meaningful_empty": 0.0,
+            "single_f1": 0.2628037250968674
+          },
+          "copy6": {
+            "chain_f1": 0.2031164836297441,
+            "meaningful_empty": 0.0,
+            "single_f1": 0.29490559051085924
+          },
+          "copy7": {
+            "chain_f1": 0.14016037563954334,
+            "meaningful_empty": 0.08928571428571429,
+            "single_f1": 0.25865032052750386
+          }
+        },
+        "beta": -0.7335411906242371,
+        "code_norm_median_by_class": {
+          "objects": 2.506375789642334,
+          "people": 1.950785756111145,
+          "places": 3.736377716064453,
+          "positions": 1.954359769821167
+        },
+        "exposure_since_reset": {
+          "objects/copy0": {
+            "input_median": 104.0,
+            "last_reset_step_max": 200,
+            "last_reset_step_min": 200,
+            "target_median": 411.5
+          },
+          "objects/copy1": {
+            "input_median": 72.0,
+            "last_reset_step_max": 400,
+            "last_reset_step_min": 400,
+            "target_median": 342.5
+          },
+          "objects/copy2": {
+            "input_median": 55.5,
+            "last_reset_step_max": 600,
+            "last_reset_step_min": 600,
+            "target_median": 213.5
+          },
+          "objects/copy3": {
+            "input_median": 121.5,
+            "last_reset_step_max": 0,
+            "last_reset_step_min": 0,
+            "target_median": 554.5
+          },
+          "objects/copy4": {
+            "input_median": 132.5,
+            "last_reset_step_max": 0,
+            "last_reset_step_min": 0,
+            "target_median": 525.0
+          },
+          "objects/copy5": {
+            "input_median": 125.5,
+            "last_reset_step_max": 0,
+            "last_reset_step_min": 0,
+            "target_median": 531.0
+          },
+          "objects/copy6": {
+            "input_median": 123.0,
+            "last_reset_step_max": 0,
+            "last_reset_step_min": 0,
+            "target_median": 587.5
+          },
+          "objects/copy7": {
+            "input_median": 118.0,
+            "last_reset_step_max": 0,
+            "last_reset_step_min": 0,
+            "target_median": 399.5
+          },
+          "people/copy0": {
+            "input_median": 435.0,
+            "last_reset_step_max": 200,
+            "last_reset_step_min": 200,
+            "target_median": 114.0
+          },
+          "people/copy1": {
+            "input_median": 315.0,
+            "last_reset_step_max": 400,
+            "last_reset_step_min": 400,
+            "target_median": 86.0
+          },
+          "people/copy2": {
+            "input_median": 222.0,
+            "last_reset_step_max": 600,
+            "last_reset_step_min": 600,
+            "target_median": 62.0
+          },
+          "people/copy3": {
+            "input_median": 535.5,
+            "last_reset_step_max": 0,
+            "last_reset_step_min": 0,
+            "target_median": 146.0
+          },
+          "people/copy4": {
+            "input_median": 534.0,
+            "last_reset_step_max": 0,
+            "last_reset_step_min": 0,
+            "target_median": 144.0
+          },
+          "people/copy5": {
+            "input_median": 540.0,
+            "last_reset_step_max": 0,
+            "last_reset_step_min": 0,
+            "target_median": 147.0
+          },
+          "people/copy6": {
+            "input_median": 558.5,
+            "last_reset_step_max": 0,
+            "last_reset_step_min": 0,
+            "target_median": 159.0
+          },
+          "people/copy7": {
+            "input_median": 508.5,
+            "last_reset_step_max": 0,
+            "last_reset_step_min": 0,
+            "target_median": 141.0
+          },
+          "places/copy0": {
+            "input_median": 0.0,
+            "last_reset_step_max": 200,
+            "last_reset_step_min": 200,
+            "target_median": 328.0
+          },
+          "places/copy1": {
+            "input_median": 0.0,
+            "last_reset_step_max": 400,
+            "last_reset_step_min": 400,
+            "target_median": 225.0
+          },
+          "places/copy2": {
+            "input_median": 0.0,
+            "last_reset_step_max": 600,
+            "last_reset_step_min": 600,
+            "target_median": 170.5
+          },
+          "places/copy3": {
+            "input_median": 0.0,
+            "last_reset_step_max": 0,
+            "last_reset_step_min": 0,
+            "target_median": 374.5
+          },
+          "places/copy4": {
+            "input_median": 0.0,
+            "last_reset_step_max": 0,
+            "last_reset_step_min": 0,
+            "target_median": 421.0
+          },
+          "places/copy5": {
+            "input_median": 0.0,
+            "last_reset_step_max": 0,
+            "last_reset_step_min": 0,
+            "target_median": 395.5
+          },
+          "places/copy6": {
+            "input_median": 0.0,
+            "last_reset_step_max": 0,
+            "last_reset_step_min": 0,
+            "target_median": 391.5
+          },
+          "places/copy7": {
+            "input_median": 0.0,
+            "last_reset_step_max": 0,
+            "last_reset_step_min": 0,
+            "target_median": 383.0
+          },
+          "positions/copy0": {
+            "input_median": 599.0,
+            "last_reset_step_max": 200,
+            "last_reset_step_min": 200,
+            "target_median": 727.0
+          },
+          "positions/copy1": {
+            "input_median": 479.0,
+            "last_reset_step_max": 400,
+            "last_reset_step_min": 400,
+            "target_median": 588.5
+          },
+          "positions/copy2": {
+            "input_median": 286.5,
+            "last_reset_step_max": 600,
+            "last_reset_step_min": 600,
+            "target_median": 344.5
+          },
+          "positions/copy3": {
+            "input_median": 723.5,
+            "last_reset_step_max": 0,
+            "last_reset_step_min": 0,
+            "target_median": 881.5
+          },
+          "positions/copy4": {
+            "input_median": 729.0,
+            "last_reset_step_max": 0,
+            "last_reset_step_min": 0,
+            "target_median": 907.5
+          },
+          "positions/copy5": {
+            "input_median": 741.5,
+            "last_reset_step_max": 0,
+            "last_reset_step_min": 0,
+            "target_median": 909.5
+          },
+          "positions/copy6": {
+            "input_median": 728.0,
+            "last_reset_step_max": 0,
+            "last_reset_step_min": 0,
+            "target_median": 892.0
+          },
+          "positions/copy7": {
+            "input_median": 753.0,
+            "last_reset_step_max": 0,
+            "last_reset_step_min": 0,
+            "target_median": 926.5
+          }
+        },
+        "grad_trained_copy7": {
+          "cos_bce_map": -0.8906835317611694,
+          "rms_per_entity": {
+            "bce": 0.0074225845746695995,
+            "map": 0.0024613102432340384,
+            "total": 0.005348695442080498
+          },
+          "weighted_total": 0.7674646146802437
+        },
+        "tau": {
+          "child": -2.0,
+          "flip": -0.5,
+          "likes": 0.0,
+          "made-in": 0.0,
+          "near": -0.5,
+          "owns": -1.5,
+          "parent": -1.0,
+          "step": -1.0
+        }
+      }
+    },
+    "plain": {
+      "450": {
+        "B": {
+          "all": {
+            "chain_f1": 0.9911367696557463,
+            "meaningful_empty": 1.0,
+            "single_f1": 0.9985200403017889
+          },
+          "copy0": {
+            "chain_f1": 0.981402760294598,
+            "meaningful_empty": 1.0,
+            "single_f1": 0.993175150354444
+          },
+          "copy1": {
+            "chain_f1": 0.9918620245752972,
+            "meaningful_empty": 1.0,
+            "single_f1": 0.9972119183101245
+          },
+          "copy2": {
+            "chain_f1": 0.9937410155711879,
+            "meaningful_empty": 1.0,
+            "single_f1": 0.9982739498074729
+          },
+          "copy3": {
+            "chain_f1": 0.9927444808702632,
+            "meaningful_empty": 1.0,
+            "single_f1": 0.9976315657366113
+          },
+          "copy4": {
+            "chain_f1": 0.9922065579943519,
+            "meaningful_empty": 1.0,
+            "single_f1": 0.9983613605982189
+          },
+          "copy5": {
+            "chain_f1": 0.9884096178908579,
+            "meaningful_empty": 1.0,
+            "single_f1": 0.9972263568527845
+          },
+          "copy6": {
+            "chain_f1": 0.9907582394517819,
+            "meaningful_empty": 1.0,
+            "single_f1": 0.9973420244026041
+          },
+          "copy7": {
+            "chain_f1": 0.9925158302615241,
+            "meaningful_empty": 1.0,
+            "single_f1": 0.9987547622915547
+          }
+        },
+        "beta": -8.369531631469727,
+        "code_norm_median_by_class": {
+          "objects": 3.0952811241149902,
+          "people": 3.237093210220337,
+          "places": 4.865346431732178,
+          "positions": 3.7083959579467773
+        },
+        "grad_trained_copy7": {
+          "cos_bce_map": 0.32264310121536255,
+          "rms_per_entity": {
+            "bce": 1.5589326721965335e-05,
+            "map": 0.0001654473162489012,
+            "total": 0.00017111448687501252
+          },
+          "weighted_total": 0.00894224601809886
+        },
+        "tau": {
+          "child": -0.5,
+          "flip": 0.0,
+          "likes": 0.0,
+          "made-in": -0.5,
+          "near": -0.5,
+          "owns": 0.5,
+          "parent": 0.0,
+          "step": 0.0
+        }
+      }
+    }
+  },
+  "fits": {
+    "forget-copy-1000/fold-in": {
+      "100": {
+        "P1": [
+          {
+            "cold_meaningful_empty": 0.0,
+            "cold_nonempty_f1": 0.17149473768593818,
+            "meaningful_empty": 0.0,
+            "nonempty_f1": 0.13149224017536187,
+            "pass": false
+          }
+        ],
+        "P2": [
+          {
+            "chain_f1": 0.12765887727564826,
+            "cold_chain_f1": 0.08057352167197172,
+            "pass": false
+          }
+        ],
+        "R_oracle": [
+          {
+            "changed_fraction": 0.3278866386112572,
+            "delta": {
+              "A_fm": 0.0,
+              "A_me": -0.014778325123152709,
+              "A_mr": 0.0,
+              "B47_fm": 0.0,
+              "B47_me": 0.0,
+              "B_fm": 0.0,
+              "B_me": 0.0,
+              "B_mr": 0.0,
+              "C_chain": -0.06593156101980396,
+              "C_f1": -0.0004216308968741922,
+              "C_me": 0.0,
+              "C_mr": 0.0
+            },
+            "false_positives": {
+              "chain": {
+                "new_false_positives": 147887,
+                "queries": 18128,
+                "queries_with_new_false_positive": 7545
+              },
+              "child": {
+                "new_false_positives": 15722,
+                "queries": 1536,
+                "queries_with_new_false_positive": 528
+              },
+              "flip": {
+                "new_false_positives": 251,
+                "queries": 1536,
+                "queries_with_new_false_positive": 32
+              },
+              "likes": {
+                "new_false_positives": 260,
+                "queries": 1536,
+                "queries_with_new_false_positive": 22
+              },
+              "made-in": {
+                "new_false_positives": 15,
+                "queries": 1536,
+                "queries_with_new_false_positive": 5
+              },
+              "near": {
+                "new_false_positives": 445,
+                "queries": 1536,
+                "queries_with_new_false_positive": 59
+              },
+              "owns": {
+                "new_false_positives": 16317,
+                "queries": 1536,
+                "queries_with_new_false_positive": 538
+              },
+              "parent": {
+                "new_false_positives": 8163,
+                "queries": 1536,
+                "queries_with_new_false_positive": 282
+              },
+              "step": {
+                "new_false_positives": 2777,
+                "queries": 1536,
+                "queries_with_new_false_positive": 271
+              }
+            },
+            "pass": false
+          }
+        ],
+        "criteria_per_seed": [
+          {
+            "B": false,
+            "P1": false,
+            "P2": false,
+            "R_oracle": false,
+            "delta": -0.5815303691508689
+          }
+        ],
+        "distinct": [
+          {
+            "nearest_other_cos": {
+              "above_tau": 1.0,
+              "n": 86,
+              "q": [
+                0.3437,
+                0.3454,
+                0.3649,
+                0.4219,
+                0.5038,
+                0.6394,
+                0.6394
+              ]
+            },
+            "norm_ratio_to_class_median": {
+              "above_tau": 1.0,
+              "n": 86,
+              "q": [
+                0.402,
+                0.404,
+                0.4432,
+                0.5663,
+                0.624,
+                0.6419,
+                0.6514
+              ]
+            }
+          }
+        ],
+        "grad_cos": [
+          -0.8030376434326172
+        ],
+        "interference_changed": [
+          {
+            "chain": {
+              "changed": 8236,
+              "divergent_set_has_new": 8236,
+              "first_divergent_hop": {
+                "0": 4093,
+                "1": 3885,
+                "2": 258
+              },
+              "queries": 18128
+            },
+            "hop": {
+              "changed": 1737,
+              "queries": 12288
+            }
+          }
+        ],
+        "outcome": "base degraded",
+        "ranking_new": [
+          {
+            "child/conv": 0.0,
+            "child/fwd": 0.07142857142857142,
+            "flip/conv": 0.0,
+            "flip/fwd": 0.0,
+            "likes/conv": 0.0,
+            "likes/fwd": 0.0,
+            "made-in/conv": 0.0,
+            "made-in/fwd": 0.53125,
+            "near/conv": 0.0,
+            "near/fwd": 0.0,
+            "owns/conv": 0.0,
+            "owns/fwd": 0.0,
+            "parent/conv": 0.0,
+            "parent/fwd": 0.0,
+            "step/conv": 0.0,
+            "step/fwd": 0.25
+          }
+        ],
+        "z_centroid_accuracy": [
+          0.09302325581395349
+        ]
+      },
+      "200": {
+        "P1": [
+          {
+            "cold_meaningful_empty": 0.0,
+            "cold_nonempty_f1": 0.17433599496756413,
+            "meaningful_empty": 0.0,
+            "nonempty_f1": 0.18901658186428355,
+            "pass": false
+          }
+        ],
+        "P2": [
+          {
+            "chain_f1": 0.13355142622100807,
+            "cold_chain_f1": 0.0954142662572995,
+            "pass": false
+          }
+        ],
+        "R_oracle": [
+          {
+            "changed_fraction": 0.2581864807995792,
+            "delta": {
+              "A_fm": 0.0,
+              "A_me": -0.014778325123152709,
+              "A_mr": 0.0,
+              "B47_fm": 0.0,
+              "B47_me": 0.0,
+              "B_fm": 0.0,
+              "B_me": 0.0,
+              "B_mr": 0.0,
+              "C_chain": -0.03135647890244306,
+              "C_f1": -0.00015316112139793225,
+              "C_me": 0.0,
+              "C_mr": 0.0
+            },
+            "false_positives": {
+              "chain": {
+                "new_false_positives": 129781,
+                "queries": 18128,
+                "queries_with_new_false_positive": 5584
+              },
+              "child": {
+                "new_false_positives": 15628,
+                "queries": 1536,
+                "queries_with_new_false_positive": 524
+              },
+              "flip": {
+                "new_false_positives": 122,
+                "queries": 1536,
+                "queries_with_new_false_positive": 18
+              },
+              "likes": {
+                "new_false_positives": 389,
+                "queries": 1536,
+                "queries_with_new_false_positive": 23
+              },
+              "made-in": {
+                "new_false_positives": 15,
+                "queries": 1536,
+                "queries_with_new_false_positive": 4
+              },
+              "near": {
+                "new_false_positives": 276,
+                "queries": 1536,
+                "queries_with_new_false_positive": 43
+              },
+              "owns": {
+                "new_false_positives": 14836,
+                "queries": 1536,
+                "queries_with_new_false_positive": 526
+              },
+              "parent": {
+                "new_false_positives": 7847,
+                "queries": 1536,
+                "queries_with_new_false_positive": 280
+              },
+              "step": {
+                "new_false_positives": 2307,
+                "queries": 1536,
+                "queries_with_new_false_positive": 180
+              }
+            },
+            "pass": false
+          }
+        ],
+        "criteria_per_seed": [
+          {
+            "B": false,
+            "P1": false,
+            "P2": false,
+            "R_oracle": false,
+            "delta": null
+          }
+        ],
+        "distinct": [
+          {
+            "nearest_other_cos": {
+              "above_tau": 1.0,
+              "n": 86,
+              "q": [
+                0.4831,
+                0.4954,
+                0.5263,
+                0.5971,
+                0.6874,
+                0.7765,
+                0.7765
+              ]
+            },
+            "norm_ratio_to_class_median": {
+              "above_tau": 1.0,
+              "n": 86,
+              "q": [
+                0.5356,
+                0.5368,
+                0.5576,
+                0.6291,
+                0.6984,
+                0.7112,
+                0.7234
+              ]
+            }
+          }
+        ],
+        "grad_cos": [
+          -0.8977339267730713
+        ],
+        "interference_changed": [
+          {
+            "chain": {
+              "changed": 6255,
+              "divergent_set_has_new": 6255,
+              "first_divergent_hop": {
+                "0": 2935,
+                "1": 3091,
+                "2": 229
+              },
+              "queries": 18128
+            },
+            "hop": {
+              "changed": 1598,
+              "queries": 12288
+            }
+          }
+        ],
+        "outcome": "base degraded",
+        "ranking_new": [
+          {
+            "child/conv": 0.0,
+            "child/fwd": 0.10714285714285714,
+            "flip/conv": 0.0,
+            "flip/fwd": 0.25,
+            "likes/conv": 0.0,
+            "likes/fwd": 0.03333333333333333,
+            "made-in/conv": 0.0,
+            "made-in/fwd": 0.96875,
+            "near/conv": 0.0625,
+            "near/fwd": 0.0625,
+            "owns/conv": 0.0,
+            "owns/fwd": 0.0,
+            "parent/conv": 0.0,
+            "parent/fwd": 0.0,
+            "step/conv": 0.5,
+            "step/fwd": 0.5
+          }
+        ],
+        "z_centroid_accuracy": [
+          0.09302325581395349
+        ]
+      }
+    },
+    "forget-copy-1000/fold-in-bce": {
+      "100": {
+        "P1": [
+          {
+            "cold_meaningful_empty": 0.0,
+            "cold_nonempty_f1": 0.16831752667587221,
+            "meaningful_empty": 0.0,
+            "nonempty_f1": 0.10140361342352831,
+            "pass": false
+          }
+        ],
+        "P2": [
+          {
+            "chain_f1": 0.1370461786471139,
+            "cold_chain_f1": 0.07355972249616753,
+            "pass": false
+          }
+        ],
+        "R_oracle": [
+          {
+            "changed_fraction": 0.3680299842188322,
+            "delta": {
+              "A_fm": 0.0,
+              "A_me": -0.014778325123152709,
+              "A_mr": 0.0,
+              "B47_fm": 0.0,
+              "B47_me": 0.0,
+              "B_fm": 0.0,
+              "B_me": 0.0,
+              "B_mr": 0.0,
+              "C_chain": -0.07498368589062225,
+              "C_f1": -0.00019434386544081583,
+              "C_me": 0.0,
+              "C_mr": 0.0
+            },
+            "false_positives": {
+              "chain": {
+                "new_false_positives": 158899,
+                "queries": 18128,
+                "queries_with_new_false_positive": 8364
+              },
+              "child": {
+                "new_false_positives": 15687,
+                "queries": 1536,
+                "queries_with_new_false_positive": 524
+              },
+              "flip": {
+                "new_false_positives": 360,
+                "queries": 1536,
+                "queries_with_new_false_positive": 41
+              },
+              "likes": {
+                "new_false_positives": 654,
+                "queries": 1536,
+                "queries_with_new_false_positive": 29
+              },
+              "made-in": {
+                "new_false_positives": 19,
+                "queries": 1536,
+                "queries_with_new_false_positive": 8
+              },
+              "near": {
+                "new_false_positives": 666,
+                "queries": 1536,
+                "queries_with_new_false_positive": 78
+              },
+              "owns": {
+                "new_false_positives": 15862,
+                "queries": 1536,
+                "queries_with_new_false_positive": 536
+              },
+              "parent": {
+                "new_false_positives": 8210,
+                "queries": 1536,
+                "queries_with_new_false_positive": 280
+              },
+              "step": {
+                "new_false_positives": 2671,
+                "queries": 1536,
+                "queries_with_new_false_positive": 199
+              }
+            },
+            "pass": false
+          }
+        ],
+        "criteria_per_seed": [
+          {
+            "B": false,
+            "P1": false,
+            "P2": false,
+            "R_oracle": false,
+            "delta": -0.8921886168676756
+          }
+        ],
+        "distinct": [
+          {
+            "nearest_other_cos": {
+              "above_tau": 1.0,
+              "n": 86,
+              "q": [
+                0.3884,
+                0.412,
+                0.4333,
+                0.4885,
+                0.5559,
+                0.633,
+                0.633
+              ]
+            },
+            "norm_ratio_to_class_median": {
+              "above_tau": 1.0,
+              "n": 86,
+              "q": [
+                0.3885,
+                0.3897,
+                0.4855,
+                0.6083,
+                0.681,
+                0.702,
+                0.7267
+              ]
+            }
+          }
+        ],
+        "grad_cos": [
+          -0.6622576713562012
+        ],
+        "interference_changed": [
+          {
+            "chain": {
+              "changed": 9499,
+              "divergent_set_has_new": 9499,
+              "first_divergent_hop": {
+                "0": 4640,
+                "1": 4628,
+                "2": 231
+              },
+              "queries": 18128
+            },
+            "hop": {
+              "changed": 1695,
+              "queries": 12288
+            }
+          }
+        ],
+        "outcome": "base degraded",
+        "ranking_new": [
+          {
+            "child/conv": 0.0,
+            "child/fwd": 0.0,
+            "flip/conv": 0.0,
+            "flip/fwd": 0.0625,
+            "likes/conv": 0.0,
+            "likes/fwd": 0.0,
+            "made-in/conv": 0.0,
+            "made-in/fwd": 0.03125,
+            "near/conv": 0.0,
+            "near/fwd": 0.0,
+            "owns/conv": 0.0,
+            "owns/fwd": 0.0,
+            "parent/conv": 0.0,
+            "parent/fwd": 0.0,
+            "step/conv": 0.0625,
+            "step/fwd": 0.25
+          }
+        ],
+        "z_centroid_accuracy": [
+          0.09302325581395349
+        ]
+      }
+    },
+    "forget-copy-1000/random-code": {
+      "0": {
+        "P1": [
+          {
+            "cold_meaningful_empty": 0.0,
+            "cold_nonempty_f1": 0.16633334393705812,
+            "meaningful_empty": 0.0,
+            "nonempty_f1": 0.031137508524889813,
+            "pass": false
+          }
+        ],
+        "P2": [
+          {
+            "chain_f1": 0.11184339661738521,
+            "cold_chain_f1": 0.09284798132284677,
+            "pass": false
+          }
+        ],
+        "R_oracle": [
+          {
+            "changed_fraction": 0.4752761704366123,
+            "delta": {
+              "A_fm": 0.0,
+              "A_me": -0.014778325123152709,
+              "A_mr": 0.0,
+              "B47_fm": 0.0,
+              "B47_me": 0.0,
+              "B_fm": 0.0,
+              "B_me": 0.0,
+              "B_mr": 0.0,
+              "C_chain": -0.03977703718889446,
+              "C_f1": -0.07399996548979587,
+              "C_me": 0.0,
+              "C_mr": 0.0
+            },
+            "false_positives": {
+              "chain": {
+                "new_false_positives": 215700,
+                "queries": 18128,
+                "queries_with_new_false_positive": 11825
+              },
+              "child": {
+                "new_false_positives": 16716,
+                "queries": 1536,
+                "queries_with_new_false_positive": 560
+              },
+              "flip": {
+                "new_false_positives": 368,
+                "queries": 1536,
+                "queries_with_new_false_positive": 72
+              },
+              "likes": {
+                "new_false_positives": 531,
+                "queries": 1536,
+                "queries_with_new_false_positive": 60
+              },
+              "made-in": {
+                "new_false_positives": 316,
+                "queries": 1536,
+                "queries_with_new_false_positive": 49
+              },
+              "near": {
+                "new_false_positives": 381,
+                "queries": 1536,
+                "queries_with_new_false_positive": 79
+              },
+              "owns": {
+                "new_false_positives": 17604,
+                "queries": 1536,
+                "queries_with_new_false_positive": 576
+              },
+              "parent": {
+                "new_false_positives": 16304,
+                "queries": 1536,
+                "queries_with_new_false_positive": 560
+              },
+              "step": {
+                "new_false_positives": 5161,
+                "queries": 1536,
+                "queries_with_new_false_positive": 336
+              }
+            },
+            "pass": false
+          }
+        ],
+        "criteria_per_seed": [
+          {
+            "B": false,
+            "P1": false,
+            "P2": false,
+            "R_oracle": false,
+            "delta": 0.031137508524889813
+          }
+        ],
+        "distinct": [
+          {
+            "nearest_other_cos": {
+              "above_tau": 1.0,
+              "n": 86,
+              "q": [
+                0.0938,
+                0.0939,
+                0.1051,
+                0.1317,
+                0.1618,
+                0.1901,
+                0.1901
+              ]
+            },
+            "norm_ratio_to_class_median": {
+              "above_tau": 1.0,
+              "n": 86,
+              "q": [
+                0.2472,
+                0.2491,
+                0.3762,
+                0.4899,
+                0.5279,
+                0.5418,
+                0.5489
+              ]
+            }
+          }
+        ],
+        "grad_cos": [
+          -0.01088555809110403
+        ],
+        "interference_changed": [
+          {
+            "chain": {
+              "changed": 12164,
+              "divergent_set_has_new": 12164,
+              "first_divergent_hop": {
+                "0": 8135,
+                "1": 3857,
+                "2": 172
+              },
+              "queries": 18128
+            },
+            "hop": {
+              "changed": 2292,
+              "queries": 12288
+            }
+          }
+        ],
+        "outcome": null,
+        "ranking_new": [
+          {
+            "child/conv": 0.0,
+            "child/fwd": 0.0,
+            "flip/conv": 0.0,
+            "flip/fwd": 0.0,
+            "likes/conv": 0.0,
+            "likes/fwd": 0.0,
+            "made-in/conv": 0.0,
+            "made-in/fwd": 0.0,
+            "near/conv": 0.0,
+            "near/fwd": 0.0,
+            "owns/conv": 0.0,
+            "owns/fwd": 0.0,
+            "parent/conv": 0.0,
+            "parent/fwd": 0.0,
+            "step/conv": 0.0,
+            "step/fwd": 0.0
+          }
+        ],
+        "z_centroid_accuracy": [
+          0.09302325581395349
+        ]
+      }
+    },
+    "forget-copy-1000/refit-copy7": {
+      "100": {
+        "P1": [
+          {
+            "cold_meaningful_empty": 0.0,
+            "cold_nonempty_f1": 0.17335596299616016,
+            "meaningful_empty": 0.0,
+            "nonempty_f1": 0.14757937286648887,
+            "pass": false
+          }
+        ],
+        "P2": [
+          {
+            "chain_f1": 0.13849127498606353,
+            "cold_chain_f1": 0.08518424664436011,
+            "pass": false
+          }
+        ],
+        "R_oracle": [
+          {
+            "changed_fraction": 0.31506443976854287,
+            "delta": {
+              "A_fm": 0.0,
+              "A_me": -0.014778325123152709,
+              "A_mr": 0.0,
+              "B47_fm": 0.0,
+              "B47_me": 0.09090909090909088,
+              "B_fm": 0.0,
+              "B_me": 0.05555555555555558,
+              "B_mr": 0.0,
+              "C_chain": -0.05299798869605969,
+              "C_f1": -0.002785273146855921,
+              "C_me": 0.1,
+              "C_mr": 0.0
+            },
+            "false_positives": {
+              "chain": {
+                "new_false_positives": 167253,
+                "queries": 18128,
+                "queries_with_new_false_positive": 8321
+              },
+              "child": {
+                "new_false_positives": 15719,
+                "queries": 1536,
+                "queries_with_new_false_positive": 533
+              },
+              "flip": {
+                "new_false_positives": 169,
+                "queries": 1536,
+                "queries_with_new_false_positive": 33
+              },
+              "likes": {
+                "new_false_positives": 192,
+                "queries": 1536,
+                "queries_with_new_false_positive": 40
+              },
+              "made-in": {
+                "new_false_positives": 65,
+                "queries": 1536,
+                "queries_with_new_false_positive": 12
+              },
+              "near": {
+                "new_false_positives": 314,
+                "queries": 1536,
+                "queries_with_new_false_positive": 54
+              },
+              "owns": {
+                "new_false_positives": 16205,
+                "queries": 1536,
+                "queries_with_new_false_positive": 535
+              },
+              "parent": {
+                "new_false_positives": 9128,
+                "queries": 1536,
+                "queries_with_new_false_positive": 321
+              },
+              "step": {
+                "new_false_positives": 2799,
+                "queries": 1536,
+                "queries_with_new_false_positive": 219
+              }
+            },
+            "pass": false
+          }
+        ],
+        "criteria_per_seed": [
+          {
+            "B": false,
+            "P1": false,
+            "P2": false,
+            "R_oracle": false,
+            "delta": -0.711889282080415
+          }
+        ],
+        "distinct": [
+          {
+            "nearest_other_cos": {
+              "above_tau": 1.0,
+              "n": 86,
+              "q": [
+                0.321,
+                0.3227,
+                0.3456,
+                0.4114,
+                0.5269,
+                0.6301,
+                0.6301
+              ]
+            },
+            "norm_ratio_to_class_median": {
+              "above_tau": 1.0,
+              "n": 86,
+              "q": [
+                0.3941,
+                0.4053,
+                0.4696,
+                0.5585,
+                0.6063,
+                0.6293,
+                0.6422
+              ]
+            }
+          }
+        ],
+        "grad_cos": [
+          -0.9006164073944092
+        ],
+        "interference_changed": [
+          {
+            "chain": {
+              "changed": 8353,
+              "divergent_set_has_new": 6374,
+              "first_divergent_hop": {
+                "0": 3263,
+                "1": 4598,
+                "2": 492
+              },
+              "queries": 18128
+            },
+            "hop": {
+              "changed": 1230,
+              "queries": 12288
+            }
+          }
+        ],
+        "outcome": "base degraded",
+        "ranking_new": [
+          {
+            "child/conv": 0.0,
+            "child/fwd": 0.03571428571428571,
+            "flip/conv": 0.0,
+            "flip/fwd": 0.25,
+            "likes/conv": 0.0,
+            "likes/fwd": 0.0,
+            "made-in/conv": 0.0,
+            "made-in/fwd": 0.21875,
+            "near/conv": 0.0,
+            "near/fwd": 0.0625,
+            "owns/conv": 0.0,
+            "owns/fwd": 0.0,
+            "parent/conv": 0.0,
+            "parent/fwd": 0.0,
+            "step/conv": 0.0625,
+            "step/fwd": 0.0625
+          }
+        ],
+        "z_centroid_accuracy": [
+          0.09302325581395349
+        ]
+      }
+    },
+    "plain/fold-in": {
+      "2250": {
+        "P1": [
+          {
+            "cold_meaningful_empty": 1.0,
+            "cold_nonempty_f1": 0.9989201024195947,
+            "meaningful_empty": 1.0,
+            "nonempty_f1": 0.7130226093262307,
+            "pass": false
+          }
+        ],
+        "P2": [
+          {
+            "chain_f1": 0.6463172412500008,
+            "cold_chain_f1": 0.986845206793964,
+            "pass": false
+          }
+        ],
+        "R_oracle": [
+          {
+            "changed_fraction": 0.016077064702788007,
+            "delta": {
+              "A_fm": 0.0,
+              "A_me": 0.0,
+              "A_mr": 0.0,
+              "B47_fm": 0.0,
+              "B47_me": 0.0,
+              "B_fm": 0.0,
+              "B_me": 0.0,
+              "B_mr": 0.0,
+              "C_chain": -0.008877941937358691,
+              "C_f1": -0.0003239403494070814,
+              "C_me": 0.0,
+              "C_mr": 0.0
+            },
+            "false_positives": {
+              "chain": {
+                "new_false_positives": 1792,
+                "queries": 18128,
+                "queries_with_new_false_positive": 451
+              },
+              "child": {
+                "new_false_positives": 0,
+                "queries": 1536,
+                "queries_with_new_false_positive": 0
+              },
+              "flip": {
+                "new_false_positives": 0,
+                "queries": 1536,
+                "queries_with_new_false_positive": 0
+              },
+              "likes": {
+                "new_false_positives": 51,
+                "queries": 1536,
+                "queries_with_new_false_positive": 23
+              },
+              "made-in": {
+                "new_false_positives": 11,
+                "queries": 1536,
+                "queries_with_new_false_positive": 7
+              },
+              "near": {
+                "new_false_positives": 4,
+                "queries": 1536,
+                "queries_with_new_false_positive": 3
+              },
+              "owns": {
+                "new_false_positives": 0,
+                "queries": 1536,
+                "queries_with_new_false_positive": 0
+              },
+              "parent": {
+                "new_false_positives": 0,
+                "queries": 1536,
+                "queries_with_new_false_positive": 0
+              },
+              "step": {
+                "new_false_positives": 0,
+                "queries": 1536,
+                "queries_with_new_false_positive": 0
+              }
+            },
+            "pass": false
+          }
+        ],
+        "criteria_per_seed": [
+          {
+            "B": true,
+            "P1": false,
+            "P2": false,
+            "R_oracle": false,
+            "delta": null
+          }
+        ],
+        "distinct": [
+          {
+            "nearest_other_cos": {
+              "above_tau": 1.0,
+              "n": 86,
+              "q": [
+                0.1421,
+                0.1548,
+                0.2574,
+                0.4816,
+                0.6829,
+                0.7652,
+                0.7652
+              ]
+            },
+            "norm_ratio_to_class_median": {
+              "above_tau": 1.0,
+              "n": 86,
+              "q": [
+                0.5723,
+                0.5831,
+                0.6916,
+                0.9498,
+                1.2805,
+                1.3154,
+                1.3186
+              ]
+            }
+          }
+        ],
+        "grad_cos": [
+          -0.6121570467948914
+        ],
+        "interference_changed": [
+          {
+            "chain": {
+              "changed": 456,
+              "divergent_set_has_new": 456,
+              "first_divergent_hop": {
+                "0": 17,
+                "1": 235,
+                "2": 204
+              },
+              "queries": 18128
+            },
+            "hop": {
+              "changed": 33,
+              "queries": 12288
+            }
+          }
+        ],
+        "outcome": null,
+        "ranking_new": [
+          {
+            "child/conv": 1.0,
+            "child/fwd": 0.9642857142857143,
+            "flip/conv": 1.0,
+            "flip/fwd": 1.0,
+            "likes/conv": 0.6875,
+            "likes/fwd": 1.0,
+            "made-in/conv": 1.0,
+            "made-in/fwd": 1.0,
+            "near/conv": 1.0,
+            "near/fwd": 1.0,
+            "owns/conv": 1.0,
+            "owns/fwd": 1.0,
+            "parent/conv": 1.0,
+            "parent/fwd": 1.0,
+            "step/conv": 1.0,
+            "step/fwd": 1.0
+          }
+        ],
+        "z_centroid_accuracy": [
+          0.627906976744186
+        ]
+      },
+      "9000": {
+        "P1": [
+          {
+            "cold_meaningful_empty": 1.0,
+            "cold_nonempty_f1": 0.9980537138690132,
+            "meaningful_empty": 1.0,
+            "nonempty_f1": 0.7216095923933485,
+            "pass": false
+          }
+        ],
+        "P2": [
+          {
+            "chain_f1": 0.5944645082430896,
+            "cold_chain_f1": 0.9829229604374528,
+            "pass": false
+          }
+        ],
+        "R_oracle": [
+          {
+            "changed_fraction": 0.0260718043135192,
+            "delta": {
+              "A_fm": 0.0,
+              "A_me": 0.0,
+              "A_mr": 0.0,
+              "B47_fm": 0.0,
+              "B47_me": 0.0,
+              "B_fm": 0.0,
+              "B_me": 0.0,
+              "B_mr": 0.0,
+              "C_chain": -0.024340803351513896,
+              "C_f1": -0.005251133941032715,
+              "C_me": 0.0,
+              "C_mr": 0.0
+            },
+            "false_positives": {
+              "chain": {
+                "new_false_positives": 2371,
+                "queries": 18128,
+                "queries_with_new_false_positive": 695
+              },
+              "child": {
+                "new_false_positives": 0,
+                "queries": 1536,
+                "queries_with_new_false_positive": 0
+              },
+              "flip": {
+                "new_false_positives": 22,
+                "queries": 1536,
+                "queries_with_new_false_positive": 17
+              },
+              "likes": {
+                "new_false_positives": 72,
+                "queries": 1536,
+                "queries_with_new_false_positive": 34
+              },
+              "made-in": {
+                "new_false_positives": 0,
+                "queries": 1536,
+                "queries_with_new_false_positive": 0
+              },
+              "near": {
+                "new_false_positives": 34,
+                "queries": 1536,
+                "queries_with_new_false_positive": 22
+              },
+              "owns": {
+                "new_false_positives": 0,
+                "queries": 1536,
+                "queries_with_new_false_positive": 0
+              },
+              "parent": {
+                "new_false_positives": 0,
+                "queries": 1536,
+                "queries_with_new_false_positive": 0
+              },
+              "step": {
+                "new_false_positives": 29,
+                "queries": 1536,
+                "queries_with_new_false_positive": 21
+              }
+            },
+            "pass": false
+          }
+        ],
+        "criteria_per_seed": [
+          {
+            "B": true,
+            "P1": false,
+            "P2": false,
+            "R_oracle": false,
+            "delta": null
+          }
+        ],
+        "distinct": [
+          {
+            "nearest_other_cos": {
+              "above_tau": 1.0,
+              "n": 86,
+              "q": [
+                0.1486,
+                0.1573,
+                0.1774,
+                0.4009,
+                0.6229,
+                0.7234,
+                0.7234
+              ]
+            },
+            "norm_ratio_to_class_median": {
+              "above_tau": 1.0,
+              "n": 86,
+              "q": [
+                0.7059,
+                0.7121,
+                0.8775,
+                1.5502,
+                2.146,
+                2.2918,
+                2.3228
+              ]
+            }
+          }
+        ],
+        "grad_cos": [
+          -0.6743000745773315
+        ],
+        "interference_changed": [
+          {
+            "chain": {
+              "changed": 699,
+              "divergent_set_has_new": 699,
+              "first_divergent_hop": {
+                "0": 90,
+                "1": 375,
+                "2": 234
+              },
+              "queries": 18128
+            },
+            "hop": {
+              "changed": 94,
+              "queries": 12288
+            }
+          }
+        ],
+        "outcome": null,
+        "ranking_new": [
+          {
+            "child/conv": 1.0,
+            "child/fwd": 1.0,
+            "flip/conv": 1.0,
+            "flip/fwd": 1.0,
+            "likes/conv": 1.0,
+            "likes/fwd": 1.0,
+            "made-in/conv": 1.0,
+            "made-in/fwd": 1.0,
+            "near/conv": 1.0,
+            "near/fwd": 1.0,
+            "owns/conv": 1.0,
+            "owns/fwd": 1.0,
+            "parent/conv": 0.9642857142857143,
+            "parent/fwd": 1.0,
+            "step/conv": 1.0,
+            "step/fwd": 1.0
+          }
+        ],
+        "z_centroid_accuracy": [
+          0.5348837209302325
+        ]
+      }
+    },
+    "plain/fold-in-bce": {
+      "2250": {
+        "P1": [
+          {
+            "cold_meaningful_empty": 1.0,
+            "cold_nonempty_f1": 0.9986929611148017,
+            "meaningful_empty": 1.0,
+            "nonempty_f1": 0.9935922302912039,
+            "pass": true
+          }
+        ],
+        "P2": [
+          {
+            "chain_f1": 0.9948961652466267,
+            "cold_chain_f1": 0.9871571512122767,
+            "pass": true
+          }
+        ],
+        "R_oracle": [
+          {
+            "changed_fraction": 0.015912677538137823,
+            "delta": {
+              "A_fm": 0.0,
+              "A_me": 0.0,
+              "A_mr": 0.0,
+              "B47_fm": 0.0,
+              "B47_me": 0.0,
+              "B_fm": 0.0,
+              "B_me": 0.0,
+              "B_mr": 0.0,
+              "C_chain": -0.006421470841321719,
+              "C_f1": -0.0009317036124162348,
+              "C_me": 0.0,
+              "C_mr": 0.0
+            },
+            "false_positives": {
+              "chain": {
+                "new_false_positives": 1231,
+                "queries": 18128,
+                "queries_with_new_false_positive": 423
+              },
+              "child": {
+                "new_false_positives": 7,
+                "queries": 1536,
+                "queries_with_new_false_positive": 6
+              },
+              "flip": {
+                "new_false_positives": 0,
+                "queries": 1536,
+                "queries_with_new_false_positive": 0
+              },
+              "likes": {
+                "new_false_positives": 36,
+                "queries": 1536,
+                "queries_with_new_false_positive": 19
+              },
+              "made-in": {
+                "new_false_positives": 16,
+                "queries": 1536,
+                "queries_with_new_false_positive": 13
+              },
+              "near": {
+                "new_false_positives": 35,
+                "queries": 1536,
+                "queries_with_new_false_positive": 14
+              },
+              "owns": {
+                "new_false_positives": 3,
+                "queries": 1536,
+                "queries_with_new_false_positive": 3
+              },
+              "parent": {
+                "new_false_positives": 4,
+                "queries": 1536,
+                "queries_with_new_false_positive": 3
+              },
+              "step": {
+                "new_false_positives": 0,
+                "queries": 1536,
+                "queries_with_new_false_positive": 0
+              }
+            },
+            "pass": false
+          }
+        ],
+        "criteria_per_seed": [
+          {
+            "B": true,
+            "P1": true,
+            "P2": true,
+            "R_oracle": false,
+            "delta": null
+          }
+        ],
+        "distinct": [
+          {
+            "nearest_other_cos": {
+              "above_tau": 1.0,
+              "n": 86,
+              "q": [
+                0.141,
+                0.1421,
+                0.169,
+                0.3542,
+                0.5064,
+                0.617,
+                0.617
+              ]
+            },
+            "norm_ratio_to_class_median": {
+              "above_tau": 1.0,
+              "n": 86,
+              "q": [
+                0.8741,
+                0.8774,
+                0.9075,
+                1.1088,
+                1.3438,
+                1.4621,
+                1.5121
+              ]
+            }
+          }
+        ],
+        "grad_cos": [
+          -0.2975671887397766
+        ],
+        "interference_changed": [
+          {
+            "chain": {
+              "changed": 426,
+              "divergent_set_has_new": 426,
+              "first_divergent_hop": {
+                "0": 16,
+                "1": 224,
+                "2": 186
+              },
+              "queries": 18128
+            },
+            "hop": {
+              "changed": 58,
+              "queries": 12288
+            }
+          }
+        ],
+        "outcome": null,
+        "ranking_new": [
+          {
+            "child/conv": 1.0,
+            "child/fwd": 1.0,
+            "flip/conv": 1.0,
+            "flip/fwd": 1.0,
+            "likes/conv": 0.96875,
+            "likes/fwd": 1.0,
+            "made-in/conv": 1.0,
+            "made-in/fwd": 1.0,
+            "near/conv": 1.0,
+            "near/fwd": 1.0,
+            "owns/conv": 1.0,
+            "owns/fwd": 1.0,
+            "parent/conv": 1.0,
+            "parent/fwd": 1.0,
+            "step/conv": 1.0,
+            "step/fwd": 1.0
+          }
+        ],
+        "z_centroid_accuracy": [
+          0.8255813953488372
+        ]
+      }
+    },
+    "plain/random-code": {
+      "0": {
+        "P1": [
+          {
+            "cold_meaningful_empty": 1.0,
+            "cold_nonempty_f1": 0.9990074457687733,
+            "meaningful_empty": 1.0,
+            "nonempty_f1": 0.0,
+            "pass": false
+          }
+        ],
+        "P2": [
+          {
+            "chain_f1": 0.0,
+            "cold_chain_f1": 0.991467350547096,
+            "pass": false
+          }
+        ],
+        "R_oracle": [
+          {
+            "changed_fraction": 0.00039452919516044186,
+            "delta": {
+              "A_fm": 0.0,
+              "A_me": 0.0,
+              "A_mr": 0.0,
+              "B47_fm": 0.0,
+              "B47_me": 0.0,
+              "B_fm": 0.0,
+              "B_me": 0.0,
+              "B_mr": 0.0,
+              "C_chain": -0.00013539634689940794,
+              "C_f1": 0.0,
+              "C_me": 0.0,
+              "C_mr": 0.0
+            },
+            "false_positives": {
+              "chain": {
+                "new_false_positives": 16,
+                "queries": 18128,
+                "queries_with_new_false_positive": 12
+              },
+              "child": {
+                "new_false_positives": 0,
+                "queries": 1536,
+                "queries_with_new_false_positive": 0
+              },
+              "flip": {
+                "new_false_positives": 0,
+                "queries": 1536,
+                "queries_with_new_false_positive": 0
+              },
+              "likes": {
+                "new_false_positives": 0,
+                "queries": 1536,
+                "queries_with_new_false_positive": 0
+              },
+              "made-in": {
+                "new_false_positives": 0,
+                "queries": 1536,
+                "queries_with_new_false_positive": 0
+              },
+              "near": {
+                "new_false_positives": 0,
+                "queries": 1536,
+                "queries_with_new_false_positive": 0
+              },
+              "owns": {
+                "new_false_positives": 0,
+                "queries": 1536,
+                "queries_with_new_false_positive": 0
+              },
+              "parent": {
+                "new_false_positives": 0,
+                "queries": 1536,
+                "queries_with_new_false_positive": 0
+              },
+              "step": {
+                "new_false_positives": 0,
+                "queries": 1536,
+                "queries_with_new_false_positive": 0
+              }
+            },
+            "pass": true
+          }
+        ],
+        "criteria_per_seed": [
+          {
+            "B": true,
+            "P1": false,
+            "P2": false,
+            "R_oracle": true,
+            "delta": null
+          }
+        ],
+        "distinct": [
+          {
+            "nearest_other_cos": {
+              "above_tau": 1.0,
+              "n": 86,
+              "q": [
+                0.1307,
+                0.1331,
+                0.1396,
+                0.1572,
+                0.1901,
+                0.2052,
+                0.2078
+              ]
+            },
+            "norm_ratio_to_class_median": {
+              "above_tau": 1.0,
+              "n": 86,
+              "q": [
+                0.1898,
+                0.1913,
+                0.2574,
+                0.311,
+                0.3331,
+                0.3392,
+                0.3412
+              ]
+            }
+          }
+        ],
+        "grad_cos": [
+          0.3057267367839813
+        ],
+        "interference_changed": [
+          {
+            "chain": {
+              "changed": 12,
+              "divergent_set_has_new": 12,
+              "first_divergent_hop": {
+                "1": 1,
+                "2": 11
+              },
+              "queries": 18128
+            },
+            "hop": {
+              "changed": 0,
+              "queries": 12288
+            }
+          }
+        ],
+        "outcome": null,
+        "ranking_new": [
+          {
+            "child/conv": 0.0,
+            "child/fwd": 0.0,
+            "flip/conv": 0.0,
+            "flip/fwd": 0.0,
+            "likes/conv": 0.0,
+            "likes/fwd": 0.0,
+            "made-in/conv": 0.0,
+            "made-in/fwd": 0.0,
+            "near/conv": 0.0,
+            "near/fwd": 0.0,
+            "owns/conv": 0.0,
+            "owns/fwd": 0.0,
+            "parent/conv": 0.0,
+            "parent/fwd": 0.0,
+            "step/conv": 0.0,
+            "step/fwd": 0.0
+          }
+        ],
+        "z_centroid_accuracy": [
+          0.3372093023255814
+        ]
+      }
+    },
+    "plain/refit-copy7": {
+      "2250": {
+        "P1": [
+          {
+            "cold_meaningful_empty": 1.0,
+            "cold_nonempty_f1": 0.9984500506798074,
+            "meaningful_empty": 1.0,
+            "nonempty_f1": 0.8594686549469039,
+            "pass": false
+          }
+        ],
+        "P2": [
+          {
+            "chain_f1": 0.7812615345391893,
+            "cold_chain_f1": 0.9872369589856408,
+            "pass": false
+          }
+        ],
+        "R_oracle": [
+          {
+            "changed_fraction": 0.05161756970015781,
+            "delta": {
+              "A_fm": 0.0,
+              "A_me": 0.0,
+              "A_mr": 0.0,
+              "B47_fm": 0.0,
+              "B47_me": 0.0,
+              "B_fm": 0.0,
+              "B_me": 0.0,
+              "B_mr": 0.0,
+              "C_chain": -0.04575229850968576,
+              "C_f1": -0.024972451805110207,
+              "C_me": 0.0,
+              "C_mr": 0.0
+            },
+            "false_positives": {
+              "chain": {
+                "new_false_positives": 710,
+                "queries": 18128,
+                "queries_with_new_false_positive": 258
+              },
+              "child": {
+                "new_false_positives": 3,
+                "queries": 1536,
+                "queries_with_new_false_positive": 1
+              },
+              "flip": {
+                "new_false_positives": 20,
+                "queries": 1536,
+                "queries_with_new_false_positive": 6
+              },
+              "likes": {
+                "new_false_positives": 24,
+                "queries": 1536,
+                "queries_with_new_false_positive": 11
+              },
+              "made-in": {
+                "new_false_positives": 15,
+                "queries": 1536,
+                "queries_with_new_false_positive": 10
+              },
+              "near": {
+                "new_false_positives": 8,
+                "queries": 1536,
+                "queries_with_new_false_positive": 5
+              },
+              "owns": {
+                "new_false_positives": 6,
+                "queries": 1536,
+                "queries_with_new_false_positive": 4
+              },
+              "parent": {
+                "new_false_positives": 2,
+                "queries": 1536,
+                "queries_with_new_false_positive": 2
+              },
+              "step": {
+                "new_false_positives": 12,
+                "queries": 1536,
+                "queries_with_new_false_positive": 6
+              }
+            },
+            "pass": false
+          }
+        ],
+        "criteria_per_seed": [
+          {
+            "B": true,
+            "P1": false,
+            "P2": false,
+            "R_oracle": false,
+            "delta": null
+          }
+        ],
+        "distinct": [
+          {
+            "nearest_other_cos": {
+              "above_tau": 1.0,
+              "n": 86,
+              "q": [
+                0.1364,
+                0.1486,
+                0.1844,
+                0.2837,
+                0.9323,
+                0.967,
+                0.967
+              ]
+            },
+            "norm_ratio_to_class_median": {
+              "above_tau": 1.0,
+              "n": 86,
+              "q": [
+                0.722,
+                0.724,
+                0.9,
+                1.033,
+                1.1574,
+                1.2216,
+                1.224
+              ]
+            }
+          }
+        ],
+        "grad_cos": [
+          -0.7683727741241455
+        ],
+        "interference_changed": [
+          {
+            "chain": {
+              "changed": 1345,
+              "divergent_set_has_new": 458,
+              "first_divergent_hop": {
+                "0": 628,
+                "1": 525,
+                "2": 192
+              },
+              "queries": 18128
+            },
+            "hop": {
+              "changed": 225,
+              "queries": 12288
+            }
+          }
+        ],
+        "outcome": null,
+        "ranking_new": [
+          {
+            "child/conv": 1.0,
+            "child/fwd": 1.0,
+            "flip/conv": 1.0,
+            "flip/fwd": 1.0,
+            "likes/conv": 0.4838709677419355,
+            "likes/fwd": 1.0,
+            "made-in/conv": 1.0,
+            "made-in/fwd": 1.0,
+            "near/conv": 1.0,
+            "near/fwd": 1.0,
+            "owns/conv": 1.0,
+            "owns/fwd": 1.0,
+            "parent/conv": 1.0,
+            "parent/fwd": 1.0,
+            "step/conv": 1.0,
+            "step/fwd": 1.0
+          }
+        ],
+        "z_centroid_accuracy": [
+          0.7906976744186046
+        ]
+      }
+    }
+  },
+  "reproduction": true,
+  "verification": {
+    "fold-in": {
+      "450": {
+        "2250": true,
+        "9000": true
+      }
+    },
+    "fold-in-bce": {
+      "450": {
+        "2250": true
+      }
+    },
+    "random-code": {
+      "450": {
+        "0": true
+      }
+    },
+    "refit-copy7": {
+      "450": {
+        "2250": true
+      }
+    }
+  }
+}

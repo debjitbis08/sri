@@ -1,0 +1,749 @@
+{
+  "fits": {
+    "fit/multistep": {
+      "100": {
+        "P1": [
+          0.003753553660270078
+        ],
+        "P2": [
+          0.0
+        ],
+        "R_oracle_changed": [
+          0.0013150973172014729
+        ],
+        "R_resp_changed": [
+          0.0005917937927406628
+        ],
+        "T_false_meaningless": [
+          0.8983870967741936
+        ],
+        "chains_changed": [
+          {
+            "changed": 40,
+            "divergent_set_has_new": 40,
+            "first_divergent_hop": {
+              "1": 2,
+              "2": 38
+            },
+            "queries": 18128
+          }
+        ],
+        "criteria_per_seed": [
+          {
+            "Cp": false,
+            "P1": false,
+            "P2": false,
+            "R": true,
+            "T": false
+          }
+        ],
+        "gain_child_fwd": [
+          {
+            "projection_gain_median": 0.12019692361354828,
+            "single_f1": 0.0,
+            "true_above_tau": 0.0
+          }
+        ],
+        "gain_parent_fwd": [
+          {
+            "projection_gain_median": 0.1943361461162567,
+            "single_f1": 0.0,
+            "true_above_tau": 0.0
+          }
+        ],
+        "grad_cos": [
+          0.7105485200881958
+        ],
+        "intrusion_by_hop": [
+          {
+            "chain/hop0": 0.0,
+            "chain/hop1": 0.0001340662287169862,
+            "chain/hop2": 0.012704781009695755,
+            "hop/hop0": 0.0
+          }
+        ],
+        "latent_new_mean_f1": [
+          0.0
+        ],
+        "outcome": null
+      },
+      "200": {
+        "P1": [
+          0.14497981284228023
+        ],
+        "P2": [
+          0.01579138707289619
+        ],
+        "R_oracle_changed": [
+          0.003353498158863756
+        ],
+        "R_resp_changed": [
+          0.003320620725933719
+        ],
+        "T_false_meaningless": [
+          0.19193548387096773
+        ],
+        "chains_changed": [
+          {
+            "changed": 84,
+            "divergent_set_has_new": 84,
+            "first_divergent_hop": {
+              "0": 2,
+              "1": 14,
+              "2": 68
+            },
+            "queries": 18128
+          }
+        ],
+        "criteria_per_seed": [
+          {
+            "Cp": false,
+            "P1": false,
+            "P2": false,
+            "R": true,
+            "T": false
+          }
+        ],
+        "gain_child_fwd": [
+          {
+            "projection_gain_median": 0.4739242494106293,
+            "single_f1": 0.0,
+            "true_above_tau": 0.0
+          }
+        ],
+        "gain_parent_fwd": [
+          {
+            "projection_gain_median": 0.4459083676338196,
+            "single_f1": 0.0,
+            "true_above_tau": 0.0
+          }
+        ],
+        "grad_cos": [
+          -0.2827206254005432
+        ],
+        "intrusion_by_hop": [
+          {
+            "chain/hop0": 0.00011032656663724625,
+            "chain/hop1": 0.0010725298297358896,
+            "chain/hop2": 0.02340354396522902,
+            "hop/hop0": 0.00146484375
+          }
+        ],
+        "latent_new_mean_f1": [
+          0.07570235856232625
+        ],
+        "outcome": null
+      }
+    },
+    "fit/multistep-oldchains": {
+      "100": {
+        "P1": [
+          0.0038732363139738026
+        ],
+        "P2": [
+          0.0
+        ],
+        "R_oracle_changed": [
+          0.0007561809573908469
+        ],
+        "R_resp_changed": [
+          0.0004274066280904787
+        ],
+        "T_false_meaningless": [
+          0.8596774193548387
+        ],
+        "chains_changed": [
+          {
+            "changed": 23,
+            "divergent_set_has_new": 23,
+            "first_divergent_hop": {
+              "1": 1,
+              "2": 22
+            },
+            "queries": 18128
+          }
+        ],
+        "criteria_per_seed": [
+          {
+            "Cp": false,
+            "P1": false,
+            "P2": false,
+            "R": true,
+            "T": false
+          }
+        ],
+        "gain_child_fwd": [
+          {
+            "projection_gain_median": 0.12507101893424988,
+            "single_f1": 0.0,
+            "true_above_tau": 0.0
+          }
+        ],
+        "gain_parent_fwd": [
+          {
+            "projection_gain_median": 0.18107666075229645,
+            "single_f1": 0.0,
+            "true_above_tau": 0.0
+          }
+        ],
+        "grad_cos": [
+          0.6527882218360901
+        ],
+        "intrusion_by_hop": [
+          {
+            "chain/hop0": 0.0,
+            "chain/hop1": 6.70331143584931e-05,
+            "chain/hop2": 0.007355399531929121,
+            "hop/hop0": 0.0
+          }
+        ],
+        "latent_new_mean_f1": [
+          0.0
+        ],
+        "outcome": null
+      },
+      "200": {
+        "P1": [
+          0.15122934375908148
+        ],
+        "P2": [
+          0.01689792894877464
+        ],
+        "R_oracle_changed": [
+          0.002564439768542872
+        ],
+        "R_resp_changed": [
+          0.002465807469752762
+        ],
+        "T_false_meaningless": [
+          0.2564516129032258
+        ],
+        "chains_changed": [
+          {
+            "changed": 63,
+            "divergent_set_has_new": 63,
+            "first_divergent_hop": {
+              "1": 14,
+              "2": 49
+            },
+            "queries": 18128
+          }
+        ],
+        "criteria_per_seed": [
+          {
+            "Cp": false,
+            "P1": false,
+            "P2": false,
+            "R": true,
+            "T": false
+          }
+        ],
+        "gain_child_fwd": [
+          {
+            "projection_gain_median": 0.48583078384399414,
+            "single_f1": 0.0,
+            "true_above_tau": 0.0
+          }
+        ],
+        "gain_parent_fwd": [
+          {
+            "projection_gain_median": 0.4458133578300476,
+            "single_f1": 0.0,
+            "true_above_tau": 0.0
+          }
+        ],
+        "grad_cos": [
+          -0.2161925733089447
+        ],
+        "intrusion_by_hop": [
+          {
+            "chain/hop0": 0.0,
+            "chain/hop1": 0.0009384636010189033,
+            "chain/hop2": 0.017385489802741558,
+            "hop/hop0": 0.001220703125
+          }
+        ],
+        "latent_new_mean_f1": [
+          0.07865390869614063
+        ],
+        "outcome": null
+      }
+    },
+    "fit/refit-copy7-multistep": {
+      "100": {
+        "P1": [
+          0.003272846556428645
+        ],
+        "P2": [
+          0.0
+        ],
+        "R_oracle_changed": [
+          0.11415044713308785
+        ],
+        "R_resp_changed": [
+          0.12407943187795897
+        ],
+        "T_false_meaningless": [
+          0.8758064516129033
+        ],
+        "chains_changed": [
+          {
+            "changed": 2844,
+            "divergent_set_has_new": 13,
+            "first_divergent_hop": {
+              "0": 2225,
+              "1": 542,
+              "2": 77
+            },
+            "queries": 18128
+          }
+        ],
+        "criteria_per_seed": [
+          {
+            "Cp": false,
+            "P1": false,
+            "P2": false,
+            "R": false,
+            "T": false
+          }
+        ],
+        "gain_child_fwd": [
+          {
+            "projection_gain_median": 0.23005804419517517,
+            "single_f1": 0.0,
+            "true_above_tau": 0.0
+          }
+        ],
+        "gain_parent_fwd": [
+          {
+            "projection_gain_median": 0.2377467155456543,
+            "single_f1": 0.0,
+            "true_above_tau": 0.0
+          }
+        ],
+        "grad_cos": [
+          0.35821619629859924
+        ],
+        "intrusion_by_hop": [
+          {
+            "chain/hop0": 0.0,
+            "chain/hop1": 0.0010011551790527532,
+            "chain/hop2": 0.026558891454965358,
+            "hop/hop0": 0.0017903645833333333
+          }
+        ],
+        "latent_new_mean_f1": [
+          0.009029360612351184
+        ],
+        "outcome": null
+      }
+    },
+    "v1/fold-in": {
+      "2250": {
+        "P1": [
+          0.7130226093262307
+        ],
+        "P2": [
+          0.6463172412500008
+        ],
+        "R_oracle_changed": [
+          0.016077064702788007
+        ],
+        "R_resp_changed": [
+          0.0038466596528143084
+        ],
+        "T_false_meaningless": [
+          0.6096774193548387
+        ],
+        "chains_changed": [
+          {
+            "changed": 456,
+            "divergent_set_has_new": 456,
+            "first_divergent_hop": {
+              "0": 17,
+              "1": 235,
+              "2": 204
+            },
+            "queries": 18128
+          }
+        ],
+        "criteria_per_seed": [
+          {
+            "Cp": false,
+            "P1": false,
+            "P2": false,
+            "R": false,
+            "T": false
+          }
+        ],
+        "gain_child_fwd": [
+          {
+            "projection_gain_median": 0.49500882625579834,
+            "single_f1": 0.0,
+            "true_above_tau": 0.0
+          }
+        ],
+        "gain_parent_fwd": [
+          {
+            "projection_gain_median": 0.5359957218170166,
+            "single_f1": 0.0,
+            "true_above_tau": 0.0
+          }
+        ],
+        "grad_cos": [
+          -0.6121570467948914
+        ],
+        "intrusion_by_hop": [
+          {
+            "chain/hop0": 0.0011584289496910855,
+            "chain/hop1": 0.018702238906019575,
+            "chain/hop2": 0.0779003677699766,
+            "hop/hop0": 0.0048828125
+          }
+        ],
+        "latent_new_mean_f1": [
+          0.5510167453714783
+        ],
+        "outcome": null
+      },
+      "9000": {
+        "P1": [
+          0.7216095923933485
+        ],
+        "P2": [
+          0.5944645082430896
+        ],
+        "R_oracle_changed": [
+          0.0260718043135192
+        ],
+        "R_resp_changed": [
+          0.015288006312467123
+        ],
+        "T_false_meaningless": [
+          0.8225806451612904
+        ],
+        "chains_changed": [
+          {
+            "changed": 699,
+            "divergent_set_has_new": 699,
+            "first_divergent_hop": {
+              "0": 90,
+              "1": 375,
+              "2": 234
+            },
+            "queries": 18128
+          }
+        ],
+        "criteria_per_seed": [
+          {
+            "Cp": false,
+            "P1": false,
+            "P2": false,
+            "R": false,
+            "T": false
+          }
+        ],
+        "gain_child_fwd": [
+          {
+            "projection_gain_median": 0.5054118633270264,
+            "single_f1": 0.0,
+            "true_above_tau": 0.0
+          }
+        ],
+        "gain_parent_fwd": [
+          {
+            "projection_gain_median": 0.5259004831314087,
+            "single_f1": 0.0,
+            "true_above_tau": 0.0
+          }
+        ],
+        "grad_cos": [
+          -0.6743000745773315
+        ],
+        "intrusion_by_hop": [
+          {
+            "chain/hop0": 0.006067961165048544,
+            "chain/hop1": 0.045783617106850784,
+            "chain/hop2": 0.10431293881644935,
+            "hop/hop0": 0.017171223958333332
+          }
+        ],
+        "latent_new_mean_f1": [
+          0.6899792690673984
+        ],
+        "outcome": null
+      }
+    },
+    "v1/fold-in-bce": {
+      "2250": {
+        "P1": [
+          0.9935922302912039
+        ],
+        "P2": [
+          0.9948961652466267
+        ],
+        "R_oracle_changed": [
+          0.015912677538137823
+        ],
+        "R_resp_changed": [
+          0.01449894792214624
+        ],
+        "T_false_meaningless": [
+          0.31451612903225806
+        ],
+        "chains_changed": [
+          {
+            "changed": 426,
+            "divergent_set_has_new": 426,
+            "first_divergent_hop": {
+              "0": 16,
+              "1": 224,
+              "2": 186
+            },
+            "queries": 18128
+          }
+        ],
+        "criteria_per_seed": [
+          {
+            "Cp": false,
+            "P1": true,
+            "P2": true,
+            "R": false,
+            "T": false
+          }
+        ],
+        "gain_child_fwd": [
+          {
+            "projection_gain_median": 0.6477192640304565,
+            "single_f1": 1.0,
+            "true_above_tau": 1.0
+          }
+        ],
+        "gain_parent_fwd": [
+          {
+            "projection_gain_median": 0.8354016542434692,
+            "single_f1": 1.0,
+            "true_above_tau": 1.0
+          }
+        ],
+        "grad_cos": [
+          -0.2975671887397766
+        ],
+        "intrusion_by_hop": [
+          {
+            "chain/hop0": 0.0010481023830538393,
+            "chain/hop1": 0.01990883496447245,
+            "chain/hop2": 0.07622868605817452,
+            "hop/hop0": 0.008219401041666666
+          }
+        ],
+        "latent_new_mean_f1": [
+          0.6551183059018357
+        ],
+        "outcome": null
+      }
+    },
+    "v1/random-code": {
+      "0": {
+        "P1": [
+          0.0
+        ],
+        "P2": [
+          0.0
+        ],
+        "R_oracle_changed": [
+          0.00039452919516044186
+        ],
+        "R_resp_changed": [
+          0.0
+        ],
+        "T_false_meaningless": [
+          1.0
+        ],
+        "chains_changed": [
+          {
+            "changed": 12,
+            "divergent_set_has_new": 12,
+            "first_divergent_hop": {
+              "1": 1,
+              "2": 11
+            },
+            "queries": 18128
+          }
+        ],
+        "criteria_per_seed": [
+          {
+            "Cp": false,
+            "P1": false,
+            "P2": false,
+            "R": true,
+            "T": false
+          }
+        ],
+        "gain_child_fwd": [
+          {
+            "projection_gain_median": 0.000265760812908411,
+            "single_f1": 0.0,
+            "true_above_tau": 0.0
+          }
+        ],
+        "gain_parent_fwd": [
+          {
+            "projection_gain_median": 0.0098192747682333,
+            "single_f1": 0.0,
+            "true_above_tau": 0.0
+          }
+        ],
+        "grad_cos": [
+          0.3057267367839813
+        ],
+        "intrusion_by_hop": [
+          {
+            "chain/hop0": 0.0,
+            "chain/hop1": 6.70331143584931e-05,
+            "chain/hop2": 0.0036776997659645604,
+            "hop/hop0": 0.0
+          }
+        ],
+        "latent_new_mean_f1": [
+          0.0
+        ],
+        "outcome": null
+      }
+    },
+    "v1/refit-copy7": {
+      "2250": {
+        "P1": [
+          0.8594686549469039
+        ],
+        "P2": [
+          0.7812615345391893
+        ],
+        "R_oracle_changed": [
+          0.05161756970015781
+        ],
+        "R_resp_changed": [
+          0.06825355076275644
+        ],
+        "T_false_meaningless": [
+          0.2838709677419355
+        ],
+        "chains_changed": [
+          {
+            "changed": 1345,
+            "divergent_set_has_new": 458,
+            "first_divergent_hop": {
+              "0": 628,
+              "1": 525,
+              "2": 192
+            },
+            "queries": 18128
+          }
+        ],
+        "criteria_per_seed": [
+          {
+            "Cp": false,
+            "P1": false,
+            "P2": false,
+            "R": false,
+            "T": false
+          }
+        ],
+        "gain_child_fwd": [
+          {
+            "projection_gain_median": 0.6567497253417969,
+            "single_f1": 0.4444444444444444,
+            "true_above_tau": 0.2857142857142857
+          }
+        ],
+        "gain_parent_fwd": [
+          {
+            "projection_gain_median": 0.8817686438560486,
+            "single_f1": 0.8333333333333334,
+            "true_above_tau": 0.7142857142857143
+          }
+        ],
+        "grad_cos": [
+          -0.7683727741241455
+        ],
+        "intrusion_by_hop": [
+          {
+            "chain/hop0": 0.10287952338923213,
+            "chain/hop1": 0.10639906522785071,
+            "chain/hop2": 0.14680778422669855,
+            "hop/hop0": 0.042073567708333336
+          }
+        ],
+        "latent_new_mean_f1": [
+          0.8382011726721815
+        ],
+        "outcome": null
+      }
+    }
+  },
+  "kept_types": {
+    "450": {
+      "2": [
+        "parent.parent",
+        "parent.child",
+        "parent.owns",
+        "parent.likes",
+        "child.parent",
+        "child.likes",
+        "owns.made-in",
+        "step.step",
+        "step.flip",
+        "step.near",
+        "flip.step",
+        "flip.flip",
+        "flip.near",
+        "near.step",
+        "near.flip",
+        "near.near",
+        "likes.made-in"
+      ],
+      "3": [
+        "parent.parent.parent",
+        "parent.parent.child",
+        "parent.parent.owns",
+        "parent.parent.likes",
+        "parent.child.parent",
+        "parent.child.child",
+        "parent.child.likes",
+        "parent.owns.made-in",
+        "parent.likes.made-in",
+        "child.parent.parent",
+        "child.parent.child",
+        "child.parent.owns",
+        "child.parent.likes",
+        "child.child.parent",
+        "child.likes.made-in",
+        "step.step.step",
+        "step.step.flip",
+        "step.step.near",
+        "step.flip.step",
+        "step.flip.flip",
+        "step.flip.near",
+        "step.near.step",
+        "step.near.flip",
+        "step.near.near",
+        "flip.step.step",
+        "flip.step.flip",
+        "flip.step.near",
+        "flip.flip.step",
+        "flip.flip.flip",
+        "flip.flip.near",
+        "flip.near.step",
+        "flip.near.flip",
+        "flip.near.near",
+        "near.step.step",
+        "near.step.flip",
+        "near.step.near",
+        "near.flip.step",
+        "near.flip.flip",
+        "near.flip.near",
+        "near.near.flip"
+      ]
+    }
+  }
+}
