@@ -1,0 +1,1881 @@
+{
+ "binding": {
+  "s1/d96": {
+   "base/all": {
+    "100": {
+     "edges_preserved": [
+      0.0
+     ],
+     "norm_ratio": [
+      0.7327228784561157
+     ],
+     "rows_all_f1": [
+      0.07415458937198068
+     ],
+     "snapped_rows_all_f1": [
+      0.011458217333953195
+     ]
+    },
+    "200": {
+     "edges_preserved": [
+      0.0
+     ],
+     "failing_checks": [
+      [
+       "L3_novel-adj_empty_rejection",
+       "L3_novel-adj_f1",
+       "L3_trained-adj_empty_rejection",
+       "L3_trained-adj_f1",
+       "L4_novel-adj_empty_rejection",
+       "L4_novel-adj_f1",
+       "L4_trained-adj_empty_rejection",
+       "L4_trained-adj_f1",
+       "edge_f1",
+       "held2_empty_rejection",
+       "held2_f1",
+       "identity",
+       "order",
+       "set_chain_f1",
+       "single_hop_set_f1"
+      ]
+     ],
+     "level": [
+      "not placed"
+     ],
+     "norm_ratio": [
+      0.8659443855285645
+     ],
+     "rows_all_f1": [
+      0.23402274054447966
+     ],
+     "snapped_level": [
+      "not placed"
+     ],
+     "snapped_rows_all_f1": [
+      0.008935469671874837
+     ]
+    }
+   },
+   "bce/all": {
+    "100": {
+     "edges_preserved": [
+      0.0
+     ],
+     "norm_ratio": [
+      0.8729831576347351
+     ],
+     "rows_all_f1": [
+      0.023631239935587762
+     ],
+     "snapped_rows_all_f1": [
+      0.01266614220954681
+     ]
+    },
+    "200": {
+     "edges_preserved": [
+      0.0
+     ],
+     "failing_checks": [
+      [
+       "L3_novel-adj_empty_rejection",
+       "L3_novel-adj_f1",
+       "L3_trained-adj_empty_rejection",
+       "L3_trained-adj_f1",
+       "L4_novel-adj_empty_rejection",
+       "L4_novel-adj_f1",
+       "L4_trained-adj_empty_rejection",
+       "L4_trained-adj_f1",
+       "edge_f1",
+       "held2_empty_rejection",
+       "held2_f1",
+       "identity",
+       "order",
+       "set_chain_f1",
+       "single_hop_set_f1"
+      ]
+     ],
+     "level": [
+      "not placed"
+     ],
+     "norm_ratio": [
+      1.073387622833252
+     ],
+     "rows_all_f1": [
+      0.12802153563023128
+     ],
+     "snapped_level": [
+      "not placed"
+     ],
+     "snapped_rows_all_f1": [
+      0.016469715194534256
+     ]
+    }
+   },
+   "bce/converse": {
+    "100": {
+     "edges_preserved": [
+      0.0
+     ],
+     "norm_ratio": [
+      0.8760290145874023
+     ],
+     "rows_all_f1": [
+      0.012106572976138194
+     ],
+     "rows_untold/all/empty_rejection": [
+      1.0
+     ],
+     "rows_untold/all/f1": [
+      0.03797061524334252
+     ],
+     "rows_untold/child/empty_rejection": [
+      1.0
+     ],
+     "rows_untold/child/f1": [
+      0.0
+     ],
+     "rows_untold/near/empty_rejection": [
+      null
+     ],
+     "rows_untold/near/f1": [
+      0.10441919191919193
+     ],
+     "snapped_rows_all_f1": [
+      0.027090517533259553
+     ],
+     "snapped_rows_untold/all/empty_rejection": [
+      0.5
+     ],
+     "snapped_rows_untold/all/f1": [
+      0.051035474360833215
+     ],
+     "snapped_rows_untold/child/empty_rejection": [
+      0.5
+     ],
+     "snapped_rows_untold/child/f1": [
+      0.006493506493506494
+     ],
+     "snapped_rows_untold/near/empty_rejection": [
+      null
+     ],
+     "snapped_rows_untold/near/f1": [
+      0.12898391812865498
+     ]
+    },
+    "200": {
+     "edges_preserved": [
+      0.0
+     ],
+     "failing_checks": [
+      [
+       "L3_novel-adj_empty_rejection",
+       "L3_novel-adj_f1",
+       "L3_trained-adj_empty_rejection",
+       "L3_trained-adj_f1",
+       "L4_novel-adj_empty_rejection",
+       "L4_novel-adj_f1",
+       "L4_trained-adj_empty_rejection",
+       "L4_trained-adj_f1",
+       "edge_f1",
+       "held2_empty_rejection",
+       "held2_f1",
+       "identity",
+       "order",
+       "set_chain_f1",
+       "single_hop_set_f1"
+      ]
+     ],
+     "level": [
+      "not placed"
+     ],
+     "norm_ratio": [
+      1.094040870666504
+     ],
+     "rows_all_f1": [
+      0.16596074191982121
+     ],
+     "rows_untold/all/empty_rejection": [
+      1.0
+     ],
+     "rows_untold/all/f1": [
+      0.08447427498229639
+     ],
+     "rows_untold/child/empty_rejection": [
+      1.0
+     ],
+     "rows_untold/child/f1": [
+      0.0
+     ],
+     "rows_untold/near/empty_rejection": [
+      null
+     ],
+     "rows_untold/near/f1": [
+      0.23230425620131503
+     ],
+     "snapped_level": [
+      "not placed"
+     ],
+     "snapped_rows_all_f1": [
+      0.030334740344851566
+     ],
+     "snapped_rows_untold/all/empty_rejection": [
+      1.0
+     ],
+     "snapped_rows_untold/all/f1": [
+      0.07070707070707072
+     ],
+     "snapped_rows_untold/child/empty_rejection": [
+      1.0
+     ],
+     "snapped_rows_untold/child/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/near/empty_rejection": [
+      null
+     ],
+     "snapped_rows_untold/near/f1": [
+      0.19444444444444442
+     ]
+    }
+   },
+   "bce/half": {
+    "100": {
+     "edges_preserved": [
+      0.0
+     ],
+     "norm_ratio": [
+      0.8895629644393921
+     ],
+     "rows_all_f1": [
+      0.02190502733980995
+     ],
+     "rows_untold/all/empty_rejection": [
+      0.5
+     ],
+     "rows_untold/all/f1": [
+      0.010734635734635735
+     ],
+     "rows_untold/child/empty_rejection": [
+      1.0
+     ],
+     "rows_untold/child/f1": [
+      0.0
+     ],
+     "rows_untold/flip/empty_rejection": [
+      null
+     ],
+     "rows_untold/flip/f1": [
+      0.019230769230769232
+     ],
+     "rows_untold/made-in/empty_rejection": [
+      null
+     ],
+     "rows_untold/made-in/f1": [
+      0.0
+     ],
+     "rows_untold/near/empty_rejection": [
+      null
+     ],
+     "rows_untold/near/f1": [
+      0.06190476190476191
+     ],
+     "rows_untold/owns/empty_rejection": [
+      0.8571428571428571
+     ],
+     "rows_untold/owns/f1": [
+      0.0
+     ],
+     "rows_untold/parent/empty_rejection": [
+      0.0
+     ],
+     "rows_untold/parent/f1": [
+      0.0
+     ],
+     "rows_untold/step/empty_rejection": [
+      null
+     ],
+     "rows_untold/step/f1": [
+      0.0
+     ],
+     "snapped_rows_all_f1": [
+      0.009244692928903455
+     ],
+     "snapped_rows_untold/all/empty_rejection": [
+      0.625
+     ],
+     "snapped_rows_untold/all/f1": [
+      0.01336002042142393
+     ],
+     "snapped_rows_untold/child/empty_rejection": [
+      0.5
+     ],
+     "snapped_rows_untold/child/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/flip/empty_rejection": [
+      null
+     ],
+     "snapped_rows_untold/flip/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/made-in/empty_rejection": [
+      null
+     ],
+     "snapped_rows_untold/made-in/f1": [
+      0.015873015873015872
+     ],
+     "snapped_rows_untold/near/empty_rejection": [
+      null
+     ],
+     "snapped_rows_untold/near/f1": [
+      0.011904761904761904
+     ],
+     "snapped_rows_untold/owns/empty_rejection": [
+      0.2857142857142857
+     ],
+     "snapped_rows_untold/owns/f1": [
+      0.03192425508214982
+     ],
+     "snapped_rows_untold/parent/empty_rejection": [
+      1.0
+     ],
+     "snapped_rows_untold/parent/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/step/empty_rejection": [
+      null
+     ],
+     "snapped_rows_untold/step/f1": [
+      0.03703703703703704
+     ]
+    },
+    "200": {
+     "edges_preserved": [
+      0.005434782608695652
+     ],
+     "failing_checks": [
+      [
+       "L3_novel-adj_empty_rejection",
+       "L3_novel-adj_f1",
+       "L3_trained-adj_empty_rejection",
+       "L3_trained-adj_f1",
+       "L4_novel-adj_empty_rejection",
+       "L4_novel-adj_f1",
+       "L4_trained-adj_empty_rejection",
+       "L4_trained-adj_f1",
+       "edge_empty_rejection",
+       "edge_f1",
+       "held2_empty_rejection",
+       "held2_f1",
+       "identity",
+       "order",
+       "set_chain_f1",
+       "single_hop_empty_rejection",
+       "single_hop_set_f1"
+      ]
+     ],
+     "level": [
+      "not placed"
+     ],
+     "norm_ratio": [
+      1.0989580154418945
+     ],
+     "rows_all_f1": [
+      0.14128375650114783
+     ],
+     "rows_untold/all/empty_rejection": [
+      0.125
+     ],
+     "rows_untold/all/f1": [
+      0.04002085877085877
+     ],
+     "rows_untold/child/empty_rejection": [
+      1.0
+     ],
+     "rows_untold/child/f1": [
+      0.06666666666666667
+     ],
+     "rows_untold/flip/empty_rejection": [
+      null
+     ],
+     "rows_untold/flip/f1": [
+      0.0
+     ],
+     "rows_untold/made-in/empty_rejection": [
+      null
+     ],
+     "rows_untold/made-in/f1": [
+      0.060714285714285714
+     ],
+     "rows_untold/near/empty_rejection": [
+      null
+     ],
+     "rows_untold/near/f1": [
+      0.09743589743589744
+     ],
+     "rows_untold/owns/empty_rejection": [
+      0.0
+     ],
+     "rows_untold/owns/f1": [
+      0.0
+     ],
+     "rows_untold/parent/empty_rejection": [
+      0.0
+     ],
+     "rows_untold/parent/f1": [
+      0.00816326530612245
+     ],
+     "rows_untold/step/empty_rejection": [
+      null
+     ],
+     "rows_untold/step/f1": [
+      0.0
+     ],
+     "snapped_level": [
+      "not placed"
+     ],
+     "snapped_rows_all_f1": [
+      0.018832120495985538
+     ],
+     "snapped_rows_untold/all/empty_rejection": [
+      0.5
+     ],
+     "snapped_rows_untold/all/f1": [
+      0.009522671535648513
+     ],
+     "snapped_rows_untold/child/empty_rejection": [
+      0.0
+     ],
+     "snapped_rows_untold/child/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/flip/empty_rejection": [
+      null
+     ],
+     "snapped_rows_untold/flip/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/made-in/empty_rejection": [
+      null
+     ],
+     "snapped_rows_untold/made-in/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/near/empty_rejection": [
+      null
+     ],
+     "snapped_rows_untold/near/f1": [
+      0.03235999177156101
+     ],
+     "snapped_rows_untold/owns/empty_rejection": [
+      0.2857142857142857
+     ],
+     "snapped_rows_untold/owns/f1": [
+      0.040225825872342545
+     ],
+     "snapped_rows_untold/parent/empty_rejection": [
+      0.8571428571428571
+     ],
+     "snapped_rows_untold/parent/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/step/empty_rejection": [
+      null
+     ],
+     "snapped_rows_untold/step/f1": [
+      0.0
+     ]
+    }
+   }
+  },
+  "s64/d96": {
+   "base/all": {
+    "100": {
+     "edges_preserved": [
+      0.0
+     ],
+     "norm_ratio": [
+      1.1182876825332642
+     ],
+     "rows_all_f1": [
+      0.052657004830917876
+     ],
+     "snapped_rows_all_f1": [
+      0.0013175230566534913
+     ]
+    },
+    "200": {
+     "edges_preserved": [
+      0.005434782608695652
+     ],
+     "failing_checks": [
+      [
+       "L3_novel-adj_f1",
+       "L3_trained-adj_f1",
+       "L4_novel-adj_empty_rejection",
+       "L4_novel-adj_f1",
+       "L4_trained-adj_empty_rejection",
+       "L4_trained-adj_f1",
+       "edge_f1",
+       "held2_empty_rejection",
+       "held2_f1",
+       "identity",
+       "order",
+       "set_chain_f1",
+       "single_hop_set_f1"
+      ]
+     ],
+     "level": [
+      "not placed"
+     ],
+     "norm_ratio": [
+      1.2961530685424805
+     ],
+     "rows_all_f1": [
+      0.16356953409383074
+     ],
+     "snapped_level": [
+      "not placed"
+     ],
+     "snapped_rows_all_f1": [
+      0.0
+     ]
+    }
+   },
+   "bce/all": {
+    "100": {
+     "edges_preserved": [
+      0.0
+     ],
+     "norm_ratio": [
+      1.2720794677734375
+     ],
+     "rows_all_f1": [
+      0.0
+     ],
+     "snapped_rows_all_f1": [
+      0.0
+     ]
+    },
+    "200": {
+     "edges_preserved": [
+      0.0
+     ],
+     "failing_checks": [
+      [
+       "L3_novel-adj_f1",
+       "L3_trained-adj_f1",
+       "L4_novel-adj_empty_rejection",
+       "L4_novel-adj_f1",
+       "L4_trained-adj_empty_rejection",
+       "L4_trained-adj_f1",
+       "edge_f1",
+       "held2_empty_rejection",
+       "held2_f1",
+       "identity",
+       "order",
+       "set_chain_f1",
+       "single_hop_set_f1"
+      ]
+     ],
+     "level": [
+      "not placed"
+     ],
+     "norm_ratio": [
+      1.5173583030700684
+     ],
+     "rows_all_f1": [
+      0.05928624515581037
+     ],
+     "snapped_level": [
+      "not placed"
+     ],
+     "snapped_rows_all_f1": [
+      0.0036231884057971015
+     ]
+    }
+   },
+   "bce/converse": {
+    "100": {
+     "edges_preserved": [
+      0.0
+     ],
+     "norm_ratio": [
+      1.2739191055297852
+     ],
+     "rows_all_f1": [
+      0.0
+     ],
+     "rows_untold/all/empty_rejection": [
+      1.0
+     ],
+     "rows_untold/all/f1": [
+      0.0
+     ],
+     "rows_untold/child/empty_rejection": [
+      1.0
+     ],
+     "rows_untold/child/f1": [
+      0.0
+     ],
+     "rows_untold/near/empty_rejection": [
+      null
+     ],
+     "rows_untold/near/f1": [
+      0.0
+     ],
+     "snapped_rows_all_f1": [
+      0.0007246376811594202
+     ],
+     "snapped_rows_untold/all/empty_rejection": [
+      1.0
+     ],
+     "snapped_rows_untold/all/f1": [
+      0.0022727272727272726
+     ],
+     "snapped_rows_untold/child/empty_rejection": [
+      1.0
+     ],
+     "snapped_rows_untold/child/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/near/empty_rejection": [
+      null
+     ],
+     "snapped_rows_untold/near/f1": [
+      0.0062499999999999995
+     ]
+    },
+    "200": {
+     "edges_preserved": [
+      0.0
+     ],
+     "failing_checks": [
+      [
+       "L3_novel-adj_f1",
+       "L3_trained-adj_f1",
+       "L4_novel-adj_empty_rejection",
+       "L4_novel-adj_f1",
+       "L4_trained-adj_empty_rejection",
+       "L4_trained-adj_f1",
+       "edge_f1",
+       "held2_empty_rejection",
+       "held2_f1",
+       "identity",
+       "order",
+       "set_chain_f1",
+       "single_hop_set_f1"
+      ]
+     ],
+     "level": [
+      "not placed"
+     ],
+     "norm_ratio": [
+      1.5411341190338135
+     ],
+     "rows_all_f1": [
+      0.05350241545893719
+     ],
+     "rows_untold/all/empty_rejection": [
+      1.0
+     ],
+     "rows_untold/all/f1": [
+      0.0375
+     ],
+     "rows_untold/child/empty_rejection": [
+      1.0
+     ],
+     "rows_untold/child/f1": [
+      0.0
+     ],
+     "rows_untold/near/empty_rejection": [
+      null
+     ],
+     "rows_untold/near/f1": [
+      0.103125
+     ],
+     "snapped_level": [
+      "not placed"
+     ],
+     "snapped_rows_all_f1": [
+      0.0010351966873706003
+     ],
+     "snapped_rows_untold/all/empty_rejection": [
+      1.0
+     ],
+     "snapped_rows_untold/all/f1": [
+      0.0032467532467532465
+     ],
+     "snapped_rows_untold/child/empty_rejection": [
+      1.0
+     ],
+     "snapped_rows_untold/child/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/near/empty_rejection": [
+      null
+     ],
+     "snapped_rows_untold/near/f1": [
+      0.008928571428571428
+     ]
+    }
+   },
+   "bce/half": {
+    "100": {
+     "edges_preserved": [
+      0.0
+     ],
+     "norm_ratio": [
+      1.2862110137939453
+     ],
+     "rows_all_f1": [
+      0.01147342995169082
+     ],
+     "rows_untold/all/empty_rejection": [
+      0.9375
+     ],
+     "rows_untold/all/f1": [
+      0.009259259259259259
+     ],
+     "rows_untold/child/empty_rejection": [
+      1.0
+     ],
+     "rows_untold/child/f1": [
+      0.0
+     ],
+     "rows_untold/flip/empty_rejection": [
+      null
+     ],
+     "rows_untold/flip/f1": [
+      0.0
+     ],
+     "rows_untold/made-in/empty_rejection": [
+      null
+     ],
+     "rows_untold/made-in/f1": [
+      0.0
+     ],
+     "rows_untold/near/empty_rejection": [
+      null
+     ],
+     "rows_untold/near/f1": [
+      0.06666666666666667
+     ],
+     "rows_untold/owns/empty_rejection": [
+      1.0
+     ],
+     "rows_untold/owns/f1": [
+      0.0
+     ],
+     "rows_untold/parent/empty_rejection": [
+      0.8571428571428571
+     ],
+     "rows_untold/parent/f1": [
+      0.0
+     ],
+     "rows_untold/step/empty_rejection": [
+      null
+     ],
+     "rows_untold/step/f1": [
+      0.0
+     ],
+     "snapped_rows_all_f1": [
+      0.0
+     ],
+     "snapped_rows_untold/all/empty_rejection": [
+      0.9375
+     ],
+     "snapped_rows_untold/all/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/child/empty_rejection": [
+      1.0
+     ],
+     "snapped_rows_untold/child/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/flip/empty_rejection": [
+      null
+     ],
+     "snapped_rows_untold/flip/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/made-in/empty_rejection": [
+      null
+     ],
+     "snapped_rows_untold/made-in/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/near/empty_rejection": [
+      null
+     ],
+     "snapped_rows_untold/near/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/owns/empty_rejection": [
+      1.0
+     ],
+     "snapped_rows_untold/owns/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/parent/empty_rejection": [
+      0.8571428571428571
+     ],
+     "snapped_rows_untold/parent/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/step/empty_rejection": [
+      null
+     ],
+     "snapped_rows_untold/step/f1": [
+      0.0
+     ]
+    },
+    "200": {
+     "edges_preserved": [
+      0.0
+     ],
+     "failing_checks": [
+      [
+       "L3_novel-adj_f1",
+       "L3_trained-adj_f1",
+       "L4_novel-adj_empty_rejection",
+       "L4_novel-adj_f1",
+       "L4_trained-adj_empty_rejection",
+       "L4_trained-adj_f1",
+       "edge_empty_rejection",
+       "edge_f1",
+       "held2_empty_rejection",
+       "held2_f1",
+       "identity",
+       "order",
+       "set_chain_f1",
+       "single_hop_set_f1"
+      ]
+     ],
+     "level": [
+      "not placed"
+     ],
+     "norm_ratio": [
+      1.573814034461975
+     ],
+     "rows_all_f1": [
+      0.08122875514179861
+     ],
+     "rows_untold/all/empty_rejection": [
+      0.625
+     ],
+     "rows_untold/all/f1": [
+      0.010030864197530864
+     ],
+     "rows_untold/child/empty_rejection": [
+      1.0
+     ],
+     "rows_untold/child/f1": [
+      0.0
+     ],
+     "rows_untold/flip/empty_rejection": [
+      null
+     ],
+     "rows_untold/flip/f1": [
+      0.0
+     ],
+     "rows_untold/made-in/empty_rejection": [
+      null
+     ],
+     "rows_untold/made-in/f1": [
+      0.0
+     ],
+     "rows_untold/near/empty_rejection": [
+      null
+     ],
+     "rows_untold/near/f1": [
+      0.07222222222222222
+     ],
+     "rows_untold/owns/empty_rejection": [
+      1.0
+     ],
+     "rows_untold/owns/f1": [
+      0.0
+     ],
+     "rows_untold/parent/empty_rejection": [
+      0.14285714285714285
+     ],
+     "rows_untold/parent/f1": [
+      0.0
+     ],
+     "rows_untold/step/empty_rejection": [
+      null
+     ],
+     "rows_untold/step/f1": [
+      0.0
+     ],
+     "snapped_level": [
+      "not placed"
+     ],
+     "snapped_rows_all_f1": [
+      0.006038647342995168
+     ],
+     "snapped_rows_untold/all/empty_rejection": [
+      0.9375
+     ],
+     "snapped_rows_untold/all/f1": [
+      0.011574074074074073
+     ],
+     "snapped_rows_untold/child/empty_rejection": [
+      1.0
+     ],
+     "snapped_rows_untold/child/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/flip/empty_rejection": [
+      null
+     ],
+     "snapped_rows_untold/flip/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/made-in/empty_rejection": [
+      null
+     ],
+     "snapped_rows_untold/made-in/f1": [
+      0.03571428571428571
+     ],
+     "snapped_rows_untold/near/empty_rejection": [
+      null
+     ],
+     "snapped_rows_untold/near/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/owns/empty_rejection": [
+      1.0
+     ],
+     "snapped_rows_untold/owns/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/parent/empty_rejection": [
+      0.8571428571428571
+     ],
+     "snapped_rows_untold/parent/f1": [
+      0.047619047619047616
+     ],
+     "snapped_rows_untold/step/empty_rejection": [
+      null
+     ],
+     "snapped_rows_untold/step/f1": [
+      0.0
+     ]
+    }
+   }
+  },
+  "s8/d96": {
+   "base/all": {
+    "100": {
+     "edges_preserved": [
+      0.0
+     ],
+     "norm_ratio": [
+      0.9358379244804382
+     ],
+     "rows_all_f1": [
+      0.089573268921095
+     ],
+     "snapped_rows_all_f1": [
+      0.0016945373467112598
+     ]
+    },
+    "200": {
+     "edges_preserved": [
+      0.0
+     ],
+     "failing_checks": [
+      [
+       "L3_novel-adj_f1",
+       "L3_trained-adj_empty_rejection",
+       "L3_trained-adj_f1",
+       "L4_novel-adj_empty_rejection",
+       "L4_novel-adj_f1",
+       "L4_trained-adj_empty_rejection",
+       "L4_trained-adj_f1",
+       "edge_f1",
+       "held2_empty_rejection",
+       "held2_f1",
+       "identity",
+       "order",
+       "set_chain_f1",
+       "single_hop_set_f1"
+      ]
+     ],
+     "level": [
+      "not placed"
+     ],
+     "norm_ratio": [
+      1.1016877889633179
+     ],
+     "rows_all_f1": [
+      0.24081948647166038
+     ],
+     "snapped_level": [
+      "not placed"
+     ],
+     "snapped_rows_all_f1": [
+      0.00042625745950554135
+     ]
+    }
+   },
+   "bce/all": {
+    "100": {
+     "edges_preserved": [
+      0.005434782608695652
+     ],
+     "norm_ratio": [
+      1.0921021699905396
+     ],
+     "rows_all_f1": [
+      0.020531400966183572
+     ],
+     "snapped_rows_all_f1": [
+      0.003397822619790583
+     ]
+    },
+    "200": {
+     "edges_preserved": [
+      0.0
+     ],
+     "failing_checks": [
+      [
+       "L3_novel-adj_empty_rejection",
+       "L3_novel-adj_f1",
+       "L3_trained-adj_empty_rejection",
+       "L3_trained-adj_f1",
+       "L4_novel-adj_empty_rejection",
+       "L4_novel-adj_f1",
+       "L4_trained-adj_empty_rejection",
+       "L4_trained-adj_f1",
+       "edge_f1",
+       "held2_empty_rejection",
+       "held2_f1",
+       "identity",
+       "order",
+       "set_chain_f1",
+       "single_hop_set_f1"
+      ]
+     ],
+     "level": [
+      "not placed"
+     ],
+     "norm_ratio": [
+      1.3411911725997925
+     ],
+     "rows_all_f1": [
+      0.1067802000027064
+     ],
+     "snapped_level": [
+      "not placed"
+     ],
+     "snapped_rows_all_f1": [
+      0.004585496912862642
+     ]
+    }
+   },
+   "bce/converse": {
+    "100": {
+     "edges_preserved": [
+      0.005434782608695652
+     ],
+     "norm_ratio": [
+      1.0867806673049927
+     ],
+     "rows_all_f1": [
+      0.008454106280193236
+     ],
+     "rows_untold/all/empty_rejection": [
+      1.0
+     ],
+     "rows_untold/all/f1": [
+      0.026515151515151512
+     ],
+     "rows_untold/child/empty_rejection": [
+      1.0
+     ],
+     "rows_untold/child/f1": [
+      0.0
+     ],
+     "rows_untold/near/empty_rejection": [
+      null
+     ],
+     "rows_untold/near/f1": [
+      0.07291666666666666
+     ],
+     "snapped_rows_all_f1": [
+      0.0
+     ],
+     "snapped_rows_untold/all/empty_rejection": [
+      1.0
+     ],
+     "snapped_rows_untold/all/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/child/empty_rejection": [
+      1.0
+     ],
+     "snapped_rows_untold/child/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/near/empty_rejection": [
+      null
+     ],
+     "snapped_rows_untold/near/f1": [
+      0.0
+     ]
+    },
+    "200": {
+     "edges_preserved": [
+      0.0
+     ],
+     "failing_checks": [
+      [
+       "L3_novel-adj_empty_rejection",
+       "L3_novel-adj_f1",
+       "L3_trained-adj_empty_rejection",
+       "L3_trained-adj_f1",
+       "L4_novel-adj_empty_rejection",
+       "L4_novel-adj_f1",
+       "L4_trained-adj_empty_rejection",
+       "L4_trained-adj_f1",
+       "edge_f1",
+       "held2_empty_rejection",
+       "held2_f1",
+       "identity",
+       "order",
+       "set_chain_f1",
+       "single_hop_set_f1"
+      ]
+     ],
+     "level": [
+      "not placed"
+     ],
+     "norm_ratio": [
+      1.3405637741088867
+     ],
+     "rows_all_f1": [
+      0.11815044858523119
+     ],
+     "rows_untold/all/empty_rejection": [
+      1.0
+     ],
+     "rows_untold/all/f1": [
+      0.07492784992784994
+     ],
+     "rows_untold/child/empty_rejection": [
+      1.0
+     ],
+     "rows_untold/child/f1": [
+      0.0
+     ],
+     "rows_untold/near/empty_rejection": [
+      null
+     ],
+     "rows_untold/near/f1": [
+      0.20605158730158732
+     ],
+     "snapped_level": [
+      "not placed"
+     ],
+     "snapped_rows_all_f1": [
+      0.002898550724637681
+     ],
+     "snapped_rows_untold/all/empty_rejection": [
+      1.0
+     ],
+     "snapped_rows_untold/all/f1": [
+      0.009090909090909092
+     ],
+     "snapped_rows_untold/child/empty_rejection": [
+      1.0
+     ],
+     "snapped_rows_untold/child/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/near/empty_rejection": [
+      null
+     ],
+     "snapped_rows_untold/near/f1": [
+      0.025
+     ]
+    }
+   },
+   "bce/half": {
+    "100": {
+     "edges_preserved": [
+      0.0
+     ],
+     "norm_ratio": [
+      1.1130273342132568
+     ],
+     "rows_all_f1": [
+      0.036231884057971016
+     ],
+     "rows_untold/all/empty_rejection": [
+      0.6875
+     ],
+     "rows_untold/all/f1": [
+      0.017746913580246913
+     ],
+     "rows_untold/child/empty_rejection": [
+      1.0
+     ],
+     "rows_untold/child/f1": [
+      0.0
+     ],
+     "rows_untold/flip/empty_rejection": [
+      null
+     ],
+     "rows_untold/flip/f1": [
+      0.0
+     ],
+     "rows_untold/made-in/empty_rejection": [
+      null
+     ],
+     "rows_untold/made-in/f1": [
+      0.02380952380952381
+     ],
+     "rows_untold/near/empty_rejection": [
+      null
+     ],
+     "rows_untold/near/f1": [
+      0.09444444444444444
+     ],
+     "rows_untold/owns/empty_rejection": [
+      0.8571428571428571
+     ],
+     "rows_untold/owns/f1": [
+      0.0
+     ],
+     "rows_untold/parent/empty_rejection": [
+      0.42857142857142855
+     ],
+     "rows_untold/parent/f1": [
+      0.0
+     ],
+     "rows_untold/step/empty_rejection": [
+      null
+     ],
+     "rows_untold/step/f1": [
+      0.0
+     ],
+     "snapped_rows_all_f1": [
+      0.000966183574879227
+     ],
+     "snapped_rows_untold/all/empty_rejection": [
+      1.0
+     ],
+     "snapped_rows_untold/all/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/child/empty_rejection": [
+      1.0
+     ],
+     "snapped_rows_untold/child/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/flip/empty_rejection": [
+      null
+     ],
+     "snapped_rows_untold/flip/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/made-in/empty_rejection": [
+      null
+     ],
+     "snapped_rows_untold/made-in/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/near/empty_rejection": [
+      null
+     ],
+     "snapped_rows_untold/near/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/owns/empty_rejection": [
+      1.0
+     ],
+     "snapped_rows_untold/owns/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/parent/empty_rejection": [
+      1.0
+     ],
+     "snapped_rows_untold/parent/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/step/empty_rejection": [
+      null
+     ],
+     "snapped_rows_untold/step/f1": [
+      0.0
+     ]
+    },
+    "200": {
+     "edges_preserved": [
+      0.0
+     ],
+     "failing_checks": [
+      [
+       "L3_novel-adj_empty_rejection",
+       "L3_novel-adj_f1",
+       "L3_trained-adj_empty_rejection",
+       "L3_trained-adj_f1",
+       "L4_novel-adj_empty_rejection",
+       "L4_novel-adj_f1",
+       "L4_trained-adj_empty_rejection",
+       "L4_trained-adj_f1",
+       "edge_empty_rejection",
+       "edge_f1",
+       "held2_empty_rejection",
+       "held2_f1",
+       "identity",
+       "order",
+       "set_chain_f1",
+       "single_hop_empty_rejection",
+       "single_hop_set_f1"
+      ]
+     ],
+     "level": [
+      "not placed"
+     ],
+     "norm_ratio": [
+      1.3680716753005981
+     ],
+     "rows_all_f1": [
+      0.1424683207291903
+     ],
+     "rows_untold/all/empty_rejection": [
+      0.375
+     ],
+     "rows_untold/all/f1": [
+      0.04200868575868576
+     ],
+     "rows_untold/child/empty_rejection": [
+      1.0
+     ],
+     "rows_untold/child/f1": [
+      0.0
+     ],
+     "rows_untold/flip/empty_rejection": [
+      null
+     ],
+     "rows_untold/flip/f1": [
+      0.0
+     ],
+     "rows_untold/made-in/empty_rejection": [
+      null
+     ],
+     "rows_untold/made-in/f1": [
+      0.0586734693877551
+     ],
+     "rows_untold/near/empty_rejection": [
+      null
+     ],
+     "rows_untold/near/f1": [
+      0.17993506493506492
+     ],
+     "rows_untold/owns/empty_rejection": [
+      0.5714285714285714
+     ],
+     "rows_untold/owns/f1": [
+      0.0
+     ],
+     "rows_untold/parent/empty_rejection": [
+      0.0
+     ],
+     "rows_untold/parent/f1": [
+      0.02197802197802198
+     ],
+     "rows_untold/step/empty_rejection": [
+      null
+     ],
+     "rows_untold/step/f1": [
+      0.027777777777777776
+     ],
+     "snapped_level": [
+      "not placed"
+     ],
+     "snapped_rows_all_f1": [
+      0.0013356067064506964
+     ],
+     "snapped_rows_untold/all/empty_rejection": [
+      0.9375
+     ],
+     "snapped_rows_untold/all/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/child/empty_rejection": [
+      1.0
+     ],
+     "snapped_rows_untold/child/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/flip/empty_rejection": [
+      null
+     ],
+     "snapped_rows_untold/flip/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/made-in/empty_rejection": [
+      null
+     ],
+     "snapped_rows_untold/made-in/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/near/empty_rejection": [
+      null
+     ],
+     "snapped_rows_untold/near/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/owns/empty_rejection": [
+      0.8571428571428571
+     ],
+     "snapped_rows_untold/owns/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/parent/empty_rejection": [
+      1.0
+     ],
+     "snapped_rows_untold/parent/f1": [
+      0.0
+     ],
+     "snapped_rows_untold/step/empty_rejection": [
+      null
+     ],
+     "snapped_rows_untold/step/f1": [
+      0.0
+     ]
+    }
+   }
+  }
+ },
+ "d_star": {
+  "1": null,
+  "64": null,
+  "8": null
+ },
+ "flat": {
+  "s8/d64": {
+   "failing_checks": [
+    "L3_novel-adj_f1",
+    "L3_trained-adj_empty_rejection",
+    "L3_trained-adj_f1",
+    "L4_novel-adj_empty_rejection",
+    "L4_novel-adj_f1",
+    "L4_trained-adj_empty_rejection",
+    "L4_trained-adj_f1",
+    "edge_f1",
+    "held2_empty_rejection",
+    "held2_f1",
+    "identity",
+    "order",
+    "set_chain_f1",
+    "single_hop_set_f1"
+   ],
+   "mean_pass": false,
+   "mean_values": {
+    "L3_novel-adj_empty_rejection": 0.9527728174603174,
+    "L3_novel-adj_f1": 0.04579429233739878,
+    "L3_trained-adj_empty_rejection": 0.9465638528138528,
+    "L3_trained-adj_f1": 0.01780789260543809,
+    "L4_novel-adj_empty_rejection": 0.8102469362234986,
+    "L4_novel-adj_f1": 0.0508018968607595,
+    "L4_trained-adj_empty_rejection": 0.8948317307692308,
+    "L4_trained-adj_f1": 0.019271764524883123,
+    "edge_empty_rejection": 0.9944196428571429,
+    "edge_f1": 0.053438550643367055,
+    "held2_empty_rejection": 0.2611111111111111,
+    "held2_f1": 0.055676357892525744,
+    "identity": 0.0234375,
+    "order": 0.5234375,
+    "set_chain_f1": 0.1840287603886489,
+    "single_hop_empty_rejection": 0.9944444444444445,
+    "single_hop_set_f1": 0.10654208205310493
+   },
+   "seed_passes": 0,
+   "seeds": [
+    460
+   ],
+   "still_improving_seeds": 0
+  }
+ },
+ "reading_A_dimension": "undefined",
+ "reading_B_shared_positions": "not shared",
+ "reading_C_new_context": {
+  "s1": {
+   "200": "not placed"
+  },
+  "s64": {
+   "200": "not placed"
+  },
+  "s8": {
+   "200": "not placed"
+  }
+ },
+ "reading_D_untold_facts": {
+  "s1": {
+   "converse": "not supplied",
+   "half": "not supplied"
+  },
+  "s64": {
+   "converse": "not supplied",
+   "half": "not supplied"
+  },
+  "s8": {
+   "converse": "not supplied",
+   "half": "not supplied"
+  }
+ },
+ "shared_positions": {
+  "s64/d32": {
+   "seeds": [
+    {
+     "distinct_images": 0.6351744186046512,
+     "edges_preserved": 0.004755434782608696,
+     "median_relative_distance": 1.0730061829090118,
+     "random_edges_preserved": 0.010869565217391304,
+     "seed": 460,
+     "shared": false,
+     "snapped_acquisition": {
+      "edge_empty_rejection": 0.5818452380952381,
+      "edge_f1": 0.010237740929705214,
+      "single_hop_empty_rejection": 0.7950487012987013,
+      "single_hop_set_f1": 0.04466269834403308
+     },
+     "snapped_full_gate_pairs": "0/4"
+    }
+   ],
+   "shared_seeds": 0
+  },
+  "s64/d96": {
+   "seeds": [
+    {
+     "distinct_images": 0.5843023255813953,
+     "edges_preserved": 0.004755434782608696,
+     "median_relative_distance": 1.2326267808675766,
+     "random_edges_preserved": 0.005434782608695652,
+     "seed": 460,
+     "shared": false,
+     "snapped_acquisition": {
+      "edge_empty_rejection": 0.9322916666666666,
+      "edge_f1": 0.0024872448979591836,
+      "single_hop_empty_rejection": 0.9815340909090908,
+      "single_hop_set_f1": 0.024124589273934016
+     },
+     "snapped_full_gate_pairs": "0/4"
+    }
+   ],
+   "shared_seeds": 0
+  },
+  "s8/d32": {
+   "seeds": [
+    {
+     "distinct_images": 0.6191860465116279,
+     "edges_preserved": 0.009510869565217392,
+     "median_relative_distance": 1.061303049325943,
+     "random_edges_preserved": 0.010869565217391304,
+     "seed": 460,
+     "shared": false,
+     "snapped_acquisition": {
+      "edge_empty_rejection": 0.7098214285714286,
+      "edge_f1": 0.008942158901040479,
+      "single_hop_empty_rejection": 0.8981331168831168,
+      "single_hop_set_f1": 0.043315483006738376
+     },
+     "snapped_full_gate_pairs": "0/4"
+    }
+   ],
+   "shared_seeds": 0
+  },
+  "s8/d96": {
+   "seeds": [
+    {
+     "distinct_images": 0.3691860465116279,
+     "edges_preserved": 0.007472826086956522,
+     "median_relative_distance": 1.28529654443264,
+     "random_edges_preserved": 0.016304347826086956,
+     "seed": 460,
+     "shared": false,
+     "snapped_acquisition": {
+      "edge_empty_rejection": 0.9375,
+      "edge_f1": 0.007198471342560012,
+      "single_hop_empty_rejection": 0.9375,
+      "single_hop_set_f1": 0.023728800456288723
+     },
+     "snapped_full_gate_pairs": "0/4"
+    }
+   ],
+   "shared_seeds": 0
+  }
+ },
+ "tables": {
+  "1": {
+   "32": {
+    "failing_checks": [
+     "L3_novel-adj_empty_rejection",
+     "L3_novel-adj_f1",
+     "L3_trained-adj_empty_rejection",
+     "L3_trained-adj_f1",
+     "L4_novel-adj_empty_rejection",
+     "L4_novel-adj_f1",
+     "L4_trained-adj_empty_rejection",
+     "L4_trained-adj_f1",
+     "edge_empty_rejection",
+     "edge_f1",
+     "held2_empty_rejection",
+     "held2_f1",
+     "identity",
+     "order",
+     "set_chain_f1",
+     "single_hop_empty_rejection",
+     "single_hop_set_f1"
+    ],
+    "mean_pass": false,
+    "mean_values": {
+     "L3_novel-adj_empty_rejection": 0.8104761904761905,
+     "L3_novel-adj_f1": 0.15779585875860472,
+     "L3_trained-adj_empty_rejection": 0.8620025807525807,
+     "L3_trained-adj_f1": 0.08011851684875582,
+     "L4_novel-adj_empty_rejection": 0.8000664844414844,
+     "L4_novel-adj_f1": 0.14228282063559006,
+     "L4_trained-adj_empty_rejection": 0.9027014652014652,
+     "L4_trained-adj_f1": 0.07040829443665578,
+     "edge_empty_rejection": 0.5029761904761905,
+     "edge_f1": 0.26444445035756564,
+     "held2_empty_rejection": 0.6555555555555556,
+     "held2_f1": 0.20885050214699016,
+     "identity": 0.0,
+     "order": 0.6875,
+     "set_chain_f1": 0.4510439344985646,
+     "single_hop_empty_rejection": 0.773538961038961,
+     "single_hop_set_f1": 0.3206883707834706
+    },
+    "seed_passes": 0,
+    "seeds": [
+     460
+    ],
+    "still_improving_seeds": 1
+   },
+   "96": {
+    "failing_checks": [
+     "L3_novel-adj_empty_rejection",
+     "L3_novel-adj_f1",
+     "L3_trained-adj_empty_rejection",
+     "L3_trained-adj_f1",
+     "L4_novel-adj_empty_rejection",
+     "L4_novel-adj_f1",
+     "L4_trained-adj_empty_rejection",
+     "L4_trained-adj_f1",
+     "edge_f1",
+     "held2_empty_rejection",
+     "held2_f1",
+     "identity",
+     "order",
+     "set_chain_f1",
+     "single_hop_set_f1"
+    ],
+    "mean_pass": false,
+    "mean_values": {
+     "L3_novel-adj_empty_rejection": 0.6018055555555556,
+     "L3_novel-adj_f1": 0.24096957536980534,
+     "L3_trained-adj_empty_rejection": 0.4660235597735598,
+     "L3_trained-adj_f1": 0.12178850581421999,
+     "L4_novel-adj_empty_rejection": 0.6111411736411737,
+     "L4_novel-adj_f1": 0.21450492087051298,
+     "L4_trained-adj_empty_rejection": 0.5260989010989011,
+     "L4_trained-adj_f1": 0.07943238192712984,
+     "edge_empty_rejection": 1.0,
+     "edge_f1": 0.6836644789450911,
+     "held2_empty_rejection": 0.6111111111111112,
+     "held2_f1": 0.3654603279713451,
+     "identity": 0.0,
+     "order": 0.9375,
+     "set_chain_f1": 0.4673923481771976,
+     "single_hop_empty_rejection": 1.0,
+     "single_hop_set_f1": 0.5576920341552706
+    },
+    "seed_passes": 0,
+    "seeds": [
+     460
+    ],
+    "still_improving_seeds": 1
+   }
+  },
+  "64": {
+   "32": {
+    "failing_checks": [
+     "L3_novel-adj_f1",
+     "L3_trained-adj_f1",
+     "L4_novel-adj_f1",
+     "L4_trained-adj_f1",
+     "edge_empty_rejection",
+     "edge_f1",
+     "held2_f1",
+     "identity",
+     "order",
+     "set_chain_f1",
+     "single_hop_empty_rejection",
+     "single_hop_set_f1"
+    ],
+    "mean_pass": false,
+    "mean_values": {
+     "L3_novel-adj_empty_rejection": 1.0,
+     "L3_novel-adj_f1": 0.0,
+     "L3_trained-adj_empty_rejection": 0.9988839285714286,
+     "L3_trained-adj_f1": 0.0,
+     "L4_novel-adj_empty_rejection": 1.0,
+     "L4_novel-adj_f1": 0.0,
+     "L4_trained-adj_empty_rejection": 1.0,
+     "L4_trained-adj_f1": 0.0,
+     "edge_empty_rejection": 0.4925595238095238,
+     "edge_f1": 0.013385092267426452,
+     "held2_empty_rejection": 0.9791666666666667,
+     "held2_f1": 0.0,
+     "identity": 0.0,
+     "order": 0.53125,
+     "set_chain_f1": 0.018793264884854347,
+     "single_hop_empty_rejection": 0.804788961038961,
+     "single_hop_set_f1": 0.05442353395120454
+    },
+    "seed_passes": 0,
+    "seeds": [
+     460
+    ],
+    "still_improving_seeds": 0
+   },
+   "96": {
+    "failing_checks": [
+     "L3_novel-adj_f1",
+     "L3_trained-adj_f1",
+     "L4_novel-adj_f1",
+     "L4_trained-adj_f1",
+     "edge_f1",
+     "held2_empty_rejection",
+     "held2_f1",
+     "identity",
+     "order",
+     "set_chain_f1",
+     "single_hop_set_f1"
+    ],
+    "mean_pass": false,
+    "mean_values": {
+     "L3_novel-adj_empty_rejection": 0.9979166666666667,
+     "L3_novel-adj_f1": 0.004477719907407408,
+     "L3_trained-adj_empty_rejection": 1.0,
+     "L3_trained-adj_f1": 0.0,
+     "L4_novel-adj_empty_rejection": 0.9953651094276094,
+     "L4_novel-adj_f1": 0.005403803977178691,
+     "L4_trained-adj_empty_rejection": 0.9872767857142857,
+     "L4_trained-adj_f1": 0.0,
+     "edge_empty_rejection": 0.9583333333333333,
+     "edge_f1": 0.022353316326530613,
+     "held2_empty_rejection": 0.9027777777777778,
+     "held2_f1": 0.05254328139817093,
+     "identity": 0.1015625,
+     "order": 0.49609375,
+     "set_chain_f1": 0.15747064642089909,
+     "single_hop_empty_rejection": 0.9886363636363635,
+     "single_hop_set_f1": 0.07869387153417787
+    },
+    "seed_passes": 0,
+    "seeds": [
+     460
+    ],
+    "still_improving_seeds": 0
+   }
+  },
+  "8": {
+   "32": {
+    "failing_checks": [
+     "L3_novel-adj_f1",
+     "L3_trained-adj_f1",
+     "L4_novel-adj_f1",
+     "L4_trained-adj_f1",
+     "edge_empty_rejection",
+     "edge_f1",
+     "held2_f1",
+     "identity",
+     "order",
+     "set_chain_f1",
+     "single_hop_empty_rejection",
+     "single_hop_set_f1"
+    ],
+    "mean_pass": false,
+    "mean_values": {
+     "L3_novel-adj_empty_rejection": 0.9984375,
+     "L3_novel-adj_f1": 0.0,
+     "L3_trained-adj_empty_rejection": 0.9966517857142858,
+     "L3_trained-adj_f1": 0.0,
+     "L4_novel-adj_empty_rejection": 1.0,
+     "L4_novel-adj_f1": 0.0,
+     "L4_trained-adj_empty_rejection": 1.0,
+     "L4_trained-adj_f1": 0.0,
+     "edge_empty_rejection": 0.6424851190476191,
+     "edge_f1": 0.0310463934626881,
+     "held2_empty_rejection": 0.9791666666666667,
+     "held2_f1": 0.0,
+     "identity": 0.0,
+     "order": 0.55078125,
+     "set_chain_f1": 0.019523817706890788,
+     "single_hop_empty_rejection": 0.8570413961038961,
+     "single_hop_set_f1": 0.07579545452117081
+    },
+    "seed_passes": 0,
+    "seeds": [
+     460
+    ],
+    "still_improving_seeds": 0
+   },
+   "96": {
+    "failing_checks": [
+     "L3_novel-adj_empty_rejection",
+     "L3_novel-adj_f1",
+     "L3_trained-adj_empty_rejection",
+     "L3_trained-adj_f1",
+     "L4_novel-adj_empty_rejection",
+     "L4_novel-adj_f1",
+     "L4_trained-adj_empty_rejection",
+     "L4_trained-adj_f1",
+     "edge_f1",
+     "held2_empty_rejection",
+     "held2_f1",
+     "identity",
+     "order",
+     "set_chain_f1",
+     "single_hop_set_f1"
+    ],
+    "mean_pass": false,
+    "mean_values": {
+     "L3_novel-adj_empty_rejection": 0.926857638888889,
+     "L3_novel-adj_f1": 0.11318762561917121,
+     "L3_trained-adj_empty_rejection": 0.8955939893439893,
+     "L3_trained-adj_f1": 0.03261215326624061,
+     "L4_novel-adj_empty_rejection": 0.858832248480686,
+     "L4_novel-adj_f1": 0.1239432301277267,
+     "L4_trained-adj_empty_rejection": 0.7824404761904762,
+     "L4_trained-adj_f1": 0.007653674450549451,
+     "edge_empty_rejection": 0.9947916666666666,
+     "edge_f1": 0.1842376180512998,
+     "held2_empty_rejection": 0.44027777777777777,
+     "held2_f1": 0.1352005063246863,
+     "identity": 0.0078125,
+     "order": 0.51171875,
+     "set_chain_f1": 0.35357748568612657,
+     "single_hop_empty_rejection": 0.9985795454545454,
+     "single_hop_set_f1": 0.23265445532448842
+    },
+    "seed_passes": 0,
+    "seeds": [
+     460
+    ],
+    "still_improving_seeds": 0
+   }
+  }
+ }
+}

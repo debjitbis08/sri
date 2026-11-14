@@ -1,0 +1,312 @@
+{
+ "aggregate_worker_cpu_seconds": 29.937348274999998,
+ "bind_fits": 12,
+ "bind_updates": 2400,
+ "blas_configuration": "{\n  \"Compilers\": {\n    \"c\": {\n      \"name\": \"gcc\",\n      \"linker\": \"ld.bfd\",\n      \"version\": \"14.2.1\",\n      \"commands\": \"cc\"\n    },\n    \"cython\": {\n      \"name\": \"cython\",\n      \"linker\": \"cython\",\n      \"version\": \"3.3.0\",\n      \"commands\": \"cython\"\n    },\n    \"c++\": {\n      \"name\": \"gcc\",\n      \"linker\": \"ld.bfd\",\n      \"version\": \"14.2.1\",\n      \"commands\": \"c++\"\n    }\n  },\n  \"Machine Information\": {\n    \"host\": {\n      \"cpu\": \"x86_64\",\n      \"family\": \"x86_64\",\n      \"endian\": \"little\",\n      \"system\": \"linux\"\n    },\n    \"build\": {\n      \"cpu\": \"x86_64\",\n      \"family\": \"x86_64\",\n      \"endian\": \"little\",\n      \"system\": \"linux\"\n    }\n  },\n  \"Build Dependencies\": {\n    \"blas\": {\n      \"name\": \"scipy-openblas\",\n      \"found\": true,\n      \"version\": \"0.3.34.106.0\",\n      \"detection method\": \"pkgconfig\",\n      \"include directory\": \"/opt/_internal/cpython-3.12.13/lib/python3.12/site-packages/scipy_openblas64/include\",\n      \"lib directory\": \"/opt/_internal/cpython-3.12.13/lib/python3.12/site-packages/scipy_openblas64/lib\",\n      \"openblas configuration\": \"OpenBLAS 0.3.34.106.0  USE64BITINT DYNAMIC_ARCH NO_AFFINITY SkylakeX MAX_THREADS=64\",\n      \"pc file directory\": \"/project/.openblas\"\n    },\n    \"lapack\": {\n      \"name\": \"scipy-openblas\",\n      \"found\": true,\n      \"version\": \"0.3.34.106.0\",\n      \"detection method\": \"pkgconfig\",\n      \"include directory\": \"/opt/_internal/cpython-3.12.13/lib/python3.12/site-packages/scipy_openblas64/include\",\n      \"lib directory\": \"/opt/_internal/cpython-3.12.13/lib/python3.12/site-packages/scipy_openblas64/lib\",\n      \"openblas configuration\": \"OpenBLAS 0.3.34.106.0  USE64BITINT DYNAMIC_ARCH NO_AFFINITY SkylakeX MAX_THREADS=64\",\n      \"pc file directory\": \"/project/.openblas\"\n    }\n  },\n  \"Python Information\": {\n    \"path\": \"/tmp/build-env-ptu49_tp/bin/python\",\n    \"version\": \"3.12\"\n  },\n  \"SIMD Extensions\": {\n    \"baseline\": [\n      \"X86_V2\"\n    ],\n    \"found\": [\n      \"X86_V3\"\n    ],\n    \"not found\": [\n      \"X86_V4\",\n      \"AVX512_ICL\",\n      \"AVX512_SPR\"\n    ]\n  }\n}\n",
+ "command": "/home/debjit/code/sri/experiments/set_split_code.py",
+ "contract_sha256": null,
+ "cpu_model": "AMD Ryzen 5 3600 6-Core Processor",
+ "device": "cpu",
+ "dirty_including_untracked": true,
+ "dtype": "float32",
+ "fits": 7,
+ "full_reads": 75,
+ "largest_child_peak_rss_kib": 461820,
+ "numpy": "2.5.4",
+ "optimizer_updates": 1400,
+ "os": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+ "parent_peak_rss_kib": 354500,
+ "python": "3.12.3",
+ "resumed_tasks": 5,
+ "revision": "096a0f99b1f377820593a1fe730bee294c43edf1",
+ "rss_convention": "ru_maxrss in KiB per process",
+ "runner_sha256": "e3b2688da5d846ed6066aff09454dadf9d573322f736b3cf7dc565e6bdd57160",
+ "scope": "nondeterministic timing",
+ "seed_policy": "seeds (460,); training stream [seed, 11]; binding stream [seed, 12, bind index]; new-context table seed + 200000; half-rows mask 2041; evaluation sets 2032",
+ "smoke": true,
+ "source_hashes": {
+  "experiments/durable.py": "50024aaeb0527c8f7dec2fffe8dbd8d46d683d2e19aa29f7c37536461573ae05",
+  "experiments/number_systems.py": "15302464b7e4415db2dd80976d6916adf6eb32aceabe31fcd6c9273bcb45b62c",
+  "experiments/relation_operator_space.py": "2047c159aa9fd1c09a01afc01eec92c03f6a189f6ba640fbde03ccc8d7598a3a",
+  "experiments/set_operators.py": "e8080720fe8224ba5f446c6b0a1fc74d77b488e856817d253c6a2f3ac7c03b9a",
+  "experiments/set_scaling.py": "1fd23261e1049079b21a7e9e87755a2be1c23cb3e8066db94e13b80c43aa71c1"
+ },
+ "tasks": {
+  "flat-s8-d64-seed460": {
+   "adam_moment_bytes": 483592,
+   "batch": 64,
+   "bind_trainable_parameters": null,
+   "bind_updates": 0,
+   "candidate_labels": 8806400,
+   "checkpoint_bytes": 244309,
+   "cpu_seconds": 9.669710213,
+   "full_reads": 1,
+   "ms_per_update": 3.6003819550000005,
+   "optimizer_steps": 200,
+   "parameter_bytes": 241796,
+   "peak_rss_kib": 461820,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 8.640652371,
+     "wall_seconds": 8.643436938989908
+    },
+    "save": {
+     "cpu_seconds": 0.003218902000000412,
+     "wall_seconds": 0.0032167589524760842
+    },
+    "training": {
+     "cpu_seconds": 0.7200763910000001,
+     "wall_seconds": 0.7201784019125625
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 60449,
+   "wall_seconds": 9.672644876991399
+  },
+  "split-s1-d32-seed460": {
+   "adam_moment_bytes": 55048,
+   "batch": 64,
+   "bind_trainable_parameters": null,
+   "bind_updates": 0,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 30111,
+   "cpu_seconds": 1.356932954,
+   "full_reads": 1,
+   "ms_per_update": 3.584519345,
+   "optimizer_steps": 200,
+   "parameter_bytes": 27524,
+   "peak_rss_kib": 302320,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 0.634983093,
+     "wall_seconds": 0.6350519619882107
+    },
+    "save": {
+     "cpu_seconds": 0.002688401000000118,
+     "wall_seconds": 0.002686838968656957
+    },
+    "shared_positions": {
+     "cpu_seconds": 1.490000000048397e-06,
+     "wall_seconds": 1.5099067240953445e-06
+    },
+    "training": {
+     "cpu_seconds": 0.716903869,
+     "wall_seconds": 0.7169912540121004
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "resumed": true,
+   "trainable_parameters": 6881,
+   "wall_seconds": 1.3571092690108344
+  },
+  "split-s1-d96-seed460": {
+   "adam_moment_bytes": 361224,
+   "batch": 64,
+   "bind_trainable_parameters": 8256,
+   "bind_updates": 800,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 316355,
+   "cpu_seconds": 14.014580006000001,
+   "full_reads": 9,
+   "ms_per_bind_update_including_reads": 14.197035326249999,
+   "ms_per_update": 9.91910406,
+   "optimizer_steps": 200,
+   "parameter_bytes": 180612,
+   "peak_rss_kib": 307748,
+   "phases": {
+    "binding": {
+     "cpu_seconds": 11.357628261,
+     "wall_seconds": 11.359039321076125
+    },
+    "evaluation": {
+     "cpu_seconds": 0.6671232200000001,
+     "wall_seconds": 0.6672497879480943
+    },
+    "save": {
+     "cpu_seconds": 0.0026480719999995017,
+     "wall_seconds": 0.002647557994350791
+    },
+    "shared_positions": {
+     "cpu_seconds": 2.15999999975125e-06,
+     "wall_seconds": 2.1799933165311813e-06
+    },
+    "training": {
+     "cpu_seconds": 1.983820812,
+     "wall_seconds": 1.9850696920184419
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "resumed": true,
+   "trainable_parameters": 45153,
+   "wall_seconds": 14.017374090035446
+  },
+  "split-s64-d32-seed460": {
+   "adam_moment_bytes": 1442056,
+   "batch": 64,
+   "bind_trainable_parameters": null,
+   "bind_updates": 0,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 723625,
+   "cpu_seconds": 8.040678356999999,
+   "full_reads": 12,
+   "ms_per_update": 4.127854695,
+   "optimizer_steps": 200,
+   "parameter_bytes": 721028,
+   "peak_rss_kib": 307828,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 4.845067461999999,
+     "wall_seconds": 4.845375178032555
+    },
+    "save": {
+     "cpu_seconds": 0.002760032000001189,
+     "wall_seconds": 0.0027588900411501527
+    },
+    "shared_positions": {
+     "cpu_seconds": 2.3630284319999992,
+     "wall_seconds": 2.3634041900513694
+    },
+    "training": {
+     "cpu_seconds": 0.825570939,
+     "wall_seconds": 0.8256793729960918
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "resumed": true,
+   "trainable_parameters": 180257,
+   "wall_seconds": 8.041481769061647
+  },
+  "split-s64-d96-seed460": {
+   "adam_moment_bytes": 4522248,
+   "batch": 64,
+   "bind_trainable_parameters": 8256,
+   "bind_updates": 800,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 2396881,
+   "cpu_seconds": 19.198720757,
+   "full_reads": 20,
+   "ms_per_bind_update_including_reads": 11.200433711250003,
+   "ms_per_update": 13.53189427,
+   "optimizer_steps": 200,
+   "parameter_bytes": 2261124,
+   "peak_rss_kib": 319616,
+   "phases": {
+    "binding": {
+     "cpu_seconds": 8.960346969000001,
+     "wall_seconds": 8.960832078009844
+    },
+    "evaluation": {
+     "cpu_seconds": 5.011432704999999,
+     "wall_seconds": 5.0117160570807755
+    },
+    "save": {
+     "cpu_seconds": 0.003740721999999863,
+     "wall_seconds": 0.0037406979827210307
+    },
+    "shared_positions": {
+     "cpu_seconds": 2.5054357520000003,
+     "wall_seconds": 2.505544947925955
+    },
+    "training": {
+     "cpu_seconds": 2.706378854,
+     "wall_seconds": 2.709652172983624
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "resumed": true,
+   "trainable_parameters": 565281,
+   "wall_seconds": 19.202879171003588
+  },
+  "split-s8-d32-seed460": {
+   "adam_moment_bytes": 209160,
+   "batch": 64,
+   "bind_trainable_parameters": null,
+   "bind_updates": 0,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 107167,
+   "cpu_seconds": 7.963881345,
+   "full_reads": 12,
+   "ms_per_update": 3.575005885,
+   "optimizer_steps": 200,
+   "parameter_bytes": 104580,
+   "peak_rss_kib": 303700,
+   "phases": {
+    "evaluation": {
+     "cpu_seconds": 4.840461690000001,
+     "wall_seconds": 4.8410128590185195
+    },
+    "save": {
+     "cpu_seconds": 0.0024816909999998416,
+     "wall_seconds": 0.0024803949054330587
+    },
+    "shared_positions": {
+     "cpu_seconds": 2.4035773460000005,
+     "wall_seconds": 2.403898837044835
+    },
+    "training": {
+     "cpu_seconds": 0.715001177,
+     "wall_seconds": 0.7150231680134311
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "resumed": true,
+   "trainable_parameters": 26145,
+   "wall_seconds": 7.964785012998618
+  },
+  "split-s8-d96-seed460": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "bind_trainable_parameters": 8256,
+   "bind_updates": 800,
+   "candidate_labels": 1100800,
+   "checkpoint_bytes": 547523,
+   "cpu_seconds": 20.267638062,
+   "full_reads": 20,
+   "ms_per_bind_update_including_reads": 13.35946828625,
+   "ms_per_update": 10.081820799999997,
+   "optimizer_steps": 200,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 309212,
+   "phases": {
+    "binding": {
+     "cpu_seconds": 10.687574628999998,
+     "wall_seconds": 10.689165264950134
+    },
+    "evaluation": {
+     "cpu_seconds": 5.057357639999999,
+     "wall_seconds": 5.0578024360584095
+    },
+    "save": {
+     "cpu_seconds": 0.0027931710000004273,
+     "wall_seconds": 0.0027928909985348582
+    },
+    "shared_positions": {
+     "cpu_seconds": 2.4991801780000005,
+     "wall_seconds": 2.499254063004628
+    },
+    "training": {
+     "cpu_seconds": 2.0163641599999997,
+     "wall_seconds": 2.0168844400905073
+    }
+   },
+   "query_exposures": 12800,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 20.270275224931538
+  }
+ },
+ "threads_per_worker": 1,
+ "torch": "2.14.1+cpu",
+ "torch_configuration": "PyTorch built with:\n  - GCC 13.3\n  - C++ Version: 202002\n  - Intel(R) oneAPI Math Kernel Library Version 2024.2-Product Build 20240605 for Intel(R) 64 architecture applications\n  - Intel(R) MKL-DNN v3.12.0 (Git Hash 80afa71049cd69a3df32adcccb623b12cd7baa22)\n  - OpenMP 201511 (a.k.a. OpenMP 4.5)\n  - LAPACK is enabled (usually provided by MKL)\n  - NNPACK is enabled\n  - CPU capability usage: AVX2\n  - Build settings: BLAS_INFO=mkl, BUILD_TYPE=Release, COMMIT_SHA=5c4886908584029761b579af026dcfb627c84070, CUDA_FLAGS= -DLIBCUDACXX_ENABLE_SIMPLIFIED_COMPLEX_OPERATIONS -Xfatbin -compress-all  -Wno-deprecated-gpu-targets --expt-extended-lambda -DCUB_WRAPPED_NAMESPACE=at_cuda_detail -DDISABLE_CUSPARSE_DEPRECATED -DCUDA_HAS_FP16=1 -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -DC10_NODEPRECATED, CXX_COMPILER=/opt/rh/gcc-toolset-13/root/usr/bin/c++, CXX_FLAGS= -fvisibility-inlines-hidden -DUSE_PTHREADPOOL -DNDEBUG -DUSE_KINETO -DUSE_FBGEMM -DUSE_PYTORCH_QNNPACK -DSYMBOLICATE_MOBILE_DEBUG_HANDLE -O2 -fPIC -DC10_NODEPRECATED -Wall -Wextra -Werror=return-type -Werror=non-virtual-dtor -Werror=range-loop-construct -Werror=bool-operation -Wnarrowing -Wno-missing-field-initializers -Wno-unknown-pragmas -Wno-unused-parameter -Wno-strict-overflow -Wno-strict-aliasing -Wno-stringop-overflow -Wsuggest-override -Wno-psabi -Wno-error=old-style-cast -faligned-new -Wno-maybe-uninitialized -fno-math-errno -fno-trapping-math -Werror=format -Wno-dangling-reference -Wno-error=dangling-reference -Wno-stringop-overflow, LAPACK_INFO=mkl, PERF_WITH_AVX=1, PERF_WITH_AVX2=1, TORCH_VERSION=2.14.1, USE_CUDA=0, USE_CUDNN=OFF, USE_CUSPARSELT=OFF, USE_GFLAGS=OFF, USE_GLOG=OFF, USE_GLOO=ON, USE_HIPSPARSELT=OFF, USE_MKL=ON, USE_MKLDNN=ON, USE_MPI=OFF, USE_NCCL=OFF, USE_NNPACK=ON, USE_OPENMP=ON, USE_ROCM=OFF, USE_ROCM_KERNEL_ASSERT=OFF, USE_XCCL=OFF, USE_XPU=OFF, \n",
+ "tuning_cost": "none run",
+ "wall_seconds": 20.35076974099502,
+ "whole_job_peak_memory_bytes": null,
+ "whole_job_peak_memory_reason": "Only per-process ru_maxrss measured",
+ "workers": 4
+}

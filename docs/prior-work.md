@@ -8,6 +8,15 @@ studies are not yet reviewed.
 
 ## Search record and evidence levels
 
+2026-11-14: [split code v1 contract](set-split-code-v1.md). No new search; it draws on the 2026-11-13 reading notes
+below. Per-context tables of position codes with shared relation operators and decoding over one context's entities
+are the Tolman–Eichenbaum factorization with the memory reset per environment **[read, there]**, here with set-valued
+relations, told facts and positions fitted by gradient (inspired by, not a test of, that model). Binding a new context
+by fitting its table with frozen operators is the line's membership-only fold-in in a private space. Sending a code to
+its nearest stored position is a vector-symbolic cleanup memory **[familiar]**. **[derived]** Positions told on exact
+copies cannot depend on the number of copies. Message passing over told facts is exact by construction on this world,
+so the study cannot separate the split code from it; that needs untold facts on varied instances.
+
 2026-11-13: [split code prior work](split-code-prior-work.md), reading notes for the direction review's B1 (position
 and identity codes bound in memory) and B2, at the user's request; thirteen standard web searches, queries in the
 note. **[read: preprint main text, supplement §2.5–2.9, §4]** Tolman–Eichenbaum Machine: abstract location moved by
