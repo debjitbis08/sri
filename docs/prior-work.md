@@ -476,6 +476,25 @@ windows, ordinary CNNs, fixed local layers, dynamic sparse training and
 dense bottlenecks are cheaper or simpler alternatives whose costs must be
 measured rather than assumed.
 
+2026-11-15, for [split code pressure v1](set-split-pressure-v1.md) (fan-in limits on shared relation operators).
+Three standard searches: sparse and block-structured relation matrices in knowledge-graph embedding; RigL's
+schedule; memory reset and mechanism sparsity.
+
+- **[search summary]** Structured relation operators are used to save parameters, not to press on entity codes:
+  block-diagonal orthogonal relations with matrix entities
+  ([Zhu and Shimodaira 2024](https://arxiv.org/abs/2401.05967)), block-circulant relation matrices
+  ([BlockHolE, 2019](https://arxiv.org/abs/1909.01567)), and diagonal relations (DistMult, ComplEx). No source
+  was found that limits operator fan-in so that codes of separate graphs come to agree. Differs: single graphs,
+  link prediction, no per-context tables. "Not found" is a statement about these searches.
+- **[abstract and search summary]** RigL ([Evci et al. 2020](https://arxiv.org/abs/1911.11134)): at fixed
+  intervals drop a share of live connections by magnitude and open as many closed ones by gradient magnitude;
+  a decaying share works best. The stopping point at 75% of training is from a secondary summary and from this
+  project's earlier settings, not confirmed in the paper's text.
+- **[familiar]** Mechanism sparsity as a route to identifying latent factors up to permutation (Lachapelle et
+  al. 2022). Not read; the search returned nothing on it.
+- **Hypothesis the project draws [analogy]:** narrow operators that are also moved may favour axis-aligned codes
+  shared across contexts, as narrow moved readers did for one scalar factor. Untested before the run.
+
 ## Where this project sits
 
 - The energy is a positive-definite quadratic in the activities. It defines a

@@ -1,0 +1,1049 @@
+{
+ "aggregate_worker_cpu_seconds": 11004.977686756,
+ "blas_configuration": "{\n  \"Compilers\": {\n    \"c\": {\n      \"name\": \"gcc\",\n      \"linker\": \"ld.bfd\",\n      \"version\": \"14.2.1\",\n      \"commands\": \"cc\"\n    },\n    \"cython\": {\n      \"name\": \"cython\",\n      \"linker\": \"cython\",\n      \"version\": \"3.3.0\",\n      \"commands\": \"cython\"\n    },\n    \"c++\": {\n      \"name\": \"gcc\",\n      \"linker\": \"ld.bfd\",\n      \"version\": \"14.2.1\",\n      \"commands\": \"c++\"\n    }\n  },\n  \"Machine Information\": {\n    \"host\": {\n      \"cpu\": \"x86_64\",\n      \"family\": \"x86_64\",\n      \"endian\": \"little\",\n      \"system\": \"linux\"\n    },\n    \"build\": {\n      \"cpu\": \"x86_64\",\n      \"family\": \"x86_64\",\n      \"endian\": \"little\",\n      \"system\": \"linux\"\n    }\n  },\n  \"Build Dependencies\": {\n    \"blas\": {\n      \"name\": \"scipy-openblas\",\n      \"found\": true,\n      \"version\": \"0.3.34.106.0\",\n      \"detection method\": \"pkgconfig\",\n      \"include directory\": \"/opt/_internal/cpython-3.12.13/lib/python3.12/site-packages/scipy_openblas64/include\",\n      \"lib directory\": \"/opt/_internal/cpython-3.12.13/lib/python3.12/site-packages/scipy_openblas64/lib\",\n      \"openblas configuration\": \"OpenBLAS 0.3.34.106.0  USE64BITINT DYNAMIC_ARCH NO_AFFINITY SkylakeX MAX_THREADS=64\",\n      \"pc file directory\": \"/project/.openblas\"\n    },\n    \"lapack\": {\n      \"name\": \"scipy-openblas\",\n      \"found\": true,\n      \"version\": \"0.3.34.106.0\",\n      \"detection method\": \"pkgconfig\",\n      \"include directory\": \"/opt/_internal/cpython-3.12.13/lib/python3.12/site-packages/scipy_openblas64/include\",\n      \"lib directory\": \"/opt/_internal/cpython-3.12.13/lib/python3.12/site-packages/scipy_openblas64/lib\",\n      \"openblas configuration\": \"OpenBLAS 0.3.34.106.0  USE64BITINT DYNAMIC_ARCH NO_AFFINITY SkylakeX MAX_THREADS=64\",\n      \"pc file directory\": \"/project/.openblas\"\n    }\n  },\n  \"Python Information\": {\n    \"path\": \"/tmp/build-env-ptu49_tp/bin/python\",\n    \"version\": \"3.12\"\n  },\n  \"SIMD Extensions\": {\n    \"baseline\": [\n      \"X86_V2\"\n    ],\n    \"found\": [\n      \"X86_V3\"\n    ],\n    \"not found\": [\n      \"X86_V4\",\n      \"AVX512_ICL\",\n      \"AVX512_SPR\"\n    ]\n  }\n}\n",
+ "command": "/home/debjit/code/sri/experiments/set_split_pressure.py",
+ "contract_sha256": "d43b7b25dc8f0781c2f17fa50efc14a45fb05df8082341fd584e07d1ee6e34e5",
+ "cpu_model": "AMD Ryzen 5 3600 6-Core Processor",
+ "device": "cpu",
+ "dirty_including_untracked": true,
+ "dtype": "float32",
+ "fits": 28,
+ "largest_child_peak_rss_kib": 354128,
+ "numpy": "2.5.4",
+ "optimizer_updates": 448000,
+ "os": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+ "parent_peak_rss_kib": 354308,
+ "python": "3.12.3",
+ "resumed_tasks": 0,
+ "revision": "766ed8a375f8ecd927f66975638be96b1e18abf2",
+ "rss_convention": "ru_maxrss in KiB per process",
+ "runner_sha256": "ec6525e0f09b31caa8d042d322d2232dd45d714bed1da8a332b4b0c5d59565e5",
+ "scope": "nondeterministic timing",
+ "seed_policy": "seeds (464, 465, 466, 467); tables seed, bank seed + 100000 (as split code v1); masks seed + 400000; table resets seed + 500000; training stream [seed, 21], shared by all arms of a seed",
+ "smoke": false,
+ "source_hashes": {
+  "experiments/durable.py": "50024aaeb0527c8f7dec2fffe8dbd8d46d683d2e19aa29f7c37536461573ae05",
+  "experiments/set_reencode_posthoc.py": "6b584a434a08fa03d2d709b72cf76346fea0af7dc21e9eb6fd1ec6473e401f30",
+  "experiments/set_scaling.py": "1fd23261e1049079b21a7e9e87755a2be1c23cb3e8066db94e13b80c43aa71c1",
+  "experiments/set_split_code.py": "e3b2688da5d846ed6066aff09454dadf9d573322f736b3cf7dc565e6bdd57160",
+  "experiments/set_split_code_states_posthoc.py": "8cfca81adc3e069c2c874a9b1237f41e8ed7841133e026db9381bf5a134da428"
+ },
+ "tasks": {
+  "dense-reset-seed464": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562077,
+   "cpu_seconds": 456.992721227,
+   "executor_tables": 4,
+   "live_parameters": 102945,
+   "mask_bytes": 147456,
+   "ms_per_update": 28.3839011289375,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 310844,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 2.4985858980000444,
+     "wall_seconds": 2.504337653052062
+    },
+    "reads": {
+     "cpu_seconds": 0.3389522680000141,
+     "wall_seconds": 0.33898931997828186
+    },
+    "save": {
+     "cpu_seconds": 0.006703523999988192,
+     "wall_seconds": 0.0066993130603805184
+    },
+    "training": {
+     "cpu_seconds": 454.142418063,
+     "wall_seconds": 454.31373608193826
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 457.1698398400331
+  },
+  "dense-reset-seed465": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562077,
+   "cpu_seconds": 460.60156946300003,
+   "executor_tables": 4,
+   "live_parameters": 102945,
+   "mask_bytes": 147456,
+   "ms_per_update": 28.53872306625,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 311792,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 3.6081238550000307,
+     "wall_seconds": 3.6091693990165368
+    },
+    "reads": {
+     "cpu_seconds": 0.3568616279999901,
+     "wall_seconds": 0.3568959990516305
+    },
+    "save": {
+     "cpu_seconds": 0.00955084499997838,
+     "wall_seconds": 0.009543135995045304
+    },
+    "training": {
+     "cpu_seconds": 456.61956906,
+     "wall_seconds": 457.0708587379195
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 461.05396662896965
+  },
+  "dense-reset-seed466": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562077,
+   "cpu_seconds": 459.709584245,
+   "executor_tables": 4,
+   "live_parameters": 102945,
+   "mask_bytes": 147456,
+   "ms_per_update": 28.53013336575,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 311216,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 2.994469704000039,
+     "wall_seconds": 2.9947379200020805
+    },
+    "reads": {
+     "cpu_seconds": 0.21474575899998172,
+     "wall_seconds": 0.21473834197968245
+    },
+    "save": {
+     "cpu_seconds": 0.010546655999974064,
+     "wall_seconds": 0.010541353956796229
+    },
+    "training": {
+     "cpu_seconds": 456.482133852,
+     "wall_seconds": 456.93518008000683
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 460.1629278889159
+  },
+  "dense-reset-seed467": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562077,
+   "cpu_seconds": 297.269659994,
+   "executor_tables": 4,
+   "live_parameters": 102945,
+   "mask_bytes": 147456,
+   "ms_per_update": 18.458045996625,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 310928,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 1.7741216459999691,
+     "wall_seconds": 1.7743306669872254
+    },
+    "reads": {
+     "cpu_seconds": 0.15716627699998753,
+     "wall_seconds": 0.1571666729869321
+    },
+    "save": {
+     "cpu_seconds": 0.002752342000007957,
+     "wall_seconds": 0.0027514699613675475
+    },
+    "training": {
+     "cpu_seconds": 295.328735946,
+     "wall_seconds": 295.47515671595465
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 297.4163051240612
+  },
+  "dense-seed464": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562011,
+   "cpu_seconds": 421.001516367,
+   "executor_tables": 4,
+   "live_parameters": 102945,
+   "mask_bytes": 147456,
+   "ms_per_update": 26.081207363624998,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 309420,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 3.3383486560000506,
+     "wall_seconds": 3.3394900149432942
+    },
+    "reads": {
+     "cpu_seconds": 0.34682752300000175,
+     "wall_seconds": 0.3470700179459527
+    },
+    "save": {
+     "cpu_seconds": 0.009722984999996243,
+     "wall_seconds": 0.009717699023894966
+    },
+    "training": {
+     "cpu_seconds": 417.29931781799996,
+     "wall_seconds": 417.5653098169714
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 421.2689381829696
+  },
+  "dense-seed465": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562011,
+   "cpu_seconds": 465.748776824,
+   "executor_tables": 4,
+   "live_parameters": 102945,
+   "mask_bytes": 147456,
+   "ms_per_update": 28.8461722659375,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 309180,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 3.7915508760000307,
+     "wall_seconds": 3.792295530089177
+    },
+    "reads": {
+     "cpu_seconds": 0.4010582320000253,
+     "wall_seconds": 0.40108003199566156
+    },
+    "save": {
+     "cpu_seconds": 0.011679405999984738,
+     "wall_seconds": 0.011673864908516407
+    },
+    "training": {
+     "cpu_seconds": 461.538756255,
+     "wall_seconds": 461.8461303389631
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 466.05693951202556
+  },
+  "dense-seed466": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562011,
+   "cpu_seconds": 462.32951882400005,
+   "executor_tables": 4,
+   "live_parameters": 102945,
+   "mask_bytes": 147456,
+   "ms_per_update": 28.6314363565,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 310868,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 3.806016906000025,
+     "wall_seconds": 3.808090539998375
+    },
+    "reads": {
+     "cpu_seconds": 0.40254020399999035,
+     "wall_seconds": 0.40287985501345247
+    },
+    "save": {
+     "cpu_seconds": 0.010556215999997676,
+     "wall_seconds": 0.010551404091529548
+    },
+    "training": {
+     "cpu_seconds": 458.102981704,
+     "wall_seconds": 458.57547081110533
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 462.80544274591375
+  },
+  "dense-seed467": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562011,
+   "cpu_seconds": 299.16649320100004,
+   "executor_tables": 4,
+   "live_parameters": 102945,
+   "mask_bytes": 147456,
+   "ms_per_update": 18.46830275875,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 309972,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 3.3123059100000205,
+     "wall_seconds": 3.3140217170584947
+    },
+    "reads": {
+     "cpu_seconds": 0.34422030099995027,
+     "wall_seconds": 0.3442266050260514
+    },
+    "save": {
+     "cpu_seconds": 0.008608074999983728,
+     "wall_seconds": 0.008604718022979796
+    },
+    "training": {
+     "cpu_seconds": 295.49284414,
+     "wall_seconds": 295.65373583405744
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 299.32913589209784
+  },
+  "fixed16-seed464": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562033,
+   "cpu_seconds": 418.579192985,
+   "executor_tables": 4,
+   "live_parameters": 72225,
+   "mask_bytes": 147456,
+   "ms_per_update": 25.909274432875,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 308724,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 3.5839487810000037,
+     "wall_seconds": 3.5841040080413222
+    },
+    "reads": {
+     "cpu_seconds": 0.4298384890000193,
+     "wall_seconds": 0.42983807099517435
+    },
+    "save": {
+     "cpu_seconds": 0.0075389340000242555,
+     "wall_seconds": 0.007533928961493075
+    },
+    "training": {
+     "cpu_seconds": 414.548390926,
+     "wall_seconds": 415.1511391119566
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 419.182116803946
+  },
+  "fixed16-seed465": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562033,
+   "cpu_seconds": 378.189467301,
+   "executor_tables": 4,
+   "live_parameters": 72225,
+   "mask_bytes": 147456,
+   "ms_per_update": 23.4941785320625,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 310440,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 2.0391437029999793,
+     "wall_seconds": 2.039294835063629
+    },
+    "reads": {
+     "cpu_seconds": 0.22680964599999243,
+     "wall_seconds": 0.22680379508528858
+    },
+    "save": {
+     "cpu_seconds": 0.007372153999995135,
+     "wall_seconds": 0.007362205069512129
+    },
+    "training": {
+     "cpu_seconds": 375.906856513,
+     "wall_seconds": 376.4011788490461
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 378.6839598749066
+  },
+  "fixed16-seed466": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562033,
+   "cpu_seconds": 464.999784223,
+   "executor_tables": 4,
+   "live_parameters": 72225,
+   "mask_bytes": 147456,
+   "ms_per_update": 28.801398125062498,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 311340,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 3.7819560120000233,
+     "wall_seconds": 3.7833027839660645
+    },
+    "reads": {
+     "cpu_seconds": 0.37516719899997497,
+     "wall_seconds": 0.3752249659737572
+    },
+    "save": {
+     "cpu_seconds": 0.008336804999999003,
+     "wall_seconds": 0.008326543029397726
+    },
+    "training": {
+     "cpu_seconds": 460.82237000099997,
+     "wall_seconds": 460.96472323604394
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 465.1441995219793
+  },
+  "fixed16-seed467": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562033,
+   "cpu_seconds": 318.195292178,
+   "executor_tables": 4,
+   "live_parameters": 72225,
+   "mask_bytes": 147456,
+   "ms_per_update": 19.760693487,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 311208,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 1.83561205999996,
+     "wall_seconds": 1.8359189309412614
+    },
+    "reads": {
+     "cpu_seconds": 0.17237894600003756,
+     "wall_seconds": 0.17242813401389867
+    },
+    "save": {
+     "cpu_seconds": 0.003621721999991223,
+     "wall_seconds": 0.0036144059849902987
+    },
+    "training": {
+     "cpu_seconds": 316.171095792,
+     "wall_seconds": 316.25677793403156
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 318.2815549009247
+  },
+  "fixed4-seed464": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562022,
+   "cpu_seconds": 469.114649362,
+   "executor_tables": 4,
+   "live_parameters": 67617,
+   "mask_bytes": 147456,
+   "ms_per_update": 29.0547566736875,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 308376,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 3.8286061150000137,
+     "wall_seconds": 3.8382224949309602
+    },
+    "reads": {
+     "cpu_seconds": 0.38934704599995484,
+     "wall_seconds": 0.38960605999454856
+    },
+    "save": {
+     "cpu_seconds": 0.01058142599998746,
+     "wall_seconds": 0.010574763990007341
+    },
+    "training": {
+     "cpu_seconds": 464.876106779,
+     "wall_seconds": 465.31404612900224
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 469.5624823019607
+  },
+  "fixed4-seed465": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562022,
+   "cpu_seconds": 406.05316697300003,
+   "executor_tables": 4,
+   "live_parameters": 67617,
+   "mask_bytes": 147456,
+   "ms_per_update": 25.115461222187502,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 310264,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 3.792004786000007,
+     "wall_seconds": 3.7921488670399413
+    },
+    "reads": {
+     "cpu_seconds": 0.3968170100000066,
+     "wall_seconds": 0.39689036493655294
+    },
+    "save": {
+     "cpu_seconds": 0.007299983999985216,
+     "wall_seconds": 0.007291464018635452
+    },
+    "training": {
+     "cpu_seconds": 401.84737955500003,
+     "wall_seconds": 402.6738663420547
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 406.87988684501033
+  },
+  "fixed4-seed466": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562022,
+   "cpu_seconds": 448.645385394,
+   "executor_tables": 4,
+   "live_parameters": 67617,
+   "mask_bytes": 147456,
+   "ms_per_update": 27.790484360875,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 311076,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 3.57242424399999,
+     "wall_seconds": 3.5746305430075154
+    },
+    "reads": {
+     "cpu_seconds": 0.4048893460000045,
+     "wall_seconds": 0.4049854540498927
+    },
+    "save": {
+     "cpu_seconds": 0.008473034000019197,
+     "wall_seconds": 0.008460855926387012
+    },
+    "training": {
+     "cpu_seconds": 444.647749774,
+     "wall_seconds": 444.88016621093266
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 448.88023566408083
+  },
+  "fixed4-seed467": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562022,
+   "cpu_seconds": 303.55034808700003,
+   "executor_tables": 4,
+   "live_parameters": 67617,
+   "mask_bytes": 147456,
+   "ms_per_update": 18.835306208312502,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 311132,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 1.965676803000008,
+     "wall_seconds": 1.9658524920232594
+    },
+    "reads": {
+     "cpu_seconds": 0.2019638620000137,
+     "wall_seconds": 0.20196386706084013
+    },
+    "save": {
+     "cpu_seconds": 0.004733451999982208,
+     "wall_seconds": 0.004727107007056475
+    },
+    "training": {
+     "cpu_seconds": 301.36489933300004,
+     "wall_seconds": 301.6385671090102
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 303.8246557438979
+  },
+  "moved16-seed464": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562033,
+   "cpu_seconds": 455.345909196,
+   "executor_tables": 4,
+   "live_parameters": 72225,
+   "mask_bytes": 147456,
+   "ms_per_update": 28.3176641136875,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 310460,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 2.0227981430000455,
+     "wall_seconds": 2.022895602043718
+    },
+    "reads": {
+     "cpu_seconds": 0.22555934500002195,
+     "wall_seconds": 0.22555536206346005
+    },
+    "save": {
+     "cpu_seconds": 0.006353262999994058,
+     "wall_seconds": 0.006350416922941804
+    },
+    "training": {
+     "cpu_seconds": 453.082625819,
+     "wall_seconds": 453.4770863529993
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 455.74048901197966
+  },
+  "moved16-seed465": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562033,
+   "cpu_seconds": 365.850913236,
+   "executor_tables": 4,
+   "live_parameters": 72225,
+   "mask_bytes": 147456,
+   "ms_per_update": 22.7237977796875,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 311140,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 2.0239425830000073,
+     "wall_seconds": 2.0242358369287103
+    },
+    "reads": {
+     "cpu_seconds": 0.22716543699999647,
+     "wall_seconds": 0.2271891509881243
+    },
+    "save": {
+     "cpu_seconds": 0.006250614000009591,
+     "wall_seconds": 0.006242455099709332
+    },
+    "training": {
+     "cpu_seconds": 363.580764475,
+     "wall_seconds": 363.95112295704894
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 366.2216138750082
+  },
+  "moved16-seed466": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562033,
+   "cpu_seconds": 450.690001134,
+   "executor_tables": 4,
+   "live_parameters": 72225,
+   "mask_bytes": 147456,
+   "ms_per_update": 27.9077688161875,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 311528,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 3.7538149160000103,
+     "wall_seconds": 3.754058495978825
+    },
+    "reads": {
+     "cpu_seconds": 0.3909848970000098,
+     "wall_seconds": 0.3909946259809658
+    },
+    "save": {
+     "cpu_seconds": 0.007352503999982218,
+     "wall_seconds": 0.007345115067437291
+    },
+    "training": {
+     "cpu_seconds": 446.524301059,
+     "wall_seconds": 446.8573502920335
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 451.0235208829399
+  },
+  "moved16-seed467": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562033,
+   "cpu_seconds": 309.91265744099996,
+   "executor_tables": 4,
+   "live_parameters": 72225,
+   "mask_bytes": 147456,
+   "ms_per_update": 19.2491659325625,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 311392,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 1.759461167999973,
+     "wall_seconds": 1.759570536087267
+    },
+    "reads": {
+     "cpu_seconds": 0.15364007499999843,
+     "wall_seconds": 0.15365151793230325
+    },
+    "save": {
+     "cpu_seconds": 0.002719620999982908,
+     "wall_seconds": 0.0027190400287508965
+    },
+    "training": {
+     "cpu_seconds": 307.986654921,
+     "wall_seconds": 308.0624770739814
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 309.9886142949108
+  },
+  "moved4-seed464": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562022,
+   "cpu_seconds": 409.992857118,
+   "executor_tables": 4,
+   "live_parameters": 67617,
+   "mask_bytes": 147456,
+   "ms_per_update": 25.4839200004375,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 310640,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 2.0156594110000015,
+     "wall_seconds": 2.016561836004257
+    },
+    "reads": {
+     "cpu_seconds": 0.21858861099997284,
+     "wall_seconds": 0.21858438407070935
+    },
+    "save": {
+     "cpu_seconds": 0.007184903999984726,
+     "wall_seconds": 0.007176241953857243
+    },
+    "training": {
+     "cpu_seconds": 407.742720007,
+     "wall_seconds": 408.5015083629405
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 410.75257309293374
+  },
+  "moved4-seed465": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562022,
+   "cpu_seconds": 414.807035897,
+   "executor_tables": 4,
+   "live_parameters": 67617,
+   "mask_bytes": 147456,
+   "ms_per_update": 25.7844555476875,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 310720,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 2.0172406910000404,
+     "wall_seconds": 2.0198048560414463
+    },
+    "reads": {
+     "cpu_seconds": 0.21944251200000053,
+     "wall_seconds": 0.2194398489082232
+    },
+    "save": {
+     "cpu_seconds": 0.006893754000032004,
+     "wall_seconds": 0.006882335990667343
+    },
+    "training": {
+     "cpu_seconds": 412.551288763,
+     "wall_seconds": 412.771971170092
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 415.0306691520382
+  },
+  "moved4-seed466": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562022,
+   "cpu_seconds": 324.988924281,
+   "executor_tables": 4,
+   "live_parameters": 67617,
+   "mask_bytes": 147456,
+   "ms_per_update": 20.049841078375,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 312368,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 3.7683756320000157,
+     "wall_seconds": 3.7694561880780384
+    },
+    "reads": {
+     "cpu_seconds": 0.40431334400000196,
+     "wall_seconds": 0.4054562730016187
+    },
+    "save": {
+     "cpu_seconds": 0.008805833999986135,
+     "wall_seconds": 0.008800221956335008
+    },
+    "training": {
+     "cpu_seconds": 320.797457254,
+     "wall_seconds": 321.0322426200146
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 325.2262096629711
+  },
+  "moved4-seed467": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562022,
+   "cpu_seconds": 281.074350966,
+   "executor_tables": 4,
+   "live_parameters": 67617,
+   "mask_bytes": 147456,
+   "ms_per_update": 17.4361983795,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 312352,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 1.897518304000016,
+     "wall_seconds": 1.8976019769906998
+    },
+    "reads": {
+     "cpu_seconds": 0.18262246099999402,
+     "wall_seconds": 0.182621871936135
+    },
+    "save": {
+     "cpu_seconds": 0.004157312999950591,
+     "wall_seconds": 0.004153336980380118
+    },
+    "training": {
+     "cpu_seconds": 278.979174072,
+     "wall_seconds": 279.0616586180404
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 281.15705521404743
+  },
+  "table-reset-seed464": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562077,
+   "cpu_seconds": 420.436831283,
+   "executor_tables": 4,
+   "live_parameters": 102945,
+   "mask_bytes": 147456,
+   "ms_per_update": 26.141087203875,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 309208,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 1.9756354179999676,
+     "wall_seconds": 1.9757992359809577
+    },
+    "reads": {
+     "cpu_seconds": 0.19172115699996084,
+     "wall_seconds": 0.19171702791936696
+    },
+    "save": {
+     "cpu_seconds": 0.006092512999998689,
+     "wall_seconds": 0.0060829720459878445
+    },
+    "training": {
+     "cpu_seconds": 418.257395262,
+     "wall_seconds": 418.6209548759507
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 420.8005711529404
+  },
+  "table-reset-seed465": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562077,
+   "cpu_seconds": 439.06468198600004,
+   "executor_tables": 4,
+   "live_parameters": 102945,
+   "mask_bytes": 147456,
+   "ms_per_update": 27.177378724187502,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 311056,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 3.804847814000027,
+     "wall_seconds": 3.8068882280495018
+    },
+    "reads": {
+     "cpu_seconds": 0.40653547599998774,
+     "wall_seconds": 0.4066701449919492
+    },
+    "save": {
+     "cpu_seconds": 0.007465023999998266,
+     "wall_seconds": 0.007458526990376413
+    },
+    "training": {
+     "cpu_seconds": 434.83805958700003,
+     "wall_seconds": 435.12088369601406
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 439.3496902299812
+  },
+  "table-reset-seed466": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562077,
+   "cpu_seconds": 356.309433099,
+   "executor_tables": 4,
+   "live_parameters": 102945,
+   "mask_bytes": 147456,
+   "ms_per_update": 22.137557671125,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 311012,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 1.9012538570000288,
+     "wall_seconds": 1.9013363450067118
+    },
+    "reads": {
+     "cpu_seconds": 0.19417357800000445,
+     "wall_seconds": 0.1941699240123853
+    },
+    "save": {
+     "cpu_seconds": 0.005107492999968599,
+     "wall_seconds": 0.005102843977510929
+    },
+    "training": {
+     "cpu_seconds": 354.200922738,
+     "wall_seconds": 354.36642665497493
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 356.4750358450692
+  },
+  "table-reset-seed467": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562077,
+   "cpu_seconds": 246.356964471,
+   "executor_tables": 4,
+   "live_parameters": 102945,
+   "mask_bytes": 147456,
+   "ms_per_update": 15.274878101499999,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 311188,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 1.7911053649999928,
+     "wall_seconds": 1.7911533769220114
+    },
+    "reads": {
+     "cpu_seconds": 0.15715320699999324,
+     "wall_seconds": 0.15715375205036253
+    },
+    "save": {
+     "cpu_seconds": 0.003188051999984509,
+     "wall_seconds": 0.003187128924764693
+    },
+    "training": {
+     "cpu_seconds": 244.39804962399998,
+     "wall_seconds": 244.44737633306067
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 246.40634882892482
+  }
+ },
+ "threads_per_worker": 1,
+ "torch": "2.14.1+cpu",
+ "torch_configuration": "PyTorch built with:\n  - GCC 13.3\n  - C++ Version: 202002\n  - Intel(R) oneAPI Math Kernel Library Version 2024.2-Product Build 20240605 for Intel(R) 64 architecture applications\n  - Intel(R) MKL-DNN v3.12.0 (Git Hash 80afa71049cd69a3df32adcccb623b12cd7baa22)\n  - OpenMP 201511 (a.k.a. OpenMP 4.5)\n  - LAPACK is enabled (usually provided by MKL)\n  - NNPACK is enabled\n  - CPU capability usage: AVX2\n  - Build settings: BLAS_INFO=mkl, BUILD_TYPE=Release, COMMIT_SHA=5c4886908584029761b579af026dcfb627c84070, CUDA_FLAGS= -DLIBCUDACXX_ENABLE_SIMPLIFIED_COMPLEX_OPERATIONS -Xfatbin -compress-all  -Wno-deprecated-gpu-targets --expt-extended-lambda -DCUB_WRAPPED_NAMESPACE=at_cuda_detail -DDISABLE_CUSPARSE_DEPRECATED -DCUDA_HAS_FP16=1 -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -DC10_NODEPRECATED, CXX_COMPILER=/opt/rh/gcc-toolset-13/root/usr/bin/c++, CXX_FLAGS= -fvisibility-inlines-hidden -DUSE_PTHREADPOOL -DNDEBUG -DUSE_KINETO -DUSE_FBGEMM -DUSE_PYTORCH_QNNPACK -DSYMBOLICATE_MOBILE_DEBUG_HANDLE -O2 -fPIC -DC10_NODEPRECATED -Wall -Wextra -Werror=return-type -Werror=non-virtual-dtor -Werror=range-loop-construct -Werror=bool-operation -Wnarrowing -Wno-missing-field-initializers -Wno-unknown-pragmas -Wno-unused-parameter -Wno-strict-overflow -Wno-strict-aliasing -Wno-stringop-overflow -Wsuggest-override -Wno-psabi -Wno-error=old-style-cast -faligned-new -Wno-maybe-uninitialized -fno-math-errno -fno-trapping-math -Werror=format -Wno-dangling-reference -Wno-error=dangling-reference -Wno-stringop-overflow, LAPACK_INFO=mkl, PERF_WITH_AVX=1, PERF_WITH_AVX2=1, TORCH_VERSION=2.14.1, USE_CUDA=0, USE_CUDNN=OFF, USE_CUSPARSELT=OFF, USE_GFLAGS=OFF, USE_GLOG=OFF, USE_GLOO=ON, USE_HIPSPARSELT=OFF, USE_MKL=ON, USE_MKLDNN=ON, USE_MPI=OFF, USE_NCCL=OFF, USE_NNPACK=ON, USE_OPENMP=ON, USE_ROCM=OFF, USE_ROCM_KERNEL_ASSERT=OFF, USE_XCCL=OFF, USE_XPU=OFF, \n",
+ "tuning_cost": "none run",
+ "wall_seconds": 1182.117618256947,
+ "whole_job_peak_memory_bytes": null,
+ "whole_job_peak_memory_reason": "Only per-process ru_maxrss measured",
+ "workers": 10
+}

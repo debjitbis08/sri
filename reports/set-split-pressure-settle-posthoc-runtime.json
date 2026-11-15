@@ -1,0 +1,307 @@
+{
+ "aggregate_worker_cpu_seconds": 3579.003460679,
+ "command": "/home/debjit/code/sri/experiments/set_split_pressure_settle.py",
+ "dirty_including_untracked": true,
+ "fits": 8,
+ "largest_child_peak_rss_kib": 354232,
+ "optimizer_updates": 192000,
+ "resumed_tasks": 0,
+ "revision": "766ed8a375f8ecd927f66975638be96b1e18abf2",
+ "runner_sha256": "ec6525e0f09b31caa8d042d322d2232dd45d714bed1da8a332b4b0c5d59565e5",
+ "scope": "nondeterministic timing",
+ "script_sha256": "37b267a8c33ef3a7c469543e802286cc07091b25b0eae6419f5fdb1c342d8fba",
+ "tasks": {
+  "dense-seed464": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562011,
+   "cpu_seconds": 411.489389375,
+   "executor_tables": 4,
+   "live_parameters": 102945,
+   "mask_bytes": 147456,
+   "ms_per_update": 17.060557590541666,
+   "optimizer_steps": 24000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 310016,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 1.8545757210000033,
+     "wall_seconds": 1.854692963999696
+    },
+    "reads": {
+     "cpu_seconds": 0.17208059500001127,
+     "wall_seconds": 0.17208045499864966
+    },
+    "save": {
+     "cpu_seconds": 0.0044477319999600695,
+     "wall_seconds": 0.004445380996912718
+    },
+    "training": {
+     "cpu_seconds": 409.453382173,
+     "wall_seconds": 409.55155201093294
+    }
+   },
+   "query_exposures": 1536000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 411.5877067600377
+  },
+  "dense-seed465": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562011,
+   "cpu_seconds": 408.279876124,
+   "executor_tables": 4,
+   "live_parameters": 102945,
+   "mask_bytes": 147456,
+   "ms_per_update": 16.922276917166666,
+   "optimizer_steps": 24000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 308036,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 1.9257860000000164,
+     "wall_seconds": 1.929004827979952
+    },
+    "reads": {
+     "cpu_seconds": 0.20829104599999937,
+     "wall_seconds": 0.20863587106578052
+    },
+    "save": {
+     "cpu_seconds": 0.005945042999996986,
+     "wall_seconds": 0.005938407965004444
+    },
+    "training": {
+     "cpu_seconds": 406.13464601199996,
+     "wall_seconds": 406.2093177110655
+    }
+   },
+   "query_exposures": 1536000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 408.35813374305144
+  },
+  "dense-seed466": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562011,
+   "cpu_seconds": 490.088045792,
+   "executor_tables": 4,
+   "live_parameters": 102945,
+   "mask_bytes": 147456,
+   "ms_per_update": 20.339500705958333,
+   "optimizer_steps": 24000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 308264,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 1.7613701889999902,
+     "wall_seconds": 1.7614537549670786
+    },
+    "reads": {
+     "cpu_seconds": 0.171516835000034,
+     "wall_seconds": 0.17154598410706967
+    },
+    "save": {
+     "cpu_seconds": 0.0028395310000064455,
+     "wall_seconds": 0.002838611020706594
+    },
+    "training": {
+     "cpu_seconds": 488.148016943,
+     "wall_seconds": 488.39858551695943
+    }
+   },
+   "query_exposures": 1536000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 490.3387344679795
+  },
+  "dense-seed467": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562011,
+   "cpu_seconds": 490.274204161,
+   "executor_tables": 4,
+   "live_parameters": 102945,
+   "mask_bytes": 147456,
+   "ms_per_update": 20.347512250291665,
+   "optimizer_steps": 24000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 310368,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 1.7718632739999975,
+     "wall_seconds": 1.772052058018744
+    },
+    "reads": {
+     "cpu_seconds": 0.15499478599997474,
+     "wall_seconds": 0.15499490406364202
+    },
+    "save": {
+     "cpu_seconds": 0.0028339119999714057,
+     "wall_seconds": 0.0028333310037851334
+    },
+    "training": {
+     "cpu_seconds": 488.34029400699995,
+     "wall_seconds": 488.596316496958
+    }
+   },
+   "query_exposures": 1536000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 490.5344267030014
+  },
+  "table-reset-seed464": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562077,
+   "cpu_seconds": 410.692953328,
+   "executor_tables": 4,
+   "live_parameters": 102945,
+   "mask_bytes": 147456,
+   "ms_per_update": 17.02527662075,
+   "optimizer_steps": 24000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 308056,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 1.867362968000009,
+     "wall_seconds": 1.8675014280015603
+    },
+    "reads": {
+     "cpu_seconds": 0.20953208599996742,
+     "wall_seconds": 0.2095653669675812
+    },
+    "save": {
+     "cpu_seconds": 0.004061632000002646,
+     "wall_seconds": 0.0040572540601715446
+    },
+    "training": {
+     "cpu_seconds": 408.60663889799997,
+     "wall_seconds": 408.7161388229579
+    }
+   },
+   "query_exposures": 1536000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 410.8026406900026
+  },
+  "table-reset-seed465": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562077,
+   "cpu_seconds": 406.72201569599997,
+   "executor_tables": 4,
+   "live_parameters": 102945,
+   "mask_bytes": 147456,
+   "ms_per_update": 16.855324194458333,
+   "optimizer_steps": 24000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 308360,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 1.9553288769999995,
+     "wall_seconds": 1.9555870720651
+    },
+    "reads": {
+     "cpu_seconds": 0.22840785699997923,
+     "wall_seconds": 0.228405870962888
+    },
+    "save": {
+     "cpu_seconds": 0.0051082919999885235,
+     "wall_seconds": 0.0051049729809165
+    },
+    "training": {
+     "cpu_seconds": 404.527780667,
+     "wall_seconds": 404.56632684299257
+    }
+   },
+   "query_exposures": 1536000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 406.76085279800463
+  },
+  "table-reset-seed466": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562077,
+   "cpu_seconds": 482.53827881,
+   "executor_tables": 4,
+   "live_parameters": 102945,
+   "mask_bytes": 147456,
+   "ms_per_update": 20.022643927125,
+   "optimizer_steps": 24000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 308684,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 1.8161685200000193,
+     "wall_seconds": 1.8162320039700717
+    },
+    "reads": {
+     "cpu_seconds": 0.17052163400001064,
+     "wall_seconds": 0.1705217259004712
+    },
+    "save": {
+     "cpu_seconds": 0.0035138710000524043,
+     "wall_seconds": 0.0035104340640828013
+    },
+    "training": {
+     "cpu_seconds": 480.54345425099996,
+     "wall_seconds": 480.6954840219114
+    }
+   },
+   "query_exposures": 1536000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 482.6903816709528
+  },
+  "table-reset-seed467": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562077,
+   "cpu_seconds": 478.918697393,
+   "executor_tables": 4,
+   "live_parameters": 102945,
+   "mask_bytes": 147456,
+   "ms_per_update": 19.873504709458334,
+   "optimizer_steps": 24000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 308664,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 1.77862305900004,
+     "wall_seconds": 1.7786661989521235
+    },
+    "reads": {
+     "cpu_seconds": 0.1677862430000232,
+     "wall_seconds": 0.16778698610141873
+    },
+    "save": {
+     "cpu_seconds": 0.0033526120000146875,
+     "wall_seconds": 0.003351791063323617
+    },
+    "training": {
+     "cpu_seconds": 476.964113027,
+     "wall_seconds": 477.4156312569976
+    }
+   },
+   "query_exposures": 1536000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 479.3732620070223
+  }
+ },
+ "threads_per_worker": 1,
+ "tuning_cost": "none run",
+ "wall_seconds": 490.64481318800244,
+ "workers": 8
+}
