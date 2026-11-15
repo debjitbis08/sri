@@ -30,7 +30,7 @@ Eight contexts at d = 96, seeds 464–467. `child` and `near` are taught in cont
   answers it at 0.55 against 0.20 with the taught contexts' threshold. It fails `fits` on one relation: the
   taught `child` at the trained threshold.
 - **Post hoc, the threshold:** the taught contexts leave a range of thresholds equally good, and the contract's
-  tie rule took the unfavourable end. At the other end the withheld `child` is answered at 0.72–0.88 in `dense`,
+  tie rule took the unfavourable end. At the other end the withheld `child` is answered at 0.70–0.88 in `dense`,
   `dense-reset` and `table-reset` alike. See [the threshold and the decoder](#post-hoc-the-threshold-and-the-decoder).
 - **Post hoc, with 12,000 updates after the last reset:** `table-reset` fits, and is above `dense` on the
   answer (0.43 against 0.27) and not on the ranking (0.95 against 0.90). See the
@@ -183,7 +183,7 @@ F1 1.00 across the range), and the withheld answer depends on where in that rang
   closest to zero, which for `child` is the highest (−1.5 to 0 in `dense`, where the range starts at −3.5 to
   −4.25). The rule was fixed before the run and its numbers stand; the 0.20 is a property of that rule as much
   as of the model.
-- **With the lowest threshold that keeps the taught answers exact, the withheld `child` is answered at 0.72–0.88
+- **With the lowest threshold that keeps the taught answers exact, the withheld `child` is answered at 0.70–0.88
   in every arm**, under any of the three decoders. The rule uses no withheld answer. No arm reaches 0.90 in 3 of
   4 seeds.
 - **The decoder matters less than the threshold.** At the low end the three decoders are within 0.10 of each
@@ -236,7 +236,7 @@ F1 1.00 across the range), and the withheld answer depends on where in that rang
 The user's. Options, not ranked by anything measured:
 
 1. **The threshold rule.** The decoder read above found that the lowest threshold that keeps taught answers exact
-   answers the withheld `child` at 0.72–0.88 with no pressure. It was found post hoc on these seeds, so it needs a
+   answers the withheld `child` at 0.70–0.88 with no pressure. It was found post hoc on these seeds, so it needs a
    contract with the rule fixed first, fresh seeds, and a read of what it costs on empty answers and large sets.
    What then remains is the direction of the untaught hop (cosine about 0.6), which is where pressure would have
    to act.
