@@ -5,6 +5,10 @@
 `runs/set-split-code-v1/`. A post hoc run at matched exposure per context, outside the contract, is in
 `reports/set-split-code-exposure-posthoc.json` and is marked as such below.
 
+Later reads of the saved states (2026-11-15, no training) are in a
+[separate note](set-split-code-states-posthoc.md). They qualify readings C and D: the untold converse is ranked
+first and scored below the threshold, and a new context composes under the deployed executor.
+
 ## Headline
 
 **By the contract's readings:**

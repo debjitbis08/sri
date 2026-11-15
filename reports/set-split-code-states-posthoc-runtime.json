@@ -1,0 +1,1319 @@
+{
+ "aggregate_worker_cpu_seconds": 137.65052649,
+ "calibration_queries_per_table": 6400,
+ "checkpoint_hashes_verified": 120,
+ "closed_form_least_squares": "read 2 only (maps between tables, refitted operators)",
+ "command": "/home/debjit/code/sri/experiments/set_split_code_states_posthoc.py",
+ "cpu_model": "AMD Ryzen 5 3600 6-Core Processor",
+ "device": "cpu",
+ "dirty_including_untracked": true,
+ "dtype": "float32 states, float64 least squares",
+ "largest_child_peak_rss_kib": 374200,
+ "main_report_sha256": "d5bdef0c182411f4bcf45ab778ee7197870ee4f99ab0694fb7f21e5fb3a61ee3",
+ "new_fits": 0,
+ "numpy": "2.5.4",
+ "optimizer_steps": 0,
+ "os": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+ "phase_wall_seconds": {
+  "converse": 2.290777078131214,
+  "executor": 127.52606691420078,
+  "load_and_hash": 0.8992154006846249,
+  "reproduction": 1.2930425382219255,
+  "tables": 5.742610225221142
+ },
+ "python": "3.12.3",
+ "revision": "bfe339a28b155566895e8ee26a7c9f379a4b829c",
+ "scope": "nondeterministic timing; no gradient training, no optimizer updates",
+ "script_sha256": "8cfca81adc3e069c2c874a9b1237f41e8ed7841133e026db9381bf5a134da428",
+ "source_sha256": {
+  "experiments/set_reencode_posthoc.py": "6b584a434a08fa03d2d709b72cf76346fea0af7dc21e9eb6fd1ec6473e401f30",
+  "experiments/set_scaling.py": "1fd23261e1049079b21a7e9e87755a2be1c23cb3e8066db94e13b80c43aa71c1",
+  "experiments/set_split_code.py": "e3b2688da5d846ed6066aff09454dadf9d573322f736b3cf7dc565e6bdd57160",
+  "experiments/set_threshold_calibration.py": "f23011cf8ab1bbed9384c62526266371e583184ff325445a1722cd23d3b6c008"
+ },
+ "states_read": 120,
+ "stored_numbers_reproduced": true,
+ "tasks": {
+  "split-s1-d24-seed460": {
+   "cpu_seconds": 0.015551249000000001,
+   "peak_rss_kib": 303360,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.005583751946687698,
+    "reproduction": 0.010092514101415873
+   },
+   "wall_seconds": 0.015692576067522168
+  },
+  "split-s1-d24-seed461": {
+   "cpu_seconds": 0.015748859,
+   "peak_rss_kib": 303364,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.005624162964522839,
+    "reproduction": 0.010106323985382915
+   },
+   "wall_seconds": 0.0157497669570148
+  },
+  "split-s1-d24-seed462": {
+   "cpu_seconds": 0.016041298000000002,
+   "peak_rss_kib": 303404,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.005727714975364506,
+    "reproduction": 0.012282263953238726
+   },
+   "wall_seconds": 0.018029268947429955
+  },
+  "split-s1-d24-seed463": {
+   "cpu_seconds": 0.015646918000000003,
+   "peak_rss_kib": 303428,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.005689134006388485,
+    "reproduction": 0.009942371980287135
+   },
+   "wall_seconds": 0.015647005988284945
+  },
+  "split-s1-d32-seed460": {
+   "cpu_seconds": 0.016031009000000002,
+   "peak_rss_kib": 303268,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.00587548699695617,
+    "reproduction": 0.010147065040655434
+   },
+   "wall_seconds": 0.016042583039961755
+  },
+  "split-s1-d32-seed461": {
+   "cpu_seconds": 0.015770338000000002,
+   "peak_rss_kib": 303404,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.005770336021669209,
+    "reproduction": 0.01098782999906689
+   },
+   "wall_seconds": 0.016775356023572385
+  },
+  "split-s1-d32-seed462": {
+   "cpu_seconds": 0.016062768999999998,
+   "peak_rss_kib": 303000,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.0059148980071768165,
+    "reproduction": 0.01016194501426071
+   },
+   "wall_seconds": 0.016098793945275247
+  },
+  "split-s1-d32-seed463": {
+   "cpu_seconds": 0.015688129000000002,
+   "peak_rss_kib": 303192,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.005661953007802367,
+    "reproduction": 0.01002961304038763
+   },
+   "wall_seconds": 0.01570679701399058
+  },
+  "split-s1-d48-seed460": {
+   "cpu_seconds": 0.01659563,
+   "peak_rss_kib": 303476,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.006350666051730514,
+    "reproduction": 0.010233295965008438
+   },
+   "wall_seconds": 0.01660592306870967
+  },
+  "split-s1-d48-seed461": {
+   "cpu_seconds": 0.017394200000000002,
+   "peak_rss_kib": 303276,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.007255692966282368,
+    "reproduction": 0.01018559595104307
+   },
+   "wall_seconds": 0.01745830907020718
+  },
+  "split-s1-d48-seed462": {
+   "cpu_seconds": 0.015812768999999997,
+   "peak_rss_kib": 303416,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.005652663996443152,
+    "reproduction": 0.011150222970172763
+   },
+   "wall_seconds": 0.016822056961245835
+  },
+  "split-s1-d48-seed463": {
+   "cpu_seconds": 0.016101499000000002,
+   "peak_rss_kib": 303344,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.005714823957532644,
+    "reproduction": 0.010392809985205531
+   },
+   "wall_seconds": 0.01612361497245729
+  },
+  "split-s1-d64-seed460": {
+   "cpu_seconds": 0.862588869,
+   "peak_rss_kib": 313456,
+   "phase_wall_seconds": {
+    "converse": 0.015286748996004462,
+    "executor": 0.8307968040462583,
+    "load_and_hash": 0.006161522003822029,
+    "reproduction": 0.010402230080217123
+   },
+   "wall_seconds": 0.8626666850177571
+  },
+  "split-s1-d64-seed461": {
+   "cpu_seconds": 0.866295251,
+   "peak_rss_kib": 313328,
+   "phase_wall_seconds": {
+    "converse": 0.015211457968689501,
+    "executor": 0.8369960869895294,
+    "load_and_hash": 0.006008928990922868,
+    "reproduction": 0.010122605017386377
+   },
+   "wall_seconds": 0.868364530033432
+  },
+  "split-s1-d64-seed462": {
+   "cpu_seconds": 0.8736005769999999,
+   "peak_rss_kib": 313392,
+   "phase_wall_seconds": {
+    "converse": 0.01538686000276357,
+    "executor": 0.8451638370752335,
+    "load_and_hash": 0.006071530049666762,
+    "reproduction": 0.01026747701689601
+   },
+   "wall_seconds": 0.8769116349285468
+  },
+  "split-s1-d64-seed463": {
+   "cpu_seconds": 0.8739943960000001,
+   "peak_rss_kib": 313268,
+   "phase_wall_seconds": {
+    "converse": 0.015383351012133062,
+    "executor": 0.8478901350172237,
+    "load_and_hash": 0.005986968986690044,
+    "reproduction": 0.010210395907051861
+   },
+   "wall_seconds": 0.8794898220803589
+  },
+  "split-s1-d96-seed460": {
+   "cpu_seconds": 0.9295413260000001,
+   "peak_rss_kib": 313276,
+   "phase_wall_seconds": {
+    "converse": 0.015886859968304634,
+    "executor": 0.8950028349645436,
+    "load_and_hash": 0.007490217103622854,
+    "reproduction": 0.011249705101363361
+   },
+   "wall_seconds": 0.9296500480268151
+  },
+  "split-s1-d96-seed461": {
+   "cpu_seconds": 0.9261841239999999,
+   "peak_rss_kib": 313356,
+   "phase_wall_seconds": {
+    "converse": 0.015954421018250287,
+    "executor": 0.8928614160977304,
+    "load_and_hash": 0.007040938013233244,
+    "reproduction": 0.010413600015453994
+   },
+   "wall_seconds": 0.9262900858884677
+  },
+  "split-s1-d96-seed462": {
+   "cpu_seconds": 0.9311488769999999,
+   "peak_rss_kib": 313408,
+   "phase_wall_seconds": {
+    "converse": 0.016410610056482255,
+    "executor": 0.8991535709938034,
+    "load_and_hash": 0.006589289987459779,
+    "reproduction": 0.010610633064061403
+   },
+   "wall_seconds": 0.9327847739914432
+  },
+  "split-s1-d96-seed463": {
+   "cpu_seconds": 0.925455104,
+   "peak_rss_kib": 313532,
+   "phase_wall_seconds": {
+    "converse": 0.01636678900104016,
+    "executor": 0.894488425925374,
+    "load_and_hash": 0.006283565075136721,
+    "reproduction": 0.010372299002483487
+   },
+   "wall_seconds": 0.9275310389930382
+  },
+  "split-s16-d24-seed460": {
+   "cpu_seconds": 0.056472842,
+   "peak_rss_kib": 312936,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.005735334008932114,
+    "reproduction": 0.009841509978286922,
+    "tables": 0.040877765975892544
+   },
+   "wall_seconds": 0.05647345003671944
+  },
+  "split-s16-d24-seed461": {
+   "cpu_seconds": 0.058890082999999996,
+   "peak_rss_kib": 312480,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.006193362991325557,
+    "reproduction": 0.010133714997209609,
+    "tables": 0.04259430698584765
+   },
+   "wall_seconds": 0.058943524956703186
+  },
+  "split-s16-d24-seed462": {
+   "cpu_seconds": 0.057554552,
+   "peak_rss_kib": 312504,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.006159072974696755,
+    "reproduction": 0.010432010050863028,
+    "tables": 0.04097601806279272
+   },
+   "wall_seconds": 0.05758836097083986
+  },
+  "split-s16-d24-seed463": {
+   "cpu_seconds": 0.060162724,
+   "peak_rss_kib": 312472,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.0062813450349494815,
+    "reproduction": 0.01120988407637924,
+    "tables": 0.04371384799014777
+   },
+   "wall_seconds": 0.061225797049701214
+  },
+  "split-s16-d32-seed460": {
+   "cpu_seconds": 0.064851215,
+   "peak_rss_kib": 313428,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.00695783703122288,
+    "reproduction": 0.00979404803365469,
+    "tables": 0.05108900193590671
+   },
+   "wall_seconds": 0.06786733795888722
+  },
+  "split-s16-d32-seed461": {
+   "cpu_seconds": 0.063139995,
+   "peak_rss_kib": 313860,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.006034780060872436,
+    "reproduction": 0.010177625925280154,
+    "tables": 0.04692198592238128
+   },
+   "wall_seconds": 0.06315577204804868
+  },
+  "split-s16-d32-seed462": {
+   "cpu_seconds": 0.063698495,
+   "peak_rss_kib": 313396,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.006715873023495078,
+    "reproduction": 0.009856419987045228,
+    "tables": 0.047141499002464116
+   },
+   "wall_seconds": 0.06373495305888355
+  },
+  "split-s16-d32-seed463": {
+   "cpu_seconds": 0.067350888,
+   "peak_rss_kib": 313528,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.007242002058774233,
+    "reproduction": 0.012122142012231052,
+    "tables": 0.047982015064917505
+   },
+   "wall_seconds": 0.06737294897902757
+  },
+  "split-s16-d48-seed460": {
+   "cpu_seconds": 0.07294132,
+   "peak_rss_kib": 313976,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.00651724892668426,
+    "reproduction": 0.00997322192415595,
+    "tables": 0.0564453590195626
+   },
+   "wall_seconds": 0.07295631000306457
+  },
+  "split-s16-d48-seed461": {
+   "cpu_seconds": 0.075072002,
+   "peak_rss_kib": 314292,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.006795034045353532,
+    "reproduction": 0.010272437939420342,
+    "tables": 0.05798487807624042
+   },
+   "wall_seconds": 0.07507277000695467
+  },
+  "split-s16-d48-seed462": {
+   "cpu_seconds": 0.07482151100000001,
+   "peak_rss_kib": 313984,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.006550909951329231,
+    "reproduction": 0.010493331006728113,
+    "tables": 0.058759481995366514
+   },
+   "wall_seconds": 0.07582522300072014
+  },
+  "split-s16-d48-seed463": {
+   "cpu_seconds": 0.077823454,
+   "peak_rss_kib": 314056,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.007294973009265959,
+    "reproduction": 0.011481569963507354,
+    "tables": 0.0590241759782657
+   },
+   "wall_seconds": 0.07782444008626044
+  },
+  "split-s16-d64-seed460": {
+   "cpu_seconds": 3.8712069920000003,
+   "peak_rss_kib": 316156,
+   "phase_wall_seconds": {
+    "converse": 0.06806510197930038,
+    "executor": 3.714481364004314,
+    "load_and_hash": 0.008100268081761897,
+    "reproduction": 0.010800716932862997,
+    "tables": 0.07091130304615945
+   },
+   "wall_seconds": 3.872382104047574
+  },
+  "split-s16-d64-seed461": {
+   "cpu_seconds": 3.863291316,
+   "peak_rss_kib": 316212,
+   "phase_wall_seconds": {
+    "converse": 0.06634186999872327,
+    "executor": 3.706807684036903,
+    "load_and_hash": 0.00849804503377527,
+    "reproduction": 0.01069227501284331,
+    "tables": 0.07126747001893818
+   },
+   "wall_seconds": 3.8636311639565974
+  },
+  "split-s16-d64-seed462": {
+   "cpu_seconds": 3.876759574,
+   "peak_rss_kib": 316084,
+   "phase_wall_seconds": {
+    "converse": 0.06691755098290741,
+    "executor": 3.7158241380238906,
+    "load_and_hash": 0.014041446964256465,
+    "reproduction": 0.010620342916809022,
+    "tables": 0.0728390789590776
+   },
+   "wall_seconds": 3.8802622880320996
+  },
+  "split-s16-d64-seed463": {
+   "cpu_seconds": 3.8565157329999997,
+   "peak_rss_kib": 316168,
+   "phase_wall_seconds": {
+    "converse": 0.06613108597230166,
+    "executor": 3.7020505169639364,
+    "load_and_hash": 0.007304283091798425,
+    "reproduction": 0.010169086046516895,
+    "tables": 0.07126688002608716
+   },
+   "wall_seconds": 3.8569449519272894
+  },
+  "split-s16-d96-seed460": {
+   "cpu_seconds": 4.183502096,
+   "peak_rss_kib": 318060,
+   "phase_wall_seconds": {
+    "converse": 0.06841216806787997,
+    "executor": 3.9999418610241264,
+    "load_and_hash": 0.007987534976564348,
+    "reproduction": 0.01074771594721824,
+    "tables": 0.10062672500498593
+   },
+   "wall_seconds": 4.187738066073507
+  },
+  "split-s16-d96-seed461": {
+   "cpu_seconds": 4.183323494,
+   "peak_rss_kib": 317988,
+   "phase_wall_seconds": {
+    "converse": 0.07181067008059472,
+    "executor": 3.9952212349744514,
+    "load_and_hash": 0.007848073029890656,
+    "reproduction": 0.010309218079783022,
+    "tables": 0.09977184003219008
+   },
+   "wall_seconds": 4.184983956045471
+  },
+  "split-s16-d96-seed462": {
+   "cpu_seconds": 4.179662801,
+   "peak_rss_kib": 318144,
+   "phase_wall_seconds": {
+    "converse": 0.06858579104300588,
+    "executor": 3.993559224996716,
+    "load_and_hash": 0.010022033005952835,
+    "reproduction": 0.011142894043587148,
+    "tables": 0.10090167005546391
+   },
+   "wall_seconds": 4.184234143001959
+  },
+  "split-s16-d96-seed463": {
+   "cpu_seconds": 4.197235593,
+   "peak_rss_kib": 317864,
+   "phase_wall_seconds": {
+    "converse": 0.07201235298998654,
+    "executor": 4.009800571016967,
+    "load_and_hash": 0.007978515001013875,
+    "reproduction": 0.010368399089202285,
+    "tables": 0.10039907193277031
+   },
+   "wall_seconds": 4.200587730971165
+  },
+  "split-s2-d24-seed460": {
+   "cpu_seconds": 0.025471683999999998,
+   "peak_rss_kib": 312460,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.005841537029482424,
+    "reproduction": 0.01024321699514985,
+    "tables": 0.009365850943140686
+   },
+   "wall_seconds": 0.02547271503135562
+  },
+  "split-s2-d24-seed461": {
+   "cpu_seconds": 0.025626194999999997,
+   "peak_rss_kib": 312464,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.005953909014351666,
+    "reproduction": 0.010130995069630444,
+    "tables": 0.009536744095385075
+   },
+   "wall_seconds": 0.02564339805394411
+  },
+  "split-s2-d24-seed462": {
+   "cpu_seconds": 0.025205814,
+   "peak_rss_kib": 312292,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.005969688994809985,
+    "reproduction": 0.010029222932644188,
+    "tables": 0.009196767932735384
+   },
+   "wall_seconds": 0.025216359994374216
+  },
+  "split-s2-d24-seed463": {
+   "cpu_seconds": 0.025290104,
+   "peak_rss_kib": 312152,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.005838646087795496,
+    "reproduction": 0.010215635993517935,
+    "tables": 0.00923506892286241
+   },
+   "wall_seconds": 0.025314011960290372
+  },
+  "split-s2-d32-seed460": {
+   "cpu_seconds": 0.026705224,
+   "peak_rss_kib": 312824,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.005942707997746766,
+    "reproduction": 0.01013918500393629,
+    "tables": 0.010613153921440244
+   },
+   "wall_seconds": 0.026717846980318427
+  },
+  "split-s2-d32-seed461": {
+   "cpu_seconds": 0.028079926,
+   "peak_rss_kib": 312768,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.006119332043454051,
+    "reproduction": 0.010380008956417441,
+    "tables": 0.011603911989368498
+   },
+   "wall_seconds": 0.0281272130087018
+  },
+  "split-s2-d32-seed462": {
+   "cpu_seconds": 0.029379846,
+   "peak_rss_kib": 312748,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.00595736806280911,
+    "reproduction": 0.012293795007281005,
+    "tables": 0.011154853040352464
+   },
+   "wall_seconds": 0.02942530601285398
+  },
+  "split-s2-d32-seed463": {
+   "cpu_seconds": 0.028686966,
+   "peak_rss_kib": 312644,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.007565348991192877,
+    "reproduction": 0.010139755089767277,
+    "tables": 0.010975669953040779
+   },
+   "wall_seconds": 0.028703133924864233
+  },
+  "split-s2-d48-seed460": {
+   "cpu_seconds": 0.03449866,
+   "peak_rss_kib": 313624,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.006497288937680423,
+    "reproduction": 0.01011771394405514,
+    "tables": 0.017923937062732875
+   },
+   "wall_seconds": 0.034567710012197495
+  },
+  "split-s2-d48-seed461": {
+   "cpu_seconds": 0.030406506000000003,
+   "peak_rss_kib": 313828,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.006148001994006336,
+    "reproduction": 0.010532132000662386,
+    "tables": 0.013785241055302322
+   },
+   "wall_seconds": 0.03048815601505339
+  },
+  "split-s2-d48-seed462": {
+   "cpu_seconds": 0.031977828,
+   "peak_rss_kib": 313572,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.007022548001259565,
+    "reproduction": 0.011289066052995622,
+    "tables": 0.013641139026731253
+   },
+   "wall_seconds": 0.031978033017367125
+  },
+  "split-s2-d48-seed463": {
+   "cpu_seconds": 0.030522827,
+   "peak_rss_kib": 313388,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.0061944629997015,
+    "reproduction": 0.010233107022941113,
+    "tables": 0.014122038031928241
+   },
+   "wall_seconds": 0.030571518000215292
+  },
+  "split-s2-d64-seed460": {
+   "cpu_seconds": 1.3006617329999999,
+   "peak_rss_kib": 316008,
+   "phase_wall_seconds": {
+    "converse": 0.02214551402721554,
+    "executor": 1.2483826210955158,
+    "load_and_hash": 0.006027120049111545,
+    "reproduction": 0.010128664900548756,
+    "tables": 0.017054090974852443
+   },
+   "wall_seconds": 1.3037637210218236
+  },
+  "split-s2-d64-seed461": {
+   "cpu_seconds": 1.2986482110000002,
+   "peak_rss_kib": 315976,
+   "phase_wall_seconds": {
+    "converse": 0.02221321500837803,
+    "executor": 1.2407670830143616,
+    "load_and_hash": 0.006972776958718896,
+    "reproduction": 0.011791975004598498,
+    "tables": 0.016990339965559542
+   },
+   "wall_seconds": 1.2987571799894795
+  },
+  "split-s2-d64-seed462": {
+   "cpu_seconds": 1.297857751,
+   "peak_rss_kib": 315996,
+   "phase_wall_seconds": {
+    "converse": 0.02240073902066797,
+    "executor": 1.2424816039856523,
+    "load_and_hash": 0.006009020027704537,
+    "reproduction": 0.010036273044534028,
+    "tables": 0.017003400018438697
+   },
+   "wall_seconds": 1.297954946057871
+  },
+  "split-s2-d64-seed463": {
+   "cpu_seconds": 1.2928334879999999,
+   "peak_rss_kib": 316024,
+   "phase_wall_seconds": {
+    "converse": 0.022199235041625798,
+    "executor": 1.238861407036893,
+    "load_and_hash": 0.006115121999755502,
+    "reproduction": 0.010186515981331468,
+    "tables": 0.01662565302103758
+   },
+   "wall_seconds": 1.2940067639574409
+  },
+  "split-s2-d96-seed460": {
+   "cpu_seconds": 1.394377504,
+   "peak_rss_kib": 317484,
+   "phase_wall_seconds": {
+    "converse": 0.02278877596836537,
+    "executor": 1.330796833964996,
+    "load_and_hash": 0.006620491039939225,
+    "reproduction": 0.010408109985291958,
+    "tables": 0.023976126918569207
+   },
+   "wall_seconds": 1.3946110679535195
+  },
+  "split-s2-d96-seed461": {
+   "cpu_seconds": 1.403712359,
+   "peak_rss_kib": 317604,
+   "phase_wall_seconds": {
+    "converse": 0.022940078051760793,
+    "executor": 1.3409888299647719,
+    "load_and_hash": 0.00654336903244257,
+    "reproduction": 0.010422970983199775,
+    "tables": 0.023964207037352026
+   },
+   "wall_seconds": 1.4048814660636708
+  },
+  "split-s2-d96-seed462": {
+   "cpu_seconds": 1.398560447,
+   "peak_rss_kib": 317448,
+   "phase_wall_seconds": {
+    "converse": 0.023002928937785327,
+    "executor": 1.3344294909620658,
+    "load_and_hash": 0.006399507052265108,
+    "reproduction": 0.010568793048150837,
+    "tables": 0.02423575206194073
+   },
+   "wall_seconds": 1.3986563619691879
+  },
+  "split-s2-d96-seed463": {
+   "cpu_seconds": 1.402782989,
+   "peak_rss_kib": 317788,
+   "phase_wall_seconds": {
+    "converse": 0.023192772991023958,
+    "executor": 1.341723213903606,
+    "load_and_hash": 0.0064625979866832495,
+    "reproduction": 0.010491761029697955,
+    "tables": 0.02401809790171683
+   },
+   "wall_seconds": 1.4059065739857033
+  },
+  "split-s4-d24-seed460": {
+   "cpu_seconds": 0.032677998,
+   "peak_rss_kib": 312428,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.005745875067077577,
+    "reproduction": 0.010023792972788215,
+    "tables": 0.016884617041796446
+   },
+   "wall_seconds": 0.03267613600473851
+  },
+  "split-s4-d24-seed461": {
+   "cpu_seconds": 0.03554761,
+   "peak_rss_kib": 312444,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.006579230073839426,
+    "reproduction": 0.011594421928748488,
+    "tables": 0.017348355962894857
+   },
+   "wall_seconds": 0.03554709907621145
+  },
+  "split-s4-d24-seed462": {
+   "cpu_seconds": 0.033941399000000004,
+   "peak_rss_kib": 312340,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.006517588975839317,
+    "reproduction": 0.012403607019223273,
+    "tables": 0.01701011008117348
+   },
+   "wall_seconds": 0.03595551603939384
+  },
+  "split-s4-d24-seed463": {
+   "cpu_seconds": 0.033153948,
+   "peak_rss_kib": 312376,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.005733783938921988,
+    "reproduction": 0.009964970988221467,
+    "tables": 0.017453448963351548
+   },
+   "wall_seconds": 0.0331756150117144
+  },
+  "split-s4-d32-seed460": {
+   "cpu_seconds": 0.041280983,
+   "peak_rss_kib": 312900,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.006612989935092628,
+    "reproduction": 0.012210183078423142,
+    "tables": 0.022447919938713312
+   },
+   "wall_seconds": 0.041294462978839874
+  },
+  "split-s4-d32-seed461": {
+   "cpu_seconds": 0.036779939,
+   "peak_rss_kib": 313100,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.006724522914737463,
+    "reproduction": 0.010171176050789654,
+    "tables": 0.019918213016353548
+   },
+   "wall_seconds": 0.03683713194914162
+  },
+  "split-s4-d32-seed462": {
+   "cpu_seconds": 0.03575235,
+   "peak_rss_kib": 312944,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.005959019064903259,
+    "reproduction": 0.010247986996546388,
+    "tables": 0.019523255992680788
+   },
+   "wall_seconds": 0.03575163194909692
+  },
+  "split-s4-d32-seed463": {
+   "cpu_seconds": 0.03630832,
+   "peak_rss_kib": 313304,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.00600450998172164,
+    "reproduction": 0.01019863598048687,
+    "tables": 0.020179938059300184
+   },
+   "wall_seconds": 0.03640826395712793
+  },
+  "split-s4-d48-seed460": {
+   "cpu_seconds": 0.043817524,
+   "peak_rss_kib": 313692,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.010281877941451967,
+    "reproduction": 0.01175434491597116,
+    "tables": 0.0247789709828794
+   },
+   "wall_seconds": 0.04684624494984746
+  },
+  "split-s4-d48-seed461": {
+   "cpu_seconds": 0.040431592999999995,
+   "peak_rss_kib": 313532,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.005707024014554918,
+    "reproduction": 0.010157125070691109,
+    "tables": 0.024572798050940037
+   },
+   "wall_seconds": 0.04045756801497191
+  },
+  "split-s4-d48-seed462": {
+   "cpu_seconds": 0.041369123,
+   "peak_rss_kib": 313672,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.006003999034874141,
+    "reproduction": 0.010262137977406383,
+    "tables": 0.025107888039201498
+   },
+   "wall_seconds": 0.041394195053726435
+  },
+  "split-s4-d48-seed463": {
+   "cpu_seconds": 0.041708432999999996,
+   "peak_rss_kib": 313708,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.006778883980587125,
+    "reproduction": 0.011200114036910236,
+    "tables": 0.024741581990383565
+   },
+   "wall_seconds": 0.042744680074974895
+  },
+  "split-s4-d64-seed460": {
+   "cpu_seconds": 2.156217449,
+   "peak_rss_kib": 316012,
+   "phase_wall_seconds": {
+    "converse": 0.03760507598053664,
+    "executor": 2.0711580290226266,
+    "load_and_hash": 0.006218744092620909,
+    "reproduction": 0.01025417703203857,
+    "tables": 0.03115757799241692
+   },
+   "wall_seconds": 2.1564181350404397
+  },
+  "split-s4-d64-seed461": {
+   "cpu_seconds": 2.1486988240000002,
+   "peak_rss_kib": 315532,
+   "phase_wall_seconds": {
+    "converse": 0.03742239298298955,
+    "executor": 2.062641873024404,
+    "load_and_hash": 0.006540338974446058,
+    "reproduction": 0.010217447066679597,
+    "tables": 0.03199347294867039
+   },
+   "wall_seconds": 2.14883557590656
+  },
+  "split-s4-d64-seed462": {
+   "cpu_seconds": 2.156076718,
+   "peak_rss_kib": 315924,
+   "phase_wall_seconds": {
+    "converse": 0.04215209896210581,
+    "executor": 2.066982541931793,
+    "load_and_hash": 0.006612560944631696,
+    "reproduction": 0.01035227905958891,
+    "tables": 0.03135412198025733
+   },
+   "wall_seconds": 2.1574779039947316
+  },
+  "split-s4-d64-seed463": {
+   "cpu_seconds": 2.154141396,
+   "peak_rss_kib": 315984,
+   "phase_wall_seconds": {
+    "converse": 0.03691827307920903,
+    "executor": 2.0691897029755637,
+    "load_and_hash": 0.0067214720183983445,
+    "reproduction": 0.010095084086060524,
+    "tables": 0.03142440295778215
+   },
+   "wall_seconds": 2.1543708060635254
+  },
+  "split-s4-d96-seed460": {
+   "cpu_seconds": 2.3200556700000003,
+   "peak_rss_kib": 317444,
+   "phase_wall_seconds": {
+    "converse": 0.04060814098920673,
+    "executor": 2.2139392029494047,
+    "load_and_hash": 0.0075292279943823814,
+    "reproduction": 0.012639150023460388,
+    "tables": 0.04549472010694444
+   },
+   "wall_seconds": 2.3202329120831564
+  },
+  "split-s4-d96-seed461": {
+   "cpu_seconds": 2.314184327,
+   "peak_rss_kib": 317672,
+   "phase_wall_seconds": {
+    "converse": 0.03830496908631176,
+    "executor": 2.2144233520375565,
+    "load_and_hash": 0.006674492033198476,
+    "reproduction": 0.010559941991232336,
+    "tables": 0.04632859502453357
+   },
+   "wall_seconds": 2.316313901101239
+  },
+  "split-s4-d96-seed462": {
+   "cpu_seconds": 2.310022763,
+   "peak_rss_kib": 317512,
+   "phase_wall_seconds": {
+    "converse": 0.037927521974779665,
+    "executor": 2.2105353709775954,
+    "load_and_hash": 0.0076349800219759345,
+    "reproduction": 0.010577053064480424,
+    "tables": 0.04473653598688543
+   },
+   "wall_seconds": 2.3114342220360413
+  },
+  "split-s4-d96-seed463": {
+   "cpu_seconds": 2.3225319200000003,
+   "peak_rss_kib": 317536,
+   "phase_wall_seconds": {
+    "converse": 0.038249887991696596,
+    "executor": 2.218856883002445,
+    "load_and_hash": 0.007044648984447122,
+    "reproduction": 0.01397619501221925,
+    "tables": 0.045511170057579875
+   },
+   "wall_seconds": 2.3236580550437793
+  },
+  "split-s64-d24-seed460": {
+   "cpu_seconds": 0.099973935,
+   "peak_rss_kib": 314584,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.007582277990877628,
+    "reproduction": 0.009851780021563172,
+    "tables": 0.08354102401062846
+   },
+   "wall_seconds": 0.1009948420105502
+  },
+  "split-s64-d24-seed461": {
+   "cpu_seconds": 0.105675218,
+   "peak_rss_kib": 314592,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.008611686993390322,
+    "reproduction": 0.01067203504499048,
+    "tables": 0.08640796598047018
+   },
+   "wall_seconds": 0.10571274801623076
+  },
+  "split-s64-d24-seed462": {
+   "cpu_seconds": 0.099087515,
+   "peak_rss_kib": 314932,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.007680551032535732,
+    "reproduction": 0.009935790905728936,
+    "tables": 0.08144858595915139
+   },
+   "wall_seconds": 0.09908887802157551
+  },
+  "split-s64-d24-seed463": {
+   "cpu_seconds": 0.100141396,
+   "peak_rss_kib": 315072,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.007271762937307358,
+    "reproduction": 0.009680756949819624,
+    "tables": 0.08421064598951489
+   },
+   "wall_seconds": 0.10118872602470219
+  },
+  "split-s64-d32-seed460": {
+   "cpu_seconds": 0.10879335,
+   "peak_rss_kib": 315320,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.007668480044230819,
+    "reproduction": 0.009916650946252048,
+    "tables": 0.0911910030990839
+   },
+   "wall_seconds": 0.10879502398893237
+  },
+  "split-s64-d32-seed461": {
+   "cpu_seconds": 0.10897453,
+   "peak_rss_kib": 315608,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.007396593922749162,
+    "reproduction": 0.010126764071173966,
+    "tables": 0.09143230796325952
+   },
+   "wall_seconds": 0.10897627694066614
+  },
+  "split-s64-d32-seed462": {
+   "cpu_seconds": 0.11149092199999999,
+   "peak_rss_kib": 315452,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.00792787503451109,
+    "reproduction": 0.011580951046198606,
+    "tables": 0.0929604060947895
+   },
+   "wall_seconds": 0.1124917019624263
+  },
+  "split-s64-d32-seed463": {
+   "cpu_seconds": 0.114084523,
+   "peak_rss_kib": 315408,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.007922735065221786,
+    "reproduction": 0.010482790996320546,
+    "tables": 0.09666255407501012
+   },
+   "wall_seconds": 0.11508890998084098
+  },
+  "split-s64-d48-seed460": {
+   "cpu_seconds": 0.127617041,
+   "peak_rss_kib": 317640,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.008885322022251785,
+    "reproduction": 0.009928651037625968,
+    "tables": 0.10879466496407986
+   },
+   "wall_seconds": 0.12762792804278433
+  },
+  "split-s64-d48-seed461": {
+   "cpu_seconds": 0.135389675,
+   "peak_rss_kib": 317420,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.010352428071200848,
+    "reproduction": 0.011641411925666034,
+    "tables": 0.11341034900397062
+   },
+   "wall_seconds": 0.13542562001384795
+  },
+  "split-s64-d48-seed462": {
+   "cpu_seconds": 0.127147941,
+   "peak_rss_kib": 317716,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.008770919987000525,
+    "reproduction": 0.01003264298196882,
+    "tables": 0.10832389607094228
+   },
+   "wall_seconds": 0.12714963895268738
+  },
+  "split-s64-d48-seed463": {
+   "cpu_seconds": 0.12755637,
+   "peak_rss_kib": 317628,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.00882481096778065,
+    "reproduction": 0.00985179003328085,
+    "tables": 0.10890064598061144
+   },
+   "wall_seconds": 0.12759470706805587
+  },
+  "split-s64-d64-seed460": {
+   "cpu_seconds": 4.033642822,
+   "peak_rss_kib": 317396,
+   "phase_wall_seconds": {
+    "converse": 0.07038553291931748,
+    "executor": 3.7963981779757887,
+    "load_and_hash": 0.014476514072157443,
+    "reproduction": 0.011339845950715244,
+    "tables": 0.14150309201795608
+   },
+   "wall_seconds": 4.034127544960938
+  },
+  "split-s64-d64-seed461": {
+   "cpu_seconds": 3.927659712,
+   "peak_rss_kib": 320672,
+   "phase_wall_seconds": {
+    "converse": 0.0664518519770354,
+    "executor": 3.7092909989878535,
+    "load_and_hash": 0.009978611953556538,
+    "reproduction": 0.009921080898493528,
+    "tables": 0.1323685449315235
+   },
+   "wall_seconds": 3.928032958996482
+  },
+  "split-s64-d64-seed462": {
+   "cpu_seconds": 3.911700524,
+   "peak_rss_kib": 320564,
+   "phase_wall_seconds": {
+    "converse": 0.06620260700583458,
+    "executor": 3.6895744090434164,
+    "load_and_hash": 0.012267293059267104,
+    "reproduction": 0.01226795301772654,
+    "tables": 0.1336405579932034
+   },
+   "wall_seconds": 3.913975873030722
+  },
+  "split-s64-d64-seed463": {
+   "cpu_seconds": 3.907248611,
+   "peak_rss_kib": 320532,
+   "phase_wall_seconds": {
+    "converse": 0.07287142903078347,
+    "executor": 3.683466568007134,
+    "load_and_hash": 0.010104503948241472,
+    "reproduction": 0.009869680041447282,
+    "tables": 0.13219358201604337
+   },
+   "wall_seconds": 3.9085290029179305
+  },
+  "split-s64-d96-seed460": {
+   "cpu_seconds": 4.398140174,
+   "peak_rss_kib": 322336,
+   "phase_wall_seconds": {
+    "converse": 0.0718610710464418,
+    "executor": 4.090699986089021,
+    "load_and_hash": 0.02693718101363629,
+    "reproduction": 0.019881912041455507,
+    "tables": 0.1926466339500621
+   },
+   "wall_seconds": 4.402055824990384
+  },
+  "split-s64-d96-seed461": {
+   "cpu_seconds": 4.242101908,
+   "peak_rss_kib": 322516,
+   "phase_wall_seconds": {
+    "converse": 0.06830207596067339,
+    "executor": 3.9535964850801975,
+    "load_and_hash": 0.01746897806879133,
+    "reproduction": 0.010986580979079008,
+    "tables": 0.19217397505417466
+   },
+   "wall_seconds": 4.242548445938155
+  },
+  "split-s64-d96-seed462": {
+   "cpu_seconds": 4.625292319,
+   "peak_rss_kib": 322572,
+   "phase_wall_seconds": {
+    "converse": 0.08412232506088912,
+    "executor": 4.266148666967638,
+    "load_and_hash": 0.02259897196199745,
+    "reproduction": 0.020836649928241968,
+    "tables": 0.2329057879978791
+   },
+   "wall_seconds": 4.626644683070481
+  },
+  "split-s64-d96-seed463": {
+   "cpu_seconds": 4.610132092,
+   "peak_rss_kib": 322636,
+   "phase_wall_seconds": {
+    "converse": 0.0836808659369126,
+    "executor": 4.258678281097673,
+    "load_and_hash": 0.018729541916400194,
+    "reproduction": 0.01552364300005138,
+    "tables": 0.23415242100600153
+   },
+   "wall_seconds": 4.610792493098415
+  },
+  "split-s8-d24-seed460": {
+   "cpu_seconds": 0.048867286999999995,
+   "peak_rss_kib": 312508,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.005698423949070275,
+    "reproduction": 0.010000522946938872,
+    "tables": 0.033238335978239775
+   },
+   "wall_seconds": 0.04896056302823126
+  },
+  "split-s8-d24-seed461": {
+   "cpu_seconds": 0.049238066999999996,
+   "peak_rss_kib": 312576,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.008590057026594877,
+    "reproduction": 0.010992849944159389,
+    "tables": 0.032679145922884345
+   },
+   "wall_seconds": 0.05228489392902702
+  },
+  "split-s8-d24-seed462": {
+   "cpu_seconds": 0.048882748000000004,
+   "peak_rss_kib": 312516,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.0065064780646935105,
+    "reproduction": 0.009899941040202975,
+    "tables": 0.032475151936523616
+   },
+   "wall_seconds": 0.048905692063272
+  },
+  "split-s8-d24-seed463": {
+   "cpu_seconds": 0.048984687,
+   "peak_rss_kib": 312588,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.006078390986658633,
+    "reproduction": 0.010298438020981848,
+    "tables": 0.032592264004051685
+   },
+   "wall_seconds": 0.04899590299464762
+  },
+  "split-s8-d32-seed460": {
+   "cpu_seconds": 0.05331589,
+   "peak_rss_kib": 313240,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.005863617057912052,
+    "reproduction": 0.01014964492060244,
+    "tables": 0.03732018102891743
+   },
+   "wall_seconds": 0.05335257307160646
+  },
+  "split-s8-d32-seed461": {
+   "cpu_seconds": 0.05444719,
+   "peak_rss_kib": 312984,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.006583150010555983,
+    "reproduction": 0.010360638960264623,
+    "tables": 0.03751789405941963
+   },
+   "wall_seconds": 0.05448467400856316
+  },
+  "split-s8-d32-seed462": {
+   "cpu_seconds": 0.056051051000000005,
+   "peak_rss_kib": 313084,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.007534636999480426,
+    "reproduction": 0.011546680005267262,
+    "tables": 0.03698200499638915
+   },
+   "wall_seconds": 0.05609037296380848
+  },
+  "split-s8-d32-seed463": {
+   "cpu_seconds": 0.057893954,
+   "peak_rss_kib": 313184,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.0058820180129259825,
+    "reproduction": 0.010041952948085964,
+    "tables": 0.043975392007268965
+   },
+   "wall_seconds": 0.05992398306261748
+  },
+  "split-s8-d48-seed460": {
+   "cpu_seconds": 0.061955794,
+   "peak_rss_kib": 313696,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.005850016954354942,
+    "reproduction": 0.009854139992967248,
+    "tables": 0.04623791296035051
+   },
+   "wall_seconds": 0.06196729000657797
+  },
+  "split-s8-d48-seed461": {
+   "cpu_seconds": 0.063540156,
+   "peak_rss_kib": 313676,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.006176452967338264,
+    "reproduction": 0.01056604296900332,
+    "tables": 0.04687177506275475
+   },
+   "wall_seconds": 0.06363203108776361
+  },
+  "split-s8-d48-seed462": {
+   "cpu_seconds": 0.06285896499999999,
+   "peak_rss_kib": 313676,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.0061509329825639725,
+    "reproduction": 0.01001124200411141,
+    "tables": 0.04667832201812416
+   },
+   "wall_seconds": 0.06286054709926248
+  },
+  "split-s8-d48-seed463": {
+   "cpu_seconds": 0.06298984499999999,
+   "peak_rss_kib": 313684,
+   "phase_wall_seconds": {
+    "load_and_hash": 0.006293914979323745,
+    "reproduction": 0.010003313072957098,
+    "tables": 0.046698871068656445
+   },
+   "wall_seconds": 0.06302070000674576
+  },
+  "split-s8-d64-seed460": {
+   "cpu_seconds": 3.862119185,
+   "peak_rss_kib": 315964,
+   "phase_wall_seconds": {
+    "converse": 0.06691785098519176,
+    "executor": 3.7203250500606373,
+    "load_and_hash": 0.006440466968342662,
+    "reproduction": 0.010156434960663319,
+    "tables": 0.05967915803194046
+   },
+   "wall_seconds": 3.8635431620059535
+  },
+  "split-s8-d64-seed461": {
+   "cpu_seconds": 3.870586441,
+   "peak_rss_kib": 315960,
+   "phase_wall_seconds": {
+    "converse": 0.06883198593277484,
+    "executor": 3.727293966920115,
+    "load_and_hash": 0.007000087993219495,
+    "reproduction": 0.01017770601902157,
+    "tables": 0.06026840896811336
+   },
+   "wall_seconds": 3.873594386037439
+  },
+  "split-s8-d64-seed462": {
+   "cpu_seconds": 3.8474677980000003,
+   "peak_rss_kib": 315992,
+   "phase_wall_seconds": {
+    "converse": 0.06719493598211557,
+    "executor": 3.69866588502191,
+    "load_and_hash": 0.007567308028228581,
+    "reproduction": 0.012538368930108845,
+    "tables": 0.06190182897262275
+   },
+   "wall_seconds": 3.8478969269199297
+  },
+  "split-s8-d64-seed463": {
+   "cpu_seconds": 3.863193537,
+   "peak_rss_kib": 316400,
+   "phase_wall_seconds": {
+    "converse": 0.06653557403478771,
+    "executor": 3.7216043838998303,
+    "load_and_hash": 0.00764264992903918,
+    "reproduction": 0.010679634986445308,
+    "tables": 0.0599035220220685
+   },
+   "wall_seconds": 3.8663876849459484
+  },
+  "split-s8-d96-seed460": {
+   "cpu_seconds": 4.185447496,
+   "peak_rss_kib": 317372,
+   "phase_wall_seconds": {
+    "converse": 0.06820207403507084,
+    "executor": 4.0163358700228855,
+    "load_and_hash": 0.00679960404522717,
+    "reproduction": 0.010258637019433081,
+    "tables": 0.0856046510161832
+   },
+   "wall_seconds": 4.187220426974818
+  },
+  "split-s8-d96-seed461": {
+   "cpu_seconds": 4.157473189,
+   "peak_rss_kib": 317820,
+   "phase_wall_seconds": {
+    "converse": 0.06823794497177005,
+    "executor": 3.985097090015188,
+    "load_and_hash": 0.007280983030796051,
+    "reproduction": 0.010635984013788402,
+    "tables": 0.08646379690617323
+   },
+   "wall_seconds": 4.157737129018642
+  },
+  "split-s8-d96-seed462": {
+   "cpu_seconds": 4.167127944,
+   "peak_rss_kib": 317468,
+   "phase_wall_seconds": {
+    "converse": 0.0684202880365774,
+    "executor": 3.997125359950587,
+    "load_and_hash": 0.007038427982479334,
+    "reproduction": 0.010279958019964397,
+    "tables": 0.08664577000308782
+   },
+   "wall_seconds": 4.169535353896208
+  },
+  "split-s8-d96-seed463": {
+   "cpu_seconds": 4.154720468000001,
+   "peak_rss_kib": 317544,
+   "phase_wall_seconds": {
+    "converse": 0.06832335598301142,
+    "executor": 3.9855679890606552,
+    "load_and_hash": 0.008241910953074694,
+    "reproduction": 0.011622962076216936,
+    "tables": 0.08552307996433228
+   },
+   "wall_seconds": 4.159302597981878
+  }
+ },
+ "threads_per_worker": 1,
+ "torch": "2.14.1+cpu",
+ "tuning_cost": "none run",
+ "wall_seconds": 28.534400310949422,
+ "workers": 5
+}
