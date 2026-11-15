@@ -1,0 +1,168 @@
+{
+ "aggregate_worker_cpu_seconds": 674.903439552,
+ "command": "/home/debjit/code/sri/experiments/set_split_threshold_rule.py",
+ "contract_sha256": "b33a505b94edc4e01a058f23d9f42f4f0acb28de24ab21b3b118fe568307342e",
+ "dirty_including_untracked": false,
+ "fits": 4,
+ "largest_child_peak_rss_kib": 353504,
+ "optimizer_updates": 64000,
+ "resumed_tasks": 0,
+ "revision": "e450a91412c984e25d8433ae8a5c9aff1693e9d9",
+ "runner_sha256": "bfd6bc512e1a99743a5185885e2cc2363b490871513ca45e27e49a41d38bbd17",
+ "scope": "nondeterministic timing",
+ "seed_policy": "seeds (468, 469, 470, 471), otherwise as split code pressure v1",
+ "source_hashes": {
+  "experiments/set_split_pressure.py": "ec6525e0f09b31caa8d042d322d2232dd45d714bed1da8a332b4b0c5d59565e5",
+  "experiments/set_split_pressure_decoder_posthoc.py": "3f5c01487a4b1dcfee24009ad986e200df54fbf5d7be771a1b50016b4fab8b32"
+ },
+ "tasks": {
+  "dense-seed468": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562011,
+   "cpu_seconds": 168.169992184,
+   "executor_tables": 4,
+   "live_parameters": 102945,
+   "mask_bytes": 147456,
+   "ms_per_update": 10.38853878675,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 308608,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 1.789142513999991,
+     "wall_seconds": 1.7892109419917688
+    },
+    "reads": {
+     "cpu_seconds": 0.15685408699999925,
+     "wall_seconds": 0.15686659689527005
+    },
+    "save": {
+     "cpu_seconds": 0.0032301220000192643,
+     "wall_seconds": 0.003226898959837854
+    },
+    "training": {
+     "cpu_seconds": 166.216620588,
+     "wall_seconds": 166.27141979290172
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 168.22488231607713
+  },
+  "dense-seed469": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562011,
+   "cpu_seconds": 171.581777029,
+   "executor_tables": 4,
+   "live_parameters": 102945,
+   "mask_bytes": 147456,
+   "ms_per_update": 10.6039035101875,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 307804,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 1.7486321410000016,
+     "wall_seconds": 1.7488253449555486
+    },
+    "reads": {
+     "cpu_seconds": 0.16378226099999438,
+     "wall_seconds": 0.1637942639645189
+    },
+    "save": {
+     "cpu_seconds": 0.0028119719999892823,
+     "wall_seconds": 0.002809701021760702
+    },
+    "training": {
+     "cpu_seconds": 169.662456163,
+     "wall_seconds": 169.72641151596326
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 171.6459570210427
+  },
+  "dense-seed470": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562011,
+   "cpu_seconds": 166.260819742,
+   "executor_tables": 4,
+   "live_parameters": 102945,
+   "mask_bytes": 147456,
+   "ms_per_update": 10.2646333490625,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 307480,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 1.829739896999996,
+     "wall_seconds": 1.8298114109784365
+    },
+    "reads": {
+     "cpu_seconds": 0.18876944499999126,
+     "wall_seconds": 0.18876884900964797
+    },
+    "save": {
+     "cpu_seconds": 0.003971892000009802,
+     "wall_seconds": 0.003969001933000982
+    },
+    "training": {
+     "cpu_seconds": 164.234133585,
+     "wall_seconds": 164.2960262800334
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 166.32279918796849
+  },
+  "dense-seed471": {
+   "adam_moment_bytes": 823560,
+   "batch": 64,
+   "calibration_queries_per_table": 6400,
+   "checkpoint_bytes": 562011,
+   "cpu_seconds": 168.890850597,
+   "executor_tables": 4,
+   "live_parameters": 102945,
+   "mask_bytes": 147456,
+   "ms_per_update": 10.4342289835625,
+   "optimizer_steps": 16000,
+   "parameter_bytes": 411780,
+   "peak_rss_kib": 307888,
+   "phases": {
+    "executor": {
+     "cpu_seconds": 1.7761019460000114,
+     "wall_seconds": 1.7761467329692096
+    },
+    "reads": {
+     "cpu_seconds": 0.159850299000027,
+     "wall_seconds": 0.15985072194598615
+    },
+    "save": {
+     "cpu_seconds": 0.0031199519999915992,
+     "wall_seconds": 0.005111263017170131
+    },
+    "training": {
+     "cpu_seconds": 166.947663737,
+     "wall_seconds": 167.0108309610514
+    }
+   },
+   "query_exposures": 1024000,
+   "raw_training_examples_retained_on_disk": false,
+   "trainable_parameters": 102945,
+   "wall_seconds": 168.95608076395
+  }
+ },
+ "threads_per_worker": 1,
+ "tuning_cost": "none run",
+ "wall_seconds": 171.9442676960025,
+ "workers": 4
+}
