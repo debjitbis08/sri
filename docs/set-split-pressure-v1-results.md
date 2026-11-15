@@ -29,6 +29,9 @@ Eight contexts at d = 96, seeds 464–467. `child` and `near` are taught in cont
 - **`table-reset` is the lead.** It ranks the withheld `child` first in every seed (0.98 against 0.88) and
   answers it at 0.55 against 0.20 with the taught contexts' threshold. It fails `fits` on one relation: the
   taught `child` at the trained threshold.
+- **Post hoc, the threshold:** the taught contexts leave a range of thresholds equally good, and the contract's
+  tie rule took the unfavourable end. At the other end the withheld `child` is answered at 0.72–0.88 in `dense`,
+  `dense-reset` and `table-reset` alike. See [the threshold and the decoder](#post-hoc-the-threshold-and-the-decoder).
 - **Post hoc, with 12,000 updates after the last reset:** `table-reset` fits, and is above `dense` on the
   answer (0.43 against 0.27) and not on the ranking (0.95 against 0.90). See the
   [post hoc run](#post-hoc-more-updates-after-the-last-reset).
@@ -152,6 +155,49 @@ fixed beforehand; the contract's rules are applied as they stand.
   answer and a small one in the ranking. It is the only pressure tried that fits and moves transfer, and the
   size is small against the seed spread of `dense`. One seed shows no gain.
 
+## Post hoc: the threshold and the decoder
+
+Outside the contract; `experiments/set_split_pressure_decoder_posthoc.py`,
+`reports/set-split-pressure-decoder-posthoc.json`. A read of the 20 saved states of `dense`, `dense-reset` and
+`table-reset` (main run and the 24,000-update run). No training, and no reading fixed beforehand. Run because every
+transfer read fails at the threshold and not at the ranking.
+
+Three decoders, each with one threshold per relation taken from the taught contexts only: the trained score
+(`bias`), the score divided by the candidate's squared norm (`norm`, the
+[norm-relative decoder](set-operators-norm-decoder-v1-results.md) of the flat line), and the cosine between the
+hop's output and the candidate's code.
+
+**The taught contexts do not fix the threshold.** A range of thresholds is equally good on them (taught `child`
+F1 1.00 across the range), and the withheld answer depends on where in that range the threshold sits. Withheld
+`child` F1, seed mean (range):
+
+| State | Trained score, contract's tie rule | Trained score, lowest equally good threshold | `norm`, lowest | Cosine, lowest | Empty rejection: trained score / cosine |
+|---|---|---|---|---|---|
+| `dense`, 16,000 | 0.20 (0.08–0.29) | 0.75 (0.70–0.86) | 0.78 (0.62–0.87) | 0.81 (0.69–0.90) | 0.75 / 0.88 |
+| `dense-reset`, 16,000 | 0.24 (0.15–0.33) | 0.72 (0.62–0.82) | 0.82 (0.74–0.91) | 0.81 (0.74–0.92) | 0.75 / 0.94 |
+| `table-reset`, 16,000 | 0.55 (0.48–0.68) | 0.70 (0.48–0.89) | 0.71 (0.64–0.79) | 0.70 (0.56–0.81) | 0.94 / 1.00 |
+| `dense`, 24,000 | 0.27 (0.17–0.43) | 0.79 (0.71–0.88) | 0.82 (0.71–0.91) | 0.86 (0.70–0.95) | 0.72 / 0.91 |
+| `table-reset`, 24,000 | 0.43 (0.36–0.47) | 0.84 (0.78–0.91) | 0.88 (0.85–0.89) | 0.88 (0.84–0.92) | 0.78 / 0.97 |
+
+- **The contract's calibrated F1 sat at the unfavourable end.** Its tie rule took the equally good threshold
+  closest to zero, which for `child` is the highest (−1.5 to 0 in `dense`, where the range starts at −3.5 to
+  −4.25). The rule was fixed before the run and its numbers stand; the 0.20 is a property of that rule as much
+  as of the model.
+- **With the lowest threshold that keeps the taught answers exact, the withheld `child` is answered at 0.72–0.88
+  in every arm**, under any of the three decoders. The rule uses no withheld answer. No arm reaches 0.90 in 3 of
+  4 seeds.
+- **The decoder matters less than the threshold.** At the low end the three decoders are within 0.10 of each
+  other. Cosine keeps empty-answer rejection highest (0.88–1.00 against 0.72–0.94); there are two empty `child`
+  queries per context, so that read is coarse.
+- **The difference between arms mostly disappears at the low end** (`dense` 0.79 and `table-reset` 0.84 at
+  24,000 updates). Much of `table-reset`'s advantage under the contract's rule was a narrower range of equally
+  good thresholds.
+- **It is direction, not norm.** People codes have the same norm on taught and withheld tables (3.0 and 3.0 in
+  `dense`). The cosine between a `child` hop's output and the true parent's code is 0.96 on taught tables and
+  0.56–0.66 on withheld ones (gain 0.80 against 0.50–0.59). The output points partly at the parent and at
+  nothing else, which is why the parent is ranked first and scored low.
+- **`near` is not helped by any decoder** (0.61–0.69 everywhere). The backward neighbour is not in the output.
+
 ## Interpretation
 
 - **[evidence]** The transfer the reader studies had to create is partly present here with no pressure at all:
@@ -168,6 +214,8 @@ fixed beforehand; the contract's rules are applied as they stand.
   do, and training did not find the local code in which it could.
 - **[hypothesis]** Table resets work on the operators for the reason more contexts did: the operators are fitted
   against more distinct tables. A reset is a cheap extra context.
+- **[evidence, post hoc]** The untaught converse is half formed: right in order, about 0.6 in direction. Reading
+  it needs a threshold placed by the margin on the taught contexts, not a different decoder.
 - **Not explained:** why `near` varies from 0.06 to 0.98 across seeds under `table-reset`.
 
 ## Limits
@@ -187,10 +235,11 @@ fixed beforehand; the contract's rules are applied as they stand.
 
 The user's. Options, not ranked by anything measured:
 
-1. **The score scale on untrained relations.** Every transfer read in this line now fails at the threshold and
-   not at the ranking. A decoder relative to the code norm was built for this in the flat line
-   ([norm-relative decoder v1](set-operators-norm-decoder-v1-results.md)) and has not been tried in the split
-   code.
+1. **The threshold rule.** The decoder read above found that the lowest threshold that keeps taught answers exact
+   answers the withheld `child` at 0.72–0.88 with no pressure. It was found post hoc on these seeds, so it needs a
+   contract with the rule fixed first, fresh seeds, and a read of what it costs on empty answers and large sets.
+   What then remains is the direction of the untaught hop (cosine about 0.6), which is where pressure would have
+   to act.
 2. **Table resets as the pressure**, taken further: more contexts withheld, resets to the end of training with
    the read taken at a fixed distance from the last reset, and generated instances in place of copies.
 3. **Narrow operators where they can fit**: larger d, a longer budget, or the fan-in limit on the relation
@@ -214,6 +263,9 @@ Main run (`reports/set-split-pressure-v1-runtime.json`):
 - **Work per hop if run sparsely [derived, not measured]:** at most 1,536 or 6,144 multiply-adds against 9,216.
 - Peak RSS 0.35 GB per worker. 16 MB of saved states (not tracked). No fit was resumed. No selection or tuning.
 
-Post hoc (`reports/set-split-pressure-settle-posthoc-runtime.json`): 491 s wall on 8 workers, summed worker CPU
+Decoder read (`reports/set-split-pressure-decoder-posthoc-runtime.json`): 20 states, one process, 3.4 s wall and
+3.4 CPU seconds, peak RSS 0.37 GB. No fits. Per state O(contexts × relations × thresholds × n₁ × d) for the scores.
+
+Longer run (`reports/set-split-pressure-settle-posthoc-runtime.json`): 491 s wall on 8 workers, summed worker CPU
 3,579 s (1.0 hour). 8 fits totalling 192,000 updates at 17–20 ms per update. Peak RSS 0.35 GB per worker; 4.5 MB of
 saved states. No fit was resumed. No selection.

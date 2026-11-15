@@ -1,0 +1,2745 @@
+{
+ "results": {
+  "main/dense-reset/seed464": {
+   "beta": -7.648239612579346,
+   "bias": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": -1.75,
+     "low": -3.75,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.3303571428571428,
+     "withheld_f1_at_low": 0.6458333333333334,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.3303571428571428
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.0,
+     "low": -4.75,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6718749999999999,
+     "withheld_f1_at_low": 0.5506448412698413,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6718749999999999
+    },
+    "tau": {
+     "child": -1.75,
+     "near": 0.0
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "checkpoint_sha256": "9040b99c236d6d385ff8e09ae02d13ec35bbee4e6cbfcf539ea8810341f69af2",
+   "child_sizes": {
+    "taught": {
+     "code_norm_people": 3.0235493183135986,
+     "cosine_to_true_parent": 0.9452195018529892,
+     "gain_on_true_parent": 0.7807479202747345,
+     "output_norm": 2.7102776169776917,
+     "true_raw_score": 8.427009582519531
+    },
+    "withheld": {
+     "code_norm_people": 2.996834456920624,
+     "cosine_to_true_parent": 0.5842346996068954,
+     "gain_on_true_parent": 0.49349380284547806,
+     "output_norm": 2.665208578109741,
+     "true_raw_score": 5.041967153549194
+    }
+   },
+   "cosine": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.9000000000000001,
+     "low": 0.45,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.0,
+     "withheld_f1_at_low": 0.7916666666666666,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.7053571428571429
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.6000000000000001,
+     "low": 0.25,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6145833333333333,
+     "withheld_f1_at_low": 0.6833333333333333,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6666666666666666
+    },
+    "tau": {
+     "child": 0.5,
+     "near": 0.5
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "norm": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.6500000000000001,
+     "low": 0.35000000000000003,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.125,
+     "withheld_f1_at_low": 0.8601190476190476,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.125
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.6000000000000001,
+     "low": 0.3,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6666666666666666,
+     "withheld_f1_at_low": 0.44505208333333335,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6666666666666666
+    },
+    "tau": {
+     "child": 0.6500000000000001,
+     "near": 0.6000000000000001
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   }
+  },
+  "main/dense-reset/seed465": {
+   "beta": -7.557579040527344,
+   "bias": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": -1.75,
+     "low": -3.5,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.25892857142857145,
+     "withheld_f1_at_low": 0.625,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.25892857142857145
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.25,
+     "low": -5.0,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.7291666666666666,
+     "withheld_f1_at_low": 0.6024080086580086,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.7447916666666665
+    },
+    "tau": {
+     "child": -1.75,
+     "near": 0.0
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "checkpoint_sha256": "1cc077ba618c6491b18abd07e2082475d1b1c23ea9843c7367d8277cf4ef0907",
+   "child_sizes": {
+    "taught": {
+     "code_norm_people": 3.100541591644287,
+     "cosine_to_true_parent": 0.9589499831199646,
+     "gain_on_true_parent": 0.8049881607294083,
+     "output_norm": 2.6842883229255676,
+     "true_raw_score": 8.253922939300537
+    },
+    "withheld": {
+     "code_norm_people": 3.071447014808655,
+     "cosine_to_true_parent": 0.6027115136384964,
+     "gain_on_true_parent": 0.5477497577667236,
+     "output_norm": 2.626241445541382,
+     "true_raw_score": 4.776319622993469
+    }
+   },
+   "cosine": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.9000000000000001,
+     "low": 0.5,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.0,
+     "withheld_f1_at_low": 0.8035714285714286,
+     "withheld_rejection_at_low": 0.875
+    },
+    "child/withheld": {
+     "empty_rejection": 0.875,
+     "f1": 0.8035714285714286
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.6500000000000001,
+     "low": 0.2,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6145833333333333,
+     "withheld_f1_at_low": 0.7912946428571428,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6666666666666666
+    },
+    "tau": {
+     "child": 0.5,
+     "near": 0.5
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "norm": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.7000000000000001,
+     "low": 0.45,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.1607142857142857,
+     "withheld_f1_at_low": 0.7678571428571428,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.1607142857142857
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.6500000000000001,
+     "low": 0.3,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6588541666666665,
+     "withheld_f1_at_low": 0.5764985882173381,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6588541666666665
+    },
+    "tau": {
+     "child": 0.7000000000000001,
+     "near": 0.6500000000000001
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   }
+  },
+  "main/dense-reset/seed466": {
+   "beta": -7.672324180603027,
+   "bias": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.0,
+     "low": -4.0,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.23214285714285715,
+     "withheld_f1_at_low": 0.8093962585034014,
+     "withheld_rejection_at_low": 0.0
+    },
+    "child/withheld": {
+     "empty_rejection": 0.75,
+     "f1": 0.23214285714285715
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.75,
+     "low": -5.25,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6666666666666666,
+     "withheld_f1_at_low": 0.5286713286713287,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6718749999999999
+    },
+    "tau": {
+     "child": 0.0,
+     "near": 0.0
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "checkpoint_sha256": "ea069f5b52fe60ba6230e0625de24a6afc7a2290f94073556b7122f0cfbce6c4",
+   "child_sizes": {
+    "taught": {
+     "code_norm_people": 2.985301673412323,
+     "cosine_to_true_parent": 0.9633370339870453,
+     "gain_on_true_parent": 0.796679362654686,
+     "output_norm": 2.8889079093933105,
+     "true_raw_score": 9.743772506713867
+    },
+    "withheld": {
+     "code_norm_people": 3.131337344646454,
+     "cosine_to_true_parent": 0.5133521631360054,
+     "gain_on_true_parent": 0.4625171199440956,
+     "output_norm": 3.555427670478821,
+     "true_raw_score": 6.431848883628845
+    }
+   },
+   "cosine": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.9000000000000001,
+     "low": 0.35000000000000003,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.0,
+     "withheld_f1_at_low": 0.7410714285714286,
+     "withheld_rejection_at_low": 0.875
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.5714285714285714
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.6500000000000001,
+     "low": 0.2,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.05208333333333333,
+     "withheld_f1_at_low": 0.7821056547619047,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6041666666666666
+    },
+    "tau": {
+     "child": 0.5,
+     "near": 0.5
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "norm": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.7000000000000001,
+     "low": 0.3,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.04464285714285714,
+     "withheld_f1_at_low": 0.7392290249433107,
+     "withheld_rejection_at_low": 0.0
+    },
+    "child/withheld": {
+     "empty_rejection": 0.875,
+     "f1": 0.04464285714285714
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.7000000000000001,
+     "low": 0.3,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.4583333333333333,
+     "withheld_f1_at_low": 0.5988715277777779,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.4583333333333333
+    },
+    "tau": {
+     "child": 0.7000000000000001,
+     "near": 0.7000000000000001
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   }
+  },
+  "main/dense-reset/seed467": {
+   "beta": -7.652065277099609,
+   "bias": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": -0.75,
+     "low": -4.0,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.15178571428571427,
+     "withheld_f1_at_low": 0.8184523809523809,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.15178571428571427
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.25,
+     "low": -5.0,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6666666666666666,
+     "withheld_f1_at_low": 0.7148933531746031,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6666666666666666
+    },
+    "tau": {
+     "child": -0.75,
+     "near": 0.0
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "checkpoint_sha256": "b7c848084bed31d4d0200007dedbbc35892da96d408b48ac3718e0269b7ad81b",
+   "child_sizes": {
+    "taught": {
+     "code_norm_people": 3.0683672428131104,
+     "cosine_to_true_parent": 0.9498235881328583,
+     "gain_on_true_parent": 0.7859073132276535,
+     "output_norm": 2.74555242061615,
+     "true_raw_score": 8.67180061340332
+    },
+    "withheld": {
+     "code_norm_people": 3.014297366142273,
+     "cosine_to_true_parent": 0.5949823558330536,
+     "gain_on_true_parent": 0.5139219164848328,
+     "output_norm": 2.7028960585594177,
+     "true_raw_score": 5.125660419464111
+    }
+   },
+   "cosine": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.9000000000000001,
+     "low": 0.4,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.0,
+     "withheld_f1_at_low": 0.9226190476190476,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.7857142857142857
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.6000000000000001,
+     "low": 0.25,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6666666666666666,
+     "withheld_f1_at_low": 0.7447916666666665,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6666666666666666
+    },
+    "tau": {
+     "child": 0.5,
+     "near": 0.5
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "norm": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.7000000000000001,
+     "low": 0.35000000000000003,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.03571428571428571,
+     "withheld_f1_at_low": 0.9136904761904762,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.03571428571428571
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.6000000000000001,
+     "low": 0.3,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6666666666666666,
+     "withheld_f1_at_low": 0.5414062500000001,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6666666666666666
+    },
+    "tau": {
+     "child": 0.7000000000000001,
+     "near": 0.6000000000000001
+    },
+    "told_relations_on_withheld_contexts_f1": 0.9984375
+   }
+  },
+  "main/dense/seed464": {
+   "beta": -7.62833833694458,
+   "bias": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": -1.0,
+     "low": -3.5,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.17857142857142858,
+     "withheld_f1_at_low": 0.6994047619047619,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.17857142857142858
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": -0.5,
+     "low": -4.5,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6770833333333333,
+     "withheld_f1_at_low": 0.6308035714285715,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6770833333333333
+    },
+    "tau": {
+     "child": -1.0,
+     "near": -0.5
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "checkpoint_sha256": "c643366e898e337c6e3d7033d27d25b7aba0e68bb667d750cf82ccbeea7fff78",
+   "child_sizes": {
+    "taught": {
+     "code_norm_people": 2.996496081352234,
+     "cosine_to_true_parent": 0.9490135610103607,
+     "gain_on_true_parent": 0.786416083574295,
+     "output_norm": 2.7441508173942566,
+     "true_raw_score": 8.642463445663452
+    },
+    "withheld": {
+     "code_norm_people": 2.955083966255188,
+     "cosine_to_true_parent": 0.5706207156181335,
+     "gain_on_true_parent": 0.48336855322122574,
+     "output_norm": 2.7106136679649353,
+     "true_raw_score": 4.995589256286621
+    }
+   },
+   "cosine": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.9000000000000001,
+     "low": 0.4,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.0,
+     "withheld_f1_at_low": 0.7797619047619047,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.6964285714285714
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.6000000000000001,
+     "low": 0.25,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6666666666666666,
+     "withheld_f1_at_low": 0.6661458333333333,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6666666666666666
+    },
+    "tau": {
+     "child": 0.5,
+     "near": 0.5
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "norm": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.6500000000000001,
+     "low": 0.35000000000000003,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.13392857142857142,
+     "withheld_f1_at_low": 0.7738095238095237,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.13392857142857142
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.6000000000000001,
+     "low": 0.3,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6624999999999999,
+     "withheld_f1_at_low": 0.4280889249639249,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6624999999999999
+    },
+    "tau": {
+     "child": 0.6500000000000001,
+     "near": 0.6000000000000001
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   }
+  },
+  "main/dense/seed465": {
+   "beta": -7.508492469787598,
+   "bias": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": -1.5,
+     "low": -3.75,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.24107142857142855,
+     "withheld_f1_at_low": 0.7202380952380953,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.24107142857142855
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.75,
+     "low": -4.75,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.7187499999999999,
+     "withheld_f1_at_low": 0.6609623015873016,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.7447916666666665
+    },
+    "tau": {
+     "child": -1.5,
+     "near": 0.0
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "checkpoint_sha256": "eba73a3518d0c08fe9e861c749a51aa705c3669758a6ea0852079e6d2ed0cb1f",
+   "child_sizes": {
+    "taught": {
+     "code_norm_people": 3.074127733707428,
+     "cosine_to_true_parent": 0.9564783126115799,
+     "gain_on_true_parent": 0.8064118772745132,
+     "output_norm": 2.69252747297287,
+     "true_raw_score": 8.242500305175781
+    },
+    "withheld": {
+     "code_norm_people": 3.0437867045402527,
+     "cosine_to_true_parent": 0.6018518954515457,
+     "gain_on_true_parent": 0.5586579442024231,
+     "output_norm": 2.678056836128235,
+     "true_raw_score": 4.83959686756134
+    }
+   },
+   "cosine": {
+    "child/taught": {
+     "empty_rejection": 0.875,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.9000000000000001,
+     "low": 0.45,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.0,
+     "withheld_f1_at_low": 0.9017857142857142,
+     "withheld_rejection_at_low": 0.875
+    },
+    "child/withheld": {
+     "empty_rejection": 0.875,
+     "f1": 0.8601190476190474
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.6500000000000001,
+     "low": 0.25,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6354166666666666,
+     "withheld_f1_at_low": 0.8041666666666667,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6666666666666666
+    },
+    "tau": {
+     "child": 0.5,
+     "near": 0.5
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "norm": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.7000000000000001,
+     "low": 0.4,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.15178571428571427,
+     "withheld_f1_at_low": 0.8458333333333332,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.15178571428571427
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.6500000000000001,
+     "low": 0.35000000000000003,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6510416666666665,
+     "withheld_f1_at_low": 0.6051091269841269,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6510416666666665
+    },
+    "tau": {
+     "child": 0.7000000000000001,
+     "near": 0.6500000000000001
+    },
+    "told_relations_on_withheld_contexts_f1": 0.9994791666666666
+   }
+  },
+  "main/dense/seed466": {
+   "beta": -7.6612019538879395,
+   "bias": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.25,
+     "low": -3.75,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.062499999999999986,
+     "withheld_f1_at_low": 0.7187499999999999,
+     "withheld_rejection_at_low": 0.25
+    },
+    "child/withheld": {
+     "empty_rejection": 0.75,
+     "f1": 0.08035714285714285
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.75,
+     "low": -5.25,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6770833333333333,
+     "withheld_f1_at_low": 0.4784361471861472,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6822916666666666
+    },
+    "tau": {
+     "child": 0.0,
+     "near": 0.0
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "checkpoint_sha256": "c1655750bd1eaee64c0840e53bf155334e2d49d0c9e5bac3b2487c7b1c04b12f",
+   "child_sizes": {
+    "taught": {
+     "code_norm_people": 2.964923322200775,
+     "cosine_to_true_parent": 0.9648815244436264,
+     "gain_on_true_parent": 0.802821472287178,
+     "output_norm": 2.892279803752899,
+     "true_raw_score": 9.72407078742981
+    },
+    "withheld": {
+     "code_norm_people": 3.0547398924827576,
+     "cosine_to_true_parent": 0.45642395317554474,
+     "gain_on_true_parent": 0.4150980934500694,
+     "output_norm": 3.465574026107788,
+     "true_raw_score": 5.23744523525238
+    }
+   },
+   "cosine": {
+    "child/taught": {
+     "empty_rejection": 0.875,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.9000000000000001,
+     "low": 0.4,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.0,
+     "withheld_f1_at_low": 0.6875,
+     "withheld_rejection_at_low": 0.75
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.45535714285714285
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.6500000000000001,
+     "low": 0.25,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.15624999999999997,
+     "withheld_f1_at_low": 0.7177083333333332,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.625
+    },
+    "tau": {
+     "child": 0.5,
+     "near": 0.5
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "norm": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.6500000000000001,
+     "low": 0.35000000000000003,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.0625,
+     "withheld_f1_at_low": 0.6177083333333333,
+     "withheld_rejection_at_low": 0.25
+    },
+    "child/withheld": {
+     "empty_rejection": 0.75,
+     "f1": 0.0625
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.7000000000000001,
+     "low": 0.35000000000000003,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.5416666666666666,
+     "withheld_f1_at_low": 0.5729290674603175,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.5416666666666666
+    },
+    "tau": {
+     "child": 0.6500000000000001,
+     "near": 0.7000000000000001
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   }
+  },
+  "main/dense/seed467": {
+   "beta": -7.658380031585693,
+   "bias": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": -0.75,
+     "low": -4.25,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.29464285714285715,
+     "withheld_f1_at_low": 0.8601190476190476,
+     "withheld_rejection_at_low": 0.75
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.29464285714285715
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.5,
+     "low": -5.5,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6666666666666666,
+     "withheld_f1_at_low": 0.561842757936508,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6666666666666666
+    },
+    "tau": {
+     "child": -0.75,
+     "near": 0.0
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "checkpoint_sha256": "4c1d8c2756ff5027c9922d2915910aa9788eb45efab870dfab5a2b861eb555ea",
+   "child_sizes": {
+    "taught": {
+     "code_norm_people": 3.0383301377296448,
+     "cosine_to_true_parent": 0.9509191513061523,
+     "gain_on_true_parent": 0.7868141084909439,
+     "output_norm": 2.7570255398750305,
+     "true_raw_score": 8.75317907333374
+    },
+    "withheld": {
+     "code_norm_people": 3.0302000045776367,
+     "cosine_to_true_parent": 0.6014207899570465,
+     "gain_on_true_parent": 0.5234389901161194,
+     "output_norm": 2.840376317501068,
+     "true_raw_score": 5.630567789077759
+    }
+   },
+   "cosine": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.9000000000000001,
+     "low": 0.45,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.0,
+     "withheld_f1_at_low": 0.8839285714285714,
+     "withheld_rejection_at_low": 0.875
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.8125
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.6500000000000001,
+     "low": 0.2,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.5729166666666666,
+     "withheld_f1_at_low": 0.7317708333333333,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6666666666666666
+    },
+    "tau": {
+     "child": 0.5,
+     "near": 0.5
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "norm": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.7000000000000001,
+     "low": 0.35000000000000003,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.07142857142857142,
+     "withheld_f1_at_low": 0.8741071428571427,
+     "withheld_rejection_at_low": 0.875
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.07142857142857142
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.6500000000000001,
+     "low": 0.3,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6562499999999999,
+     "withheld_f1_at_low": 0.6158854166666666,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6562499999999999
+    },
+    "tau": {
+     "child": 0.7000000000000001,
+     "near": 0.6500000000000001
+    },
+    "told_relations_on_withheld_contexts_f1": 0.9984375
+   }
+  },
+  "main/table-reset/seed464": {
+   "beta": -6.816482067108154,
+   "bias": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": -2.75,
+     "low": -3.5,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.5059523809523809,
+     "withheld_f1_at_low": 0.7410714285714285,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.5059523809523809
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": -1.0,
+     "low": -4.25,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6666666666666666,
+     "withheld_f1_at_low": 0.6747767857142857,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6666666666666666
+    },
+    "tau": {
+     "child": -2.75,
+     "near": -1.0
+    },
+    "told_relations_on_withheld_contexts_f1": 0.9952380952380953
+   },
+   "checkpoint_sha256": "e37032c656b479b41a66cb2befae881b469b390baf03ec86c6e2dfef9c4c61e4",
+   "child_sizes": {
+    "taught": {
+     "code_norm_people": 2.4798024892807007,
+     "cosine_to_true_parent": 0.9274196624755859,
+     "gain_on_true_parent": 0.8025468587875366,
+     "output_norm": 2.3239601850509644,
+     "true_raw_score": 5.808391332626343
+    },
+    "withheld": {
+     "code_norm_people": 2.5583653450012207,
+     "cosine_to_true_parent": 0.6409649103879929,
+     "gain_on_true_parent": 0.579024538397789,
+     "output_norm": 2.4000356197357178,
+     "true_raw_score": 4.164406955242157
+    }
+   },
+   "cosine": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.8500000000000001,
+     "low": 0.55,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.008928571428571428,
+     "withheld_f1_at_low": 0.8125,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.8125
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.6000000000000001,
+     "low": 0.25,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6666666666666666,
+     "withheld_f1_at_low": 0.6677083333333332,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6666666666666666
+    },
+    "tau": {
+     "child": 0.55,
+     "near": 0.5
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "norm": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.6500000000000001,
+     "low": 0.5,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.26785714285714285,
+     "withheld_f1_at_low": 0.7857142857142857,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.26785714285714285
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.6500000000000001,
+     "low": 0.4,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6666666666666666,
+     "withheld_f1_at_low": 0.6380208333333333,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6666666666666666
+    },
+    "tau": {
+     "child": 0.6500000000000001,
+     "near": 0.6500000000000001
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   }
+  },
+  "main/table-reset/seed465": {
+   "beta": -6.7770915031433105,
+   "bias": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": -3.0,
+     "low": -3.0,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.48214285714285715,
+     "withheld_f1_at_low": 0.48214285714285715,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.48214285714285715
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": -1.0,
+     "low": -3.5,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6666666666666666,
+     "withheld_f1_at_low": 0.6432291666666666,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6666666666666666
+    },
+    "tau": {
+     "child": -3.0,
+     "near": -1.0
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "checkpoint_sha256": "929d23bbd5f01834b54d252a006bd7d43981cebf287d656953bdb48dc1839e45",
+   "child_sizes": {
+    "taught": {
+     "code_norm_people": 2.520540952682495,
+     "cosine_to_true_parent": 0.9351700395345688,
+     "gain_on_true_parent": 0.8037217855453491,
+     "output_norm": 2.3246134519577026,
+     "true_raw_score": 5.90211820602417
+    },
+    "withheld": {
+     "code_norm_people": 2.582629919052124,
+     "cosine_to_true_parent": 0.6134961843490601,
+     "gain_on_true_parent": 0.5617383718490601,
+     "output_norm": 2.382311761379242,
+     "true_raw_score": 3.9274773001670837
+    }
+   },
+   "cosine": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.8500000000000001,
+     "low": 0.6000000000000001,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.0,
+     "withheld_f1_at_low": 0.5625,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.5625
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.55,
+     "low": 0.35000000000000003,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6666666666666666,
+     "withheld_f1_at_low": 0.6666666666666666,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6666666666666666
+    },
+    "tau": {
+     "child": 0.6000000000000001,
+     "near": 0.5
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "norm": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.6500000000000001,
+     "low": 0.5,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.2767857142857143,
+     "withheld_f1_at_low": 0.6398809523809523,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.2767857142857143
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.6500000000000001,
+     "low": 0.4,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6666666666666666,
+     "withheld_f1_at_low": 0.6416666666666666,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6666666666666666
+    },
+    "tau": {
+     "child": 0.6500000000000001,
+     "near": 0.6500000000000001
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   }
+  },
+  "main/table-reset/seed466": {
+   "beta": -6.759220123291016,
+   "bias": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": -1.75,
+     "low": -3.5,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.5178571428571429,
+     "withheld_f1_at_low": 0.8928571428571429,
+     "withheld_rejection_at_low": 0.75
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.5178571428571429
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.25,
+     "low": -4.25,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6302083333333333,
+     "withheld_f1_at_low": 0.9427083333333333,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.640625
+    },
+    "tau": {
+     "child": -1.75,
+     "near": 0.0
+    },
+    "told_relations_on_withheld_contexts_f1": 0.994047619047619
+   },
+   "checkpoint_sha256": "14b70430f628aae20fb74b39e6592bf4bf1e9703f52a63aee7ab96b0872895de",
+   "child_sizes": {
+    "taught": {
+     "code_norm_people": 2.4303916692733765,
+     "cosine_to_true_parent": 0.9528230428695679,
+     "gain_on_true_parent": 0.8318074941635132,
+     "output_norm": 2.416736662387848,
+     "true_raw_score": 6.393045425415039
+    },
+    "withheld": {
+     "code_norm_people": 2.550137758255005,
+     "cosine_to_true_parent": 0.639404222369194,
+     "gain_on_true_parent": 0.5853623300790787,
+     "output_norm": 2.638970375061035,
+     "true_raw_score": 4.865767538547516
+    }
+   },
+   "cosine": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.9000000000000001,
+     "low": 0.55,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.0,
+     "withheld_f1_at_low": 0.7232142857142857,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.7232142857142857
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.6500000000000001,
+     "low": 0.2,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.5104166666666666,
+     "withheld_f1_at_low": 0.9032738095238095,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6927083333333333
+    },
+    "tau": {
+     "child": 0.55,
+     "near": 0.5
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "norm": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.7000000000000001,
+     "low": 0.5,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.1607142857142857,
+     "withheld_f1_at_low": 0.75,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.1607142857142857
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.7000000000000001,
+     "low": 0.35000000000000003,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.5416666666666666,
+     "withheld_f1_at_low": 0.8822916666666667,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.5416666666666666
+    },
+    "tau": {
+     "child": 0.7000000000000001,
+     "near": 0.7000000000000001
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   }
+  },
+  "main/table-reset/seed467": {
+   "beta": -6.806835651397705,
+   "bias": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 0.9940476190476191
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": -3.5,
+     "low": -3.5,
+     "taught_f1": 0.9940476190476191,
+     "withheld_f1_at_high": 0.6845238095238095,
+     "withheld_f1_at_low": 0.6845238095238095,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.6845238095238095
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": -0.75,
+     "low": -4.0,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6666666666666666,
+     "withheld_f1_at_low": 0.7130208333333332,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6666666666666666
+    },
+    "tau": {
+     "child": -3.5,
+     "near": -0.75
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "checkpoint_sha256": "364ed4faf6466a0989abe856e16ee2a2f37e79ee20ac5d64a40a4bfc575811f4",
+   "child_sizes": {
+    "taught": {
+     "code_norm_people": 2.4732296466827393,
+     "cosine_to_true_parent": 0.9353906959295273,
+     "gain_on_true_parent": 0.807855412364006,
+     "output_norm": 2.2940396070480347,
+     "true_raw_score": 5.724777102470398
+    },
+    "withheld": {
+     "code_norm_people": 2.5783305168151855,
+     "cosine_to_true_parent": 0.6333316266536713,
+     "gain_on_true_parent": 0.5915284901857376,
+     "output_norm": 2.450320065021515,
+     "true_raw_score": 4.176350116729736
+    }
+   },
+   "cosine": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.8500000000000001,
+     "low": 0.6000000000000001,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.0,
+     "withheld_f1_at_low": 0.7053571428571429,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.7053571428571429
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.6000000000000001,
+     "low": 0.3,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6666666666666666,
+     "withheld_f1_at_low": 0.6640625,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6666666666666666
+    },
+    "tau": {
+     "child": 0.6000000000000001,
+     "near": 0.5
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "norm": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.7000000000000001,
+     "low": 0.55,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.1607142857142857,
+     "withheld_f1_at_low": 0.6517857142857142,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.1607142857142857
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.7000000000000001,
+     "low": 0.4,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6666666666666666,
+     "withheld_f1_at_low": 0.6369791666666667,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6666666666666666
+    },
+    "tau": {
+     "child": 0.7000000000000001,
+     "near": 0.7000000000000001
+    },
+    "told_relations_on_withheld_contexts_f1": 0.9984375
+   }
+  },
+  "settle/dense/seed464": {
+   "beta": -9.263664245605469,
+   "bias": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.25,
+     "low": -4.75,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.1607142857142857,
+     "withheld_f1_at_low": 0.7931547619047619,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.20535714285714285
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.0,
+     "low": -5.25,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6770833333333333,
+     "withheld_f1_at_low": 0.49284474206349205,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6770833333333333
+    },
+    "tau": {
+     "child": 0.0,
+     "near": 0.0
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "checkpoint_sha256": "5e458de49d5b00ec2e4652c686871b9df4aaef0fc042968bd2d9aec6a7a027a1",
+   "child_sizes": {
+    "taught": {
+     "code_norm_people": 3.378155291080475,
+     "cosine_to_true_parent": 0.9611753076314926,
+     "gain_on_true_parent": 0.7976750731468201,
+     "output_norm": 3.134356737136841,
+     "true_raw_score": 11.398754358291626
+    },
+    "withheld": {
+     "code_norm_people": 3.3271647691726685,
+     "cosine_to_true_parent": 0.616127535700798,
+     "gain_on_true_parent": 0.5295607000589371,
+     "output_norm": 3.160531163215637,
+     "true_raw_score": 7.223528504371643
+    }
+   },
+   "cosine": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.9000000000000001,
+     "low": 0.4,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.0,
+     "withheld_f1_at_low": 0.8630952380952381,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.7232142857142857
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.6000000000000001,
+     "low": 0.25,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6666666666666666,
+     "withheld_f1_at_low": 0.6552083333333334,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6666666666666666
+    },
+    "tau": {
+     "child": 0.5,
+     "near": 0.5
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "norm": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.7000000000000001,
+     "low": 0.35000000000000003,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.12499999999999999,
+     "withheld_f1_at_low": 0.8324404761904762,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.12499999999999999
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.6500000000000001,
+     "low": 0.3,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6421875,
+     "withheld_f1_at_low": 0.3150706931956932,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6421875
+    },
+    "tau": {
+     "child": 0.7000000000000001,
+     "near": 0.6500000000000001
+    },
+    "told_relations_on_withheld_contexts_f1": 0.9988095238095237
+   }
+  },
+  "settle/dense/seed465": {
+   "beta": -8.91872501373291,
+   "bias": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": -0.75,
+     "low": -4.75,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.2589285714285714,
+     "withheld_f1_at_low": 0.7663690476190477,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.2589285714285714
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.0,
+     "low": -5.5,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.7447916666666665,
+     "withheld_f1_at_low": 0.5687669101731602,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.7447916666666665
+    },
+    "tau": {
+     "child": -0.75,
+     "near": 0.0
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "checkpoint_sha256": "9b36ad22d63614a4c6a74beace207ab32b680c0a14c090996eef5f4c46e8f3c1",
+   "child_sizes": {
+    "taught": {
+     "code_norm_people": 3.487857401371002,
+     "cosine_to_true_parent": 0.9667028784751892,
+     "gain_on_true_parent": 0.826385959982872,
+     "output_norm": 3.0565009117126465,
+     "true_raw_score": 10.58306622505188
+    },
+    "withheld": {
+     "code_norm_people": 3.4579073190689087,
+     "cosine_to_true_parent": 0.6250939816236496,
+     "gain_on_true_parent": 0.5889938026666641,
+     "output_norm": 3.0622512698173523,
+     "true_raw_score": 6.523351192474365
+    }
+   },
+   "cosine": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.9000000000000001,
+     "low": 0.4,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.0,
+     "withheld_f1_at_low": 0.913690476190476,
+     "withheld_rejection_at_low": 0.875
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.8660714285714285
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.6500000000000001,
+     "low": 0.25,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.45833333333333326,
+     "withheld_f1_at_low": 0.7520833333333333,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6666666666666666
+    },
+    "tau": {
+     "child": 0.5,
+     "near": 0.5
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "norm": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.7500000000000001,
+     "low": 0.35000000000000003,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.1517857142857143,
+     "withheld_f1_at_low": 0.8377976190476191,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.1517857142857143
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.6500000000000001,
+     "low": 0.3,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6432291666666666,
+     "withheld_f1_at_low": 0.46714648199023195,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6432291666666666
+    },
+    "tau": {
+     "child": 0.7500000000000001,
+     "near": 0.6500000000000001
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   }
+  },
+  "settle/dense/seed466": {
+   "beta": -9.226737022399902,
+   "bias": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.5,
+     "low": -5.0,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.125,
+     "withheld_f1_at_low": 0.7084119253762111,
+     "withheld_rejection_at_low": 0.0
+    },
+    "child/withheld": {
+     "empty_rejection": 0.75,
+     "f1": 0.16964285714285715
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.25,
+     "low": -6.0,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6692708333333333,
+     "withheld_f1_at_low": 0.42642730533355533,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6640625
+    },
+    "tau": {
+     "child": 0.0,
+     "near": 0.0
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "checkpoint_sha256": "5737b6e4a9bc2079bb3f846a5e95e4a05fe567708dce657c89ed00e139a9c751",
+   "child_sizes": {
+    "taught": {
+     "code_norm_people": 3.3294922709465027,
+     "cosine_to_true_parent": 0.9695786237716675,
+     "gain_on_true_parent": 0.7991588860750198,
+     "output_norm": 3.2107704281806946,
+     "true_raw_score": 12.159466028213501
+    },
+    "withheld": {
+     "code_norm_people": 3.436754882335663,
+     "cosine_to_true_parent": 0.48261700570583344,
+     "gain_on_true_parent": 0.43061942607164383,
+     "output_norm": 3.9304402470588684,
+     "true_raw_score": 6.934574484825134
+    }
+   },
+   "cosine": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.9000000000000001,
+     "low": 0.35000000000000003,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.0,
+     "withheld_f1_at_low": 0.699404761904762,
+     "withheld_rejection_at_low": 0.875
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.5267857142857143
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.7000000000000001,
+     "low": 0.3,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.0,
+     "withheld_f1_at_low": 0.6885416666666666,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.5052083333333333
+    },
+    "tau": {
+     "child": 0.5,
+     "near": 0.5
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "norm": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.7000000000000001,
+     "low": 0.3,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.017857142857142856,
+     "withheld_f1_at_low": 0.707610544217687,
+     "withheld_rejection_at_low": 0.125
+    },
+    "child/withheld": {
+     "empty_rejection": 0.75,
+     "f1": 0.017857142857142856
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.7000000000000001,
+     "low": 0.45,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.5453124999999999,
+     "withheld_f1_at_low": 0.5750372023809525,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.5453124999999999
+    },
+    "tau": {
+     "child": 0.7000000000000001,
+     "near": 0.7000000000000001
+    },
+    "told_relations_on_withheld_contexts_f1": 0.9988095238095237
+   }
+  },
+  "settle/dense/seed467": {
+   "beta": -9.243120193481445,
+   "bias": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": -0.75,
+     "low": -5.0,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.42857142857142855,
+     "withheld_f1_at_low": 0.875,
+     "withheld_rejection_at_low": 0.875
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.42857142857142855
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 1.0,
+     "low": -6.75,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6718749999999999,
+     "withheld_f1_at_low": 0.4640732531357531,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6822916666666666
+    },
+    "tau": {
+     "child": -0.75,
+     "near": 0.0
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "checkpoint_sha256": "6eccc80a17c55c3c4403b6ae2340ed1a9fc4fe51a4b22da4df9fc38c59a58072",
+   "child_sizes": {
+    "taught": {
+     "code_norm_people": 3.401472806930542,
+     "cosine_to_true_parent": 0.9608758836984634,
+     "gain_on_true_parent": 0.7849961668252945,
+     "output_norm": 3.0865437984466553,
+     "true_raw_score": 11.231966972351074
+    },
+    "withheld": {
+     "code_norm_people": 3.4459619522094727,
+     "cosine_to_true_parent": 0.6491198390722275,
+     "gain_on_true_parent": 0.5582060366868973,
+     "output_norm": 3.3156790137290955,
+     "true_raw_score": 8.264702916145325
+    }
+   },
+   "cosine": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.9000000000000001,
+     "low": 0.4,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.0,
+     "withheld_f1_at_low": 0.9494047619047619,
+     "withheld_rejection_at_low": 0.875
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.8571428571428571
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.6500000000000001,
+     "low": 0.2,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.5416666666666666,
+     "withheld_f1_at_low": 0.7428571428571429,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6666666666666666
+    },
+    "tau": {
+     "child": 0.5,
+     "near": 0.5
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "norm": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.7000000000000001,
+     "low": 0.35000000000000003,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.11607142857142858,
+     "withheld_f1_at_low": 0.9092261904761905,
+     "withheld_rejection_at_low": 0.875
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.11607142857142858
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.7000000000000001,
+     "low": 0.3,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.625,
+     "withheld_f1_at_low": 0.553658234126984,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.625
+    },
+    "tau": {
+     "child": 0.7000000000000001,
+     "near": 0.7000000000000001
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   }
+  },
+  "settle/table-reset/seed464": {
+   "beta": -8.772760391235352,
+   "bias": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": -1.0,
+     "low": -4.0,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.4642857142857143,
+     "withheld_f1_at_low": 0.8333333333333333,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.4642857142857143
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": -0.5,
+     "low": -5.25,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6640624999999999,
+     "withheld_f1_at_low": 0.5999255952380953,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6640624999999999
+    },
+    "tau": {
+     "child": -1.0,
+     "near": -0.5
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "checkpoint_sha256": "d3e5458872b4c194a1c91fff2eab1158eb71867feec2bcbf0a8e29c00f2cf0e1",
+   "child_sizes": {
+    "taught": {
+     "code_norm_people": 3.1352720856666565,
+     "cosine_to_true_parent": 0.9517987817525864,
+     "gain_on_true_parent": 0.791403129696846,
+     "output_norm": 2.9240172505378723,
+     "true_raw_score": 9.800919771194458
+    },
+    "withheld": {
+     "code_norm_people": 3.1987613439559937,
+     "cosine_to_true_parent": 0.6724897474050522,
+     "gain_on_true_parent": 0.5836829990148544,
+     "output_norm": 3.0516128540039062,
+     "true_raw_score": 7.344144225120544
+    }
+   },
+   "cosine": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.9000000000000001,
+     "low": 0.5,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.0,
+     "withheld_f1_at_low": 0.8392857142857142,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.8392857142857142
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.6000000000000001,
+     "low": 0.25,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6666666666666666,
+     "withheld_f1_at_low": 0.6617559523809523,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6666666666666666
+    },
+    "tau": {
+     "child": 0.5,
+     "near": 0.5
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "norm": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.7000000000000001,
+     "low": 0.4,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.20535714285714285,
+     "withheld_f1_at_low": 0.8928571428571429,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.20535714285714285
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.6000000000000001,
+     "low": 0.4,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6557291666666666,
+     "withheld_f1_at_low": 0.553844246031746,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6557291666666666
+    },
+    "tau": {
+     "child": 0.7000000000000001,
+     "near": 0.6000000000000001
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   }
+  },
+  "settle/table-reset/seed465": {
+   "beta": -8.659595489501953,
+   "bias": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": -1.5,
+     "low": -4.25,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.35714285714285715,
+     "withheld_f1_at_low": 0.7782738095238095,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.35714285714285715
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": -0.5,
+     "low": -5.75,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6822916666666666,
+     "withheld_f1_at_low": 0.5227329094516595,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6822916666666666
+    },
+    "tau": {
+     "child": -1.5,
+     "near": -0.5
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "checkpoint_sha256": "dfd6eabfd53103892b9ab7cc2eaf669d949619fe120b32b81824b51e6b52b2ba",
+   "child_sizes": {
+    "taught": {
+     "code_norm_people": 3.2130249738693237,
+     "cosine_to_true_parent": 0.9531255066394806,
+     "gain_on_true_parent": 0.8083782643079758,
+     "output_norm": 2.9564303159713745,
+     "true_raw_score": 9.839627504348755
+    },
+    "withheld": {
+     "code_norm_people": 3.2029231190681458,
+     "cosine_to_true_parent": 0.639044001698494,
+     "gain_on_true_parent": 0.583108052611351,
+     "output_norm": 2.999384343624115,
+     "true_raw_score": 6.587918043136597
+    }
+   },
+   "cosine": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.9000000000000001,
+     "low": 0.45,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.0,
+     "withheld_f1_at_low": 0.9226190476190477,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.8720238095238095
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.6500000000000001,
+     "low": 0.25,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6666666666666666,
+     "withheld_f1_at_low": 0.6666666666666665,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6666666666666666
+    },
+    "tau": {
+     "child": 0.5,
+     "near": 0.5
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "norm": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.7000000000000001,
+     "low": 0.4,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.1875,
+     "withheld_f1_at_low": 0.8913690476190474,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.1875
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.6500000000000001,
+     "low": 0.4,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6640625,
+     "withheld_f1_at_low": 0.5848958333333333,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6640625
+    },
+    "tau": {
+     "child": 0.7000000000000001,
+     "near": 0.6500000000000001
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   }
+  },
+  "settle/table-reset/seed466": {
+   "beta": -8.74873161315918,
+   "bias": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.25,
+     "low": -4.5,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.4107142857142857,
+     "withheld_f1_at_low": 0.9092261904761905,
+     "withheld_rejection_at_low": 0.125
+    },
+    "child/withheld": {
+     "empty_rejection": 0.875,
+     "f1": 0.4732142857142857
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.75,
+     "low": -6.0,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6770833333333333,
+     "withheld_f1_at_low": 0.7634176587301588,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.7031249999999999
+    },
+    "tau": {
+     "child": 0.0,
+     "near": 0.0
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "checkpoint_sha256": "78fbef1228b4632deeb2657a800c9b435a1eeb1692504653d1bf84a2625ec01e",
+   "child_sizes": {
+    "taught": {
+     "code_norm_people": 3.095822334289551,
+     "cosine_to_true_parent": 0.9741039574146271,
+     "gain_on_true_parent": 0.8141545951366425,
+     "output_norm": 3.0259170532226562,
+     "true_raw_score": 10.692242860794067
+    },
+    "withheld": {
+     "code_norm_people": 3.200767159461975,
+     "cosine_to_true_parent": 0.6759337484836578,
+     "gain_on_true_parent": 0.6009579598903656,
+     "output_norm": 3.3595733046531677,
+     "true_raw_score": 8.311756372451782
+    }
+   },
+   "cosine": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.9500000000000001,
+     "low": 0.4,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.0,
+     "withheld_f1_at_low": 0.863095238095238,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.7946428571428572
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.6500000000000001,
+     "low": 0.25,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.41666666666666663,
+     "withheld_f1_at_low": 0.9421874999999998,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6770833333333333
+    },
+    "tau": {
+     "child": 0.5,
+     "near": 0.5
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "norm": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.7000000000000001,
+     "low": 0.35000000000000003,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.3392857142857143,
+     "withheld_f1_at_low": 0.850297619047619,
+     "withheld_rejection_at_low": 0.25
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.3392857142857143
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.7000000000000001,
+     "low": 0.35000000000000003,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.5208333333333334,
+     "withheld_f1_at_low": 0.8265624999999999,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.5208333333333334
+    },
+    "tau": {
+     "child": 0.7000000000000001,
+     "near": 0.7000000000000001
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   }
+  },
+  "settle/table-reset/seed467": {
+   "beta": -8.758541107177734,
+   "bias": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": -1.0,
+     "low": -4.25,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.4285714285714286,
+     "withheld_f1_at_low": 0.8467261904761905,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.4285714285714286
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": -0.25,
+     "low": -5.0,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.715625,
+     "withheld_f1_at_low": 0.7781001984126984,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.715625
+    },
+    "tau": {
+     "child": -1.0,
+     "near": -0.25
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "checkpoint_sha256": "3f17fb942e31e5203f87fc40284150024357fbb54e0df682b55ac586d0755a32",
+   "child_sizes": {
+    "taught": {
+     "code_norm_people": 3.151443839073181,
+     "cosine_to_true_parent": 0.9554503709077835,
+     "gain_on_true_parent": 0.7879859358072281,
+     "output_norm": 2.923615515232086,
+     "true_raw_score": 9.921791553497314
+    },
+    "withheld": {
+     "code_norm_people": 3.228107750415802,
+     "cosine_to_true_parent": 0.6590724736452103,
+     "gain_on_true_parent": 0.5917500108480453,
+     "output_norm": 3.133553206920624,
+     "true_raw_score": 7.300256252288818
+    }
+   },
+   "cosine": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.9000000000000001,
+     "low": 0.45,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.0,
+     "withheld_f1_at_low": 0.892857142857143,
+     "withheld_rejection_at_low": 0.875
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.8303571428571428
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.6500000000000001,
+     "low": 0.25,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6666666666666666,
+     "withheld_f1_at_low": 0.7625,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6666666666666666
+    },
+    "tau": {
+     "child": 0.5,
+     "near": 0.5
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   },
+   "norm": {
+    "child/taught": {
+     "empty_rejection": 1.0,
+     "f1": 1.0
+    },
+    "child/thresholds_equally_good_on_taught": {
+     "high": 0.7000000000000001,
+     "low": 0.4,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.25,
+     "withheld_f1_at_low": 0.875,
+     "withheld_rejection_at_low": 1.0
+    },
+    "child/withheld": {
+     "empty_rejection": 1.0,
+     "f1": 0.25
+    },
+    "near/taught": {
+     "empty_rejection": null,
+     "f1": 1.0
+    },
+    "near/thresholds_equally_good_on_taught": {
+     "high": 0.7000000000000001,
+     "low": 0.35000000000000003,
+     "taught_f1": 1.0,
+     "withheld_f1_at_high": 0.6666666666666666,
+     "withheld_f1_at_low": 0.5967261904761905,
+     "withheld_rejection_at_low": null
+    },
+    "near/withheld": {
+     "empty_rejection": null,
+     "f1": 0.6666666666666666
+    },
+    "tau": {
+     "child": 0.7000000000000001,
+     "near": 0.7000000000000001
+    },
+    "told_relations_on_withheld_contexts_f1": 1.0
+   }
+  }
+ },
+ "status": "set-split-pressure-decoder-posthoc"
+}
