@@ -132,6 +132,11 @@ def run(job):
     return key, res, rt
 
 
+def cell_run(arm, m, s):
+    """Amendment of 2026-11-22 (cost): the largest scale is run for `heads` at m = 72 only."""
+    return s < max(SCALES) or SMOKE or (arm, m) == ('heads', 72)
+
+
 def summarize(results):
     def tm(r, ty, k, field='f1'):
         v = [t[k][field] for t in r['targets'].values() if t['type'] == ty and t[k][field] is not None]
@@ -141,6 +146,8 @@ def summarize(results):
     for arm in ARMS:
         for m in MS:
             for s in SCALES:
+                if not cell_run(arm, m, s):
+                    continue
                 for wk in WORLDS:
                     rs = [results[f'{arm}-m{m}-s{s}-{wk}-seed{sd}'] for sd in SEEDS]
                     c = {'train_f1': [r['train_f1_mean'] for r in rs]}
@@ -161,10 +168,12 @@ def summarize(results):
                     c['general'] = bool(fm([fm(c[ty]['full']['control_f1']) for ty in TYPES]) >= .95)
                     cells[f'{arm}-m{m}-s{s}-{wk}'] = c
             for wk in WORLDS:
-                ctl = [fm([fm(cells[f'{arm}-m{m}-s{s}-{wk}'][ty]['k12']['control_f1']) for ty in TYPES]) for s in SCALES]
+                run_s = [s for s in SCALES if cell_run(arm, m, s)]
+                ctl = [fm([fm(cells[f'{arm}-m{m}-s{s}-{wk}'][ty]['k12']['control_f1']) for ty in TYPES]) for s in run_s]
                 readings[f'{arm}-m{m}-{wk}-breadth_helps'] = bool(ctl[-1] - ctl[0] >= .10)
-                readings[f'{arm}-m{m}-{wk}-general_at'] = [s for s in SCALES if cells[f'{arm}-m{m}-s{s}-{wk}']['general']]
-            for s in SCALES:
+                readings[f'{arm}-m{m}-{wk}-breadth_scales'] = run_s
+                readings[f'{arm}-m{m}-{wk}-general_at'] = [s for s in run_s if cells[f'{arm}-m{m}-s{s}-{wk}']['general']]
+            for s in [s for s in SCALES if cell_run(arm, m, s)]:
                 me, pl = cells[f'{arm}-m{m}-s{s}-meta'], cells[f'{arm}-m{m}-s{s}-plain']
                 for ty in TYPES:
                     for k in KS:
@@ -179,7 +188,8 @@ def summarize(results):
 def main():
     t0 = time.perf_counter()
     workers = int(os.environ.get('EV_WORKERS', 8))
-    jobs = [(a, m, s, w, sd) for s in sorted(SCALES, reverse=True) for a in ARMS for m in MS for w in WORLDS for sd in SEEDS]
+    jobs = [(a, m, s, w, sd) for s in sorted(SCALES, reverse=True) for a in ARMS for m in MS for w in WORLDS for sd in SEEDS
+            if cell_run(a, m, s)]
     task = DUR.durable(run, RUNS / 'done', '{0}-m{1}-s{2}-{3}-seed{4}')
     with multiprocessing.get_context('fork').Pool(workers, maxtasksperchild=1) as pool:
         out = sorted(pool.imap_unordered(task, jobs, chunksize=1))

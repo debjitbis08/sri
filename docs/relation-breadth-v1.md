@@ -63,7 +63,16 @@ and code fit (4 restarts from the trained codes and zero, Adam at 0.05 for 200 u
 - **Arms:** `linear` and `heads` at m = 24 and m = 72. `mlp` and `roles` are left out by cost (0.3 s per update at
   40 relations on one thread; 640 relations would be 16 times that).
 - **Support:** k ∈ {1, 2, 4, 12} complete rows, read on the other rows; `full` fits all rows.
-- Fresh seeds 476–479. 96 fits.
+- Fresh seeds 476–479. 96 fits (72 after the amendment below).
+
+## Amendment, 2026-11-22 04:55 (cost), before any target was read
+
+The run was started at `dccf025` and stopped after 5 fits (`linear`, m = 24, s = 16): each took about 47 minutes of
+wall time on a shared CPU, so the 32 fits at s = 16 could not finish by morning. Only their training F1 was looked
+at (0.72–0.74, below `fits`). Change: **s = 16 is run for `heads` at m = 72 only** (`heads` is the cheaper arm, and
+m = 72 is the size at which the family is reachable); every other arm and size is run at s = 1 and 4, and
+`breadth helps` compares the largest scale run with s = 1. The 5 stopped fits are kept in
+`runs/relation-breadth-v1/outside-readings/` and reported outside the readings. 72 fits.
 
 ## Readings (fixed before the run)
 
@@ -71,7 +80,7 @@ Per arm, m, s and world unless stated:
 
 - `fits`: training micro F1 ≥ 0.98 in 3 of 4 seeds.
 - `general`: mean `full` F1 over the three control types ≥ 0.95 (new relations reachable by a code).
-- `breadth helps` (per arm, m, world): mean control F1 at k = 12 at s = 16 at least 0.10 above s = 1.
+- `breadth helps` (per arm, m, world): mean control F1 at k = 12 at the largest scale run at least 0.10 above s = 1.
 - `discovered` (per type and k): as v1: F1 ≥ 0.80 and gain over the matched control ≥ 0.20 (seed means), gain > 0.10
   in 3 of 4 seeds, read only where `fits`.
 - `overlap used` (per type, k, s): gain in `meta` exceeds gain in `plain` by ≥ 0.10 (seed means), in 3 of 4 seeds.
