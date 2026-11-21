@@ -2587,3 +2587,38 @@ bracket and censoring rules; geometry compared on RMS and maximum cosine against
 behaviourally twin siblings); verdict on empirical growth intervals only, no mechanism claims.
 
 **Set operator coverage repair v1 draft (2026-11-09).** [Contract draft](set-operators-coverage-v1.md), after scaling v1 found grown-family windows leave the top tree levels out of training inputs. **[abstract]** Land and Bartolo 2024 ("Fishing for Magikarp", arXiv 2405.05417): tokens rarely or never seen as inputs stay under-trained; with tied embeddings the shared matrix still gets output-side gradient, so the input-side gap is hidden from the loss. Our codes and scores share `E` in the same way. **[search excerpt; not read]** Mohamed et al. 2020 (popularity-biased KG evaluation; stratified metrics) and a survey of imbalanced learning on graphs (arXiv 2308.13821): read results by entity group, not pooled. **[familiar]** Covariate shift: no expectation of correctness outside the training-input support; the question is whether singleton coverage suffices for chains.
+
+## Relation overlap and relation patterns (2026-11-22)
+
+For the [relation overlap v1 contract](relation-overlap-v1.md). Standard web searches on 2026-11-22: "TuckER tensor
+factorization knowledge graph fully expressive relation patterns Balažević 2019", "MetaR few-shot knowledge graph
+relation meta learning Chen 2019", "Complex Query Decomposition CQD t-norm intersection neural link predictor
+Arakelyan 2021". Only abstracts and search excerpts were read.
+
+- **[abstract]** TuckER ([Balažević, Allen and Hospedales 2019](https://arxiv.org/abs/1901.09590)): Tucker decomposition
+  of the binary triple tensor; fully expressive with stated bounds on the embedding dimensions; RESCAL, DistMult,
+  ComplEx and SimplE are special cases. Setting: link prediction on large KGs, scored by ranking. **[derived]** The
+  line's bank (operator = Σ α_k B_k, score E_jᵀ M E_i) is TuckER with the core's relation mode of size K. Expressive
+  enough to hold any relation at sufficient sizes; nothing makes the span of the core's slices closed under
+  transpose, so the converse of a relation is not guaranteed to be reachable from its code.
+- **[familiar]** Relation patterns (symmetry, antisymmetry, inversion, composition): DistMult is symmetric only;
+  ComplEx (Trouillon et al. 2016) and RotatE (Sun et al. 2019) build inversion into the geometry (conjugate, inverse
+  rotation); SimplE (Kazemi and Poole 2018) adds an explicit inverse embedding. These give inversion by built-in
+  form, which the user excluded on 2026-11-22.
+- **[abstract]** MetaR ([Chen et al. 2019](https://aclanthology.org/D19-1431/)): few-shot link prediction for a new
+  relation from a handful of triples, through relation meta (from the support triples) and a gradient step on it;
+  compared with GMatching (Xiong et al. 2018), it needs no background graph. **[hypothesis]** Fitting a new relation
+  code with the network frozen is the gradient part of MetaR without its learned encoder; a learned encoder is the
+  scalable form.
+- **[abstract]** CQD ([Arakelyan et al. 2021](https://github.com/uclnlp/cqd)): complex queries answered by combining a
+  frozen link predictor's atom scores with t-norms (Gödel min, product) and t-conorms; follow-up CQDA adapts score
+  calibration. Intersection is supplied as a t-norm there, not learned as a relation.
+- **[familiar]** Neural tensor network (Socher et al. 2013): bilinear tensor layer and a nonlinearity per relation;
+  ER-MLP (Dong et al. 2014): an MLP on concatenated embeddings; GQE, Query2Box and BetaE: learned intersection on
+  query embeddings trained on generated query types; tensor product representations (Smolensky 1990) and DeepSets
+  (Zaheer et al. 2017) for role-tagged, permutation-invariant pooling of arguments; auto-decoder code fitting (DeepSDF,
+  Park et al. 2019); reversal curse in language models (Berglund et al. 2023).
+- **Implications [hypothesis].** A representation where converse is reachable without being given needs argument
+  roles that the relation code can exchange (a role-tagged, permutation-invariant scorer) or a bank whose span
+  happens to be transpose-closed. Intersection needs a nonlinearity after per-feature scores (shared heads) or a
+  nonlinear scorer. Whether either is *found* from a few rows is the question the contract asks.
