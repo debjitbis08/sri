@@ -26,7 +26,7 @@ reversed and `near` as `step` both ways.
 | [Relation role-heads v1](relation-roleheads-v1-results.md) | role-dependent argument maps before shared heads | keeps converse (0.80–0.88), loses intersection (0.33) and union (0.63): the role maps make each relation's features its own |
 | [Relation two-way heads v1](relation-twoway-v1-results.md) | shared heads read by each relation in either argument order | **all three**: converse 1.00 from 12 rows (0.96 from 4; also with no converse trained), union 0.91, intersection 0.74 (partial). Trained converse codes come out as exchanged codes, untold (7–8% apart) |
 | [Relation composition v1](relation-compose-v1-results.md) | composition (a then b) as a single code | not reachable in any arm (target equal to control); needs a hop |
-| [Relation breadth v1](relation-breadth-v1.md) | does training on more relations make a frozen space general | see its results document (run finished last) |
+| [Relation breadth v1](relation-breadth-v1-results.md) | does training on more relations make a frozen space general | more general (new relations up to 0.93 with all rows at m = 72), never general (0.95); breadth dilutes the overlap advantage (intersection 0.91 → 0.51 from 12 rows); converse never from few rows; a converse code map emerges with 128 pairs (0.69, post hoc) |
 | [Role-heads family v1](relation-roleheads-family-v1-results.md) | role-heads on the split code withheld-child fixture | above the bank (0.40 against 0.05), bimodal: 2 of 4 seeds land near `parent`'s swapped code and answer at 0.70–0.72, 2 do not (0.05–0.13) |
 | [Two-way family v1](relation-twoway-family-v1-results.md) | two-way heads on the withheld-child fixture | frozen threshold rule: not answered (0.16; wrong rule for this structure, my error). At threshold 0: `child` 0.89–1.00, `near` 1.00 |
 | [Two-way family confirmation v1](relation-twoway-family-confirm-v1-results.md) | threshold 0 fixed, fresh seeds | **every reading passes**: withheld `child` 0.94–1.00, rejection 1.00, every parent ranked first; `near` 1.00 |
@@ -46,6 +46,8 @@ reversed and `near` as `step` both ways.
   1.00, agreement with `parent` reversed 0.98–1.00) and answers it at the trained threshold on jointly trained
   tables (confirmation 0.94–1.00), with `near` at 1.00. On a table bound afterwards the scale does not follow
   (0.61–0.94).
+- **[evidence]** Breadth and overlap pull against each other in a fixed code space: more training relations make
+  unrelated relations more reachable and overlapping ones less special.
 - **[evidence]** Composition is not a pointwise overlap and is not held by any single-code space here; it belongs to
   hops.
 
