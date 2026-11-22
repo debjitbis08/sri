@@ -30,6 +30,7 @@ reversed and `near` as `step` both ways.
 | [Role-heads family v1](relation-roleheads-family-v1-results.md) | role-heads on the split code withheld-child fixture | above the bank (0.40 against 0.05), bimodal: 2 of 4 seeds land near `parent`'s swapped code and answer at 0.70–0.72, 2 do not (0.05–0.13) |
 | [Two-way family v1](relation-twoway-family-v1-results.md) | two-way heads on the withheld-child fixture | frozen threshold rule: not answered (0.16; wrong rule for this structure, my error). At threshold 0: `child` 0.89–1.00, `near` 1.00 |
 | [Two-way family confirmation v1](relation-twoway-family-confirm-v1-results.md) | threshold 0 fixed, fresh seeds | **every reading passes**: withheld `child` 0.94–1.00, rejection 1.00, every parent ranked first; `near` 1.00 |
+| [Two-way breadth v1](relation-twoway-breadth-v1-results.md) | `twoway` at 40 and 160 relations | converse still exact by code and found from 12 rows at 160 (0.89–0.92), not from 4 (0.63); intersection and union dilute as in `heads` |
 | [Two-way bind v1](relation-twoway-bind-v1-results.md) | a new context bound by fitting only its table | placed; `child` ranked right (0.96–1.00) and answered only 0.61–0.94: direction transfers, scale does not |
 
 ## What the night shows
@@ -47,7 +48,8 @@ reversed and `near` as `step` both ways.
   tables (confirmation 0.94–1.00), with `near` at 1.00. On a table bound afterwards the scale does not follow
   (0.61–0.94).
 - **[evidence]** Breadth and overlap pull against each other in a fixed code space: more training relations make
-  unrelated relations more reachable and overlapping ones less special.
+  unrelated relations more reachable and overlapping ones less special. Even `twoway`'s converse, exact by
+  construction, is found from 4 rows only at small breadth (0.97 at 40 relations, 0.63 at 160).
 - **[evidence]** Composition is not a pointwise overlap and is not held by any single-code space here; it belongs to
   hops.
 
@@ -61,7 +63,9 @@ reversed and `near` as `step` both ways.
 2. **Whether to move the line's relation operators to a shared-feature, two-order space**, keeping hops for
    composition. Open there: set queries (the heads are nonlinear in the source, so a set is not a sum of members),
    chains, and the score scale on bound tables.
-3. **The threshold**: the threshold rule adopted after threshold rule v1 is wrong for `twoway` (it only lowers the
+3. **How new relation codes are formed.** Few-row discovery dilutes with breadth in every arm; a learned encoder from
+   examples (MetaR-style) or a search over combinations of trained codes is the likely next piece.
+4. **The threshold**: the threshold rule adopted after threshold rule v1 is wrong for `twoway` (it only lowers the
    bar); threshold 0 worked on jointly trained tables.
 
 ## Computation

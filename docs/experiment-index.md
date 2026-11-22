@@ -432,3 +432,4 @@ Ran 2026-11-22 ([results](relation-twoway-bind-v1-results.md)): `placed` (told 1
 Summary of the night of 2026-11-22: [relation structure, overnight studies](relation-structure-night-2026-11-22.md).
 
 Two-way heads under breadth v1 ([contract](relation-twoway-breadth-v1.md), 2026-11-22; `experiments/relation_twoway_breadth.py`): breadth v1's worlds at 40 and 160 relations with `twoway` (36 heads). Seeds 504–507, 16 fits. Readings as breadth v1.
+Ran 2026-11-22 ([results](relation-twoway-breadth-v1-results.md)): converse stays exactly reachable (1.00) and is discovered from 12 rows at 160 relations (0.89–0.92 against 0.48–0.62), but not from 4 (0.97 → 0.63); intersection and union dilute as in `heads` (0.82 → 0.47, 0.96 → 0.79). 16 fits, 0.7 CPU hours.
