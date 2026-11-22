@@ -1,0 +1,131 @@
+{
+ "aggregate_worker_cpu_seconds": 13871.949209287,
+ "command": "/home/debjit/code/sri/experiments/relation_roleheads_family.py",
+ "contract_sha256": "b0841c863f58a5a02b70e82bce526598854305794c2d98218444bbf98ec93443",
+ "device": "cpu",
+ "dirty_including_untracked": true,
+ "dtype": "float32",
+ "fits": 12,
+ "largest_child_peak_rss_kib": 481976,
+ "optimizer_updates": 36000,
+ "python": "3.12.3 (main, Jun 19 2026, 12:46:00) [GCC 13.3.0]",
+ "resumed_tasks": 0,
+ "revision": "26688f3932317505e791be29935eb2e37f28f313",
+ "runner_sha256": "5ca9afa4f1af39ecb9e3297d4ad2aa59717166fe6352949b9c86be3084399f7d",
+ "scope": "nondeterministic timing",
+ "seed_policy": "seeds (484, 485, 486, 487); model init from seed + 1000",
+ "tasks": {
+  "heads-seed484": {
+   "cpu_seconds": 646.099943315,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 334532,
+   "read_cpu_seconds": 0.8421416580000596,
+   "resumed": false,
+   "train_cpu_seconds": 645.257798707,
+   "train_wall_seconds": 649.3758851629682
+  },
+  "heads-seed485": {
+   "cpu_seconds": 629.6122858240001,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 334628,
+   "read_cpu_seconds": 0.4923111540000491,
+   "resumed": false,
+   "train_cpu_seconds": 629.11997025,
+   "train_wall_seconds": 632.1038197509479
+  },
+  "heads-seed486": {
+   "cpu_seconds": 432.37586978,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 335260,
+   "read_cpu_seconds": 0.44252472600004467,
+   "resumed": false,
+   "train_cpu_seconds": 431.933341504,
+   "train_wall_seconds": 432.4211167911999
+  },
+  "heads-seed487": {
+   "cpu_seconds": 439.448432056,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 335172,
+   "read_cpu_seconds": 0.443683037000028,
+   "resumed": false,
+   "train_cpu_seconds": 439.00474469899996,
+   "train_wall_seconds": 439.276097411057
+  },
+  "linear-seed484": {
+   "cpu_seconds": 354.291192965,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 313480,
+   "read_cpu_seconds": 0.9115494960000206,
+   "resumed": false,
+   "train_cpu_seconds": 353.379638409,
+   "train_wall_seconds": 383.3631029338576
+  },
+  "linear-seed485": {
+   "cpu_seconds": 325.38108983499995,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 313440,
+   "read_cpu_seconds": 0.4328828000000158,
+   "resumed": false,
+   "train_cpu_seconds": 324.948203225,
+   "train_wall_seconds": 350.37519487412646
+  },
+  "linear-seed486": {
+   "cpu_seconds": 367.879507068,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 313580,
+   "read_cpu_seconds": 1.6080274029999941,
+   "resumed": false,
+   "train_cpu_seconds": 366.271473985,
+   "train_wall_seconds": 383.23068691510707
+  },
+  "linear-seed487": {
+   "cpu_seconds": 391.359960318,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 313632,
+   "read_cpu_seconds": 0.45005297000000155,
+   "resumed": false,
+   "train_cpu_seconds": 390.909893178,
+   "train_wall_seconds": 409.10994719993323
+  },
+  "roleheads-seed484": {
+   "cpu_seconds": 2781.411710196,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 478264,
+   "read_cpu_seconds": 0.9711866699999518,
+   "resumed": false,
+   "train_cpu_seconds": 2780.440515726,
+   "train_wall_seconds": 3175.5593145207968
+  },
+  "roleheads-seed485": {
+   "cpu_seconds": 2831.408772326,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 478752,
+   "read_cpu_seconds": 1.2551564909999797,
+   "resumed": false,
+   "train_cpu_seconds": 2830.153599775,
+   "train_wall_seconds": 3222.498392998008
+  },
+  "roleheads-seed486": {
+   "cpu_seconds": 2797.446275728,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 478508,
+   "read_cpu_seconds": 1.9253240909997658,
+   "resumed": false,
+   "train_cpu_seconds": 2795.520946827,
+   "train_wall_seconds": 3180.8891564260703
+  },
+  "roleheads-seed487": {
+   "cpu_seconds": 1875.2341698760001,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 481976,
+   "read_cpu_seconds": 0.5189024180001525,
+   "resumed": false,
+   "train_cpu_seconds": 1874.715264618,
+   "train_wall_seconds": 1927.68345615617
+  }
+ },
+ "threads_per_worker": 1,
+ "torch": "2.14.1+cpu",
+ "wall_seconds": 5105.012274426874,
+ "workers": 3
+}
