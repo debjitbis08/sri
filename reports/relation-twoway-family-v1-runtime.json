@@ -1,0 +1,98 @@
+{
+ "aggregate_worker_cpu_seconds": 4855.907226126,
+ "command": "/home/debjit/code/sri/experiments/relation_twoway_family.py",
+ "contract_sha256": "b88622eb588df7699a3bd31a3600e23d663fba84c80396f1374a3521e8bd4263",
+ "device": "cpu",
+ "dirty_including_untracked": true,
+ "dtype": "float32",
+ "fits": 8,
+ "largest_child_peak_rss_kib": 357520,
+ "optimizer_updates": 24000,
+ "python": "3.12.3 (main, Jun 19 2026, 12:46:00) [GCC 13.3.0]",
+ "resumed_tasks": 0,
+ "revision": "6eabee57fb42cc2a620555fb14502cf8c62426d5",
+ "runner_sha256": "b668e3f39527fec1336fd3c51f22d13fe509964700aa2f9bddc59d62a9da68dd",
+ "scope": "nondeterministic timing",
+ "seed_policy": "seeds (492, 493, 494, 495); model init from seed + 1000",
+ "source_hashes": {
+  "experiments/relation_roleheads_family.py": "5ca9afa4f1af39ecb9e3297d4ad2aa59717166fe6352949b9c86be3084399f7d"
+ },
+ "tasks": {
+  "linear-seed492": {
+   "cpu_seconds": 371.948913007,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 313536,
+   "read_cpu_seconds": 1.3211382559999834,
+   "resumed": false,
+   "train_cpu_seconds": 370.62776926099997,
+   "train_wall_seconds": 403.07337055704556
+  },
+  "linear-seed493": {
+   "cpu_seconds": 371.672494839,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 313544,
+   "read_cpu_seconds": 1.1407243919999814,
+   "resumed": false,
+   "train_cpu_seconds": 370.531763317,
+   "train_wall_seconds": 400.06025087297894
+  },
+  "linear-seed494": {
+   "cpu_seconds": 376.845301753,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 313656,
+   "read_cpu_seconds": 1.4556429269999853,
+   "resumed": false,
+   "train_cpu_seconds": 375.389651536,
+   "train_wall_seconds": 415.7612250051461
+  },
+  "linear-seed495": {
+   "cpu_seconds": 369.795962746,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 313492,
+   "read_cpu_seconds": 2.0447355759999937,
+   "resumed": false,
+   "train_cpu_seconds": 367.75121813000004,
+   "train_wall_seconds": 407.91526753478684
+  },
+  "twoway-seed492": {
+   "cpu_seconds": 844.790990332,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 339880,
+   "read_cpu_seconds": 1.1950667040000553,
+   "resumed": false,
+   "train_cpu_seconds": 843.595916128,
+   "train_wall_seconds": 993.8308023770805
+  },
+  "twoway-seed493": {
+   "cpu_seconds": 853.53708881,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 339404,
+   "read_cpu_seconds": 1.6174470490000203,
+   "resumed": false,
+   "train_cpu_seconds": 851.919632071,
+   "train_wall_seconds": 1003.5468059619889
+  },
+  "twoway-seed494": {
+   "cpu_seconds": 859.563308656,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 339484,
+   "read_cpu_seconds": 1.0481940230000646,
+   "resumed": false,
+   "train_cpu_seconds": 858.515110793,
+   "train_wall_seconds": 1009.764104738133
+  },
+  "twoway-seed495": {
+   "cpu_seconds": 807.753165983,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 337736,
+   "read_cpu_seconds": 0.9940981729999976,
+   "resumed": false,
+   "train_cpu_seconds": 806.75906245,
+   "train_wall_seconds": 881.0212800598238
+  }
+ },
+ "threads_per_worker": 1,
+ "torch": "2.14.1+cpu",
+ "wall_seconds": 1877.4189421900082,
+ "workers": 3
+}
