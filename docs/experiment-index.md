@@ -430,3 +430,5 @@ Binding a new context to two-way and bank states v1 ([contract](relation-twoway-
 Ran 2026-11-22 ([results](relation-twoway-bind-v1-results.md)): `placed` (told 1.00) for both arms; **not answered**: with `twoway` the never-told `child` is ranked first on the new table (0.96–1.00, agreement 0.91–0.99) and answered at 0.61–0.94 at threshold 0 (2 of 8 states at 0.90); `near` 0.47–0.95. Direction transfers to a bound table, scale does not. `linear` does not transfer (≤ 0.12). 7 CPU minutes.
 
 Summary of the night of 2026-11-22: [relation structure, overnight studies](relation-structure-night-2026-11-22.md).
+
+Two-way heads under breadth v1 ([contract](relation-twoway-breadth-v1.md), 2026-11-22; `experiments/relation_twoway_breadth.py`): breadth v1's worlds at 40 and 160 relations with `twoway` (36 heads). Seeds 504–507, 16 fits. Readings as breadth v1.
