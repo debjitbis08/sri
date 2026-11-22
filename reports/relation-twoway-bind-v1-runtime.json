@@ -1,0 +1,105 @@
+{
+ "aggregate_worker_cpu_seconds": 423.31318112099996,
+ "binds": 12,
+ "command": "/home/debjit/code/sri/experiments/relation_twoway_bind.py",
+ "contract_sha256": "ffe173ed64302b8bdeae9d1c790991eb38e4caa56658ce8e8ca4441142ae3db6",
+ "device": "cpu",
+ "dirty_including_untracked": true,
+ "dtype": "float32",
+ "largest_child_peak_rss_kib": 357900,
+ "optimizer_updates": 36000,
+ "python": "3.12.3 (main, Jun 19 2026, 12:46:00) [GCC 13.3.0]",
+ "revision": "d3bc68309f3bad4b997071df0cfbfe0af03fe775",
+ "runner_sha256": "652c621a514f100d6f52b2e0875266e5513f6342654a1cbceb812aad97252ea2",
+ "scope": "nondeterministic timing",
+ "tasks": {
+  "relation-twoway-family-confirm-v1/twoway-seed500": {
+   "cpu_seconds": 46.509683759000005,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 300404,
+   "resumed": false,
+   "wall_seconds": 46.76819988596253
+  },
+  "relation-twoway-family-confirm-v1/twoway-seed501": {
+   "cpu_seconds": 51.65112860399999,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 300412,
+   "resumed": false,
+   "wall_seconds": 51.720391938928515
+  },
+  "relation-twoway-family-confirm-v1/twoway-seed502": {
+   "cpu_seconds": 32.995050752,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 300408,
+   "resumed": false,
+   "wall_seconds": 33.05933746788651
+  },
+  "relation-twoway-family-confirm-v1/twoway-seed503": {
+   "cpu_seconds": 47.081734858,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 300408,
+   "resumed": false,
+   "wall_seconds": 47.115349208936095
+  },
+  "relation-twoway-family-v1/linear-seed492": {
+   "cpu_seconds": 34.189098706,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 299240,
+   "resumed": false,
+   "wall_seconds": 34.20873428112827
+  },
+  "relation-twoway-family-v1/linear-seed493": {
+   "cpu_seconds": 16.029644268000002,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 299356,
+   "resumed": false,
+   "wall_seconds": 16.16136541008018
+  },
+  "relation-twoway-family-v1/linear-seed494": {
+   "cpu_seconds": 20.943902307,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 299248,
+   "resumed": false,
+   "wall_seconds": 20.975650526816025
+  },
+  "relation-twoway-family-v1/linear-seed495": {
+   "cpu_seconds": 20.813453028999998,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 299192,
+   "resumed": false,
+   "wall_seconds": 20.863119842950255
+  },
+  "relation-twoway-family-v1/twoway-seed492": {
+   "cpu_seconds": 38.349170885999996,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 299684,
+   "resumed": false,
+   "wall_seconds": 38.49253541813232
+  },
+  "relation-twoway-family-v1/twoway-seed493": {
+   "cpu_seconds": 48.578503217,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 299508,
+   "resumed": false,
+   "wall_seconds": 48.64734958298504
+  },
+  "relation-twoway-family-v1/twoway-seed494": {
+   "cpu_seconds": 37.815438691,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 299588,
+   "resumed": false,
+   "wall_seconds": 37.99709350592457
+  },
+  "relation-twoway-family-v1/twoway-seed495": {
+   "cpu_seconds": 28.356372043999997,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 300500,
+   "resumed": false,
+   "wall_seconds": 28.46784278517589
+  }
+ },
+ "threads_per_worker": 1,
+ "torch": "2.14.1+cpu",
+ "wall_seconds": 167.13364641717635,
+ "workers": 3
+}
