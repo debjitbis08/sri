@@ -423,3 +423,5 @@ Ran 2026-11-22 ([results](relation-compose-v1-results.md)): composition **not re
 
 Two-way family threshold-0 confirmation v1 ([contract](relation-twoway-family-confirm-v1.md), 2026-11-22; `experiments/relation_twoway_family_confirm.py`): fresh seeds 500–503 for the threshold-0 read found after two-way heads family v1 (withheld `child` and `near` answered at threshold 0; not by that study's frozen threshold rule). Readings: `fits`, `answered`, `child rejection`, `near answered`, `no cost on told`.
 Ran 2026-11-22 ([results](relation-twoway-family-confirm-v1-results.md)): **every reading passes**: withheld `child` 0.99, 0.94, 1.00, 1.00 with rejection 1.00 and every parent ranked first; withheld `near` 1.00; told 1.00. Converse agreement 0.98–1.00. 4 fits, 0.9 CPU hours.
+
+Binding a new context to two-way and bank states v1 ([contract](relation-twoway-bind-v1.md), 2026-11-22; `experiments/relation_twoway_bind.py`): a new context's table fitted alone (everything else frozen) on the five told relations, on 12 saved states of two-way family v1 and its confirmation; `child` and `near` never told. Readings: `placed`, `child answered`, `near answered`.
