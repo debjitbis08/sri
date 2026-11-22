@@ -1,0 +1,63 @@
+{
+ "aggregate_worker_cpu_seconds": 3394.808669641,
+ "command": "/home/debjit/code/sri/experiments/relation_twoway_family_confirm.py",
+ "contract_sha256": "c1a232f31659d9851402206d8ff6bb751893f10b9741b34a956330724c255d37",
+ "device": "cpu",
+ "dirty_including_untracked": true,
+ "dtype": "float32",
+ "fits": 4,
+ "largest_child_peak_rss_kib": 357896,
+ "optimizer_updates": 12000,
+ "python": "3.12.3 (main, Jun 19 2026, 12:46:00) [GCC 13.3.0]",
+ "resumed_tasks": 0,
+ "revision": "b05559501afd99bd72a76614836d854e55a1c955",
+ "runner_sha256": "3834692497b678c761a938b9ed285bf945f9da904a6f7b457a9be604a9e072fe",
+ "scope": "nondeterministic timing",
+ "seed_policy": "seeds (500, 501, 502, 503); model init from seed + 1000",
+ "source_hashes": {
+  "experiments/relation_roleheads_family.py": "5ca9afa4f1af39ecb9e3297d4ad2aa59717166fe6352949b9c86be3084399f7d",
+  "experiments/relation_twoway_family.py": "b668e3f39527fec1336fd3c51f22d13fe509964700aa2f9bddc59d62a9da68dd"
+ },
+ "tasks": {
+  "twoway-seed500": {
+   "cpu_seconds": 865.01030765,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 337332,
+   "read_cpu_seconds": 0.5022860980000132,
+   "resumed": false,
+   "train_cpu_seconds": 864.508018412,
+   "train_wall_seconds": 887.3469414340798
+  },
+  "twoway-seed501": {
+   "cpu_seconds": 852.06695842,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 337304,
+   "read_cpu_seconds": 0.5541362380000692,
+   "resumed": false,
+   "train_cpu_seconds": 851.512816242,
+   "train_wall_seconds": 871.137187423883
+  },
+  "twoway-seed502": {
+   "cpu_seconds": 853.750626922,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 337020,
+   "read_cpu_seconds": 0.7365422799999806,
+   "resumed": false,
+   "train_cpu_seconds": 853.014080582,
+   "train_wall_seconds": 872.8098559069913
+  },
+  "twoway-seed503": {
+   "cpu_seconds": 823.9807766490001,
+   "optimizer_steps": 3000,
+   "peak_rss_kib": 337020,
+   "read_cpu_seconds": 0.8199940580000202,
+   "resumed": false,
+   "train_cpu_seconds": 823.160777851,
+   "train_wall_seconds": 844.6044145170599
+  }
+ },
+ "threads_per_worker": 1,
+ "torch": "2.14.1+cpu",
+ "wall_seconds": 888.0672593128402,
+ "workers": 4
+}
