@@ -70,5 +70,5 @@ reversed and `near` as `step` both ways.
 
 ## Computation
 
-About 30 CPU hours across nine runs and their probes on the 6-core Ryzen 5 3600, often oversubscribed (several runs
+About 40 CPU hours across ten studies, their probes and the stopped first breadth run, on the 6-core Ryzen 5 3600, often oversubscribed (several runs
 at once); per-study figures are in each results document.
