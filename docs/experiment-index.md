@@ -427,3 +427,5 @@ Ran 2026-11-22 ([results](relation-twoway-family-confirm-v1-results.md)): **ever
 
 Binding a new context to two-way and bank states v1 ([contract](relation-twoway-bind-v1.md), 2026-11-22; `experiments/relation_twoway_bind.py`): a new context's table fitted alone (everything else frozen) on the five told relations, on 12 saved states of two-way family v1 and its confirmation; `child` and `near` never told. Readings: `placed`, `child answered`, `near answered`.
 Ran 2026-11-22 ([results](relation-twoway-bind-v1-results.md)): `placed` (told 1.00) for both arms; **not answered**: with `twoway` the never-told `child` is ranked first on the new table (0.96–1.00, agreement 0.91–0.99) and answered at 0.61–0.94 at threshold 0 (2 of 8 states at 0.90); `near` 0.47–0.95. Direction transfers to a bound table, scale does not. `linear` does not transfer (≤ 0.12). 7 CPU minutes.
+
+Summary of the night of 2026-11-22: [relation structure, overnight studies](relation-structure-night-2026-11-22.md).
