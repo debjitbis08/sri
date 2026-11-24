@@ -1,0 +1,87 @@
+{
+ "aggregate_base_cleanup_cpu_seconds": 5.765666385,
+ "aggregate_base_level1_and_probe_cpu_seconds": 3.6198863599999997,
+ "aggregate_base_read_cpu_seconds": 2.2166140709999995,
+ "aggregate_rollout_cleanup_cpu_seconds": 5.770701256000001,
+ "aggregate_rollout_level1_and_probe_cpu_seconds": 18.148965953,
+ "aggregate_rollout_read_cpu_seconds": 2.274596753999999,
+ "aggregate_worker_cpu_seconds": 37.809650467,
+ "command": "/home/debjit/code/sri/experiments/set_stability.py",
+ "contract_sha256": null,
+ "cpu": "see /proc/cpuinfo; AMD Ryzen 5 3600 expected",
+ "device": "cpu",
+ "dirty_including_untracked": true,
+ "dtype": "float32",
+ "fits": 2,
+ "largest_child_peak_rss_kib": 335080,
+ "python": "3.12.3 (main, Jun 19 2026, 12:46:00) [GCC 13.3.0]",
+ "resumed_tasks": 0,
+ "revision": "24dadd00900da11f13ad5745a74830a769f84d39",
+ "runner_sha256": "a9d4179a9cfcfa4cab4b52779200f75d18004da287c1943379c46f54aa6e874b",
+ "scope": "nondeterministic timing",
+ "seed_policy": "seeds (516,); world seed (set hierarchy v1 world), chains seed + 90000, level 1 seed + 1000 (same init for base and rollout), probe seed + 2000, cleanup seed + 3000",
+ "set_hierarchy_sha256": "74c7f6b62bdf6f0d596954e7d572ff70c50de6bb1f7236a396300d40bc33479a",
+ "set_jepa_sha256": "f06111ff904f0785185accc825da6bf000c5fbae55c6f33f598a70a47fc551fb",
+ "tasks": {
+  "struct-lin-seed516": {
+   "cleanup_updates": 600,
+   "cpu_seconds": 14.623241735,
+   "level1_updates": 600,
+   "peak_rss_kib": 293160,
+   "phases": {
+    "base": {
+     "cleanup_cpu_seconds": 2.925125646,
+     "cleanup_wall_seconds": 2.9253318479750305,
+     "level1_and_probe_cpu_seconds": 1.523597586,
+     "level1_and_probe_wall_seconds": 1.523773220134899,
+     "read_cpu_seconds": 1.0797804700000002,
+     "read_wall_seconds": 1.0798836168833077
+    },
+    "rollout": {
+     "cleanup_cpu_seconds": 3.1095762679999996,
+     "cleanup_wall_seconds": 3.110372820869088,
+     "level1_and_probe_cpu_seconds": 4.880010221,
+     "level1_and_probe_wall_seconds": 4.8806892591528594,
+     "read_cpu_seconds": 1.0985058600000013,
+     "read_wall_seconds": 1.0986008471809328
+    }
+   },
+   "probe_updates": 600,
+   "resumed": false,
+   "rollout_terms_per_update": 5184,
+   "wall_seconds": 14.625295283040032
+  },
+  "struct-mlp-seed516": {
+   "cleanup_updates": 600,
+   "cpu_seconds": 23.186408732,
+   "level1_updates": 600,
+   "peak_rss_kib": 315684,
+   "phases": {
+    "base": {
+     "cleanup_cpu_seconds": 2.840540739,
+     "cleanup_wall_seconds": 2.8413029240909964,
+     "level1_and_probe_cpu_seconds": 2.096288774,
+     "level1_and_probe_wall_seconds": 2.096476468956098,
+     "read_cpu_seconds": 1.1368336009999993,
+     "read_wall_seconds": 1.1377281160093844
+    },
+    "rollout": {
+     "cleanup_cpu_seconds": 2.661124988000001,
+     "cleanup_wall_seconds": 2.6616207589395344,
+     "level1_and_probe_cpu_seconds": 13.268955732,
+     "level1_and_probe_wall_seconds": 13.270663767121732,
+     "read_cpu_seconds": 1.1760908939999979,
+     "read_wall_seconds": 1.1762149529531598
+    }
+   },
+   "probe_updates": 600,
+   "resumed": false,
+   "rollout_terms_per_update": 5184,
+   "wall_seconds": 23.190577826928347
+  }
+ },
+ "threads_per_worker": 1,
+ "torch": "2.14.1+cpu",
+ "wall_seconds": 23.33266703109257,
+ "workers": 2
+}
