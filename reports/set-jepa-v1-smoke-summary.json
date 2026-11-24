@@ -1,0 +1,860 @@
+{
+ "cells": {
+  "free-lin": {
+   "and": {
+    "discovered": false,
+    "full": {
+     "control_f1": [
+      0.23206440999279979
+     ],
+     "control_retrieval": [
+      0.40104166666666663
+     ],
+     "f1": [
+      0.5125984831711237
+     ],
+     "retrieval": [
+      0.5104166666666666
+     ]
+    },
+    "gain": [
+     0.21111313448097602
+    ],
+    "k12": {
+     "control_f1": [
+      0.12723860404238718
+     ],
+     "control_retrieval": [
+      0.2986111111111111
+     ],
+     "f1": [
+      0.3383517385233632
+     ],
+     "retrieval": [
+      0.3611111111111111
+     ]
+    },
+    "k4": {
+     "control_f1": [
+      0.10424195301837948
+     ],
+     "control_retrieval": [
+      0.1477272727272727
+     ],
+     "f1": [
+      0.2146193855584694
+     ],
+     "retrieval": [
+      0.25
+     ]
+    },
+    "partial": false,
+    "representable": false
+   },
+   "chain_cleanup": {
+    "f1": [
+     0.4207065618966637
+    ],
+    "retrieval": [
+     0.4791666666666667
+    ]
+   },
+   "chain_hop1": {
+    "f1": [
+     0.6676307075225136
+    ],
+    "retrieval": [
+     0.5078125
+    ]
+   },
+   "chain_latent": {
+    "f1": [
+     0.449013985721713
+    ],
+    "retrieval": [
+     0.44270833333333337
+    ]
+   },
+   "chain_oracle": {
+    "f1": [
+     0.5923446417404703
+    ],
+    "retrieval": [
+     0.5598958333333333
+    ]
+   },
+   "cleanup_gain": [
+    -0.028307423825049305
+   ],
+   "cleanup_needed": false,
+   "composes": false,
+   "converse": {
+    "discovered": false,
+    "full": {
+     "control_f1": [
+      0.524042536892775
+     ],
+     "control_retrieval": [
+      0.125
+     ],
+     "f1": [
+      0.5326902735126484
+     ],
+     "retrieval": [
+      0.09374999999999999
+     ]
+    },
+    "gain": [
+     0.0013261136621383063
+    ],
+    "k12": {
+     "control_f1": [
+      0.4197066759666847
+     ],
+     "control_retrieval": [
+      0.08333333333333334
+     ],
+     "f1": [
+      0.421032789628823
+     ],
+     "retrieval": [
+      0.041666666666666664
+     ]
+    },
+    "k4": {
+     "control_f1": [
+      0.36735061162560423
+     ],
+     "control_retrieval": [
+      0.05113636363636363
+     ],
+     "f1": [
+      0.2887324355380872
+     ],
+     "retrieval": [
+      0.045454545454545456
+     ]
+    },
+    "partial": false,
+    "representable": false
+   },
+   "fits": false,
+   "or": {
+    "discovered": false,
+    "full": {
+     "control_f1": [
+      0.6366900464196229
+     ],
+     "control_retrieval": [
+      0.14583333333333334
+     ],
+     "f1": [
+      0.8057509694491038
+     ],
+     "retrieval": [
+      0.8802083333333333
+     ]
+    },
+    "gain": [
+     0.20598322116565382
+    ],
+    "k12": {
+     "control_f1": [
+      0.5666121539438964
+     ],
+     "control_retrieval": [
+      0.08333333333333333
+     ],
+     "f1": [
+      0.7725953751095502
+     ],
+     "retrieval": [
+      0.7430555555555556
+     ]
+    },
+    "k4": {
+     "control_f1": [
+      0.5114230195202056
+     ],
+     "control_retrieval": [
+      0.09659090909090909
+     ],
+     "f1": [
+      0.717212240567809
+     ],
+     "retrieval": [
+      0.5852272727272727
+     ]
+    },
+    "partial": false,
+    "representable": false
+   },
+   "probe_fit_f1": [
+    0.9670549918576976
+   ],
+   "train_f1": [
+    0.760967530548645
+   ],
+   "train_retrieval": [
+    0.779079861111111
+   ]
+  },
+  "free-mlp": {
+   "and": {
+    "discovered": false,
+    "full": {
+     "control_f1": [
+      0.16761388065401128
+     ],
+     "control_retrieval": [
+      0.38541666666666663
+     ],
+     "f1": [
+      0.33417370099613086
+     ],
+     "retrieval": [
+      0.3854166666666667
+     ]
+    },
+    "gain": [
+     0.18374366533085512
+    ],
+    "k12": {
+     "control_f1": [
+      0.026759915944313106
+     ],
+     "control_retrieval": [
+      0.3472222222222222
+     ],
+     "f1": [
+      0.21050358127516822
+     ],
+     "retrieval": [
+      0.2569444444444445
+     ]
+    },
+    "k4": {
+     "control_f1": [
+      0.06936990827168121
+     ],
+     "control_retrieval": [
+      0.23295454545454547
+     ],
+     "f1": [
+      0.1399037822121899
+     ],
+     "retrieval": [
+      0.28409090909090906
+     ]
+    },
+    "partial": false,
+    "representable": false
+   },
+   "chain_cleanup": {
+    "f1": [
+     0.1647340071563545
+    ],
+    "retrieval": [
+     0.41796875
+    ]
+   },
+   "chain_hop1": {
+    "f1": [
+     0.48752544323353886
+    ],
+    "retrieval": [
+     0.40234375
+    ]
+   },
+   "chain_latent": {
+    "f1": [
+     0.16643871865993787
+    ],
+    "retrieval": [
+     0.421875
+    ]
+   },
+   "chain_oracle": {
+    "f1": [
+     0.2783458413388993
+    ],
+    "retrieval": [
+     0.4388020833333333
+    ]
+   },
+   "cleanup_gain": [
+    -0.001704711503583367
+   ],
+   "cleanup_needed": false,
+   "composes": false,
+   "converse": {
+    "discovered": false,
+    "full": {
+     "control_f1": [
+      0.4999157367041816
+     ],
+     "control_retrieval": [
+      0.13020833333333334
+     ],
+     "f1": [
+      0.5292998641150551
+     ],
+     "retrieval": [
+      0.09895833333333334
+     ]
+    },
+    "gain": [
+     0.028205622795317353
+    ],
+    "k12": {
+     "control_f1": [
+      0.35611614331825003
+     ],
+     "control_retrieval": [
+      0.09027777777777779
+     ],
+     "f1": [
+      0.3843217661135674
+     ],
+     "retrieval": [
+      0.04166666666666667
+     ]
+    },
+    "k4": {
+     "control_f1": [
+      0.323594233016734
+     ],
+     "control_retrieval": [
+      0.045454545454545456
+     ],
+     "f1": [
+      0.3063438102130346
+     ],
+     "retrieval": [
+      0.005681818181818182
+     ]
+    },
+    "partial": false,
+    "representable": false
+   },
+   "fits": false,
+   "or": {
+    "discovered": false,
+    "full": {
+     "control_f1": [
+      0.6272743456512399
+     ],
+     "control_retrieval": [
+      0.10937500000000001
+     ],
+     "f1": [
+      0.7111596223411174
+     ],
+     "retrieval": [
+      0.4479166666666667
+     ]
+    },
+    "gain": [
+     0.12471089357640097
+    ],
+    "k12": {
+     "control_f1": [
+      0.5301729115771071
+     ],
+     "control_retrieval": [
+      0.048611111111111105
+     ],
+     "f1": [
+      0.6548838051535081
+     ],
+     "retrieval": [
+      0.25
+     ]
+    },
+    "k4": {
+     "control_f1": [
+      0.48167116738086857
+     ],
+     "control_retrieval": [
+      0.0625
+     ],
+     "f1": [
+      0.5891187942069348
+     ],
+     "retrieval": [
+      0.10795454545454544
+     ]
+    },
+    "partial": false,
+    "representable": false
+   },
+   "probe_fit_f1": [
+    0.9593010230751997
+   ],
+   "train_f1": [
+    0.6565491991454618
+   ],
+   "train_retrieval": [
+    0.5850694444444445
+   ]
+  },
+  "struct-lin": {
+   "and": {
+    "discovered": false,
+    "full": {
+     "control_f1": [
+      0.02970025109855618
+     ],
+     "control_retrieval": [
+      0.4010416666666667
+     ],
+     "f1": [
+      0.5180073941303015
+     ],
+     "retrieval": [
+      0.53125
+     ]
+    },
+    "gain": [
+     0.23876633986928109
+    ],
+    "k12": {
+     "control_f1": [
+      0.04137254901960784
+     ],
+     "control_retrieval": [
+      0.3611111111111111
+     ],
+     "f1": [
+      0.28013888888888894
+     ],
+     "retrieval": [
+      0.4513888888888889
+     ]
+    },
+    "k4": {
+     "control_f1": [
+      0.06574451007394443
+     ],
+     "control_retrieval": [
+      0.13636363636363635
+     ],
+     "f1": [
+      0.2111680846115685
+     ],
+     "retrieval": [
+      0.32386363636363635
+     ]
+    },
+    "partial": false,
+    "representable": false
+   },
+   "chain_cleanup": {
+    "f1": [
+     0.5482605092820279
+    ],
+    "retrieval": [
+     0.625
+    ]
+   },
+   "chain_hop1": {
+    "f1": [
+     0.7385352328364316
+    ],
+    "retrieval": [
+     0.6940104166666667
+    ]
+   },
+   "chain_latent": {
+    "f1": [
+     0.4866979118633827
+    ],
+    "retrieval": [
+     0.5559895833333333
+    ]
+   },
+   "chain_oracle": {
+    "f1": [
+     0.708772759520139
+    ],
+    "retrieval": [
+     0.7877604166666667
+    ]
+   },
+   "cleanup_gain": [
+    0.06156259741864517
+   ],
+   "cleanup_needed": false,
+   "composes": false,
+   "converse": {
+    "discovered": false,
+    "full": {
+     "control_f1": [
+      0.33330997381032407
+     ],
+     "control_retrieval": [
+      0.11458333333333333
+     ],
+     "f1": [
+      0.3955714374469933
+     ],
+     "retrieval": [
+      0.08854166666666666
+     ]
+    },
+    "gain": [
+     0.02332871399017028
+    ],
+    "k12": {
+     "control_f1": [
+      0.28961326445035146
+     ],
+     "control_retrieval": [
+      0.08333333333333333
+     ],
+     "f1": [
+      0.31294197844052174
+     ],
+     "retrieval": [
+      0.08333333333333333
+     ]
+    },
+    "k4": {
+     "control_f1": [
+      0.25430826130655193
+     ],
+     "control_retrieval": [
+      0.06818181818181818
+     ],
+     "f1": [
+      0.2198527263424308
+     ],
+     "retrieval": [
+      0.05681818181818182
+     ]
+    },
+    "partial": false,
+    "representable": false
+   },
+   "fits": false,
+   "or": {
+    "discovered": false,
+    "full": {
+     "control_f1": [
+      0.4549624340574829
+     ],
+     "control_retrieval": [
+      0.2760416666666667
+     ],
+     "f1": [
+      0.7951069689333201
+     ],
+     "retrieval": [
+      0.9583333333333334
+     ]
+    },
+    "gain": [
+     0.35016124749064625
+    ],
+    "k12": {
+     "control_f1": [
+      0.4154403997404851
+     ],
+     "control_retrieval": [
+      0.16666666666666669
+     ],
+     "f1": [
+      0.7656016472311313
+     ],
+     "retrieval": [
+      0.9375
+     ]
+    },
+    "k4": {
+     "control_f1": [
+      0.36425393861177124
+     ],
+     "control_retrieval": [
+      0.09659090909090909
+     ],
+     "f1": [
+      0.6900244190147841
+     ],
+     "retrieval": [
+      0.7784090909090909
+     ]
+    },
+    "partial": false,
+    "representable": false
+   },
+   "probe_fit_f1": [
+    0.99056627892113
+   ],
+   "train_f1": [
+    0.8052018995667855
+   ],
+   "train_retrieval": [
+    0.8854166666666666
+   ]
+  },
+  "struct-mlp": {
+   "and": {
+    "discovered": false,
+    "full": {
+     "control_f1": [
+      0.22237514626690347
+     ],
+     "control_retrieval": [
+      0.4010416666666667
+     ],
+     "f1": [
+      0.3921149982789199
+     ],
+     "retrieval": [
+      0.4947916666666667
+     ]
+    },
+    "gain": [
+     0.16342885573215937
+    ],
+    "k12": {
+     "control_f1": [
+      0.05454545454545455
+     ],
+     "control_retrieval": [
+      0.2847222222222222
+     ],
+     "f1": [
+      0.2179743102776139
+     ],
+     "retrieval": [
+      0.2638888888888889
+     ]
+    },
+    "k4": {
+     "control_f1": [
+      0.08067447972390937
+     ],
+     "control_retrieval": [
+      0.20454545454545453
+     ],
+     "f1": [
+      0.11851242534509374
+     ],
+     "retrieval": [
+      0.2102272727272727
+     ]
+    },
+    "partial": false,
+    "representable": false
+   },
+   "chain_cleanup": {
+    "f1": [
+     0.3199281713315951
+    ],
+    "retrieval": [
+     0.48567708333333326
+    ]
+   },
+   "chain_hop1": {
+    "f1": [
+     0.7697367688227954
+    ],
+    "retrieval": [
+     0.7239583333333333
+    ]
+   },
+   "chain_latent": {
+    "f1": [
+     0.3014690129120609
+    ],
+    "retrieval": [
+     0.4596354166666667
+    ]
+   },
+   "chain_oracle": {
+    "f1": [
+     0.3557472615809309
+    ],
+    "retrieval": [
+     0.5442708333333334
+    ]
+   },
+   "cleanup_gain": [
+    0.018459158419534216
+   ],
+   "cleanup_needed": false,
+   "composes": false,
+   "converse": {
+    "discovered": false,
+    "full": {
+     "control_f1": [
+      0.5241005652197511
+     ],
+     "control_retrieval": [
+      0.21875
+     ],
+     "f1": [
+      0.5623105901154126
+     ],
+     "retrieval": [
+      0.20833333333333331
+     ]
+    },
+    "gain": [
+     0.050278740895809415
+    ],
+    "k12": {
+     "control_f1": [
+      0.33849426265878624
+     ],
+     "control_retrieval": [
+      0.0625
+     ],
+     "f1": [
+      0.38877300355459565
+     ],
+     "retrieval": [
+      0.06249999999999999
+     ]
+    },
+    "k4": {
+     "control_f1": [
+      0.2841374713211458
+     ],
+     "control_retrieval": [
+      0.022727272727272728
+     ],
+     "f1": [
+      0.2879924689091612
+     ],
+     "retrieval": [
+      0.056818181818181816
+     ]
+    },
+    "partial": false,
+    "representable": false
+   },
+   "fits": false,
+   "or": {
+    "discovered": false,
+    "full": {
+     "control_f1": [
+      0.6445867616335276
+     ],
+     "control_retrieval": [
+      0.22916666666666663
+     ],
+     "f1": [
+      0.763636757997985
+     ],
+     "retrieval": [
+      0.7708333333333334
+     ]
+    },
+    "gain": [
+     0.16406513613193652
+    ],
+    "k12": {
+     "control_f1": [
+      0.5202123725165713
+     ],
+     "control_retrieval": [
+      0.07638888888888888
+     ],
+     "f1": [
+      0.6842775086485078
+     ],
+     "retrieval": [
+      0.41666666666666663
+     ]
+    },
+    "k4": {
+     "control_f1": [
+      0.46612999126887816
+     ],
+     "control_retrieval": [
+      0.0625
+     ],
+     "f1": [
+      0.6136762726534539
+     ],
+     "retrieval": [
+      0.23295454545454547
+     ]
+    },
+    "partial": false,
+    "representable": false
+   },
+   "probe_fit_f1": [
+    0.9888139748697518
+   ],
+   "train_f1": [
+    0.829637915682509
+   ],
+   "train_retrieval": [
+    0.9032118055555557
+   ]
+  }
+ },
+ "readings": {
+  "free-lin": {
+   "and": "no",
+   "and_representable": false,
+   "cleanup_needed": false,
+   "composes": false,
+   "converse": "no",
+   "converse_representable": false,
+   "fits": false,
+   "or": "no",
+   "or_representable": false
+  },
+  "free-mlp": {
+   "and": "no",
+   "and_representable": false,
+   "cleanup_needed": false,
+   "composes": false,
+   "converse": "no",
+   "converse_representable": false,
+   "fits": false,
+   "or": "no",
+   "or_representable": false
+  },
+  "struct-lin": {
+   "and": "no",
+   "and_representable": false,
+   "cleanup_needed": false,
+   "composes": false,
+   "converse": "no",
+   "converse_representable": false,
+   "fits": false,
+   "or": "no",
+   "or_representable": false
+  },
+  "struct-mlp": {
+   "and": "no",
+   "and_representable": false,
+   "cleanup_needed": false,
+   "composes": false,
+   "converse": "no",
+   "converse_representable": false,
+   "fits": false,
+   "or": "no",
+   "or_representable": false
+  },
+  "structure_chain_f1_gain_lin": [
+   0.037683926141669655
+  ],
+  "structure_chain_f1_gain_mlp": [
+   0.13503029425212304
+  ],
+  "structure_helps_and_lin": false,
+  "structure_helps_and_mlp": false,
+  "structure_helps_composition_lin": false,
+  "structure_helps_composition_mlp": false,
+  "structure_helps_converse_lin": false,
+  "structure_helps_converse_mlp": false,
+  "structure_helps_or_lin": false,
+  "structure_helps_or_mlp": false
+ }
+}

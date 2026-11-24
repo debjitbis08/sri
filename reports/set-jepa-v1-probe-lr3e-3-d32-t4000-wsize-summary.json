@@ -1,0 +1,66 @@
+{
+ "cells": {
+  "free-lin": {
+   "fits": false,
+   "probe_fit_f1": [
+    0.9992521725676268
+   ],
+   "train_f1": [
+    0.6531389280093263
+   ],
+   "train_retrieval": [
+    0.782986111111111
+   ]
+  },
+  "free-mlp": {
+   "fits": false,
+   "probe_fit_f1": [
+    0.9993810285242688
+   ],
+   "train_f1": [
+    0.8866178278082084
+   ],
+   "train_retrieval": [
+    0.94921875
+   ]
+  },
+  "struct-lin": {
+   "fits": false,
+   "probe_fit_f1": [
+    0.9997935910005676
+   ],
+   "train_f1": [
+    0.7333630135756742
+   ],
+   "train_retrieval": [
+    0.8168402777777778
+   ]
+  },
+  "struct-mlp": {
+   "fits": true,
+   "probe_fit_f1": [
+    0.9997935910005676
+   ],
+   "train_f1": [
+    0.9424765612494141
+   ],
+   "train_retrieval": [
+    0.9930555555555555
+   ]
+  }
+ },
+ "readings": {
+  "free-lin": {
+   "fits": false
+  },
+  "free-mlp": {
+   "fits": false
+  },
+  "struct-lin": {
+   "fits": false
+  },
+  "struct-mlp": {
+   "fits": true
+  }
+ }
+}
