@@ -1,0 +1,190 @@
+{
+ "aggregate_level1_cpu_seconds": 180.855042858,
+ "aggregate_level2_cpu_seconds": 3730.02184093,
+ "aggregate_read_cpu_seconds": 4.479792188999795,
+ "aggregate_worker_cpu_seconds": 3915.3566759769997,
+ "command": "/home/debjit/code/sri/experiments/set_hierarchy.py",
+ "contract_sha256": "e47bedfc30260bce5561346f05aa7267508fcc7bac6c9665bfdce679fac19774",
+ "cpu": "see /proc/cpuinfo; AMD Ryzen 5 3600 expected",
+ "device": "cpu",
+ "dirty_including_untracked": false,
+ "dtype": "float32",
+ "fits": 8,
+ "largest_child_peak_rss_kib": 333428,
+ "level1_updates": 32000,
+ "level2_updates": 64000,
+ "probe_updates": 32000,
+ "python": "3.12.3 (main, Jun 19 2026, 12:46:00) [GCC 13.3.0]",
+ "resumed_tasks": 0,
+ "revision": "c7347ec7000120b451da32147efdafe092700613",
+ "runner_sha256": "74c7f6b62bdf6f0d596954e7d572ff70c50de6bb1f7236a396300d40bc33479a",
+ "scope": "nondeterministic timing",
+ "seed_policy": "seeds (512, 513, 514, 515); world seed, level 1 seed + 1000, probe seed + 2000, macro seed + 3000, probe2 seed + 4000",
+ "set_jepa_sha256": "f06111ff904f0785185accc825da6bf000c5fbae55c6f33f598a70a47fc551fb",
+ "tasks": {
+  "struct-lin-seed512": {
+   "cpu_seconds": 551.571420875,
+   "level1_cpu_seconds": 17.082091663,
+   "level1_updates": 4000,
+   "level1_wall_seconds": 17.08532711584121,
+   "level2_cpu_seconds": 533.952686514,
+   "level2_updates": 8000,
+   "level2_wall_seconds": 534.2224730330054,
+   "peak_rss_kib": 310952,
+   "predictor_calls_per_chain_of_depth_L": {
+    "flat": "L",
+    "flat-cleanup": "L (+ L-1 probe calls and embeds)",
+    "macro-own": "L/2 (+1 encoder call)",
+    "macro-shared": "L/2"
+   },
+   "probe_updates": 4000,
+   "read_cpu_seconds": 0.5366426979999233,
+   "read_wall_seconds": 0.536703702993691,
+   "resumed": false
+  },
+  "struct-lin-seed513": {
+   "cpu_seconds": 550.329740817,
+   "level1_cpu_seconds": 16.550172888,
+   "level1_updates": 4000,
+   "level1_wall_seconds": 16.557653091847897,
+   "level2_cpu_seconds": 533.177075994,
+   "level2_updates": 8000,
+   "level2_wall_seconds": 533.5698449471965,
+   "peak_rss_kib": 311116,
+   "predictor_calls_per_chain_of_depth_L": {
+    "flat": "L",
+    "flat-cleanup": "L (+ L-1 probe calls and embeds)",
+    "macro-own": "L/2 (+1 encoder call)",
+    "macro-shared": "L/2"
+   },
+   "probe_updates": 4000,
+   "read_cpu_seconds": 0.6024919349999891,
+   "read_wall_seconds": 0.6029159207828343,
+   "resumed": false
+  },
+  "struct-lin-seed514": {
+   "cpu_seconds": 551.634939532,
+   "level1_cpu_seconds": 16.532888176,
+   "level1_updates": 4000,
+   "level1_wall_seconds": 16.53484898013994,
+   "level2_cpu_seconds": 534.531758129,
+   "level2_updates": 8000,
+   "level2_wall_seconds": 534.6374670169316,
+   "peak_rss_kib": 311196,
+   "predictor_calls_per_chain_of_depth_L": {
+    "flat": "L",
+    "flat-cleanup": "L (+ L-1 probe calls and embeds)",
+    "macro-own": "L/2 (+1 encoder call)",
+    "macro-shared": "L/2"
+   },
+   "probe_updates": 4000,
+   "read_cpu_seconds": 0.5702932269999792,
+   "read_wall_seconds": 0.5704292841255665,
+   "resumed": false
+  },
+  "struct-lin-seed515": {
+   "cpu_seconds": 551.623362715,
+   "level1_cpu_seconds": 16.527944033999997,
+   "level1_updates": 4000,
+   "level1_wall_seconds": 16.529534965055063,
+   "level2_cpu_seconds": 534.549115367,
+   "level2_updates": 8000,
+   "level2_wall_seconds": 534.6693876339123,
+   "peak_rss_kib": 311220,
+   "predictor_calls_per_chain_of_depth_L": {
+    "flat": "L",
+    "flat-cleanup": "L (+ L-1 probe calls and embeds)",
+    "macro-own": "L/2 (+1 encoder call)",
+    "macro-shared": "L/2"
+   },
+   "probe_updates": 4000,
+   "read_cpu_seconds": 0.5463033139999425,
+   "read_wall_seconds": 0.5463458781596273,
+   "resumed": false
+  },
+  "struct-mlp-seed512": {
+   "cpu_seconds": 561.479023225,
+   "level1_cpu_seconds": 31.288451765,
+   "level1_updates": 4000,
+   "level1_wall_seconds": 31.294776955852285,
+   "level2_cpu_seconds": 529.602012133,
+   "level2_updates": 8000,
+   "level2_wall_seconds": 529.7359196969774,
+   "peak_rss_kib": 313004,
+   "predictor_calls_per_chain_of_depth_L": {
+    "flat": "L",
+    "flat-cleanup": "L (+ L-1 probe calls and embeds)",
+    "macro-own": "L/2 (+1 encoder call)",
+    "macro-shared": "L/2"
+   },
+   "probe_updates": 4000,
+   "read_cpu_seconds": 0.5885593269999845,
+   "read_wall_seconds": 0.5897307030390948,
+   "resumed": false
+  },
+  "struct-mlp-seed513": {
+   "cpu_seconds": 562.6089943019999,
+   "level1_cpu_seconds": 31.987476894,
+   "level1_updates": 4000,
+   "level1_wall_seconds": 31.990033803042024,
+   "level2_cpu_seconds": 530.050116951,
+   "level2_updates": 8000,
+   "level2_wall_seconds": 530.1185873979703,
+   "peak_rss_kib": 313316,
+   "predictor_calls_per_chain_of_depth_L": {
+    "flat": "L",
+    "flat-cleanup": "L (+ L-1 probe calls and embeds)",
+    "macro-own": "L/2 (+1 encoder call)",
+    "macro-shared": "L/2"
+   },
+   "probe_updates": 4000,
+   "read_cpu_seconds": 0.5714004569999815,
+   "read_wall_seconds": 0.5714533720165491,
+   "resumed": false
+  },
+  "struct-mlp-seed514": {
+   "cpu_seconds": 299.15714053899995,
+   "level1_cpu_seconds": 24.825357875999998,
+   "level1_updates": 4000,
+   "level1_wall_seconds": 24.83061631093733,
+   "level2_cpu_seconds": 273.80995678299996,
+   "level2_updates": 8000,
+   "level2_wall_seconds": 273.8648944690358,
+   "peak_rss_kib": 314304,
+   "predictor_calls_per_chain_of_depth_L": {
+    "flat": "L",
+    "flat-cleanup": "L (+ L-1 probe calls and embeds)",
+    "macro-own": "L/2 (+1 encoder call)",
+    "macro-shared": "L/2"
+   },
+   "probe_updates": 4000,
+   "read_cpu_seconds": 0.5218258799999944,
+   "read_wall_seconds": 0.5218919960316271,
+   "resumed": false
+  },
+  "struct-mlp-seed515": {
+   "cpu_seconds": 286.95205397200004,
+   "level1_cpu_seconds": 26.060659561999998,
+   "level1_updates": 4000,
+   "level1_wall_seconds": 26.06878761900589,
+   "level2_cpu_seconds": 260.34911905900003,
+   "level2_updates": 8000,
+   "level2_wall_seconds": 260.3789929340128,
+   "peak_rss_kib": 312672,
+   "predictor_calls_per_chain_of_depth_L": {
+    "flat": "L",
+    "flat-cleanup": "L (+ L-1 probe calls and embeds)",
+    "macro-own": "L/2 (+1 encoder call)",
+    "macro-shared": "L/2"
+   },
+   "probe_updates": 4000,
+   "read_cpu_seconds": 0.5422753510000007,
+   "read_wall_seconds": 0.5423611048609018,
+   "resumed": false
+  }
+ },
+ "threads_per_worker": 1,
+ "torch": "2.14.1+cpu",
+ "wall_seconds": 850.129023571033,
+ "workers": 6
+}
