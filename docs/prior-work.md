@@ -2622,3 +2622,17 @@ Arakelyan 2021". Only abstracts and search excerpts were read.
   roles that the relation code can exchange (a role-tagged, permutation-invariant scorer) or a bank whose span
   happens to be transpose-closed. Intersection needs a nonlinearity after per-feature scores (shared heads) or a
   nonlinear scorer. Whether either is *found* from a few rows is the question the contract asks.
+
+## JEPA and joint-embedding prediction (2026-11-24)
+
+Reading notes, no contract: [jepa-prior-work.md](jepa-prior-work.md). Eight standard web searches; abstracts and
+summaries only. **[abstract]** I-JEPA, V-JEPA 2 (action-conditioned latent prediction and MPC planning), BYOL, VICReg,
+LeJEPA (SIGReg), Littwin et al. 2024 (JEPA's bias towards influential features), C-JEPA (object-level masking).
+**[secondary]** LeCun 2022 position paper (critic, world model, H-JEPA). Correspondences **[derived/analogy]**:
+relation operators are conditioned latent predictors with a relation in place of an action; code shrinkage in
+fold-in is a weak form of collapse; operator drift in co-adaptive fold-in matches a moving target; re-encoding
+between hops matches replanning from fresh observations. Cheaper alternatives named: VICReg variance term or SIGReg
+instead of norm targets, EMA target operators (with the natural-memory caution on slow averages), masked-argument
+prediction as a self-supervised arm. Nothing found predicts relation composition. No JEPA with an explicitly
+relational or algebraic latent space was found (search result only). Records the user's view that abstraction needs a
+different kind of embedding space, with two local qualifications.
