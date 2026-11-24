@@ -1,0 +1,255 @@
+{
+ "aggregate_base_cleanup_cpu_seconds": 240.99274291299997,
+ "aggregate_base_level1_and_probe_cpu_seconds": 191.831242467,
+ "aggregate_base_read_cpu_seconds": 9.668650822000018,
+ "aggregate_rollout_cleanup_cpu_seconds": 209.42080243,
+ "aggregate_rollout_level1_and_probe_cpu_seconds": 1584.972498698,
+ "aggregate_rollout_read_cpu_seconds": 9.738444103000035,
+ "aggregate_worker_cpu_seconds": 2246.6840979060003,
+ "command": "/home/debjit/code/sri/experiments/set_stability.py",
+ "contract_sha256": "3774954be8d7e85a20001c43ed94b6c5b3dc40169a4268cd48df290143e4ad04",
+ "cpu": "see /proc/cpuinfo; AMD Ryzen 5 3600 expected",
+ "device": "cpu",
+ "dirty_including_untracked": false,
+ "dtype": "float32",
+ "fits": 8,
+ "largest_child_peak_rss_kib": 352384,
+ "python": "3.12.3 (main, Jun 19 2026, 12:46:00) [GCC 13.3.0]",
+ "resumed_tasks": 0,
+ "revision": "ed06011af4daf9521467c8c38334a47677d98db4",
+ "runner_sha256": "a9d4179a9cfcfa4cab4b52779200f75d18004da287c1943379c46f54aa6e874b",
+ "scope": "nondeterministic timing",
+ "seed_policy": "seeds (516, 517, 518, 519); world seed (set hierarchy v1 world), chains seed + 90000, level 1 seed + 1000 (same init for base and rollout), probe seed + 2000, cleanup seed + 3000",
+ "set_hierarchy_sha256": "74c7f6b62bdf6f0d596954e7d572ff70c50de6bb1f7236a396300d40bc33479a",
+ "set_jepa_sha256": "f06111ff904f0785185accc825da6bf000c5fbae55c6f33f598a70a47fc551fb",
+ "tasks": {
+  "struct-lin-seed516": {
+   "cleanup_updates": 4000,
+   "cpu_seconds": 169.51826493800002,
+   "level1_updates": 8000,
+   "peak_rss_kib": 294140,
+   "phases": {
+    "base": {
+     "cleanup_cpu_seconds": 28.096362059999997,
+     "cleanup_wall_seconds": 28.09999366500415,
+     "level1_and_probe_cpu_seconds": 14.557083869,
+     "level1_and_probe_wall_seconds": 14.558766647009179,
+     "read_cpu_seconds": 1.2129119340000045,
+     "read_wall_seconds": 1.212989900028333
+    },
+    "rollout": {
+     "cleanup_cpu_seconds": 35.25661920899998,
+     "cleanup_wall_seconds": 35.25953008700162,
+     "level1_and_probe_cpu_seconds": 89.146210252,
+     "level1_and_probe_wall_seconds": 89.15256163384765,
+     "read_cpu_seconds": 1.241641690000023,
+     "read_wall_seconds": 1.2417357400991023
+    }
+   },
+   "probe_updates": 4000,
+   "resumed": false,
+   "rollout_terms_per_update": 5184,
+   "wall_seconds": 169.5330055670347
+  },
+  "struct-lin-seed517": {
+   "cleanup_updates": 4000,
+   "cpu_seconds": 167.81457395,
+   "level1_updates": 8000,
+   "peak_rss_kib": 293644,
+   "phases": {
+    "base": {
+     "cleanup_cpu_seconds": 27.840714168999995,
+     "cleanup_wall_seconds": 27.842517639044672,
+     "level1_and_probe_cpu_seconds": 14.375855638,
+     "level1_and_probe_wall_seconds": 14.376390262041241,
+     "read_cpu_seconds": 1.211662753000006,
+     "read_wall_seconds": 1.2117184968665242
+    },
+    "rollout": {
+     "cleanup_cpu_seconds": 34.600818524000005,
+     "cleanup_wall_seconds": 34.60423552291468,
+     "level1_and_probe_cpu_seconds": 88.56089364600001,
+     "level1_and_probe_wall_seconds": 88.57211876707152,
+     "read_cpu_seconds": 1.2178558869999847,
+     "read_wall_seconds": 1.217932339059189
+    }
+   },
+   "probe_updates": 4000,
+   "resumed": false,
+   "rollout_terms_per_update": 5184,
+   "wall_seconds": 167.8316801788751
+  },
+  "struct-lin-seed518": {
+   "cleanup_updates": 4000,
+   "cpu_seconds": 178.483749985,
+   "level1_updates": 8000,
+   "peak_rss_kib": 296228,
+   "phases": {
+    "base": {
+     "cleanup_cpu_seconds": 33.716991275,
+     "cleanup_wall_seconds": 33.7204987090081,
+     "level1_and_probe_cpu_seconds": 17.76315088,
+     "level1_and_probe_wall_seconds": 17.767674325034022,
+     "read_cpu_seconds": 1.2377842969999975,
+     "read_wall_seconds": 1.2378351399675012
+    },
+    "rollout": {
+     "cleanup_cpu_seconds": 34.01195477900001,
+     "cleanup_wall_seconds": 34.01447103591636,
+     "level1_and_probe_cpu_seconds": 90.51675590599999,
+     "level1_and_probe_wall_seconds": 90.52821957110427,
+     "read_cpu_seconds": 1.2285137230000203,
+     "read_wall_seconds": 1.2286589331924915
+    }
+   },
+   "probe_updates": 4000,
+   "resumed": false,
+   "rollout_terms_per_update": 5184,
+   "wall_seconds": 178.5059558399953
+  },
+  "struct-lin-seed519": {
+   "cleanup_updates": 4000,
+   "cpu_seconds": 178.861695592,
+   "level1_updates": 8000,
+   "peak_rss_kib": 297376,
+   "phases": {
+    "base": {
+     "cleanup_cpu_seconds": 34.080454337999996,
+     "cleanup_wall_seconds": 34.08614088501781,
+     "level1_and_probe_cpu_seconds": 17.874993153000002,
+     "level1_and_probe_wall_seconds": 17.87920404598117,
+     "read_cpu_seconds": 1.231311894000001,
+     "read_wall_seconds": 1.2313624618109316
+    },
+    "rollout": {
+     "cleanup_cpu_seconds": 33.638924661000004,
+     "cleanup_wall_seconds": 33.64490744005889,
+     "level1_and_probe_cpu_seconds": 90.80020846,
+     "level1_and_probe_wall_seconds": 90.8088303359691,
+     "read_cpu_seconds": 1.2281801320000056,
+     "read_wall_seconds": 1.228521381970495
+    }
+   },
+   "probe_updates": 4000,
+   "resumed": false,
+   "rollout_terms_per_update": 5184,
+   "wall_seconds": 178.88658411917277
+  },
+  "struct-mlp-seed516": {
+   "cleanup_updates": 4000,
+   "cpu_seconds": 369.67069207500003,
+   "level1_updates": 8000,
+   "peak_rss_kib": 320960,
+   "phases": {
+    "base": {
+     "cleanup_cpu_seconds": 29.381077954999995,
+     "cleanup_wall_seconds": 29.384266105946153,
+     "level1_and_probe_cpu_seconds": 31.954928864000003,
+     "level1_and_probe_wall_seconds": 31.957226219121367,
+     "read_cpu_seconds": 1.1966537950000031,
+     "read_wall_seconds": 1.1966938339173794
+    },
+    "rollout": {
+     "cleanup_cpu_seconds": 17.18740476900001,
+     "cleanup_wall_seconds": 17.18990782299079,
+     "level1_and_probe_cpu_seconds": 288.687321619,
+     "level1_and_probe_wall_seconds": 288.7207064758986,
+     "read_cpu_seconds": 1.255328248000012,
+     "read_wall_seconds": 1.2553870079573244
+    }
+   },
+   "probe_updates": 4000,
+   "resumed": false,
+   "rollout_terms_per_update": 5184,
+   "wall_seconds": 369.7121738209389
+  },
+  "struct-mlp-seed517": {
+   "cleanup_updates": 4000,
+   "cpu_seconds": 393.651725081,
+   "level1_updates": 8000,
+   "peak_rss_kib": 319480,
+   "phases": {
+    "base": {
+     "cleanup_cpu_seconds": 29.241265596999998,
+     "cleanup_wall_seconds": 29.248423563782126,
+     "level1_and_probe_cpu_seconds": 31.725250861000003,
+     "level1_and_probe_wall_seconds": 31.73647939017974,
+     "read_cpu_seconds": 1.1906506520000022,
+     "read_wall_seconds": 1.1907651571091264
+    },
+    "rollout": {
+     "cleanup_cpu_seconds": 16.914714429000014,
+     "cleanup_wall_seconds": 16.91606559115462,
+     "level1_and_probe_cpu_seconds": 313.409223021,
+     "level1_and_probe_wall_seconds": 313.47706499299966,
+     "read_cpu_seconds": 1.1634078669999894,
+     "read_wall_seconds": 1.1634646819438785
+    }
+   },
+   "probe_updates": 4000,
+   "resumed": false,
+   "rollout_terms_per_update": 5184,
+   "wall_seconds": 393.73949486901984
+  },
+  "struct-mlp-seed518": {
+   "cleanup_updates": 4000,
+   "cpu_seconds": 400.23319940799996,
+   "level1_updates": 8000,
+   "peak_rss_kib": 318840,
+   "phases": {
+    "base": {
+     "cleanup_cpu_seconds": 29.332045229,
+     "cleanup_wall_seconds": 29.34156434191391,
+     "level1_and_probe_cpu_seconds": 31.88574704,
+     "level1_and_probe_wall_seconds": 31.895202684914693,
+     "read_cpu_seconds": 1.1947958040000017,
+     "read_wall_seconds": 1.1950912149623036
+    },
+    "rollout": {
+     "cleanup_cpu_seconds": 20.715234270999986,
+     "cleanup_wall_seconds": 20.719124311814085,
+     "level1_and_probe_cpu_seconds": 315.952667693,
+     "level1_and_probe_wall_seconds": 316.0254858019762,
+     "read_cpu_seconds": 1.1455391569999733,
+     "read_wall_seconds": 1.1456584900151938
+    }
+   },
+   "probe_updates": 4000,
+   "resumed": false,
+   "rollout_terms_per_update": 5184,
+   "wall_seconds": 400.32929882593453
+  },
+  "struct-mlp-seed519": {
+   "cleanup_updates": 4000,
+   "cpu_seconds": 388.45019687700005,
+   "level1_updates": 8000,
+   "peak_rss_kib": 319116,
+   "phases": {
+    "base": {
+     "cleanup_cpu_seconds": 29.303832290000003,
+     "cleanup_wall_seconds": 29.310364266857505,
+     "level1_and_probe_cpu_seconds": 31.694232162,
+     "level1_and_probe_wall_seconds": 31.699502119095996,
+     "read_cpu_seconds": 1.1928796930000019,
+     "read_wall_seconds": 1.193052529124543
+    },
+    "rollout": {
+     "cleanup_cpu_seconds": 17.095131788000003,
+     "cleanup_wall_seconds": 17.096814356045797,
+     "level1_and_probe_cpu_seconds": 307.899218101,
+     "level1_and_probe_wall_seconds": 307.985033006873,
+     "read_cpu_seconds": 1.2579773990000263,
+     "read_wall_seconds": 1.260117894038558
+    }
+   },
+   "probe_updates": 4000,
+   "resumed": false,
+   "rollout_terms_per_update": 5184,
+   "wall_seconds": 388.55181270698085
+  }
+ },
+ "threads_per_worker": 1,
+ "torch": "2.14.1+cpu",
+ "wall_seconds": 400.60922359791584,
+ "workers": 6
+}

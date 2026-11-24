@@ -163,3 +163,8 @@ Search: one standard web search, "hierarchical JEPA H-JEPA implementation long-h
 **Outcome of the hierarchy test (2026-11-24).** [Set hierarchy v1](set-hierarchy-v1-results.md): no gain from a coarse
 level in its own or the shared space; latent predictions are decodable but not valid predictor inputs, at both
 levels; discrete cleanup between hops is the only repair that held (depth 8, F1 0.91).
+
+**Outcome of the stability test (2026-11-24).** [Set stability v1](set-stability-v1-results.md): two-step rollout
+training and a learned cleanup each extend latent chains by one to two hops only; the MLP predictor amplifies the
+errors it receives (about 6× at hop 2) and the cleanup removes about a third of them. Projection to the nearest valid
+embedding is exact while the margin is positive; rollout training plus projection gives 1.00 at depth 8.
