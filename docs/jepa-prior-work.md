@@ -128,3 +128,9 @@ space, one that helps abstraction.
   on an unstructured latent of equal dimension. The question is whether the structured space yields untaught
   composition or converse that the unstructured one does not.
 
+
+## Outcome of the proposed test (2026-11-24)
+
+[Set-space JEPA v1](set-jepa-v1-results.md): the additive set space composes untaught chains in latent space only with
+a linear predictor (F1 0.84); the same space with an MLP predictor does not (0.35), nor does a DeepSets space with
+either predictor. Structure has to be shared by the space and the operators. Converse is not reached in any arm.
