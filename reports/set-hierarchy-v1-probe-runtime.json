@@ -1,0 +1,70 @@
+{
+ "aggregate_level1_cpu_seconds": 44.816626743,
+ "aggregate_level2_cpu_seconds": 0.0,
+ "aggregate_read_cpu_seconds": 0.044913203999996654,
+ "aggregate_worker_cpu_seconds": 44.861539947,
+ "command": "/home/debjit/code/sri/experiments/set_hierarchy.py",
+ "contract_sha256": null,
+ "cpu": "see /proc/cpuinfo; AMD Ryzen 5 3600 expected",
+ "device": "cpu",
+ "dirty_including_untracked": true,
+ "dtype": "float32",
+ "fits": 2,
+ "largest_child_peak_rss_kib": 328044,
+ "level1_updates": 8000,
+ "level2_updates": 0,
+ "probe_updates": 4000,
+ "python": "3.12.3 (main, Jun 19 2026, 12:46:00) [GCC 13.3.0]",
+ "resumed_tasks": 0,
+ "revision": "7de1655b38d0e732a48b4060a2cee4d5bca5c53e",
+ "runner_sha256": "74c7f6b62bdf6f0d596954e7d572ff70c50de6bb1f7236a396300d40bc33479a",
+ "scope": "nondeterministic timing",
+ "seed_policy": "seeds (512,); world seed, level 1 seed + 1000, probe seed + 2000, macro seed + 3000, probe2 seed + 4000",
+ "set_jepa_sha256": "f06111ff904f0785185accc825da6bf000c5fbae55c6f33f598a70a47fc551fb",
+ "tasks": {
+  "struct-lin-seed512": {
+   "cpu_seconds": 14.363004182000001,
+   "level1_cpu_seconds": 14.339826720000001,
+   "level1_updates": 4000,
+   "level1_wall_seconds": 14.349903472000733,
+   "level2_cpu_seconds": null,
+   "level2_updates": 0,
+   "level2_wall_seconds": null,
+   "peak_rss_kib": 284496,
+   "predictor_calls_per_chain_of_depth_L": {
+    "flat": "L",
+    "flat-cleanup": "L (+ L-1 probe calls and embeds)",
+    "macro-own": "L/2 (+1 encoder call)",
+    "macro-shared": "L/2"
+   },
+   "probe_updates": 2000,
+   "read_cpu_seconds": 0.023177461999999593,
+   "read_wall_seconds": 0.023179128067567945,
+   "resumed": false
+  },
+  "struct-mlp-seed512": {
+   "cpu_seconds": 30.498535765,
+   "level1_cpu_seconds": 30.476800023000003,
+   "level1_updates": 4000,
+   "level1_wall_seconds": 30.494722039904445,
+   "level2_cpu_seconds": null,
+   "level2_updates": 0,
+   "level2_wall_seconds": null,
+   "peak_rss_kib": 284720,
+   "predictor_calls_per_chain_of_depth_L": {
+    "flat": "L",
+    "flat-cleanup": "L (+ L-1 probe calls and embeds)",
+    "macro-own": "L/2 (+1 encoder call)",
+    "macro-shared": "L/2"
+   },
+   "probe_updates": 2000,
+   "read_cpu_seconds": 0.02173574199999706,
+   "read_wall_seconds": 0.02173533197492361,
+   "resumed": false
+  }
+ },
+ "threads_per_worker": 1,
+ "torch": "2.14.1+cpu",
+ "wall_seconds": 30.573534280061722,
+ "workers": 2
+}
