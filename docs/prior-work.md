@@ -2636,3 +2636,24 @@ instead of norm targets, EMA target operators (with the natural-memory caution o
 prediction as a self-supervised arm. Nothing found predicts relation composition. No JEPA with an explicitly
 relational or algebraic latent space was found (search result only). Records the user's view that abstraction needs a
 different kind of embedding space, with two local qualifications.
+
+## Memory interfaces for hops: retrieve-and-rerank, propose-and-verify (2026-11-25)
+
+For [memory interface v1](memory-interface-v1.md) and [v2](memory-interface-v2.md). No new web search; standard
+methods from familiarity, to be read before a further contract builds on them.
+
+- **[familiar]** Retrieve-and-rerank: a cheap first stage proposes candidates and a costly scorer reranks them (dense
+  retrieval with cross-encoder reranking, e.g. Nogueira and Cho 2019). Known failure: first-stage recall bounds the
+  pipeline, and a fixed candidate count cuts large answer sets. **[read: local]** v1 found both: memory addressed by
+  the source's own code has recall 8/n; a fixed top-8 loses told answers on large sets.
+- **[familiar]** Dual-encoder retrieval trained with a classification loss over the stored keys: here the predictor
+  plus memory read. **[read: local]** Squared-error regression onto crowded entity codes failed at n ≥ 256 (v1
+  selection), retrieval training fitted exactly at every n.
+- **[familiar]** Generate-then-verify (verifiers for math reasoning, Cobbe et al. 2021): a separate scorer checks
+  proposals. Known failure: correlated errors between generator and verifier. **[read: local]** In v1 the critic
+  rejected 99%+ of wrong snaps on untold facts and kept 99.7% of right candidates.
+- **[familiar]** Knowledge-graph completion with free entity embeddings generalizes to held-out edges only through
+  low-rank structure in the graph. **[read: local]** v1's global-assignment maps gave none (untold exact 0.00).
+- **Implication [hypothesis].** Hop execution and validity are solved by a snap to stored states; correctness on
+  unknown facts needs a component that can infer them, and a critic's value at depth is in triggering search or
+  abstention.
