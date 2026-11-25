@@ -93,3 +93,9 @@ Runtime JSON `reports/memory-interface-v4-runtime.json`, phases per fit (heads, 
 probe: about 1,340 s heads + 950 s predictor per fit with three sharing the GPU, about 100–400 s of chain reads at
 f = 0.8; about 2 hours wall in total. Selection cost: the stabilisation probe (26,398 s summed fit time), counted
 there.
+
+## Amendment before any result (2026-11-26)
+
+The first launch of cd9dde5 ran out of GPU memory in the fusion read (head logits for all of a relation's told rows
+at once, about 200 MB per tensor, while another job shared the GPU) before any fit was saved. The fusion read now
+scores sources in chunks of 128. This changes memory use only, not any value. No fit result had been produced.

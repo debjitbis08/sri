@@ -2677,3 +2677,11 @@ Training at too high a rate leaves the stable region and oscillates or collapses
 stability) **[familiar]**. **[read: local]** The v3 stabilisation probe found the heads' collapses at lr 1e-2 gone at
 3e-3, and the best untold inference with decay restricted to the bilinear forms and relation codes and the code gain
 fixed.
+
+## Nonlinear feature rules: parities and conditional rules (2026-11-26)
+
+For [memory interface v5](memory-interface-v5.md). No new web search. Learning k-sparse parities with SGD takes
+about n^k steps, so products of two known features are within reach while high-order parities are not (Barak et al.
+2022) **[familiar]**. A rule chosen by one feature is a two-expert mixture (mixture-of-experts gating) **[familiar]**.
+Both families are linear in the answer's features and quadratic in the source's, so a bilinear score over codes can
+represent them only when the shared encoder supplies source feature products **[derived]**.

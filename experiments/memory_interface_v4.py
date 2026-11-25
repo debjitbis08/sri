@@ -87,7 +87,7 @@ def fusion(heads, pred, R, rows, kinds):
                     continue
                 y = R[r, src]
                 sc = MI.read_memory(pred(torch.full((len(src),), r, device=MI.DEV), E[src]), E)
-                lg = heads.logits(r, src)
+                lg = torch.cat([heads.logits(r, src[lo:lo + 128]) for lo in range(0, len(src), 128)])
                 snap, hd = sc > 0, lg > 0
                 top = torch.zeros_like(snap)
                 top.scatter_(1, sc.topk(min(TOP, N), 1).indices, True)
