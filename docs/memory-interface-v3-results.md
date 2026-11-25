@@ -4,12 +4,15 @@ Ran 2026-11-25 under the [frozen contract](memory-interface-v3.md) (contract and
 12 fits, GPU. Reports: `reports/memory-interface-v3.json`, `-summary.json`, `-runtime.json`; post hoc
 `reports/memory-interface-v3-{walk,budget,arbiter}-posthoc.json`.
 
-**Outcome: with unit-norm sense codes both components fit told rows and infer untold facts at every n. Which one infers
-better flips with n. The heads are better at n = 64 (0.51 against 0.24 of untold map rows); the predictor's snap is
-better at n = 256 (0.65 against 0.45) and n = 1,024 (0.81 against 0.33). The critic as a veto therefore adds
-correctness at n = 64 (`critic adds`, +0.10 to +0.16 at map depth 8) and removes it at n ≥ 256 (−0.08 to −0.45).
-A post hoc rule that adds the two scores over the read's top 8 beats both components at n ≥ 256 (untold map exact
-0.89 at n = 1,024) and keeps told rows exact.**
+**Outcome: with unit-norm sense codes both components fit told rows and infer untold facts at every n. The
+predictor's snap improves with n (untold map exact 0.24 / 0.65 / 0.81 at n = 64 / 256 / 1,024, 0.79–0.83 in every
+seed at n = 1,024). The heads do not improve: 0.51 / 0.45 / 0.33, where the 0.33 mixes two seeds that do not fit told
+rows (see [Scope and caveats](#scope-and-caveats)); the fitted seeds give 0.41–0.42. So the better inferrer on untold
+rows is the heads at n = 64 and the snap at n ≥ 256, but "with n" here means with told rows per rule, entity count and
+feature count together. The critic as a veto therefore adds correctness at n = 64 (`critic adds`, +0.10 to +0.16 at
+map depth 8) and removes it at n ≥ 256 (−0.08 to −0.45). A post hoc rule that adds the two scores over the read's
+top 8 gives untold map exact 0.89 at n = 1,024 with told rows exact. It is a consistent but small gain over the
+either-oracle (0.87), and at n = 64 it falls below the heads, so it is not yet an arbiter.**
 
 ## Readings
 
@@ -36,9 +39,15 @@ The hypothesis expected heads at least as good as the predictor on untold rows. 
 
 **[read]** The rule has O(log n) parameters per relation, and told rows grow as 0.8 n. The predictor (an MLP on the
 code with a dot-product read against every key) uses the extra rows: its untold accuracy rises with n. The heads'
-untold accuracy falls with n, and at n = 1,024 they also stop fitting told rows exactly in one seed. Their 64 gated
-bilinear forms are shared across all 20 relations, and the inputs grow from 6 to 10 sign features. **[hypothesis]**
-Head capacity (H = 64) bounds them, not data. Not tested.
+untold accuracy does not rise. Per seed at n = 1,024 (heads told / untold map exact): 533 0.67 / 0.20, 534 0.99 / 0.30,
+535 1.00 / 0.41, 536 1.00 / 0.42, against 0.43–0.48 untold in every seed at n = 256. The fall in the mean is mostly
+the two seeds that do not fit; the fitted seeds are roughly flat. Seed 533's final training loss is 1.5e-3 (not
+converged); seeds 535 and 536 reach about 4e-7, so they fit told rows without finding the rule.
+
+A capacity limit is unlikely. By the [v2 contract](memory-interface-v2.md#why-a-second-fixture)'s derivation one
+gated form per map suffices, which is 12 + 2 · 8 = 28 forms against H = 64 **[derived]**. The likelier causes are
+optimisation in the unfitted seeds and, in the fitted ones, a bias towards memorising told rows over the rule (training
+has no weight decay) **[hypothesis]**. Not tested.
 
 ## Chains (map exact at depth 8, set F1 at depth 3)
 
@@ -51,7 +60,8 @@ Head capacity (H = 64) bounds them, not data. Not tested.
 | `shortlist-source` | 0.00 / 0.01 | 0.00 / 0.00 | 0.00 / 0.00 | 8 |
 
 Snap chains at n = 1,024 lose 0.04 per hop (0.96, 0.92, …, 0.73), as one untold hop in five at 0.81 predicts
-(0.8 + 0.2 · 0.81 = 0.96 per hop) **[derived]**. The memory read with no query again finds the answer at chance rate
+(0.8 + 0.2 · 0.81 = 0.96 per hop) **[derived]**. By the same arithmetic a depth-64 chain through random rows keeps about 0.96^64 ≈ 0.07.
+The remaining errors are valid but wrong (0.14 of untold rows), which the snap cannot detect. The memory read with no query again finds the answer at chance rate
 (recall 0.01 at n = 1,024).
 
 ## Validity and correctness on untold rows
@@ -86,9 +96,11 @@ both 0.14, snap only 0.10, heads only 0.36, neither 0.39.
 - `sum` exceeds the oracle at n = 1,024 (0.89 against 0.87) and on untold set rows (exact 0.48 against 0.42 for
   `either`). Adding scores can pick a right answer neither component ranks first alone. That is the usual gain of
   score fusion in retrieve-and-rerank **[familiar]**.
+- `sum` beats `either` in three of four seeds at n = 1,024 and ties in the fourth, so the gain is consistent but
+  small. At n = 64 it gives 0.30 against the heads' 0.51: the read score and the head logit are not on a common scale.
 - **No fixed rule is best at every n.** `fallback` is best at n = 64, where the heads are the better inferrer, and
   `sum` at n ≥ 256. **[hypothesis]** A learned arbiter (a weight per component, set from told rows held out) would
-  choose between them. Not tested.
+  choose between them. Not tested, and not worth building until the heads' plateau is understood (below).
 
 ## Depth and budget (post hoc)
 
@@ -102,6 +114,26 @@ both 0.14, snap only 0.10, heads only 0.36, neither 0.39.
   n = 1,024 they do not help (0.60 at r = 0 and 1, 0.39 at r = 8). Every budget stays below the snap alone at n ≥ 256.
   Wrong members accepted per untold row grow with r (n = 1,024: 0.009 at r = 0, 0.13 at r = 2, 0.65 with all keys),
   as in v1.
+
+## Scope and caveats
+
+Added after a review of these results on 2026-11-25. The numbers above are unchanged.
+
+- **n is confounded.** Entities are the whole cube, n = 2^P, so entity count, feature count (6 / 8 / 10) and told
+  rows per rule grow together. This was my design choice. A run with P fixed and n varied was not made, so no
+  reading here separates "more entities" from "more examples per rule" or "more features".
+- **The heads' decline is mostly a fit problem.** See the per-seed values under Single hops. Fitted seeds give 0.41–0.42
+  at n = 1,024 against 0.43–0.48 at n = 256.
+- **"Untold" means held-out rows of a taught rule.** Converse, union and withheld relations, which the heads were
+  built for (see [relation overlap v1](relation-overlap-v1-results.md)), were not tested here.
+  These results say nothing about whether the predictor would answer them.
+- **The critic cannot repair the snap's errors in this setting.** The snap's remaining untold errors are valid
+  members, and a critic trained on the same told rows that infers less well than the proposer cannot reliably reject
+  them.
+
+Two diagnostics come before any learned arbiter: (1) heads only at n = 1,024 on a probe seed, with longer training,
+an H sweep and weight decay, to separate optimisation, capacity and memorisation; (2) n decoupled from P. They decide
+whether an arbiter would combine two real inferrers or cover for an under-trained one.
 
 ## Computation
 
