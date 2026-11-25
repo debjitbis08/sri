@@ -2,7 +2,7 @@
 critic over the snap plus r further keys by read score, r in RETRIES. Reports, per r: exact, abstention (empty
 answer), precision of non-empty answers, wrong accepted, and head evaluations per member. Not part of a frozen contract.
 
-Usage: NFI_DEVICE=cuda /data/venvs/sri-cuda/bin/python -m experiments.memory_interface_budget_posthoc [v1|v2]
+Usage: NFI_DEVICE=cuda /data/venvs/sri-cuda/bin/python -m experiments.memory_interface_budget_posthoc [v1|v2|v3]
 """
 import json
 import sys
@@ -14,8 +14,9 @@ import torch
 from experiments import durable as DUR
 
 VERSION = sys.argv[1] if len(sys.argv) > 1 else 'v1'
-if VERSION == 'v2':
-    from experiments import memory_interface_v2  # noqa: F401
+if VERSION != 'v1':
+    import importlib
+    importlib.import_module(f'experiments.memory_interface_{VERSION}')  # installs that version's world and heads
 from experiments import memory_interface as MI
 from experiments.memory_interface_walk_posthoc import load as _load
 

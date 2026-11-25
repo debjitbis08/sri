@@ -2,7 +2,7 @@
 entity's next relation is drawn at random among the map relations whose row is told for its true current entity, so
 every hop is a told fact. Isolates hop mechanics at depth from generalization. Not part of a frozen contract.
 
-Usage: NFI_DEVICE=cuda /data/venvs/sri-cuda/bin/python -m experiments.memory_interface_walk_posthoc [v1|v2]
+Usage: NFI_DEVICE=cuda /data/venvs/sri-cuda/bin/python -m experiments.memory_interface_walk_posthoc [v1|v2|v3]
 """
 import json
 import sys
@@ -14,8 +14,9 @@ import torch
 from experiments import durable as DUR
 
 VERSION = sys.argv[1] if len(sys.argv) > 1 else 'v1'
-if VERSION == 'v2':
-    from experiments import memory_interface_v2  # noqa: F401  (installs v2's world and heads)
+if VERSION != 'v1':
+    import importlib
+    importlib.import_module(f'experiments.memory_interface_{VERSION}')  # installs that version's world and heads
 from experiments import memory_interface as MI
 
 DEPTH = 64

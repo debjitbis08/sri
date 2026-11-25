@@ -1,0 +1,51 @@
+{
+ "E_nearest_cos_median": 0.9928879141807556,
+ "E_norm_median": 1589.7955322265625,
+ "curve": [
+  [
+   8000,
+   0.5943422913551331
+  ],
+  [
+   16000,
+   0.6178748607635498
+  ],
+  [
+   24000,
+   0.6022602915763855
+  ],
+  [
+   32000,
+   0.6185501217842102
+  ],
+  [
+   40000,
+   0.6067315340042114
+  ],
+  [
+   48000,
+   0.6103602051734924
+  ]
+ ],
+ "fit": {
+  "map_exact_told": 0.0,
+  "map_exact_untold": 0.0,
+  "map_f1_told": 0.0038558285704329925,
+  "map_f1_untold": 0.003471362396148787,
+  "set_exact_told": 0.0,
+  "set_exact_untold": 0.0,
+  "set_f1_told": 0.0064545320407664985,
+  "set_f1_untold": 0.006102840502248494
+ },
+ "n": 1024,
+ "runtime": {
+  "cpu_seconds": 1324.5641663479998,
+  "device": "cuda",
+  "revision": "f5d550907851fccf71a52d2569c53f05107a755d",
+  "runner_sha256": "8a1a41a4e791320649bd68cb43f87f0b813340aef89f1445acec5cbac2a2bbfd",
+  "scope": "nondeterministic timing",
+  "wall_seconds": 1325.2396180380601
+ },
+ "seed": 520,
+ "variant": "frozen"
+}
