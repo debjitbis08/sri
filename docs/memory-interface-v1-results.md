@@ -94,6 +94,25 @@ rejection is a signal to try another route (backtracking) or ask, not a repaired
 The depth problem of the earlier studies (latent rollout, coarse level, rollout training) does not arise when each
 hop ends at a stored state.
 
+## Critic retry budget (post hoc, saved states, no training)
+
+`experiments/memory_interface_budget_posthoc.py`, `reports/memory-interface-v1-budget-posthoc.json`. Single hops; the
+heads judge the snap plus r further keys by read score (r = "all" is the heads over every key). Seed means.
+
+| Untold map rows | r = 0 | r = 2 | r = 8 | r = 32 | all keys |
+|---|---|---|---|---|---|
+| exact, n = 1,024 | 0.000 | 0.000 | 0.000 | 0.000 | 0.001 |
+| empty answer (abstains), n = 1,024 | 0.99 | 0.98 | 0.97 | 0.94 | 0.88 |
+| wrong members accepted per row, n = 1,024 | 0.008 | 0.017 | 0.032 | 0.062 | 0.136 |
+| head evaluations per row, n = 1,024 | 0.7 | 2.7 | 8.7 | 32.7 | 1,024 |
+
+Told rows are exact at every budget (1.00, no wrong member accepted). On untold rows a larger budget never finds the
+answer here. It only gives the critic more wrong candidates to accept, at a rate that grows with n (wrong accepted
+per row with all keys: 0.011 at n = 64, 0.037 at 256, 0.136 at 1,024). **[read]** A critic's false-accept rate per
+candidate is small, but the number of candidates multiplies it. Search widened without a better proposer adds errors,
+not answers. On set rows many sources have no answer at all (abstentions on told set rows 0.25–0.62 are right
+answers), so set "exact" on untold rows (0.24–0.60) is mostly correct empty answers.
+
 ## Computation
 
 2,941 s wall with 4 GPU workers (GTX 1650); 11,757 worker CPU seconds (heads 6,953, predictor 4,183, reads 621);
