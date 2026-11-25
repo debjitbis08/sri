@@ -168,3 +168,13 @@ levels; discrete cleanup between hops is the only repair that held (depth 8, F1 
 training and a learned cleanup each extend latent chains by one to two hops only; the MLP predictor amplifies the
 errors it receives (about 6× at hop 2) and the cleanup removes about a third of them. Projection to the nearest valid
 embedding is exact while the margin is positive; rollout training plus projection gives 1.00 at depth 8.
+
+**Outcome of the memory interface studies (2026-11-25).** [v1](memory-interface-v1-results.md),
+[v2](memory-interface-v2-results.md), [v3](memory-interface-v3-results.md): a JEPA-style predictor whose query is
+snapped to a stored entity code after every hop has no depth problem on known facts (told-row walks exact to depth 64
+at n = 1,024). The snap guarantees a valid state, not a right one. With free entity codes untold facts cannot be
+inferred and the two-way heads as critic turn wrong snaps into abstentions. With sense-derived, unit-norm codes both the
+predictor and the heads infer untold facts; the predictor improves with n (0.81 of untold map rows at n = 1,024) and
+the heads do not (0.33), so a veto critic hurts at scale. Adding the two scores over the read's top 8 is best
+at n ≥ 256 (0.89). In this direction the predictor plus memory is the proposer and executor of hops. The pair scorer
+is useful as a second opinion fused into the score, not as a gate.
