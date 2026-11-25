@@ -1,0 +1,138 @@
+{
+ "H": 32,
+ "config": {
+  "H": 32
+ },
+ "curve": [
+  {
+   "gain": 2.2263600826263428,
+   "loss": 0.004068017937242985,
+   "map_exact_told": 0.19352869352869354,
+   "map_exact_untold": 0.21138211382113822,
+   "param_norm": 250.99655151367188,
+   "set_f1_untold": 0.5238017340094879,
+   "update": 4000
+  },
+  {
+   "gain": 3.399409770965576,
+   "loss": 0.00017431963351555169,
+   "map_exact_told": 0.9990842490842491,
+   "map_exact_untold": 0.5780487804878048,
+   "param_norm": 260.9716491699219,
+   "set_f1_untold": 0.7373126479095451,
+   "update": 8000
+  },
+  {
+   "gain": 4.270451068878174,
+   "loss": 1.6243240679614246e-05,
+   "map_exact_told": 1.0,
+   "map_exact_untold": 0.5967479674796748,
+   "param_norm": 269.2471618652344,
+   "set_f1_untold": 0.7208221878079685,
+   "update": 12000
+  },
+  {
+   "gain": 4.999263763427734,
+   "loss": 2.4459766336804023e-06,
+   "map_exact_told": 1.0,
+   "map_exact_untold": 0.5821138211382114,
+   "param_norm": 277.0796813964844,
+   "set_f1_untold": 0.7067179638946434,
+   "update": 16000
+  },
+  {
+   "gain": 5.663714408874512,
+   "loss": 4.008773544228461e-07,
+   "map_exact_told": 1.0,
+   "map_exact_untold": 0.5621951219512196,
+   "param_norm": 284.2180480957031,
+   "set_f1_untold": 0.6975034461632715,
+   "update": 20000
+  },
+  {
+   "gain": 5.99226188659668,
+   "loss": 0.6931471824645996,
+   "map_exact_told": 0.0,
+   "map_exact_untold": 0.0,
+   "param_norm": 295.3876953125,
+   "set_f1_untold": 0.003888682604966552,
+   "update": 24000
+  },
+  {
+   "gain": 5.99226188659668,
+   "loss": 0.6931471824645996,
+   "map_exact_told": 0.0,
+   "map_exact_untold": 0.0,
+   "param_norm": 295.3876953125,
+   "set_f1_untold": 0.0038921851418824006,
+   "update": 28000
+  },
+  {
+   "gain": 5.99226188659668,
+   "loss": 0.6931471824645996,
+   "map_exact_told": 0.0,
+   "map_exact_untold": 0.0,
+   "param_norm": 295.3876953125,
+   "set_f1_untold": 0.0038921851418824006,
+   "update": 32000
+  },
+  {
+   "gain": 5.99226188659668,
+   "loss": 0.6931471824645996,
+   "map_exact_told": 0.0,
+   "map_exact_untold": 0.0,
+   "param_norm": 295.3876953125,
+   "set_f1_untold": 0.0038860165013529973,
+   "update": 36000
+  },
+  {
+   "gain": 5.99226188659668,
+   "loss": 0.6931471824645996,
+   "map_exact_told": 0.0,
+   "map_exact_untold": 0.0,
+   "param_norm": 295.3876953125,
+   "set_f1_untold": 0.0038860165013529973,
+   "update": 40000
+  },
+  {
+   "gain": 5.99226188659668,
+   "loss": 0.6931471824645996,
+   "map_exact_told": 0.0,
+   "map_exact_untold": 0.0,
+   "param_norm": 295.3876953125,
+   "set_f1_untold": 0.003875978152718266,
+   "update": 44000
+  },
+  {
+   "gain": 5.99226188659668,
+   "loss": 0.6931471824645996,
+   "map_exact_told": 0.0,
+   "map_exact_untold": 0.0,
+   "param_norm": 295.3876953125,
+   "set_f1_untold": 0.00389744918547591,
+   "update": 48000
+  }
+ ],
+ "fit": {
+  "map_exact_told": 0.0,
+  "map_exact_untold": 0.0,
+  "map_f1_told": 0.0,
+  "map_f1_untold": 0.0,
+  "set_exact_told": 0.0,
+  "set_exact_untold": 0.0,
+  "set_f1_told": 0.0038983414421096445,
+  "set_f1_untold": 0.00389744918547591
+ },
+ "n": 1024,
+ "runtime": {
+  "cpu_seconds": 954.9084897099999,
+  "device": "cuda",
+  "revision": "2da86eb8eb4fdc5c06162a709db9a159ac1a06cd",
+  "runner_sha256": "6c670b02e3b5e834d298e823a944cc4d6c2e387ade12f299459352136c095a85",
+  "scope": "nondeterministic timing",
+  "wall_seconds": 955.199708604021
+ },
+ "seed": 520,
+ "updates": 48000,
+ "variant": "h32"
+}

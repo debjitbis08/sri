@@ -133,7 +133,9 @@ Added after a review of these results on 2026-11-25. The numbers above are uncha
 
 Two diagnostics come before any learned arbiter: (1) heads only at n = 1,024 on a probe seed, with longer training,
 an H sweep and weight decay, to separate optimisation, capacity and memorisation; (2) n decoupled from P. They decide
-whether an arbiter would combine two real inferrers or cover for an under-trained one.
+whether an arbiter would combine two real inferrers or cover for an under-trained one. Diagnostic (1) ran: [heads-only diagnostic](memory-interface-v3-heads-diagnostic.md). On the probe seed, weight decay
+0.1 with 4× updates gives the heads 0.94 of untold map rows. Without it they find part of the rule early and then
+memorise.
 
 ## Computation
 
