@@ -2667,3 +2667,13 @@ effective intervention for generalization **[familiar]**. Liu et al. 2022 ("Omni
 transition to weight norm **[familiar]**. Program implication: v3's heads reach a training loss of about 4e-7 on told
 rows with no weight decay while answering about 0.42 of untold rows. That fits the memorization regime, and a sweep
 over the told fraction is the standard way to separate data amount from other sizes **[hypothesis]**.
+
+## Optimiser settings for small relational learners (2026-11-25)
+
+For [memory interface v4](memory-interface-v4.md). No new web search. Decoupled weight decay (AdamW, Loshchilov and
+Hutter 2019) regularises independently of the adaptive step **[familiar]**. Weight decay on parameters followed by a
+normalisation is scale-invariant in the loss and acts as a learning-rate increase (van Laarhoven 2017) **[familiar]**.
+Training at too high a rate leaves the stable region and oscillates or collapses (Cohen et al. 2021, edge of
+stability) **[familiar]**. **[read: local]** The v3 stabilisation probe found the heads' collapses at lr 1e-2 gone at
+3e-3, and the best untold inference with decay restricted to the bilinear forms and relation codes and the code gain
+fixed.
