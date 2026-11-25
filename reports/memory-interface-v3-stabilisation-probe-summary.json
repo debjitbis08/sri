@@ -1,0 +1,249 @@
+{
+ "rows": {
+  "h-base": {
+   "best_val_point": {
+    "map_exact_train": 1.0,
+    "map_exact_untold": 0.47764227642276424,
+    "map_exact_val": 0.49390243902439024,
+    "set_f1_untold": 0.5682432432432433,
+    "set_f1_val": 0.5709584533113945
+   },
+   "best_val_update": 8000,
+   "collapses": 4,
+   "end": {
+    "map_exact_train": 0.5715739484396201,
+    "map_exact_untold": 0.16991869918699187,
+    "map_exact_val": 0.16666666666666666,
+    "set_f1_untold": 0.3294392523364486,
+    "set_f1_val": 0.3315388066397488
+   },
+   "updates": 48000,
+   "wall_seconds": 1667.8156218810473
+  },
+  "h-lr3e-3": {
+   "best_val_point": {
+    "map_exact_train": 1.0,
+    "map_exact_untold": 0.7894308943089431,
+    "map_exact_val": 0.7967479674796748,
+    "set_f1_untold": 0.8380724334031727,
+    "set_f1_val": 0.8600451467268623
+   },
+   "best_val_update": 8000,
+   "collapses": 0,
+   "end": {
+    "map_exact_train": 1.0,
+    "map_exact_untold": 0.7162601626016261,
+    "map_exact_val": 0.7103658536585366,
+    "set_f1_untold": 0.7717614804660726,
+    "set_f1_val": 0.7902813299232737
+   },
+   "updates": 48000,
+   "wall_seconds": 1661.9363479551394
+  },
+  "h-wdBC": {
+   "best_val_point": {
+    "map_exact_train": 0.8139981908638625,
+    "map_exact_untold": 0.432520325203252,
+    "map_exact_val": 0.42378048780487804,
+    "set_f1_untold": 0.6955320128972824,
+    "set_f1_val": 0.6966292134831461
+   },
+   "best_val_update": 8000,
+   "collapses": 2,
+   "end": {
+    "map_exact_train": 0.9998869289914066,
+    "map_exact_untold": 0.37926829268292683,
+    "map_exact_val": 0.3953252032520325,
+    "set_f1_untold": 0.4938344098649442,
+    "set_f1_val": 0.4855786783497627
+   },
+   "updates": 48000,
+   "wall_seconds": 1661.730252490146
+  },
+  "h-wdBC-lr3e-3": {
+   "best_val_point": {
+    "map_exact_train": 1.0,
+    "map_exact_untold": 0.9621951219512195,
+    "map_exact_val": 0.9735772357723578,
+    "set_f1_untold": 0.9524940617577197,
+    "set_f1_val": 0.9474852071005917
+   },
+   "best_val_update": 16000,
+   "collapses": 2,
+   "end": {
+    "map_exact_train": 1.0,
+    "map_exact_untold": 0.9589430894308943,
+    "map_exact_val": 0.9461382113821138,
+    "set_f1_untold": 0.932932616260677,
+    "set_f1_val": 0.9343811394891945
+   },
+   "updates": 48000,
+   "wall_seconds": 1629.106731563108
+  },
+  "h-wdBC-lr3e-3-g1": {
+   "best_val_point": {
+    "map_exact_train": 1.0,
+    "map_exact_untold": 1.0,
+    "map_exact_val": 1.0,
+    "set_f1_untold": 0.9931849159472966,
+    "set_f1_val": 0.9924357034795764
+   },
+   "best_val_update": 36000,
+   "collapses": 0,
+   "end": {
+    "map_exact_train": 1.0,
+    "map_exact_untold": 1.0,
+    "map_exact_val": 1.0,
+    "set_f1_untold": 0.9934858354794728,
+    "set_f1_val": 0.9920604914933837
+   },
+   "updates": 48000,
+   "wall_seconds": 1340.273307745112
+  },
+  "h-wdBC-lr3e-3-x4": {
+   "best_val_point": {
+    "map_exact_train": 1.0,
+    "map_exact_untold": 0.9691056910569106,
+    "map_exact_val": 0.9563008130081301,
+    "set_f1_untold": 0.9552549427679501,
+    "set_f1_val": 0.9525574499629355
+   },
+   "best_val_update": 16000,
+   "collapses": 1,
+   "end": {
+    "map_exact_train": 0.9972862957937585,
+    "map_exact_untold": 0.27520325203252033,
+    "map_exact_val": 0.2865853658536585,
+    "set_f1_untold": 0.4325332670065912,
+    "set_f1_val": 0.43241551939924905
+   },
+   "updates": 192000,
+   "wall_seconds": 5994.207398539176
+  },
+  "h-wdBC-x4": {
+   "best_val_point": {
+    "map_exact_train": 1.0,
+    "map_exact_untold": 0.36585365853658536,
+    "map_exact_val": 0.3648373983739837,
+    "set_f1_untold": 0.49351019825987735,
+    "set_f1_val": 0.50199203187251
+   },
+   "best_val_update": 192000,
+   "collapses": 1,
+   "end": {
+    "map_exact_train": 1.0,
+    "map_exact_untold": 0.36585365853658536,
+    "map_exact_val": 0.3648373983739837,
+    "set_f1_untold": 0.49351019825987735,
+    "set_f1_val": 0.50199203187251
+   },
+   "updates": 192000,
+   "wall_seconds": 5994.22662946512
+  },
+  "h-wdall-lr3e-3": {
+   "best_val_point": {
+    "map_exact_train": 1.0,
+    "map_exact_untold": 0.9955284552845528,
+    "map_exact_val": 0.9949186991869918,
+    "set_f1_untold": 0.945895253210215,
+    "set_f1_val": 0.9421903052064632
+   },
+   "best_val_update": 48000,
+   "collapses": 3,
+   "end": {
+    "map_exact_train": 1.0,
+    "map_exact_untold": 0.9955284552845528,
+    "map_exact_val": 0.9949186991869918,
+    "set_f1_untold": 0.945895253210215,
+    "set_f1_val": 0.9421903052064632
+   },
+   "updates": 48000,
+   "wall_seconds": 1340.2711429819465
+  },
+  "p-base": {
+   "best_val_point": {
+    "map_exact_train": 1.0,
+    "map_exact_untold": 0.734959349593496,
+    "map_exact_val": 0.7225609756097561,
+    "set_f1_untold": 0.6540284360189573,
+    "set_f1_val": 0.6528384279475983
+   },
+   "best_val_update": 48000,
+   "collapses": 0,
+   "end": {
+    "map_exact_train": 1.0,
+    "map_exact_untold": 0.734959349593496,
+    "map_exact_val": 0.7225609756097561,
+    "set_f1_untold": 0.6540284360189573,
+    "set_f1_val": 0.6528384279475983
+   },
+   "updates": 48000,
+   "wall_seconds": 952.1407927949913
+  },
+  "p-wd0.1": {
+   "best_val_point": {
+    "map_exact_train": 1.0,
+    "map_exact_untold": 0.9443089430894309,
+    "map_exact_val": 0.9451219512195121,
+    "set_f1_untold": 0.8487546959788507,
+    "set_f1_val": 0.8506883162725026
+   },
+   "best_val_update": 48000,
+   "collapses": 0,
+   "end": {
+    "map_exact_train": 1.0,
+    "map_exact_untold": 0.9443089430894309,
+    "map_exact_val": 0.9451219512195121,
+    "set_f1_untold": 0.8487546959788507,
+    "set_f1_val": 0.8506883162725026
+   },
+   "updates": 48000,
+   "wall_seconds": 952.1139805759303
+  },
+  "p-wd0.1-x4": {
+   "best_val_point": {
+    "map_exact_train": 1.0,
+    "map_exact_untold": 0.9715447154471545,
+    "map_exact_val": 0.9735772357723578,
+    "set_f1_untold": 0.8691898114836667,
+    "set_f1_val": 0.8741770299926848
+   },
+   "best_val_update": 192000,
+   "collapses": 1,
+   "end": {
+    "map_exact_train": 1.0,
+    "map_exact_untold": 0.9715447154471545,
+    "map_exact_val": 0.9735772357723578,
+    "set_f1_untold": 0.8691898114836667,
+    "set_f1_val": 0.8741770299926848
+   },
+   "updates": 192000,
+   "wall_seconds": 2469.4357877019793
+  },
+  "p-wd1": {
+   "best_val_point": {
+    "map_exact_train": 1.0,
+    "map_exact_untold": 0.8670731707317073,
+    "map_exact_val": 0.8729674796747967,
+    "set_f1_untold": 0.7505402160864346,
+    "set_f1_val": 0.7561794324076899
+   },
+   "best_val_update": 48000,
+   "collapses": 0,
+   "end": {
+    "map_exact_train": 1.0,
+    "map_exact_untold": 0.8670731707317073,
+    "map_exact_val": 0.8729674796747967,
+    "set_f1_untold": 0.7505402160864346,
+    "set_f1_val": 0.7561794324076899
+   },
+   "updates": 48000,
+   "wall_seconds": 734.6166758539621
+  }
+ },
+ "rule": "Selection rule fixed before the run: per learner, the variant whose end state has the highest validation map\n    exact (ties: validation set F1, then fewer updates). Untold rows are reported, never used to choose.",
+ "selected": {
+  "heads": "h-wdBC-lr3e-3-g1",
+  "predictor": "p-wd0.1-x4"
+ }
+}
