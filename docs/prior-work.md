@@ -2657,3 +2657,13 @@ methods from familiarity, to be read before a further contract builds on them.
 - **Implication [hypothesis].** Hop execution and validity are solved by a snap to stored states; correctness on
   unknown facts needs a component that can infer them, and a critic's value at depth is in triggering search or
   abstention.
+
+## Training-fraction sweeps for rule learning (2026-11-25)
+
+For [memory interface v3, told fraction](memory-interface-v3-told-fraction.md). No new web search. Power et al. 2022
+("Grokking") train networks on a fraction of a finite group's operation table. Below a task-dependent fraction they
+memorize without generalizing; above it they generalize, sooner as the fraction grows. Weight decay was the most
+effective intervention for generalization **[familiar]**. Liu et al. 2022 ("Omnigrok") tie the memorize-then-generalize
+transition to weight norm **[familiar]**. Program implication: v3's heads reach a training loss of about 4e-7 on told
+rows with no weight decay while answering about 0.42 of untold rows. That fits the memorization regime, and a sweep
+over the told fraction is the standard way to separate data amount from other sizes **[hypothesis]**.
