@@ -6,11 +6,12 @@ n = 1,024 while the predictor's snap reaches 0.81. Runner `experiments/memory_in
 (at aa12cb5); reports `reports/memory-interface-v3-heads-diagnostic-<variant>-n1024.json`. Heads only, n = 1,024,
 v3 heads exactly except the variant's change. Told and untold map exact are read 12 times during training.
 
-**Outcome: the plateau is memorisation, not a lack of forms. With decoupled weight decay 0.1 and 4× updates the heads
-answer 0.94 of untold map rows (set F1 0.98), above the snap's 0.79–0.83 in v3, while told rows stay at 0.98.
-Without weight decay every variant answers more untold rows early in training than at the end: the heads find much of
-the rule and then memorise. More forms raise both the early peak and the end value (H = 256: 0.90 at 8,000 updates,
-0.71 at the end), although 28 forms suffice in principle. One seed; settings chosen on the same reads.**
+**Outcome: the H = 64 heads can generalise much better than v3 measured; the plateau comes from overfitting and
+unstable optimisation, not from too few forms. With decoupled weight decay 0.1 and 4× updates the heads answer 0.94 of
+untold map rows (set F1 0.98) with told rows at 0.98, against 0.29 under v3's settings on this seed. Without weight
+decay the heads generalise early and then lose it as training continues (H = 256: 0.90 untold at 8,000 updates, 0.71 at
+the end). Almost every run also has abrupt collapses during training. One probe seed; the 0.94 is the best of eight
+variants read on the same rows, so it is a selected value.**
 
 ## Single seed, n = 1,024
 
@@ -27,27 +28,39 @@ the rule and then memorise. More forms raise both the early peak and the end val
 
 ## Readings
 
-- **Optimisation.** `base` on this seed ends at told 0.92 (as the v2 fit diagnostic found, 0.92). With 4× updates
-  told rows fit exactly (`long4` 1.00), and untold rises from 0.29 to 0.55. So part of the n = 1,024 deficit in v3
-  (seeds 533 and 534) is under-training. Training is unstable: `h32` fits told rows exactly at 12,000 updates and then
-  collapses to 0.00 by the end, at loss 0.69.
-- **Memorisation.** Without weight decay, untold accuracy peaks early (at 8,000–12,000 of 48,000 updates) with told
-  rows already exact, then falls while told loss goes to 1e-9. Weight decay 0.1 holds the parameter norm near 75
-  (against 480–610) and its untold accuracy is still rising at the end. With 4× updates it reaches 0.94. That is the
-  memorise-then-generalise pattern of grokking, where weight decay is the known remedy (Power et al. 2022; Liu et al.
-  2022) **[familiar]**. Weight decay 1 does not fit at all.
-- **Capacity.** More forms help (`h128` 0.56, `h256` 0.71 at the end) even though 28 forms suffice to represent the
-  rules **[derived]**. Since the extra forms raise the early peak (0.50 → 0.66 → 0.90), they make the rule easier to
-  find. That is the usual benefit of over-parameterisation for optimisation **[familiar]**, not a representational
-  limit at H = 64 **[hypothesis]**.
-- **What this changes.** v3 compared a regularised-by-nothing, possibly under-trained heads against the predictor. The
-  heads are not the weaker inferrer by nature. The predictor also trained without weight decay, so whether it gains
-  too is untested. A fair comparison retrains both with the same regulariser and budget.
+Revised the same day after two reviews and a second look at the curves. The first version called this
+memorise-then-generalise (grokking); the curves do not show that.
+
+- **Generalise early, then overfit (no weight decay).** In `h128` and `h256`, told rows are exact by 4,000–8,000
+  updates and untold accuracy is at its peak then. Untold accuracy then falls steadily while the loss on told rows
+  drops from about 1e-5 to 2e-9 and the code gain grows (`h256`: 3.97 → 6.87), consistent with margins growing on told
+  rows **[hypothesis]**. This is ordinary overfitting under continued training, the opposite order from grokking.
+- **With weight decay 0.1, told and untold rise together.** `long4-wd0.1` goes 0.23 / 0.19 → 0.65 / 0.60 → 0.98 / 0.94
+  (told / untold), late in the cosine schedule. There is no stage where told rows fit and untold rows do not, so this
+  is not grokking either. Weight decay changes which solution is reached; why is not established.
+- **Unstable optimisation.** Abrupt collapses occur in most runs: `base` drops to told 0.14 at 16,000 updates and
+  recovers only to 0.92, ending at untold 0.29 (so its decline is collapse and partial recovery, not gradual
+  overfitting); `wd0.1` collapses at 8,000 and 36,000; `long4-wd0.1` at 32,000 and 128,000. `h32` fits told rows exactly
+  at 8,000–20,000 updates and then falls into a dead state by 24,000 (loss ln 2, all logits 0, parameter norm frozen
+  to the last digit). Possible causes, none tested: the learning rate (1e-2, 3.3× the predictor's); the code gain
+  entering the bilinear score squared; and, in the wd runs, decay on the encoder weights before normalisation. Since
+  normalisation is scale-invariant, shrinking those weights raises their effective learning rate (van Laarhoven 2017)
+  **[familiar]**. Decaying the gain also caps the margin, which may be why `wd1` never fits and `long4-wd0.1` stops at
+  told 0.98. `base` collapses without any decay, so decay is at most part of the cause.
+- **Capacity.** More forms raise the early peak (0.50 → 0.66 → 0.90 for H = 64 / 128 / 256), although 28 forms suffice
+  to represent the rules **[derived]**. That fits over-parameterisation easing optimisation **[familiar]**, not a
+  representational limit at H = 64 **[hypothesis]**.
+- **The encoder is not the bottleneck.** In v3 seed 533 at n = 1,024 the heads fit told rows only to 0.67, yet the
+  predictor trained on the same frozen codes fits told rows exactly and answers 0.83 of untold rows, the best of the
+  four seeds. The heads' failure there is in their readout and its training, not in the codes.
+- **What this changes.** v3 compared heads trained with no regulariser, possibly under-trained and unstable, against
+  the predictor. The heads are not shown to be the weaker inferrer. The predictor also had no weight decay and was not
+  tuned, so whether it gains too is untested. A told accuracy of 0.98 is also not enough for a veto on long chains:
+  their false rejects of right snaps and their chain results must be measured again.
 
 ## Caveats
 
-One probe seed, one n. The wd runs are noisy within training (`long4-wd0.1` untold 0.48 → 0.60 → 0.84 → 0.94 over the
-last four reads; `wd0.1` drops to 0.00 once). `long4-wd0.1` misses exact told fit (0.98), so it would not pass v3's
+One probe seed, one n. The wd runs are noisy within training (see the collapses above), so the end value depends on where the schedule stops. `long4-wd0.1` misses exact told fit (0.98), so it would not pass v3's
 `heads fit` bar of 0.99 used in the told-fraction study. The told-fraction run uses v3's settings unchanged, as
 frozen.
 
