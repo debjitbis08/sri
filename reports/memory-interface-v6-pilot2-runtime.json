@@ -1,0 +1,46 @@
+{
+ "command": "/home/debjit/code/sri/experiments/memory_interface_v6_pilot2.py",
+ "device": "cuda",
+ "dirty_including_untracked": true,
+ "revision": "1f01019d16be86425323ecc7b06b12fad601102d",
+ "scope": "nondeterministic timing",
+ "tasks": {
+  "closed-f0.05": {
+   "check_wall_seconds": 8.640515613602474,
+   "peak_rss_kib": 1175524,
+   "train_wall_seconds": 1930.0472464731429
+  },
+  "closed-f0.8": {
+   "check_wall_seconds": 6.586185916792601,
+   "peak_rss_kib": 1145864,
+   "train_wall_seconds": 1449.916993550025
+  },
+  "closed-permonly-f0.05": {
+   "check_wall_seconds": 6.598495545331389,
+   "peak_rss_kib": 1148076,
+   "train_wall_seconds": 1449.742979746079
+  },
+  "open-f0.05": {
+   "check_wall_seconds": 8.780523079214618,
+   "peak_rss_kib": 1177172,
+   "train_wall_seconds": 1930.1468705961015
+  },
+  "open-f0.8": {
+   "check_wall_seconds": 6.451335563091561,
+   "peak_rss_kib": 1146492,
+   "train_wall_seconds": 1449.9343846321572
+  },
+  "routed-f0.05": {
+   "check_wall_seconds": 10.103193175978959,
+   "peak_rss_kib": 1175032,
+   "train_wall_seconds": 1931.844830662012
+  },
+  "routed-f0.8": {
+   "check_wall_seconds": 10.575237090699375,
+   "peak_rss_kib": 1177096,
+   "train_wall_seconds": 1931.7553297202103
+  }
+ },
+ "wall_seconds": 3385.3520801300183,
+ "workers": 4
+}

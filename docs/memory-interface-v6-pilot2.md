@@ -59,3 +59,47 @@ kept gate also lets that relation's gradient reshape E_nl for the other open rel
 
 `reports/memory-interface-v6-pilot2-runtime.json`: train and check wall time per fit. 7 fits on 4 workers (GPU
 memory 3.6 GB), about an hour wall.
+
+## Results (ran 2026-11-26)
+
+Heads exact on untold rows (F1 in brackets), seed 520. 56 min wall for 7 fits on 4 workers.
+
+| fit | gates open at end | perm map | perm set | parity map | parity set | cond map | cond set |
+|---|---|---|---|---|---|---|---|
+| `routed` f0.8 | 7 parity + 1 cond (index 14) | **1.000** | **1.000** | **1.000** | **1.000** | **1.000** | **1.000** |
+| `closed` f0.8 | none | 1.000 | 1.000 | 0.000 | 0.000 | 1.000 | 0.667 |
+| `open` f0.8 | all | 0.999 | 0.539 | 0.861 | 0.649 | 0.704 | 0.431 |
+| `routed` f0.05 | perm 3, 12; parity 4, 7; cond 11, 14 | 0.588 | 0.007 (0.18) | 0.005 | 0.002 | 0.082 | 0.002 |
+| `closed` f0.05 | none | 0.750 | 0.302 (0.28) | 0.000 | 0.000 | 0.040 | 0.000 |
+| `open` f0.05 | all | 0.005 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 |
+| `closed-permonly` f0.05 | none | 0.648 | **0.868** (0.93) | — | — | — | — |
+
+Readings:
+
+- **`opens parity at 819`: pass.** All 7 parity relations opened at 10,000 updates and were kept at 14,000.
+- **`routed approaches open at 819`: pass, and exceeds it.** Every family is exact on untold rows (parity 1.000
+  against `open` 0.861 and `closed` 0.000). Routing beats opening everything: perm sets 1.000 against 0.539, cond
+  maps 1.000 against 0.704. Relations that stay linear are not disturbed by the nonlinear sense.
+- **`holds at 51`: fails.** Six gates were open at the end, including perm 3 and 12.
+- **`routed matches closed at 51`: fails.** Perm maps 0.588 against 0.750.
+- **`perm-only lifts 51-row perm` (maps): fails** (0.648 against 0.750). Perm sets, however, rise from 0.302 to
+  0.868: sharing capacity with unfittable relations costs 51-row sets, not maps.
+
+Why 51 rows failed:
+
+- **The guard is passed by noise.** With 10 check rows per relation and a constant learning rate, check miss swings
+  between checks (relation 0: 0.72, 0.40, 0.65, 0.47, 0.58, 0.80, 0.59 at successive checks), often by more than the
+  10% bar. Trials covered 14–16 relations at a time, about 40 relation-trials in all; 7 were kept, and those are
+  consistent with chance. This is the multiple-testing failure the [analysis](escalation-analysis.md) predicted for
+  noisy check rows.
+- **The constant rate keeps 51-row training unsettled.** Fit error on perm moves between 0.17 and 1.0 late in
+  training, so the trigger fires again and again.
+- **`open` at 51 confirms the threat the guard exists for.** It fits told rows (0.95–0.98) and gets 0.005 on untold
+  rows: complete memorisation by the nonlinear sense.
+- The 819 decision was unambiguous (check miss far below the bar, every relation in the trial kept), so its result
+  does not depend on the guard's noise level.
+
+One seed, the selection seed; nothing confirmed. The 819-row result is the strongest on this world so far: one
+architecture handles all three families exactly. The open problem is a guard that tells a real gain from noise when
+there are only ten check rows: a significance test on the check rows, a decision pooled over several checks, or a
+paired comparison with a shadow head that stays closed. Choosing among these is the user's decision.
