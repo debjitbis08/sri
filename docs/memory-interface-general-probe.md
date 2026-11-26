@@ -140,3 +140,26 @@ Answering that on seed 520 is more tuning of the probe seed; per the plan, no fu
 Fits ran three at a time on one GTX 1650 (per-fit times are under that sharing), two batches, about 71 min wall in
 all; GPU peak 191 MB per fit; peak RSS 1.5 GB. Parameters: heads 284,773 (`base`) / 285,477 (residual), predictor
 327,760. All 6 fits count as selection cost for any arm carried forward, on top of the 21 diagnostic fits.
+
+### Correction after review: the penalty is scale-escapable
+
+The plan said the penalty λ·|u|² "is not scale-invariant, unlike weight decay before normalisation". That is wrong.
+E = normalize(zW + w₀ + u) is unchanged under (W, w₀, u) ↦ (cW, cw₀, cu), while the penalty falls as c², and W, w₀ are
+not decayed. So the network can make the penalty nearly free by shrinking the linear path. Checkpoints show it did
+this at `v5-819`, λ = 0.01: mean |zW + w₀| fell from about 8 (init: z ∈ {±1}¹⁰, W ~ N(0, 1/P)) to 0.26, with
+|u| = 0.13. Over the same run u_sq_mean fell 0.26 → 0.016 while parity rose. In every other residual fit
+|zW + w₀| stayed at 8.6–9.2. Two consequences:
+
+- Parity's late climb (all-family map exact 0.67 at 32k, 0.84 at 48k updates, still rising at the end of the cosine
+  schedule) is partly the time spent shrinking W.
+- λ's strength is relative to |zW + w₀|². At init the λ values tried act like 0.64 and 6.4 against a unit-norm linear
+  path. The 51-row passes held with the linear path at full norm, so they show nothing yet about a weaker penalty or a
+  longer run.
+
+The structural repair is E = normalize(normalize(zW + w₀) + u(z)): the linear path has unit norm by construction, so
+the penalty cannot be escaped and λ means the same at every fixture. It has not been run.
+
+The snap's failure on v5 parity (base: top-1 1.000, 1.9 extra answers per row, predictor loss flat from 24k: 0.0072 →
+0.0068) is consistent with the review's second point, that Frobenius decay on each Q caps the attainable margin where
+the heads' shared-basis product does not. It is not confirmed. Q's largest spectral norms are 70–103, so the cap,
+if real, is on the margin against near distractors, not on scale as such.
