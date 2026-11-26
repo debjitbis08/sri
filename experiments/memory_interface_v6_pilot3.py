@@ -68,7 +68,7 @@ class Learned(P2.Routed):
         return F.normalize(lin[None] + self.gv[rel][:, None, None] * nl[None], dim=-1)
 
 
-def train(R, told, seed, learn):
+def train(R, told, seed, learn, fixed_gates=None):
     nr = R.shape[0]
     model = Learned(nr, seed).to(MI.DEV)
     named = {k: p for k, p in model.named_parameters() if p.requires_grad and k not in ('code', 'hb', 'gain')}
@@ -89,7 +89,7 @@ def train(R, told, seed, learn):
     log, nll_ema = [], torch.zeros(nr, device=MI.DEV)
     for t in range(T):
         src = torch.randperm(N, generator=gen)[:MI.BATCH].to(MI.DEV)
-        model.gv = sample(model.a, ggen) if learn else torch.zeros(nr, device=MI.DEV)
+        model.gv = sample(model.a, ggen) if learn else (fixed_gates if fixed_gates is not None else torch.zeros(nr, device=MI.DEV))
         lg = model.logits(allr, src)
         lw = MI.balanced(lg, R[:, src], told[:, src]).mean()
         opt.zero_grad()
@@ -110,7 +110,7 @@ def train(R, told, seed, learn):
         if learn and (t + 1) % W == 0:
             log.append({'update': t + 1, 'a': model.a.tolist(), 'p_open': p_open(model.a).tolist(),
                         'gate_eval': gate_eval(model.a).tolist(), 'row_nll_ema': nll_ema.tolist()})
-    model.gv = gate_eval(model.a).detach() if learn else torch.zeros(nr, device=MI.DEV)
+    model.gv = gate_eval(model.a).detach() if learn else (fixed_gates if fixed_gates is not None else torch.zeros(nr, device=MI.DEV))
     for p in model.parameters():
         p.requires_grad_(False)
     return model, log, price.tolist()
