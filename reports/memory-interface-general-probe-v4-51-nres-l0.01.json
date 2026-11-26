@@ -1,0 +1,159 @@
+{
+ "K": 4,
+ "arm": "nres-l0.01",
+ "checkpoint": "runs/memory-interface-general-probe/states/v4-51-nres-l0.01.pt",
+ "fixture": "v4-51",
+ "fpred_curve": [
+  {
+   "loss": 0.00817793793976307,
+   "update": 8000
+  },
+  {
+   "loss": 0.007268098648637533,
+   "update": 16000
+  },
+  {
+   "loss": 0.006084534805268049,
+   "update": 24000
+  },
+  {
+   "loss": 0.002518970286473632,
+   "update": 32000
+  },
+  {
+   "loss": 0.002402468351647258,
+   "update": 40000
+  },
+  {
+   "loss": 0.002785783028230071,
+   "update": 48000
+  }
+ ],
+ "heads_curve": [
+  {
+   "loss": 0.016995714977383614,
+   "map_exact_told": 0.0032679738562091504,
+   "map_exact_untold": 0.2121951219512195,
+   "set_f1_untold": 0.13573216293663173,
+   "u_sq_mean": 0.1486470103263855,
+   "update": 8000
+  },
+  {
+   "loss": 0.010837523266673088,
+   "map_exact_told": 0.032679738562091505,
+   "map_exact_untold": 0.2630081300813008,
+   "set_f1_untold": 0.15379763469119578,
+   "u_sq_mean": 0.16002711653709412,
+   "update": 16000
+  },
+  {
+   "loss": 0.006454309914261103,
+   "map_exact_told": 0.19444444444444445,
+   "map_exact_untold": 0.33414634146341465,
+   "set_f1_untold": 0.16377515614156835,
+   "u_sq_mean": 0.15757378935813904,
+   "update": 24000
+  },
+  {
+   "loss": 0.0037452979013323784,
+   "map_exact_told": 0.9379084967320261,
+   "map_exact_untold": 0.4532520325203252,
+   "set_f1_untold": 0.1785077864724568,
+   "u_sq_mean": 0.1345456838607788,
+   "update": 32000
+  },
+  {
+   "loss": 0.0020912662148475647,
+   "map_exact_told": 1.0,
+   "map_exact_untold": 0.5882113821138212,
+   "set_f1_untold": 0.18560250391236308,
+   "u_sq_mean": 0.09850157052278519,
+   "update": 40000
+  },
+  {
+   "loss": 0.001786668668501079,
+   "map_exact_told": 1.0,
+   "map_exact_untold": 0.6109756097560975,
+   "set_f1_untold": 0.1867506916692284,
+   "u_sq_mean": 0.08867261558771133,
+   "update": 48000
+  }
+ ],
+ "lambda": 0.01,
+ "pred_curve": [
+  {
+   "loss": 0.010669633746147156,
+   "update": 8000
+  },
+  {
+   "loss": 0.004983339924365282,
+   "update": 16000
+  },
+  {
+   "loss": 0.003887264523655176,
+   "update": 24000
+  },
+  {
+   "loss": 0.003143344074487686,
+   "update": 32000
+  },
+  {
+   "loss": 0.0031071340199559927,
+   "update": 40000
+  },
+  {
+   "loss": 0.003393789054825902,
+   "update": 48000
+  }
+ ],
+ "reads": {
+  "all/fsnap_map_exact_told": 1.0,
+  "all/fsnap_map_exact_untold": 0.5101626016260162,
+  "all/fsnap_map_f1_told": 1.0,
+  "all/fsnap_map_f1_untold": 0.47749338040600176,
+  "all/fsnap_map_fn_per_row_told": 0.0,
+  "all/fsnap_map_fn_per_row_untold": 0.3402439024390244,
+  "all/fsnap_map_fp_per_row_told": 0.0,
+  "all/fsnap_map_fp_per_row_untold": 1.103658536585366,
+  "all/fsnap_map_top1_told": 1.0,
+  "all/fsnap_map_top1_untold": 0.7829268292682927,
+  "all/fsnap_set_exact_told": 0.22303921568627452,
+  "all/fsnap_set_exact_untold": 0.0024390243902439024,
+  "all/fsnap_set_f1_told": 0.5816108339272986,
+  "all/fsnap_set_f1_untold": 0.09815523842673164,
+  "all/heads_map_exact_told": 1.0,
+  "all/heads_map_exact_untold": 0.6109756097560975,
+  "all/heads_map_f1_told": 1.0,
+  "all/heads_map_f1_untold": 0.7567567567567568,
+  "all/heads_map_fn_per_row_told": 0.0,
+  "all/heads_map_fn_per_row_untold": 0.2658536585365854,
+  "all/heads_map_fp_per_row_told": 0.0,
+  "all/heads_map_fp_per_row_untold": 0.20609756097560974,
+  "all/heads_map_top1_told": 1.0,
+  "all/heads_map_top1_untold": 0.9634146341463414,
+  "all/heads_set_exact_told": 0.6176470588235294,
+  "all/heads_set_exact_untold": 0.11646341463414635,
+  "all/heads_set_f1_told": 0.8575932737782449,
+  "all/heads_set_f1_untold": 0.1867506916692284,
+  "all/snap_map_exact_told": 0.4738562091503268,
+  "all/snap_map_exact_untold": 0.5443089430894309,
+  "all/snap_map_f1_told": 0.7373493975903614,
+  "all/snap_map_f1_untold": 0.683895978032628,
+  "all/snap_map_fn_per_row_told": 0.0,
+  "all/snap_map_fn_per_row_untold": 0.1394308943089431,
+  "all/snap_map_fp_per_row_told": 0.7124183006535948,
+  "all/snap_map_fp_per_row_untold": 0.6560975609756098,
+  "all/snap_map_top1_told": 1.0,
+  "all/snap_map_top1_untold": 0.9804878048780488,
+  "all/snap_set_exact_told": 0.5808823529411765,
+  "all/snap_set_exact_untold": 0.33963414634146344,
+  "all/snap_set_f1_told": 0.8704,
+  "all/snap_set_f1_untold": 0.7030941408821593,
+  "raw_linear_norm_mean": 9.8172607421875,
+  "ridge_map_on_codes_perm_untold": 0.9926829268292683,
+  "u_to_linear_norm_ratio_mean": 0.2759047746658325
+ },
+ "seed": 520,
+ "told_rows_per_relation": 51,
+ "updates_each": 48000
+}

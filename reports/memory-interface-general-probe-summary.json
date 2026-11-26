@@ -4,6 +4,16 @@
    "heads": false,
    "snap": false
   },
+  "nres-l0.01": {
+   "fsnap": false,
+   "heads": false,
+   "snap": false
+  },
+  "nres-l0.64": {
+   "fsnap": false,
+   "heads": false,
+   "snap": false
+  },
   "res-l0.01": {
    "heads": false,
    "snap": false
@@ -29,6 +39,58 @@
    "untold map exact": 0.0008130081300813008,
    "untold set f1": 0.04882673619341076
   }
+ },
+ "v4-51/nres-l0.01": {
+  "fsnap": {
+   "maps learn": true,
+   "sets learn": false,
+   "told map exact": 1.0,
+   "untold map exact": 0.5101626016260162,
+   "untold set f1": 0.09815523842673164
+  },
+  "heads": {
+   "maps learn": true,
+   "sets learn": false,
+   "told map exact": 1.0,
+   "untold map exact": 0.6109756097560975,
+   "untold set f1": 0.1867506916692284
+  },
+  "raw_linear_norm_mean": 9.8172607421875,
+  "ridge_map_on_codes_perm_untold": 0.9926829268292683,
+  "snap": {
+   "maps learn": true,
+   "sets learn": true,
+   "told map exact": 0.4738562091503268,
+   "untold map exact": 0.5443089430894309,
+   "untold set f1": 0.7030941408821593
+  },
+  "u_to_linear_norm_ratio_mean": 0.2759047746658325
+ },
+ "v4-51/nres-l0.64": {
+  "fsnap": {
+   "maps learn": true,
+   "sets learn": false,
+   "told map exact": 1.0,
+   "untold map exact": 0.9747967479674797,
+   "untold set f1": 0.08911003481156349
+  },
+  "heads": {
+   "maps learn": true,
+   "sets learn": false,
+   "told map exact": 1.0,
+   "untold map exact": 0.9723577235772358,
+   "untold set f1": 0.2911270252425212
+  },
+  "raw_linear_norm_mean": 9.532808303833008,
+  "ridge_map_on_codes_perm_untold": 1.0,
+  "snap": {
+   "maps learn": true,
+   "sets learn": true,
+   "told map exact": 0.7369281045751634,
+   "untold map exact": 0.7455284552845528,
+   "untold set f1": 0.8788203753351207
+  },
+  "u_to_linear_norm_ratio_mean": 0.019553206861019135
  },
  "v4-51/res-l0.01": {
   "heads": {
@@ -102,6 +164,118 @@
     "untold set f1": 1.0
    }
   }
+ },
+ "v5-819/nres-l0.01": {
+  "fsnap": {
+   "cond": {
+    "handles": false,
+    "untold map exact": 0.7426829268292683,
+    "untold set f1": 0.6701171342958322
+   },
+   "parity": {
+    "handles": false,
+    "untold map exact": 0.7012195121951219,
+    "untold set f1": 0.29706096672334226
+   },
+   "perm": {
+    "handles": true,
+    "untold map exact": 1.0,
+    "untold set f1": 0.22768290989865334
+   }
+  },
+  "heads": {
+   "cond": {
+    "handles": false,
+    "untold map exact": 0.748780487804878,
+    "untold set f1": 0.7613741875580315
+   },
+   "parity": {
+    "handles": false,
+    "untold map exact": 0.6085365853658536,
+    "untold set f1": 0.5888568683957733
+   },
+   "perm": {
+    "handles": true,
+    "untold map exact": 1.0,
+    "untold set f1": 1.0
+   }
+  },
+  "raw_linear_norm_mean": 8.278449058532715,
+  "ridge_map_on_codes_perm_untold": 1.0,
+  "snap": {
+   "cond": {
+    "handles": true,
+    "untold map exact": 1.0,
+    "untold set f1": 0.4350132625994695
+   },
+   "parity": {
+    "handles": false,
+    "untold map exact": 0.0,
+    "untold set f1": 0.31430765293063734
+   },
+   "perm": {
+    "handles": true,
+    "untold map exact": 1.0,
+    "untold set f1": 1.0
+   }
+  },
+  "u_to_linear_norm_ratio_mean": 0.3472495675086975
+ },
+ "v5-819/nres-l0.64": {
+  "fsnap": {
+   "cond": {
+    "handles": false,
+    "untold map exact": 0.75,
+    "untold set f1": 0.25465128365034817
+   },
+   "parity": {
+    "handles": false,
+    "untold map exact": 0.0,
+    "untold set f1": 0.2971926427879961
+   },
+   "perm": {
+    "handles": true,
+    "untold map exact": 1.0,
+    "untold set f1": 0.05050314465408805
+   }
+  },
+  "heads": {
+   "cond": {
+    "handles": true,
+    "untold map exact": 1.0,
+    "untold set f1": 0.39586362901922767
+   },
+   "parity": {
+    "handles": false,
+    "untold map exact": 0.0,
+    "untold set f1": 0.28462073764787754
+   },
+   "perm": {
+    "handles": true,
+    "untold map exact": 1.0,
+    "untold set f1": 1.0
+   }
+  },
+  "raw_linear_norm_mean": 8.26511001586914,
+  "ridge_map_on_codes_perm_untold": 1.0,
+  "snap": {
+   "cond": {
+    "handles": true,
+    "untold map exact": 1.0,
+    "untold set f1": 0.28934667451442025
+   },
+   "parity": {
+    "handles": false,
+    "untold map exact": 0.0,
+    "untold set f1": 0.23161071293851376
+   },
+   "perm": {
+    "handles": true,
+    "untold map exact": 1.0,
+    "untold set f1": 1.0
+   }
+  },
+  "u_to_linear_norm_ratio_mean": 0.06492376327514648
  },
  "v5-819/res-l0.01": {
   "heads": {

@@ -1,0 +1,24 @@
+{
+ "arm": "nres-l0.01",
+ "cpu_seconds": 4164.89507947,
+ "device": "cuda",
+ "dirty_including_untracked": false,
+ "fixture": "v4-51",
+ "fpred_wall_seconds_within_pred": 1312.6595157789998,
+ "gpu_peak_bytes": 195579392,
+ "heads_cpu_seconds": 1627.0702001349998,
+ "heads_wall_seconds": 1627.5824636290781,
+ "parameters": {
+  "fpred": 655440,
+  "heads": 285477,
+  "pred": 327760
+ },
+ "peak_rss_kib": 1544320,
+ "pred_cpu_seconds": 2535.830213477,
+ "pred_wall_seconds": 2536.6927652459126,
+ "read_wall_seconds": 1.996215992141515,
+ "revision": "6f515a2cb0b2f86a4858d286598e8f539d19f7ce",
+ "runner_sha256": "5f3efc986673bd86ea59308382ac63500296e4df23311c69d5db49868e3eb668",
+ "scope": "nondeterministic timing",
+ "torch": "2.14.1+cu130"
+}

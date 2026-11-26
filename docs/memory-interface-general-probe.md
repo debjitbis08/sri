@@ -194,3 +194,57 @@ contract is frozen as run here, and its result counts as selected, not confirmed
 **Computation.** Per fit: heads about 1,200 s and two predictor phases about 920 s each under three-way sharing (the
 factorised predictor about 1.3–1.5× the plain one's time: two d×d products per branch). All 4 fits run at once:
 estimate 70–80 min wall, GPU peak about 0.25 GB per fit.
+
+## Wave 2 results (probe seed 520)
+
+**No arm passes both**, for any learner (`-summary.json`). The expected trade-off held, and both arms are also worse
+than wave 1's `res-l0.01` where they pass.
+
+Untold (told in brackets where it decides the reading); `v4-51` map exact / set F1, `v5-819` map exact per family.
+
+| arm | learner | v4-51 maps | v4-51 sets | v5 perm | v5 parity | v5 cond |
+|---|---|---|---|---|---|---|
+| nres-l0.64 | heads | 0.972 | 0.291 (told 0.390) | 1.000 | 0.000 (told 0.000) | 1.000 |
+| nres-l0.64 | snap | 0.746 | 0.879 | 1.000 | 0.000 | 1.000 |
+| nres-l0.64 | fsnap | 0.975 | 0.089 | 1.000 | 0.000 | 0.750 (told 0.750) |
+| nres-l0.01 | heads | 0.611 (told 1.000) | 0.187 (told 0.858) | 1.000 | 0.609 (told 0.685) | 0.749 (told 0.862) |
+| nres-l0.01 | snap | 0.544 | 0.703 | 1.000 | 0.000 | 1.000 |
+| nres-l0.01 | fsnap | 0.510 | 0.098 | 1.000 | 0.701 (told 0.763) | 0.743 (told 0.796) |
+| wave 1 res-l0.01 | heads | 0.968 | 0.651 | 1.000 | 0.498 (told 0.516) | 1.000 |
+
+- **The escape is closed.** The raw linear norm stays 8.3–9.8 in every fit; |u| / 1 is 0.02 and 0.065 (λ 0.64), and
+  0.28 and 0.35 (λ 0.01).
+- **λ = 0.64** fails parity entirely, as predicted, and at 51 rows its heads do not fit the told set rows (told F1
+  0.39), unlike wave 1's `res-l0.01` (told 0.86).
+- **λ = 0.01** warps at 51 rows: told maps 1.000 but untold 0.611; told sets 0.858 but untold 0.187. At 819 rows parity
+  and cond both underfit (told 0.685, 0.862; all-family told map exact still rising, 0.73 → 0.85 over the last 16k
+  updates).
+- **The "equal at init" claim held for the forward pass only.** `nres-l0.64` and wave 1's `res-l0.01` give the same E
+  and penalty at init but trained differently. A likely cause, not tested: AdamW steps are in parameter units, so
+  u's last layer, scaled by 1/√d, moves about 8× faster relative to its size, and the inner normalisation changes
+  the linear path's gradients.
+- **The factorised snap (`fsnap`) is not a uniform repair.** On v5 parity under λ = 0.01 it reaches 0.701 against the
+  plain snap's 0.000 (false positives per row 0.32 against 5.0), so the Frobenius cap explains part of the snap's
+  parity failure. But it underfits elsewhere: cond told 0.75–0.80 against the plain snap's 1.000, and at 51 rows set
+  F1 0.09–0.10 against 0.70–0.88. Its loss stays above the plain snap's (v4-51, λ 0.64: 0.017 against 0.004).
+
+### Reading
+
+Across both waves, no fixed penalty serves both fixtures: a penalty strong enough to stop the 51-row warp blocks
+parity, and one weak enough for parity warps at 51 rows. The best combined arm, wave 1's `res-l0.01`, is the one whose
+penalty was escapable. It kept full strength at 51 rows (the linear norm stayed at 9) and relaxed about 15× at 819
+rows, where parity paid for it. That suggests the useful property is a penalty that adapts to how much the data pays
+for nonlinearity, but this is one seed and an accident of the design, not a tested mechanism. Two waves of selection
+on seed 520 is where the plan said to stop.
+
+### Wave 2 computation (measured; `-runtime.json`)
+
+| phase | per fit (wall, s) | fits |
+|---|---|---|
+| heads, 48,000 updates | 1,628–1,630 | 4 |
+| plain predictor, 48,000 updates | about 1,225 | 4 |
+| factorised predictor, 48,000 updates | 1,311–1,313 | 4 |
+
+Four fits at once on one GTX 1650 (times under four-way sharing), about 70 min wall; GPU peak 196 MB per fit; peak RSS
+1.55 GB. Factorised predictor 655,440 parameters. Selection cost on seed 520 is now 10 probe fits plus 21 diagnostic
+fits.
