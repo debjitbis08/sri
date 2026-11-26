@@ -20,20 +20,24 @@ import time
 
 import torch
 
-os.environ['EV_WAVE'] = '4'
+WAVE5 = os.environ.get('EV_WAVE') == '5'                            # wave 5 arms (K-branch readout)
+os.environ['EV_WAVE'] = '5' if WAVE5 else '4'
 from experiments import durable as DUR                                      # noqa: E402
 from experiments import memory_interface_small_told_diagnostic as SD        # noqa: E402
 
 MI, TF, N = SD.MI, SD.TF, SD.N
-OUT = MI.ROOT / 'reports/memory-interface-small-told-threshold-posthoc'
+OUT = MI.ROOT / ('reports/memory-interface-small-told-threshold-posthoc' + ('-w5' if WAVE5 else ''))
 ARMS = {'mix-lin': ('w4', SD.W4['mix-lin']), 'bil-recon16': ('w4', SD.W4['bil-recon16']),
         'bil-lin': ('w3', dict(arm='bil-lin', D=64, H=64, wd=0.1, hb=False, mix=False))}
+if WAVE5:
+    ARMS = {k: ('w5', v) for k, v in SD.W5.items()}
 GRID = torch.linspace(-30, 30, 1201, device=MI.DEV)
 
 
 def load(name, wave, cfg):
     MI.D, MI.H = cfg['D'], cfg['H']
-    model = SD.Arm(cfg['arm'], 20, SD.SEED + 1000, mix=cfg['mix']).to(MI.DEV)
+    model = SD.Arm(cfg['arm'], 20, SD.SEED + 1000, mix=cfg['mix'], K=cfg.get('K', 0),
+                   tau=cfg.get('tau', 1.0)).to(MI.DEV)
     st = torch.load(MI.ROOT / f'runs/memory-interface-small-told-diagnostic-{wave}/states/{name}.pt')
     model.load_state_dict({k: v.to(MI.DEV) for k, v in st.items()})
     return model

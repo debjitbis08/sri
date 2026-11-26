@@ -322,3 +322,46 @@ told masks.
 **Time per update (heads).** Gated forms O(B · H · d² + R · B · H · n · d) for the H forms against all n entities
 (a 64 × 64 × 1,024 × 64 contraction per direction); the pure bilinear readout has the same contractions without the
 sigmoid; the mixed readout adds O(R · B · d² + R · B · n · d). Reconstruction adds O(n · d · P) per update.
+
+## Wave 5: K-branch disjunctive readout (plan, 2026-11-26)
+
+The user approved this arm after the post hoc read ("yes, run the K-branch readout"). Proposed in review. It
+targets the failure left after wave 4: set answers are misranked under every readout. A single bilinear form over a
+union T₁ ∪ T₂ gives the same top score to all 2^k entities on the sub-cube spanned by T₁(i) and T₂(i), where k is the
+number of features on which the two answers differ **[derived, review]**.
+
+**Readout.** Each relation r has K branches over the shared forms B_h: s_rk(i, j) = E_jᵀ M_rk E_i + b_rk with
+M_rk = Σ_h (cf_rkh B_h + cb_rkh B_hᵀ), combined by τ · logsumexp_k(s_rk / τ), a soft OR in logit space. There are no
+gates and no negative weights between branches, so the readout cannot subtract one branch from another to carve
+pockets around told rows. On a map, spare branches can switch off through their biases. Decay 0.1 on B and the branch
+codes, none on branch biases; otherwise v4 settings, linear trained encoder (as `bil-lin`), probe seed 520, 51 told
+rows per relation, 48,000 updates.
+
+| arm | K | τ |
+|---|---|---|
+| `kb2-lin` | 2 | 1 |
+| `kb4-lin` | 4 | 1 |
+| `kb2-lin-t0.25` | 2 | 0.25 (closer to a hard maximum) |
+
+Reads as wave 3 during training, then the threshold post hoc (`EV_WAVE=5`) on the saved states:
+`reports/memory-interface-small-told-threshold-posthoc-w5.json`.
+
+**Readings (fixed before the run).** Per arm at the end: maps `learn` if untold map exact ≥ 0.50 (reference
+`bil-lin` 0.969). **`sets learn`** if untold set F1 ≥ 0.50 (best so far 0.18 at the end, `lin-hbwd`; 0.29 at a peak,
+`bil-good-codes`). **`sets ranked`** if the weakest set answer is above every distractor on ≥ 0.50 of untold set rows
+(best so far 0.15, `mix-lin`). Whether a threshold chosen on told rows changes the exact score is reported for
+both kinds.
+
+**Expected [hypothesis].** Maps stay near `bil-lin` in all three arms. Sets ranked and learned with K = 2 (two maps
+per set), less clearly with K = 4 (spare branches must switch off). τ = 0.25 changes little.
+
+**Prior work.** A soft maximum over linear scorers is a mixture-of-experts / max-of-linear model (maxout, Goodfellow
+et al. 2013; noisy-OR in Bayesian networks) **[familiar]**. A union of K linear maps is exactly representable with K
+branches **[derived]**. Known failure modes: branch collapse, where both branches learn the same map
+(symmetry broken only by initialisation), and dead branches **[familiar]**. On v5's rule families, K branches over
+codes with a constant term could express the conditional rules through a source-only term in each branch, but not
+parity **[derived, review; untested]**.
+
+**Scaling.** Per update O(R · K · H · d² + R · K · B · n · d): K times the bilinear readout's cost. Storage adds
+R · K · (2H + 1) branch parameters (5,160 at K = 2). Smoke timing: about 6 s per 200 updates, the same as the bilinear
+arms; estimate about 20–25 min wall for the three arms together.

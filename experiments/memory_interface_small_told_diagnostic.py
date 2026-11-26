@@ -46,17 +46,30 @@ W4 = {  # wave 4: name -> base arm (wave 1-3 naming), code dimension D, forms H,
     'bil-recon16': dict(arm='bil-recon', D=16, H=64, wd=0.1, hb=False, mix=False),
     'mix-recon16': dict(arm='recon', D=16, H=64, wd=0.5, hb=True, mix=True),
 }
+W5 = {  # wave 5: K-branch disjunctive bilinear readout on the trained linear encoder. Branch k of relation r scores
+        # E_j^T M_rk E_i + b_rk with M_rk = sum_h (cf_rkh B_h + cb_rkh B_h^T) over the shared forms B; the branches
+        # combine by tau * logsumexp(s_k / tau). Decay 0.1 on B and the branch codes, none on the branch biases.
+    'kb2-lin':      dict(arm='lin', D=64, H=64, wd=0.1, hb=False, mix=False, K=2, tau=1.0),
+    'kb4-lin':      dict(arm='lin', D=64, H=64, wd=0.1, hb=False, mix=False, K=4, tau=1.0),
+    'kb2-lin-t0.25': dict(arm='lin', D=64, H=64, wd=0.1, hb=False, mix=False, K=2, tau=0.25),
+}
 ARMS = (('rand-lin', 'good-codes', 'bil-rand-lin', 'bil-good-codes', 'bil-lin', 'bil-base') if WAVE == '3'
-        else tuple(W4) if WAVE == '4' else ('base', 'enc-wd', 'lin', 'recon', 'rand-lin', 'good-codes'))
+        else tuple(W5) if WAVE == '5' else tuple(W4) if WAVE == '4' else ('base', 'enc-wd', 'lin', 'recon', 'rand-lin', 'good-codes'))
 GOOD = MI.ROOT / 'runs/memory-interface-v3-stabilisation-probe/E-h-wdBC-lr3e-3-g1.pt'
 
 
 class Arm(MI.Heads):
     """v4 heads (v3 unit-norm sense heads, gain fixed) with the arm's encoder."""
 
-    def __init__(self, arm, n_rel, seed, mix=False):
+    def __init__(self, arm, n_rel, seed, mix=False, K=0, tau=1.0):
         super().__init__(N, n_rel, seed)
-        self.mix = mix
+        self.mix, self.K, self.tau = mix, K, tau
+        if K:
+            gk = torch.Generator().manual_seed(seed + 97)
+            H2 = 2 * self.B.shape[0]
+            self.kcode = torch.nn.Parameter(torch.randn(n_rel, K, H2, generator=gk) / H2 ** .5)
+            self.kbias = torch.nn.Parameter(torch.zeros(n_rel, K))
+            self.code.requires_grad_(False); self.hb.requires_grad_(False)
         if mix:
             gm = torch.Generator().manual_seed(seed + 91)
             self.M = torch.nn.Parameter(torch.randn(n_rel, MI.D, MI.D, generator=gm) / MI.D)
@@ -92,6 +105,17 @@ class Arm(MI.Heads):
         return super().E
 
     def logits(self, rel, src, cand=None):
+        if self.K:
+            assert cand is None
+            E, H = self.E, self.B.shape[0]
+            r = torch.as_tensor([rel] if isinstance(rel, int) else rel, device=E.device)
+            c = self.kcode[r]                                                       # (R, K, 2H)
+            M = (torch.einsum('rkh,hde->rkde', c[..., :H], self.B)
+                 + torch.einsum('rkh,hed->rkde', c[..., H:], self.B))              # score E_c^T M E_s
+            s = torch.einsum('rksd,cd->rksc', torch.einsum('rkde,se->rksd', M, E[src]), E)
+            s = s + self.kbias[r][:, :, None, None]
+            out = self.tau * torch.logsumexp(s / self.tau, dim=1)
+            return out[0] if isinstance(rel, int) else out
         if self.mix:
             E = self.E
             M = self.M[rel] if not isinstance(rel, int) else self.M[rel][None]
@@ -158,18 +182,19 @@ def run(arm):
     if path.exists():
         print(arm, 'done already', flush=True)
         return
-    if WAVE == '4':
-        MI.D, MI.H = W4[arm]['D'], W4[arm]['H']
+    if WAVE in ('4', '5'):
+        MI.D, MI.H = (W5 if WAVE == '5' else W4)[arm]['D'], (W5 if WAVE == '5' else W4)[arm]['H']
     if MI.DEV.type == 'cuda':
         torch.use_deterministic_algorithms(True, warn_only=True)
     t0, c0 = time.perf_counter(), time.process_time()
     R, kinds, _, _, _ = MI.world(SEED, N)
     train, ev = TF.masks(SEED, N, FRAC, R.shape[0])
     R, train, ev = R.to(MI.DEV), train.to(MI.DEV), ev.to(MI.DEV)
-    cfg = W4[arm] if WAVE == '4' else dict(arm=arm, wd=V4.WD, hb=False, mix=False)
-    model = Arm(cfg['arm'], R.shape[0], SEED + 1000, mix=cfg['mix']).to(MI.DEV)
+    cfg = W5[arm] if WAVE == '5' else W4[arm] if WAVE == '4' else dict(arm=arm, wd=V4.WD, hb=False, mix=False)
+    model = Arm(cfg['arm'], R.shape[0], SEED + 1000, mix=cfg['mix'], K=cfg.get('K', 0),
+                tau=cfg.get('tau', 1.0)).to(MI.DEV)
     named = [(k, p) for k, p in model.named_parameters() if p.requires_grad]
-    dec_keys = ('B', 'code') + (('e1', 'e2') if arm == 'enc-wd' else ()) + (('hb',) if cfg['hb'] else ())
+    dec_keys = ('B', 'code', 'kcode') + (('e1', 'e2') if arm == 'enc-wd' else ()) + (('hb',) if cfg['hb'] else ())
     opt = torch.optim.AdamW([{'params': [p for k, p in named if k in dec_keys], 'weight_decay': cfg['wd']},
                              {'params': [p for k, p in named if k == 'M'], 'weight_decay': V4.WD},
                              {'params': [p for k, p in named if k not in dec_keys + ('M',)], 'weight_decay': 0.0}],
