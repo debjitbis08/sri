@@ -31,3 +31,45 @@ reverted and `escalate` equals `fixed`.
 ## Computation
 
 Runtime in `reports/memory-interface-v6-pilot-runtime.json` (heads wall and check wall per fit).
+
+## Results (ran 2026-11-26)
+
+Heads exact on untold rows (F1 in brackets), seed 520:
+
+| fit | λ end | trials started / kept | perm map | perm set | parity map | parity set | cond map | cond set |
+|---|---|---|---|---|---|---|---|---|
+| `escalate` f0.05 | 0.64 | 5 / 0 | 0.622 | 0.212 (0.34) | 0.004 | 0.000 | 0.013 | 0.000 |
+| `fixed` f0.05 | 0.64 | — | 0.643 | 0.244 (0.33) | 0.000 | 0.000 | 0.011 | 0.000 |
+| `escalate` f0.8 | 0.08 | 4 / 3 | 1.000 | 1.000 | 0.134 (0.64) | 0.003 (0.50) | 0.821 | 0.148 (0.60) |
+| `fixed` f0.8 | 0.64 | — | 1.000 | 1.000 | 0.000 (0.34) | 0.000 (0.30) | 0.751 | 0.026 (0.41) |
+
+Readings:
+
+- **`holds at 51`: pass.** No trial was kept at 51 rows. Trials started five times, all for parity or cond relations
+  (persistent failure with failing check rows), and each was reverted because check rows did not improve. Perm
+  relations never started one.
+- **`relaxes for parity at 819`: pass.** Trials kept at 34,000, 42,000 and 48,000 updates; the kept relations were
+  parity (4, 5, 7, 15, 18) and cond (16, 19).
+- **`escalation helps parity`: pass, narrowly.** Parity map exact 0.134 against 0.000 (+0.134; bar +0.10).
+- **`escalation costs nothing at 51`: fails narrowly.** Perm map exact 0.622 against 0.643 (−0.021; bar −0.02).
+  Reverted trials leave the nonlinear part slightly larger (|u| / |lin| 0.052 against 0.047); the gap is within what
+  one seed can show.
+
+What it shows:
+
+- **The guard does what it was for.** At 51 rows the rule tried to relax for relations it could not fit (parity, cond)
+  and backed off each time because held-out told rows did not improve. At 819 the same test let the change through.
+- **Escalation is too slow for the budget.** At 819 rows the first kept trial came at 34,000 of 48,000 updates; λ was
+  still falling when training ended (0.08, every trial after the first kept). Parity's fit rows (0.126) are no
+  better than its check rows (0.120): parity is underfitted, not memorised. The general probe needed the equivalent of
+  about 0.01 for parity to fit.
+- **51 rows stays partial on this sense.** Perm maps 0.62 and sets 0.21 with or without escalation, below the
+  diagnostic's linear-encoder K = 2 readout (1.000 from 51 rows); the readout here trains on 41 rows.
+- **The store is too small at 819.** Combined told map exact 0.68 (readout alone about 0.63) because thousands of
+  told rows fail and the store holds 1,024.
+
+One seed, the selection seed; nothing confirmed. The pace (P, TRIAL, halving) and the training length are the
+evident levers; changing them is a v6 amendment and the user's decision.
+
+Computation: 1,630 s wall for the 4 fits run together on one GPU (heads 1,623 s each; escalation checks 8.2–8.6 s
+per fit).
