@@ -2785,3 +2785,9 @@ chose a complexity price over training the router on held-out rows. No new web s
   data; known to collapse onto cheap operations and to be unstable with little validation data **[familiar]**.
 - **Input-dependent routing (later).** Mixture-of-experts gating (Jacobs et al. 1991; Shazeer et al. 2017) routes
   per input **[familiar]**; this pilot routes per relation only.
+- **Follow-up (2026-11-26, after pilot 4).** Section 4 of the [escalation analysis](escalation-analysis.md) records why
+  a gradient-trained gate cannot act on failure (the derivative removes the size of the loss; a closed hard-concrete
+  gate gets no gradient) **[derived]**. It also maps the alternative to established methods: exponential weights over
+  views by cumulative online log-loss (prediction with expert advice; Bayesian model averaging, which equals
+  prequential MDL), Fixed Share (Herbster and Warmuth 1998) so no view's weight becomes absorbing, and unexpected
+  uncertainty (Yu and Dayan 2005) **[familiar]**.

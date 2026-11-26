@@ -84,3 +84,52 @@ Notation: n entities, P features (n = 2^P here), R relations, s interaction degr
 4. Remove the extra wait after a kept trial.
 5. Control capacity per relation (gated linear and nonlinear routes), not with one global λ.
 6. At larger P, use margin-based or learned store keys and a store sized to active failures.
+
+## 4. Why the learned gate cannot recognise failure (review of pilot 4)
+
+A second external review, pasted by the user after [pilot 4](memory-interface-v6-pilot4.md) (c7072ff), checked here.
+At the end of pilot 4 the per-row NLL was 0.07–0.31 nats for perm and 35–179 for parity at 819 rows, and 1.3–2.7
+against 23–83 at 51 rows **[read: local]**. Parity's failure was plain, yet its P(open) fell from 0.10 to 0.001.
+
+- **The gradient erases the size of the failure [derived].** For L = m_r nll_r(s_r) + PRICE_r P_open(a_r), we have
+  ∂L/∂a_r = m_r (∂nll_r/∂s_r)(∂s_r/∂a_r) + PRICE_r ∂P_open/∂a_r. nll_r itself does not appear, only its slope in s_r.
+  A relation at 140 nats per row gets no more push to open than one at 0.1, unless nudging the gate lowers the loss
+  right now.
+- **Changing views crosses a valley [derived; plausible, not measured].** The heads adapt to E_lin first and fit the
+  linear half of a parity rule. Mixing in a still-random E_nl disturbs what they got right, so the slope locally
+  favours closing, and the price adds to it.
+- **Closure is absorbing [derived; consistent with pilot 4].** A hard-concrete gate clamped at 0 has ∂s/∂a = 0: no data
+  gradient reaches a_r or E_nl, while the price pushes a_r down on every batch. Once P_open is near 0 the gate cannot
+  reopen, whatever data arrive later.
+- **Small m limits trust, not detection [derived].** 51 rows are enough to falsify the linear view (about
+  51 × 30 ≈ 1,500 nats unexplained, against about 80 for perm). They are not enough to trust a 9,664-parameter
+  alternative that can memorise them.
+- **A shadow route plus the BIC price fixes only half [derived; agrees with the pilot 4 notes].** The shadow removes
+  the valley. An in-sample price would still let a shadow E_nl memorise 51 parity rows (about 1,800 nats saved,
+  against 1,014) and commit to a view that does not generalise.
+- **The review's three requirements:**
+  - **Error-driven openness.** Exploration of alternatives is driven by residual surprise (nll_r), not by its
+    derivative, so a failing view can never become absorbing.
+  - **Decoupled candidate views.** Separate readouts per view, so incubating one does not damage another.
+  - **Commitment by predictive compression.** Score each view by its prequential (online) log-loss, predicting rows
+    before training on them, not by in-sample fit plus a parameter count. A memorising view gains nothing
+    prequentially, so at 51 rows neither view would win and the learner stays uncommitted, holding exceptions in
+    memory. At 819, the nonlinear view starts predicting unseen rows once it finds the features, and wins.
+- **Caveat on "prequential" here [derived].** The training loop revisits every told row thousands of times, so the loss
+  on a batch before stepping on it is training loss, not prequential loss. A true prequential score needs each row
+  predicted before it is ever trained on. That means either:
+  - told rows that arrive as a stream, with each row's first-exposure loss counted; or
+  - blockwise retraining (Blier and Ollivier 2018), which costs one training per block.
+
+  The stream fits the project's direction (experience arriving over time, limited memory). It gives m_r first-exposure
+  terms per relation and view (51 at f = 0.05), against pilot 2's 10 check rows, with no rows permanently held out.
+- **Established methods this corresponds to [familiar].**
+  - Weighting views by cumulative online log-loss is Bayesian model averaging, or exponential weights in prediction
+    with expert advice (Vovk; Cesa-Bianchi and Lugosi 2006). Its weights are exactly prequential code lengths.
+  - Keeping a floor on every view's weight, so a view that was bad early can take over when it improves, is Fixed
+    Share (Herbster and Warmuth 1998). It answers "closure is absorbing" directly.
+  - Surprise that should trigger a change of model, rather than more fine-tuning, is "unexpected uncertainty" (Yu and
+    Dayan 2005).
+- **A cheaper alternative view [derived; untested].** The review suggests the alternative need not be a dense MLP. A
+  structured view, such as pairwise feature products (55 features at P = 10, each parity bit a signed product of at
+  most two), may predict unseen rows within 51 samples and win prequentially even at small data.
