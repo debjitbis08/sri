@@ -163,3 +163,34 @@ The snap's failure on v5 parity (base: top-1 1.000, 1.9 extra answers per row, p
 0.0068) is consistent with the review's second point, that Frobenius decay on each Q caps the attainable margin where
 the heads' shared-basis product does not. It is not confirmed. Q's largest spectral norms are 70–103, so the cap,
 if real, is on the margin against near distractors, not on scale as such.
+
+## Wave 2 plan (user approved the modified Option A, 2026-11-26)
+
+Same fixtures, seed 520, settings and readings as wave 1. Two changes, each measured separately:
+
+- **Sense, arms `nres-l0.64` and `nres-l0.01`:** E = normalize(normalize(zW + w₀) + u(z)), penalty λ·mean|u|². The
+  linear path is unit-norm, so the penalty cannot be escaped and λ means the same at every fixture. u's initial output
+  is scaled by 1/√d. Without that, at init u was 1.2–1.5× the unit linear path in smoke runs, so the sense would start
+  mostly nonlinear; in wave 1 it started near 0.2×. With it, `nres-l0.64` equals wave 1's `res-l0.01` at init (|zW + w₀|
+  ≈ √d = 8, and 0.01 · 8² = 0.64) with only the escape closed. `nres-l0.01` is 64× weaker.
+- **Predictor, learner `fsnap`:** trained in every wave-2 fit after the plain K-query snap, on the same frozen codes.
+  Q_rk = U_rk V_rkᵀ with decay 0.1 on U and V (init scaled so UVᵀ entries match Q's 1/d). Decaying both factors is a
+  nuclear-norm penalty on Q (Srebro, Rennie & Jaakkola 2005), the same kind of regulariser the heads get from their
+  shared-basis product, instead of Frobenius on Q. 655,440 parameters against 327,760.
+
+Readings are as fixed for wave 1, applied to heads, snap and fsnap. Also read: the raw linear norm |zW + w₀| (it no
+longer matters to E; reported to confirm it is free), |u| / 1, and the snap's false positives per row.
+
+**Expected [hypothesis].** Closing the escape removes a confound, not necessarily the trade-off. In wave 1, parity
+fitted only after the effective penalty had fallen about 15× below its start (|zW + w₀| 8 → 0.26), so `nres-l0.64`
+should pass `v4-51` and fail parity, as `res-l0.1` did. `nres-l0.01` should fit parity within 48k updates and may warp
+at 51 rows (λ = 0 warps). If both fail on opposite fixtures, the trade-off is a real penalty limit at this budget, not
+a training-length artefact. `fsnap` should cut the snap's extra answers on v5 parity if the Frobenius cap is the cause;
+if its false positives stay near 1.9 per row on `base`-like codes, the cause is elsewhere.
+
+**Selection cost.** 4 more fits on seed 520, on top of the 6 wave-1 and 21 diagnostic fits. An arm carried into a
+contract is frozen as run here, and its result counts as selected, not confirmed.
+
+**Computation.** Per fit: heads about 1,200 s and two predictor phases about 920 s each under three-way sharing (the
+factorised predictor about 1.3–1.5× the plain one's time: two d×d products per branch). All 4 fits run at once:
+estimate 70–80 min wall, GPU peak about 0.25 GB per fit.
