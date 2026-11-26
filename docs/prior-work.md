@@ -2761,3 +2761,27 @@ O'Reilly 1995". Only search result pages were seen; no full texts were read.
   that reverting λ is not rollback **[read: local]**, the limits of a fixed store key threshold (cos ≈ 1 − 2h/P for ±1
   features; 0.798 measured at P = 10) **[read: local; derived]**, and why one global λ fails with heterogeneous
   relations **[derived]**.
+
+## Learned routing with a complexity price (2026-11-26)
+
+For [v6 pilot 3](memory-interface-v6-pilot3.md). The user ruled that routing must be learned, not set by a rule, and
+chose a complexity price over training the router on held-out rows. No new web search; from familiar sources.
+
+- **Hard-concrete gates.** Louizos, Welling and Kingma (2018), "Learning sparse neural networks through L0
+  regularization": a stretched, clipped binary-concrete gate with a differentiable expected-L0 cost
+  P(gate > 0) **[familiar]**. Used here per relation, with their constants β = 2/3, γ = −0.1, ζ = 1.1 and their
+  test-time gate.
+- **Two-part codes and BIC.** Minimum description length (Rissanen 1978; Grünwald 2007) compares data code length
+  plus model code length. BIC (Schwarz 1978) approximates the model part as (k/2) log m **[familiar]**. The price
+  grows with log m and the data gain with m, so the same price that blocks a change at small data allows it at large
+  data **[derived]**. BIC counts raw parameters; with shared or over-parametrised networks the effective number is
+  smaller and unknown, so (k/2) log m is a crude price, not a calibrated one **[familiar]**.
+- **Bayesian Occam's razor.** The marginal likelihood penalises flexible models automatically (MacKay 1992)
+  **[familiar]**. Variational weight posteriors (Graves 2011; Blundell et al. 2015) measure effective complexity
+  better than BIC but cost more; not used.
+- **Prequential MDL.** Blier and Ollivier (2018) measure a network's description length by online prediction, which
+  needs no parameter count but is a held-out measurement, so it has the noise problem of pilot 2 **[familiar]**.
+- **Held-out routing (not chosen).** DARTS (Liu, Simonyan and Yang 2019) trains architecture weights on validation
+  data; known to collapse onto cheap operations and to be unstable with little validation data **[familiar]**.
+- **Input-dependent routing (later).** Mixture-of-experts gating (Jacobs et al. 1991; Shazeer et al. 2017) routes
+  per input **[familiar]**; this pilot routes per relation only.
