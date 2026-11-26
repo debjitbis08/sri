@@ -365,3 +365,42 @@ parity **[derived, review; untested]**.
 **Scaling.** Per update O(R · K · H · d² + R · K · B · n · d): K times the bilinear readout's cost. Storage adds
 R · K · (2H + 1) branch parameters (5,160 at K = 2). Smoke timing: about 3 s per 200 updates alone on the GPU (including setup), close to the bilinear
 arms; estimate about 20–25 min wall for the three arms together.
+
+## Wave 5: results (2026-11-26)
+
+`reports/memory-interface-small-told-diagnostic-w5-<arm>.json` (timing in `-runtime.json`), threshold read
+`reports/memory-interface-small-told-threshold-posthoc-w5.json`. End of training; told and untold rows per relation
+as before (51 told).
+
+| arm | told map exact | untold map exact | told set F1 | untold set F1 | untold set exact | set rows ranked (weakest answer above every distractor) | median untold margin, maps / sets |
+|---|---|---|---|---|---|---|---|
+| **`kb2-lin`** | 1.000 | **1.000** | 1.000 | **1.000** | **1.000** | 1.000 | 21.5 / 20.4 |
+| **`kb2-lin-t0.25`** | 1.000 | **1.000** | 1.000 | **1.000** | **1.000** | 1.000 | 21.5 / 20.4 |
+| `kb4-lin` | 1.000 | 1.000 | 0.858 | 0.787 | 0.876 | 0.915 | 14.0 / 12.5 |
+| (wave 3) `bil-lin` | 0.998 | 0.969 | — | 0.041 | 0.000 | 0.005 | — |
+
+**Readings (fixed before the run): maps `learn` in all three arms; `sets learn` and `sets ranked` in all three**
+(K = 4 at 0.79 F1 and 0.92 ranked). Thresholds chosen on told rows change nothing for K = 2 (already 1.000) and give
+K = 4 sets 0.874–0.883 exact.
+
+- **With two branches the readout learns every map and every set from 51 told rows,** with no untold error and a wide
+  margin: the weakest answer is about 12 logits above zero and the best distractor about 8 below. Told and untold rise
+  together (8k updates: told 0.66, untold 0.70 on maps; sets 0.97 / 0.86), so it does not memorise first. τ makes no
+  difference. Maps are also better than with one branch (1.000 against 0.969), although a map needs one; why is not
+  read.
+- **K = 2 is exactly the world's set structure** (every set is a union of two maps). It is a structural prior given to
+  the learner, not learned. K = 4 is the fairer test of a readout that does not know the count.
+- **With K = 4, 7 of 8 set relations are exact.** In each, two branches carry the answers and the other two score no
+  answer above zero (read per branch on untold rows; spare-branch biases −0.5 to −0.6, live ones −2.1 to −2.6). In the
+  failing relation (untold exact 0.01) two live branches each cover about 73% of the answers: each has learned a mixture
+  of the two maps rather than one map **[read; why not]**. A known failure of mixtures of experts (branch mixing)
+  **[familiar]**.
+- **Scope.** One probe seed. Linear trained encoder only: the nonlinear encoder still warps (wave 3 `bil-base`), so
+  this readout is not yet combined with a sense that could carry v5's nonlinear features. The predictor (snap) is
+  untouched and still memorises at 51 rows. Parity is not representable by this readout on feature-linear codes
+  **[derived]**.
+
+**Computation.** 3 fits × 48,000 updates sharing the GPU: summed arm wall 2,643 s (850, 942, 850), GPU peak 147 MB
+(K = 2) and 190 MB (K = 4); threshold read 14 s; per-branch read under 30 s, not recorded. Smoke runs 2 × 200 updates,
+about 6 s. Selection: all wave 1–5 arms are read on untold rows, so the 21 fits so far are selection cost for a
+contract.
