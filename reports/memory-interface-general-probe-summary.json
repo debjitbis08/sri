@@ -1,0 +1,182 @@
+{
+ "passes both": {
+  "base": {
+   "heads": false,
+   "snap": false
+  },
+  "res-l0.01": {
+   "heads": false,
+   "snap": false
+  },
+  "res-l0.1": {
+   "heads": false,
+   "snap": false
+  }
+ },
+ "v4-51/base": {
+  "heads": {
+   "maps learn": false,
+   "sets learn": false,
+   "told map exact": 1.0,
+   "untold map exact": 0.012601626016260163,
+   "untold set f1": 0.05996222851746931
+  },
+  "ridge_map_on_codes_perm_untold": 0.3829268292682927,
+  "snap": {
+   "maps learn": false,
+   "sets learn": false,
+   "told map exact": 0.9264705882352942,
+   "untold map exact": 0.0008130081300813008,
+   "untold set f1": 0.04882673619341076
+  }
+ },
+ "v4-51/res-l0.01": {
+  "heads": {
+   "maps learn": true,
+   "sets learn": true,
+   "told map exact": 1.0,
+   "untold map exact": 0.9678861788617886,
+   "untold set f1": 0.6505734571272529
+  },
+  "ridge_map_on_codes_perm_untold": 1.0,
+  "snap": {
+   "maps learn": true,
+   "sets learn": true,
+   "told map exact": 0.9836601307189542,
+   "untold map exact": 0.9276422764227642,
+   "untold set f1": 0.9760381009078732
+  },
+  "u_to_linear_norm_ratio_mean": 0.002481024246662855
+ },
+ "v4-51/res-l0.1": {
+  "heads": {
+   "maps learn": true,
+   "sets learn": true,
+   "told map exact": 1.0,
+   "untold map exact": 0.9939024390243902,
+   "untold set f1": 0.8317939378170938
+  },
+  "ridge_map_on_codes_perm_untold": 1.0,
+  "snap": {
+   "maps learn": true,
+   "sets learn": true,
+   "told map exact": 0.9820261437908496,
+   "untold map exact": 0.9467479674796748,
+   "untold set f1": 0.9913832199546485
+  },
+  "u_to_linear_norm_ratio_mean": 0.00017119025869760662
+ },
+ "v5-819/base": {
+  "heads": {
+   "cond": {
+    "handles": true,
+    "untold map exact": 0.9390243902439024,
+    "untold set f1": 0.8742429640185251
+   },
+   "parity": {
+    "handles": true,
+    "untold map exact": 0.998780487804878,
+    "untold set f1": 0.8030605455755156
+   },
+   "perm": {
+    "handles": true,
+    "untold map exact": 1.0,
+    "untold set f1": 0.9698403311649911
+   }
+  },
+  "ridge_map_on_codes_perm_untold": 1.0,
+  "snap": {
+   "cond": {
+    "handles": false,
+    "untold map exact": 0.7939024390243903,
+    "untold set f1": 0.3638515012572105
+   },
+   "parity": {
+    "handles": false,
+    "untold map exact": 0.1951219512195122,
+    "untold set f1": 0.2829819103583362
+   },
+   "perm": {
+    "handles": true,
+    "untold map exact": 1.0,
+    "untold set f1": 1.0
+   }
+  }
+ },
+ "v5-819/res-l0.01": {
+  "heads": {
+   "cond": {
+    "handles": true,
+    "untold map exact": 1.0,
+    "untold set f1": 0.7618457726850418
+   },
+   "parity": {
+    "handles": false,
+    "untold map exact": 0.4975609756097561,
+    "untold set f1": 0.7451456310679612
+   },
+   "perm": {
+    "handles": true,
+    "untold map exact": 1.0,
+    "untold set f1": 1.0
+   }
+  },
+  "ridge_map_on_codes_perm_untold": 1.0,
+  "snap": {
+   "cond": {
+    "handles": true,
+    "untold map exact": 1.0,
+    "untold set f1": 0.3986387943607195
+   },
+   "parity": {
+    "handles": false,
+    "untold map exact": 0.0,
+    "untold set f1": 0.5626575028636884
+   },
+   "perm": {
+    "handles": true,
+    "untold map exact": 1.0,
+    "untold set f1": 1.0
+   }
+  },
+  "u_to_linear_norm_ratio_mean": 0.4873694181442261
+ },
+ "v5-819/res-l0.1": {
+  "heads": {
+   "cond": {
+    "handles": true,
+    "untold map exact": 1.0,
+    "untold set f1": 1.0
+   },
+   "parity": {
+    "handles": false,
+    "untold map exact": 0.0,
+    "untold set f1": 0.09664725326617346
+   },
+   "perm": {
+    "handles": true,
+    "untold map exact": 1.0,
+    "untold set f1": 1.0
+   }
+  },
+  "ridge_map_on_codes_perm_untold": 1.0,
+  "snap": {
+   "cond": {
+    "handles": true,
+    "untold map exact": 1.0,
+    "untold set f1": 0.26533924899902606
+   },
+   "parity": {
+    "handles": false,
+    "untold map exact": 0.0,
+    "untold set f1": 0.12072018890200709
+   },
+   "perm": {
+    "handles": true,
+    "untold map exact": 1.0,
+    "untold set f1": 1.0
+   }
+  },
+  "u_to_linear_norm_ratio_mean": 0.0006105214124545455
+ }
+}

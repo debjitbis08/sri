@@ -1,0 +1,111 @@
+{
+ "K": 4,
+ "arm": "base",
+ "checkpoint": "runs/memory-interface-general-probe/states/v4-51-base.pt",
+ "fixture": "v4-51",
+ "heads_curve": [
+  {
+   "loss": 0.007208478637039661,
+   "map_exact_told": 0.06535947712418301,
+   "map_exact_untold": 0.22235772357723577,
+   "set_f1_untold": 0.1906054437155998,
+   "update": 8000
+  },
+  {
+   "loss": 0.009310412220656872,
+   "map_exact_told": 0.06535947712418301,
+   "map_exact_untold": 0.11178861788617886,
+   "set_f1_untold": 0.1898619035805838,
+   "update": 16000
+  },
+  {
+   "loss": 0.001847215578891337,
+   "map_exact_told": 0.6993464052287581,
+   "map_exact_untold": 0.06138211382113821,
+   "set_f1_untold": 0.16143642834034294,
+   "update": 24000
+  },
+  {
+   "loss": 0.00033876989618875086,
+   "map_exact_told": 1.0,
+   "map_exact_untold": 0.028455284552845527,
+   "set_f1_untold": 0.1044806937848441,
+   "update": 32000
+  },
+  {
+   "loss": 1.686391442490276e-05,
+   "map_exact_told": 1.0,
+   "map_exact_untold": 0.016666666666666666,
+   "set_f1_untold": 0.06792975970425139,
+   "update": 40000
+  },
+  {
+   "loss": 5.562350452237297e-06,
+   "map_exact_told": 1.0,
+   "map_exact_untold": 0.012601626016260163,
+   "set_f1_untold": 0.05996222851746931,
+   "update": 48000
+  }
+ ],
+ "lambda": null,
+ "pred_curve": [
+  {
+   "loss": 0.00885110255330801,
+   "update": 8000
+  },
+  {
+   "loss": 0.003519043792039156,
+   "update": 16000
+  },
+  {
+   "loss": 0.0025780817959457636,
+   "update": 24000
+  },
+  {
+   "loss": 0.0020249972585588694,
+   "update": 32000
+  },
+  {
+   "loss": 0.002315488876774907,
+   "update": 40000
+  },
+  {
+   "loss": 0.0025185439735651016,
+   "update": 48000
+  }
+ ],
+ "reads": {
+  "all/heads_map_exact_told": 1.0,
+  "all/heads_map_exact_untold": 0.012601626016260163,
+  "all/heads_map_f1_told": 1.0,
+  "all/heads_map_f1_untold": 0.08541600759253401,
+  "all/heads_map_fn_per_row_told": 0.0,
+  "all/heads_map_fn_per_row_untold": 0.9451219512195121,
+  "all/heads_map_fp_per_row_told": 0.0,
+  "all/heads_map_fp_per_row_untold": 0.23008130081300812,
+  "all/heads_map_top1_told": 1.0,
+  "all/heads_map_top1_untold": 0.09471544715447154,
+  "all/heads_set_exact_told": 1.0,
+  "all/heads_set_exact_untold": 0.0006097560975609756,
+  "all/heads_set_f1_told": 1.0,
+  "all/heads_set_f1_untold": 0.05996222851746931,
+  "all/snap_map_exact_told": 0.9264705882352942,
+  "all/snap_map_exact_untold": 0.0008130081300813008,
+  "all/snap_map_f1_told": 0.963021243115657,
+  "all/snap_map_f1_untold": 0.02680067001675042,
+  "all/snap_map_fn_per_row_told": 0.0,
+  "all/snap_map_fn_per_row_untold": 0.983739837398374,
+  "all/snap_map_fp_per_row_told": 0.07679738562091504,
+  "all/snap_map_fp_per_row_untold": 0.19715447154471544,
+  "all/snap_map_top1_told": 1.0,
+  "all/snap_map_top1_untold": 0.021544715447154472,
+  "all/snap_set_exact_told": 0.5686274509803921,
+  "all/snap_set_exact_untold": 0.0,
+  "all/snap_set_f1_told": 0.8242424242424242,
+  "all/snap_set_f1_untold": 0.04882673619341076,
+  "ridge_map_on_codes_perm_untold": 0.3829268292682927
+ },
+ "seed": 520,
+ "told_rows_per_relation": 51,
+ "updates_each": 48000
+}

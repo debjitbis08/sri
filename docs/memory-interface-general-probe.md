@@ -85,3 +85,58 @@ memory, against the heads' full scoring O(R · K · H · d² + K · n · d) per 
 Per fit `reports/memory-interface-general-probe-<fixture>-<arm>-runtime.json` (heads, predictor and read phases);
 results in the matching `.json` and `-summary.json`. Smoke: 4 runs × 200 + 200 updates, about 3 s heads and 1.2 s
 predictor each, GPU peak 191 MB. Estimate: 6 fits, three at a time, about 50 min wall.
+
+## Results (probe seed 520; one seed, selection read on untold rows)
+
+**No arm passes both**, for either learner (`reports/memory-interface-general-probe-summary.json`). The trade-off
+is the one expected: the penalty that stops the encoder warping at 51 rows also stops it learning parity at 819.
+
+Untold rows. "maps" = map exact, "sets" = set F1; per family at `v5-819` = untold map exact (told in brackets where it
+decides the reading).
+
+| arm | learner | v4-51 maps | v4-51 sets | v5 perm | v5 parity | v5 cond | passes both |
+|---|---|---|---|---|---|---|---|
+| res-l0.1 | heads | 0.994 | 0.832 | 1.000 | 0.000 (told 0.000) | 1.000 | no |
+| res-l0.1 | snap | 0.947 | 0.991 | 1.000 | 0.000 | 1.000 | no |
+| res-l0.01 | heads | 0.968 | 0.651 | 1.000 | 0.498 (told 0.516) | 1.000 | no |
+| res-l0.01 | snap | 0.928 | 0.976 | 1.000 | 0.000 | 1.000 | no |
+| base | heads | 0.013 | 0.060 | 1.000 | 0.999 | 0.939 | no |
+| base | snap | 0.001 | 0.049 | 1.000 | 0.195 | 0.794 | no |
+
+References: `kb4-lin` heads at 51 rows 1.000 / 0.787; v5 gated heads 1.000 / 1.000 / 0.959 and MLP snap 0.91 / 0.86 /
+0.85 (seeds 540–542).
+
+Other reads:
+
+- **Encoder.** Ridge map on codes (untold perm maps): 1.000 in every arm except `v4-51/base` (0.383, warped).
+  |u| / |linear|: `v4-51` 0.000 (λ 0.1) and 0.002 (λ 0.01); `v5-819` 0.001 (λ 0.1) and 0.487 (λ 0.01). At λ = 0.01
+  the nonlinear part stays off where the world is linear and grows where parity needs it: the property the design
+  wanted. But parity is underfit there (told 0.516, top-1 0.83), not memorised, at 48,000 updates.
+- **λ = 0.1** cannot fit parity's told rows at all (0.000): the nonlinear part is suppressed and parity is not
+  linear in the features.
+- **`base` heads** (K = 4 bilinear heads on v4's nonlinear sense) match v5's gated heads on all three families at
+  819 rows, so the K-branch readout costs nothing there; the 51-row failure is the encoder's.
+- **Snap at `v5-819`.** The K-query snap ranks the answer first on parity in `base` (top-1 1.000) but returns 1.9
+  extra answers per row (parity) and 0.44 (cond): a threshold failure, as in `mix-lin`; untested whether told-row
+  calibration repairs it. Under λ = 0.01 its parity top-1 is 0.79 with 2.5 extra answers per row. At 51 rows the
+  snap is the better set learner (0.98–0.99 against the heads' 0.65–0.83) and the worse map learner, so its errors
+  are not the heads' errors on this seed.
+
+### Reading
+
+The single architecture does not exist yet on this evidence: λ is the knob, and neither value tried satisfies both
+fixtures. λ = 0.01 is the nearest arm (passes `v4-51`, perm and cond, parity half-fitted with the nonlinear part
+growing), so the open question is whether parity's underfit at λ = 0.01 is a training-length limit or a penalty limit.
+Answering that on seed 520 is more tuning of the probe seed; per the plan, no further arms were run.
+
+### Computation (measured; timing in the `-runtime.json` files)
+
+| phase | per fit (wall, s) | fits |
+|---|---|---|
+| heads, 48,000 updates | 1,201–1,204 | 6 |
+| predictor, 48,000 updates | 919 | 6 |
+| reads | 1.2–1.6 | 6 |
+
+Fits ran three at a time on one GTX 1650 (per-fit times are under that sharing), two batches, about 71 min wall in
+all; GPU peak 191 MB per fit; peak RSS 1.5 GB. Parameters: heads 284,773 (`base`) / 285,477 (residual), predictor
+327,760. All 6 fits count as selection cost for any arm carried forward, on top of the 21 diagnostic fits.
