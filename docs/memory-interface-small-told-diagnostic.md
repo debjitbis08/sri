@@ -230,27 +230,95 @@ on the readout that learns.
 - **Regularising the gates does not make them learn.** Decay on the gate biases changes nothing (`lin-hbwd` 0.22, as
   `lin`). Strong decay or fewer forms stop the gated heads fitting at all (told 0.000). The gated readout fits told
   sets (0.995) and misranks untold maps: it memorises through the gates on linear codes too.
-- **The mixed readout learns maps but is under-fitted.** `mix-lin` ranks every untold answer first and is still rising
-  at the end (untold 0.55 → 0.64 over the last 24k updates, told 0.71). Its gated part, at decay 0.5, fits sets no
-  better than the bilinear form alone (told set F1 0.135).
-- **Reconstruction with small codes stops the warping.** With a nonlinear encoder, d = 16 and the reconstruction
-  loss, the codes stay map-linear (ridge 0.99 against 0.40 for `bil-base` and 0.68 for `recon` at d = 64), and the
-  bilinear readout reaches 0.365 untold, under-fitted (told 0.64, still rising). This supports the reviewer's
-  free-dimension account of the `recon` failure. Adding the decayed gated path (`mix-recon16`) loses it.
+- **The mixed readout ranks every untold map answer first but returns extra answers** (top-1 1.00, false negatives
+  0.00, false positives 0.90 per row; told exact only 0.71). Untold exact is flat over the last 8k updates (0.634,
+  0.639, 0.637), as the cosine schedule ends; whether more updates would raise it is untested. Its gated part, at
+  decay 0.5, fits sets no better than the bilinear form alone (told set F1 0.135). The post hoc read below finds the
+  shortfall is mostly the threshold.
+- **Small codes with reconstruction preserve the map structure.** With a nonlinear encoder, d = 16 and the
+  reconstruction loss, the ridge map from source to answer code still answers 0.99 of untold rows (`bil-base` 0.40,
+  `recon` at d = 64 0.68). A ridge map near 1 shows the map structure survives; it does not show the codes are linear
+  in the features. The bilinear readout reaches only 0.365 untold with told 0.64 (flat to falling over the last 8k
+  updates: 0.370 → 0.365 untold, 0.654 → 0.637 told). The arm changes the dimension and adds reconstruction at once, so
+  the free-dimension account of `recon`'s failure is consistent with it but not isolated: that needs `bil-recon64`
+  (reconstruction, d = 64) and `bil-base16` (d = 16, no reconstruction). Adding the decayed gated path
+  (`mix-recon16`) loses the structure (0.90) and does not fit.
 - **No arm learns sets from 51 rows.** The best untold set F1 is 0.18–0.29 (`lin-hbwd`, `bil-good-codes` peak).
-- Several arms are still improving at the end of the cosine schedule, so their end values are lower bounds on what
-  the same arm reaches with more updates.
+- The wave 3 deferral of calibrated-loss arms rested on `bil-lin`'s small threshold error; `mix-lin` shows the
+  threshold can be the main error in another readout.
+
+## Post hoc: thresholds and readout paths (2026-11-26, after review)
+
+Asked in review: why `mix-lin` returns extra answers when it ranks every answer first. Runner
+`experiments/memory_interface_small_told_threshold_posthoc.py`, report
+`reports/memory-interface-small-told-threshold-posthoc.json` (timing in `-runtime.json`). Saved states, no training.
+Thresholds: one global τ, or one per relation, chosen on told rows (maximising told exact; midpoint of the maximising
+range), read on untold rows; the same chosen on untold rows is an oracle, a diagnostic only. Paths of `mix-lin`:
+`bilinear` = the per-relation bilinear form plus the shared relation bias; `gated` = the gated forms plus the same
+bias; `sum` = the trained readout. Untold map rows unless stated.
+
+| arm / path | answer above every distractor | exact at 0 | exact, global τ from told | exact, per-relation τ from told | oracle global / per relation | untold set F1 at 0 / per-relation τ |
+|---|---|---|---|---|---|---|
+| `mix-lin` sum | **1.000** | 0.637 | **0.916** | **0.934** | 0.978 / 0.984 | 0.104 / 0.244 |
+| `mix-lin` bilinear path only | 1.000 | 0.000 | 0.749 | 0.795 | 0.761 / 0.817 | 0.008 / 0.008 |
+| `mix-lin` gated path only | 0.061 | 0.000 | 0.007 | 0.006 | 0.007 / 0.014 | 0.000 / 0.102 |
+| `bil-lin` | 1.000 | 0.969 | 0.989 | 0.990 | 0.999 / 1.000 | 0.041 / 0.044 |
+| `bil-recon16` | 0.926 | 0.365 | 0.350 | 0.376 | 0.427 / 0.455 | 0.091 / 0.113 |
+
+**Readings [read, one seed].**
+- **`mix-lin`'s map failure is a threshold failure, recoverable from told rows.** The answer is above every distractor
+  on every untold row, and a single threshold chosen on told rows gives 0.916 (per relation 0.934). The trained bias
+  sits too low because told rows are not fitted at 0 (told exact 0.71). No single threshold is exact on every row
+  (oracle 0.978): score scales differ across sources.
+- **The ranking is in the bilinear path; the gated path shifts scores.** The bilinear path alone ranks every answer
+  first, but at 0 it accepts about 480 entities per row, so the gated path supplies most of the offset. With a
+  told-chosen threshold the sum beats the bilinear path alone (0.92 against 0.75), so the gated path also improves
+  separability; on its own it ranks 6% of answers first. It does not disrupt the map scores, and it carries no useful
+  set prediction (untold set answers above every distractor 0.15 for the sum, 0.01 gated alone).
+- **`bil-recon16` is not a threshold problem.** Thresholds do not help (0.35–0.38; oracle 0.43–0.46) and 7% of answers
+  are misranked: it fails in ranking and fit.
+- **Sets fail in ranking in every arm**, not in the threshold: the weakest answer is above every distractor on 0.5–15%
+  of untold set rows.
 
 ## Where the 51-row memorisation sits (after four waves)
 
 1. **The encoder warps.** A learned nonlinear encoder bends its feature-linear initial codes to fit about two told
    rows per entity, under every readout. Weight decay cannot stop it (normalised codes are scale-invariant).
-   Reconstruction at d = 64 leaves 54 free dimensions. Reconstruction at d = 16 keeps the codes linear.
+   Reconstruction at d = 64 leaves 54 free dimensions. Reconstruction at d = 16 preserves the map structure (ridge
+   0.99), but that arm changes two things at once and its readout fits poorly (0.365).
 2. **The gated readout memorises even on linear codes.** It fits told rows with the gates and misranks untold ones
    (top-1 0.61). The pure bilinear readout does not (0.969 with a trained linear encoder), and needs a trained encoder
-   to separate answers by a single bias.
+   to separate answers by a single bias. Adding a decayed gated path (`mix-lin`) keeps the ranking exact and loses
+   the threshold (0.637 at 0, 0.92–0.93 at a told-chosen threshold).
 3. **Sets need a nonlinearity that 51 rows do not yet teach.** The bilinear readout cannot represent a union of two
    maps; the gated part that could memorises or, under strong decay, does not fit.
 
-Total cost of the diagnostic so far: 18 arm fits, three sharing the GPU at a time; summed arm wall time 7,221 s (waves 1–2), 5,561 s (wave 3), 6,209 s (wave 4), about 1.1 hours of wall per wave pair; GTX 1650;
-post hoc reads under 5 minutes. All on probe seed 520 with arms read on untold rows: nothing here is confirmed.
+## Computation
+
+Timing is in separate files: `reports/memory-interface-small-told-diagnostic[-w3|-w4]-<arm>-runtime.json` (moved out of
+the arm reports after review, values unchanged) and `-threshold-posthoc-runtime.json`; the v4 post hoc reads did not
+record timing.
+
+| phase | fits or reads | summed arm wall (s) | summed CPU (s) | GPU peak per arm |
+|---|---|---|---|---|
+| waves 1–2 | 6 fits × 48,000 updates | 7,221 | 7,220 | 265 MB |
+| wave 3 | 6 fits | 5,561 | 5,560 | 265 MB |
+| wave 4 | 6 fits | 6,209 | 6,209 | 267 MB |
+| threshold post hoc | 3 states, 20 relations, 1,201 thresholds | 23 | — | — |
+| smoke runs | 12 × 200 updates | about 70 (not recorded per run) | — | — |
+
+Three arms shared one GTX 1650 at a time (about 40 min wall per wave). Every arm is a diagnostic read on the untold
+rows, so all 18 fits are selection cost for any remedy carried to a contract.
+
+**Storage (float32, per arm).** Parameters: gated forms H · d² (64 · 64² = 262,144), relation codes R · (2H + 1) =
+2,580, encoder P · 128 + 128 · d + biases (9,664 at d = 64), linear encoder P · d (640), mixed readout's forms R · d²
+(81,920 at d = 64, 5,120 at d = 16). Saved states 0.14–1.47 MB (they include the fixed features z, 1,024 · 10, and
+unused encoder weights in the linear arms). AdamW keeps two moments per trained parameter (2× parameter bytes).
+Training workspace is dominated by the logits for all relations over a batch against all entities, R · B · n
+(20 · 64 · 1,024 floats, about 5 MB), and by the gate activations H · B · n per direction (64 · 64 · 1,024 floats,
+about 17 MB each, several kept for the backward pass); measured peak 265 MB per arm. No raw samples are stored beyond the
+told masks.
+
+**Time per update (heads).** Gated forms O(B · H · d² + R · B · H · n · d) for the H forms against all n entities
+(a 64 × 64 × 1,024 × 64 contraction per direction); the pure bilinear readout has the same contractions without the
+sigmoid; the mixed readout adds O(R · B · d² + R · B · n · d). Reconstruction adds O(n · d · P) per update.

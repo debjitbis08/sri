@@ -199,14 +199,16 @@ def run(arm):
     ck.parent.mkdir(parents=True, exist_ok=True)
     torch.save({k: v.cpu() for k, v in model.state_dict().items()}, ck)
     out = {'config': {k: v for k, v in cfg.items()}, 'D': MI.D, 'H': MI.H, 'checkpoint': str(ck.relative_to(MI.ROOT)), 'arm': arm, 'seed': SEED, 'n': N, 'told_rows_per_relation': int(round(FRAC * N)), 'updates': T,
-           'end': curve[-1], 'curve': curve,
-           'runtime': {'scope': 'nondeterministic timing', 'wall_seconds': time.perf_counter() - t0,
+           'end': curve[-1], 'curve': curve}
+    rt = {'scope': 'nondeterministic timing', 'arm': arm, **{'wall_seconds': time.perf_counter() - t0,
                        'cpu_seconds': time.process_time() - c0, 'device': str(MI.DEV),
                        'gpu_peak_bytes': torch.cuda.max_memory_allocated() if MI.DEV.type == 'cuda' else None,
                        'peak_rss_kib': resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
                        'revision': MI.X.git('rev-parse', 'HEAD'),
                        'dirty_including_untracked': bool(MI.X.git('status', '--porcelain')),
                        'runner_sha256': MI.nc.sha256(__file__), 'torch': torch.__version__}}
+    DUR.atomic_write(str(path).replace('.json', '-runtime.json'), json.dumps(DUR.roundtrip(rt), sort_keys=True,
+                                                                             indent=1).encode())
     DUR.atomic_write(str(path), json.dumps(DUR.roundtrip(out), sort_keys=True, indent=1).encode())
 
 
@@ -222,8 +224,8 @@ def summary():
                                                           'feature_decode', 'linear_reader_codes',
                                                           'heads_rank_median')},
                    'best_untold': best['map_exact_untold'], 'best_update': best['update'],
-                   'wall_seconds': r['runtime']['wall_seconds']}
-    out = {'arms': rows, 'total_wall_seconds': sum(x['wall_seconds'] for x in rows.values())}
+                   }
+    out = {'arms': rows}
     DUR.atomic_write(str(MI.ROOT / 'reports' / f'{NAME}-summary.json'),
                      json.dumps(DUR.roundtrip(out), sort_keys=True, indent=1).encode())
     print(json.dumps(DUR.roundtrip(out), indent=1))
