@@ -115,3 +115,46 @@ there. The finished `rand-lin` and `good-codes` arms have median answer rank 0 w
 same under-threshold pattern may apply to them; their states were not saved, so this is unread. This repeats the
 project's earlier finding that a fixed threshold fails on untold rows ([threshold calibration
 v1](set-operators-threshold-calibration-v1-results.md)).
+
+## Waves 1–2: results (2026-11-26)
+
+Six arms, `reports/memory-interface-small-told-diagnostic-<arm>.json` and `-summary.json`. End of training (48,000
+updates); peak in brackets where it differs.
+
+| arm | reading | told map exact | untold map exact | ridge map on codes | features decodable | median answer rank |
+|---|---|---|---|---|---|---|
+| `base` | memorises | 1.000 | 0.001 (0.069 at 4k) | 0.72 → 0.03 | 0.95 | 1 → 63 |
+| `enc-wd` | memorises | 1.000 | 0.000 (0.111 at 8k) | 0.95 → 0.05 | 0.92 | 0 → 30 |
+| `recon` | memorises | 1.000 | 0.011 (0.154 at 4k) | 0.99 → 0.68 | 1.00 | 1 |
+| `lin` | partial | 1.000 | 0.230 (0.233) | 1.00 | 1.00 | 0 |
+| `rand-lin` | partial | 0.887 | 0.207 | 1.00 | 1.00 | 0 |
+| `good-codes` | partial | 1.000 | 0.117 (0.140 at 8k) | 1.00 | 1.00 | 0 |
+
+**Readings [read, one seed].**
+- **Two failures, not one.** Learned nonlinear encoders (`base`, `enc-wd`) lose their feature-linear codes while
+  fitting the told rows, and the answer rank degrades with them. Where the codes stay feature-linear (`lin`,
+  `rand-lin`, `good-codes`) the answer is ranked first on most untold rows, but untold exact stops at 0.12–0.23. That
+  is the readout's limit, as the reviewer predicted. Encoder fixes alone cannot pass it.
+- **Encoder decay does not protect the encoder.** It delays the warping (ridge map 0.95 at 8k), then warps it as far.
+- **Reconstruction keeps the features in the codes, but not the geometry.** Features stay linearly decodable from the
+  codes (1.00), yet the ridge map from source code to answer code falls to 0.68. Reconstruction requires z to be a
+  linear function of the code, not the code a linear function of z. Extra nonlinear directions are free.
+- **Early stopping helps little.** The best untold point is 0.07–0.15 in the warping arms.
+
+## Wave 3 (queued after waves 1–2)
+
+Report prefix `memory-interface-small-told-diagnostic-w3-`, states saved, with new reads on untold map rows: top-1,
+predicted set size, false negatives and false positives per row. `bil-` arms replace the heads' gated forms with pure
+bilinear ones (the sigmoid and gate biases removed; the score is linear in each code, a single bilinear form per
+relation). Decay as before on the forms and relation codes.
+
+| arm | question |
+|---|---|
+| `rand-lin`, `good-codes` | reruns with the new reads: are their misses right answers below 0, as at 205 rows in v4? |
+| `bil-rand-lin`, `bil-good-codes` | does a readout with no gates learn from 51 rows on feature-linear codes (the ridge map does)? |
+| `bil-lin` | the same with a trained linear encoder (fully learned) |
+| `bil-base` | with v4's nonlinear encoder: does a simpler readout also stop the encoder warping? |
+
+Readings as for waves 1–2. **Expected [hypothesis]:** `bil-rand-lin`, `bil-good-codes` and `bil-lin` learn;
+`bil-base` not predicted. A pure bilinear form cannot represent v5's parity and conditional families on
+feature-linear codes [derived from v5's prior-work note], so a gate-free readout is a locus test, not a remedy.

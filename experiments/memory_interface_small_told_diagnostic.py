@@ -34,8 +34,11 @@ from experiments import memory_interface_v4_small_told_posthoc as PH
 
 MI, TF, N = V4.MI, V4.TF, V4.N
 SEED, FRAC, N_EVAL, LAM = 520, 0.05, 12, 0.1
-NAME = 'memory-interface-small-told-diagnostic' + ('-smoke' if MI.SMOKE else '')
-ARMS = ('base', 'enc-wd', 'lin', 'recon', 'rand-lin', 'good-codes')
+import os
+WAVE = os.environ.get('EV_WAVE', '')                              # '3': wave 3 (reads below, states saved)
+NAME = 'memory-interface-small-told-diagnostic' + ('-w' + WAVE if WAVE else '') + ('-smoke' if MI.SMOKE else '')
+ARMS = (('rand-lin', 'good-codes', 'bil-rand-lin', 'bil-good-codes', 'bil-lin', 'bil-base') if WAVE == '3'
+        else ('base', 'enc-wd', 'lin', 'recon', 'rand-lin', 'good-codes'))
 GOOD = MI.ROOT / 'runs/memory-interface-v3-stabilisation-probe/E-h-wdBC-lr3e-3-g1.pt'
 
 
@@ -44,6 +47,10 @@ class Arm(MI.Heads):
 
     def __init__(self, arm, n_rel, seed):
         super().__init__(N, n_rel, seed)
+        self.bil = arm.startswith('bil-')                        # wave 3: pure bilinear readout (no gates)
+        arm = arm[4:] if self.bil else arm
+        if self.bil:
+            self.hb.requires_grad_(False)
         self.arm = arm
         self.gain.requires_grad_(False)
         P = self.z.shape[1]
@@ -71,6 +78,19 @@ class Arm(MI.Heads):
             return self.fixed
         return super().E
 
+    def logits(self, rel, src, cand=None):
+        if not self.bil:
+            return super().logits(rel, src, cand)
+        assert cand is None
+        E = self.E
+        Es, H = E[src], self.B.shape[0]
+        Gf = torch.einsum('shd,cd->hsc', torch.einsum('hde,se->shd', self.B, Es), E)
+        Gb = torch.einsum('shd,cd->hsc', torch.einsum('hed,se->shd', self.B, Es), E)
+        c = self.code[rel] if not isinstance(rel, int) else self.code[rel][None]
+        out = (torch.einsum('rh,hsc->rsc', c[:, :H], Gf) + torch.einsum('rh,hsc->rsc', c[:, H:2 * H], Gb)
+               + c[:, -1, None, None])
+        return out[0] if isinstance(rel, int) else out
+
 
 def reads(model, R, train, ev, kinds):
     maps = [i for i, k in enumerate(kinds) if k == 'map']
@@ -97,12 +117,20 @@ def reads(model, R, train, ev, kinds):
         one = lambda i: torch.cat([E[i], torch.ones(len(i), 1, device=MI.DEV)], 1)
         out['feature_decode'] = float(((one(b) @ PH.ridge_map(one(a), z[a], LAM)).sign() == z[b]).float().mean())
         out['linear_reader_codes'] = PH.linear_reader(E, R, train, ev, maps, LAM)
-        ranks = []
+        ranks, top1, size, fn, fp = [], [], [], [], []
         for r in maps:
             un = torch.nonzero(~ev[r])[:, 0]
             lg = model.logits(r, un)
-            ranks.append((lg > lg.gather(1, R[r, un].float().argmax(1)[:, None])).sum(1).float())
+            y = R[r, un]
+            ranks.append((lg > lg.gather(1, y.float().argmax(1)[:, None])).sum(1).float())
+            top1.append(y.gather(1, lg.argmax(1, keepdim=True))[:, 0].float())
+            size.append((lg > 0).sum(1).float()); fn.append((~(lg > 0) & y).sum(1).float())
+            fp.append(((lg > 0) & ~y).sum(1).float())
         out['heads_rank_median'] = float(torch.cat(ranks).median())
+        out['map_top1_untold'] = float(torch.cat(top1).mean())
+        out['map_set_size_untold'] = float(torch.cat(size).mean())
+        out['map_fn_per_row_untold'] = float(torch.cat(fn).mean())
+        out['map_fp_per_row_untold'] = float(torch.cat(fp).mean())
     return out
 
 
@@ -143,7 +171,10 @@ def run(arm):
                           **({'recon_mse': float(rec)} if arm == 'recon' else {}),
                           **reads(model, R, train, ev, kinds)})
             print(arm, t + 1, {k: round(v, 4) for k, v in curve[-1].items() if k != 'update'}, flush=True)
-    out = {'arm': arm, 'seed': SEED, 'n': N, 'told_rows_per_relation': int(round(FRAC * N)), 'updates': T,
+    ck = MI.ROOT / 'runs' / NAME / 'states' / f'{arm}.pt'
+    ck.parent.mkdir(parents=True, exist_ok=True)
+    torch.save({k: v.cpu() for k, v in model.state_dict().items()}, ck)
+    out = {'checkpoint': str(ck.relative_to(MI.ROOT)), 'arm': arm, 'seed': SEED, 'n': N, 'told_rows_per_relation': int(round(FRAC * N)), 'updates': T,
            'end': curve[-1], 'curve': curve,
            'runtime': {'scope': 'nondeterministic timing', 'wall_seconds': time.perf_counter() - t0,
                        'cpu_seconds': time.process_time() - c0, 'device': str(MI.DEV),

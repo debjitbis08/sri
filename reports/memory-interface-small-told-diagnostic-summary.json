@@ -1,0 +1,77 @@
+{
+ "arms": {
+  "base": {
+   "best_untold": 0.06910569105691057,
+   "best_update": 4000,
+   "feature_decode": 0.9462890625,
+   "heads_rank_median": 63.0,
+   "linear_reader_codes": 0.032926829268292684,
+   "map_exact_told": 1.0,
+   "map_exact_untold": 0.0012195121951219512,
+   "reading": "memorises",
+   "set_f1_untold": 0.0017548990933021352,
+   "wall_seconds": 1160.2035508288536
+  },
+  "enc-wd": {
+   "best_untold": 0.11097560975609756,
+   "best_update": 8000,
+   "feature_decode": 0.9195312857627869,
+   "heads_rank_median": 30.0,
+   "linear_reader_codes": 0.046747967479674794,
+   "map_exact_told": 1.0,
+   "map_exact_untold": 0.0004065040650406504,
+   "reading": "memorises",
+   "set_f1_untold": 0.004008016032064128,
+   "wall_seconds": 1246.8837140752003
+  },
+  "good-codes": {
+   "best_untold": 0.1402439024390244,
+   "best_update": 8000,
+   "feature_decode": 1.0,
+   "heads_rank_median": 0.0,
+   "linear_reader_codes": 0.9995934959349594,
+   "map_exact_told": 1.0,
+   "map_exact_untold": 0.11707317073170732,
+   "reading": "partial",
+   "set_f1_untold": 0.23856548856548856,
+   "wall_seconds": 1160.1368074640632
+  },
+  "lin": {
+   "best_untold": 0.23252032520325203,
+   "best_update": 24000,
+   "feature_decode": 1.0,
+   "heads_rank_median": 0.0,
+   "linear_reader_codes": 1.0,
+   "map_exact_told": 1.0,
+   "map_exact_untold": 0.2304878048780488,
+   "reading": "partial",
+   "set_f1_untold": 0.18194192377495463,
+   "wall_seconds": 1246.7926188770216
+  },
+  "rand-lin": {
+   "best_untold": 0.20691056910569106,
+   "best_update": 40000,
+   "feature_decode": 1.0,
+   "heads_rank_median": 0.0,
+   "linear_reader_codes": 1.0,
+   "map_exact_told": 0.8872549019607843,
+   "map_exact_untold": 0.20691056910569106,
+   "reading": "partial",
+   "set_f1_untold": 0.18299565177167176,
+   "wall_seconds": 1160.215290858876
+  },
+  "recon": {
+   "best_untold": 0.15447154471544716,
+   "best_update": 4000,
+   "feature_decode": 1.0,
+   "heads_rank_median": 1.0,
+   "linear_reader_codes": 0.6821138211382114,
+   "map_exact_told": 1.0,
+   "map_exact_untold": 0.011382113821138212,
+   "reading": "memorises",
+   "set_f1_untold": 0.06619755016940318,
+   "wall_seconds": 1246.8991946468595
+  }
+ },
+ "total_wall_seconds": 7221.131176750874
+}
