@@ -1,0 +1,190 @@
+{
+ "aggregate_worker_cpu_seconds": 6353.261572661,
+ "command": "/home/debjit/code/sri/experiments/memory_interface_v6.py",
+ "contract_sha256": "3099113d0c2bd120d31f2b4313b2cc7d31b17a81019cbe388cd2a98d9cfee929",
+ "device": "cuda",
+ "dirty_including_untracked": true,
+ "dtype": "float32",
+ "fits": 9,
+ "gpu": "NVIDIA GeForce GTX 1650",
+ "largest_child_peak_rss_kib": 2663204,
+ "python": "3.12.3 (main, Jun 19 2026, 12:46:00) [GCC 13.3.0]",
+ "revision": "5f4429d9d53699fcba3ed9fe9e496ed7a246aeca",
+ "runner_sha256": "e46f21753f05ed03f45944869fb0253a5e8014376a7504f1fac04de2cf97a09d",
+ "scope": "nondeterministic timing",
+ "seed_policy": "seeds (520,); world seed*10+n, heads seed+1000, predictor seed+2000 (as v3)",
+ "selection": "arms and settings from the general probe and diagnostic on seed 520 (costs there); the replaced adaptive rule was run twice on seed 520 (runs/memory-interface-v6-lambda-check, about 1,690 s wall each); the escalate rule was not run on any seed before freezing",
+ "tasks": {
+  "control-f0.05-seed520": {
+   "chain_wall_seconds": 0.01269715977832675,
+   "cpu_seconds": 8.35056003,
+   "device": "cuda",
+   "escalation_check_wall_seconds": null,
+   "gpu_peak_bytes": 304225792,
+   "heads_cpu_seconds": 2.596916654,
+   "heads_wall_seconds": 2.5992641320917755,
+   "parameters": {
+    "heads": 274453,
+    "pred": 346305
+   },
+   "peak_rss_kib": 1280308,
+   "pred_cpu_seconds": 1.08136609,
+   "pred_wall_seconds": 1.0812506419606507,
+   "read_cpu_seconds": 4.672274166,
+   "resumed": true,
+   "single_hop_read_wall_seconds": 4.660369756165892
+  },
+  "control-f0.2-seed520": {
+   "chain_wall_seconds": 0.012557866983115673,
+   "cpu_seconds": 8.356629992,
+   "device": "cuda",
+   "escalation_check_wall_seconds": null,
+   "gpu_peak_bytes": 304225792,
+   "heads_cpu_seconds": 2.611720161,
+   "heads_wall_seconds": 2.6124248190317303,
+   "parameters": {
+    "heads": 274453,
+    "pred": 346305
+   },
+   "peak_rss_kib": 1280744,
+   "pred_cpu_seconds": 1.0557458360000003,
+   "pred_wall_seconds": 1.0555353860836476,
+   "read_cpu_seconds": 4.6891603150000005,
+   "resumed": true,
+   "single_hop_read_wall_seconds": 4.677560004871339
+  },
+  "control-f0.8-seed520": {
+   "chain_wall_seconds": 2577.2282227058895,
+   "cpu_seconds": 2595.276541576,
+   "device": "cuda",
+   "escalation_check_wall_seconds": null,
+   "gpu_peak_bytes": 304225792,
+   "heads_cpu_seconds": 5.90198461,
+   "heads_wall_seconds": 6.199312773067504,
+   "parameters": {
+    "heads": 274453,
+    "pred": 346305
+   },
+   "peak_rss_kib": 1786572,
+   "pred_cpu_seconds": 3.424663432,
+   "pred_wall_seconds": 3.4277198978234082,
+   "read_cpu_seconds": 2585.949890294,
+   "resumed": true,
+   "single_hop_read_wall_seconds": 8.178111927118152
+  },
+  "escalate-f0.05-seed520": {
+   "chain_wall_seconds": 0.011987186037003994,
+   "cpu_seconds": 20.938393992,
+   "device": "cuda",
+   "escalation_check_wall_seconds": 2.6754774204455316,
+   "gpu_peak_bytes": 512506880,
+   "heads_cpu_seconds": 8.637104858,
+   "heads_wall_seconds": 8.869214846985415,
+   "parameters": {
+    "heads": 285477,
+    "pred": 327760
+   },
+   "peak_rss_kib": 1313804,
+   "pred_cpu_seconds": 3.737949658,
+   "pred_wall_seconds": 3.7370488790329546,
+   "read_cpu_seconds": 8.563334846000002,
+   "single_hop_read_wall_seconds": 8.55135335586965
+  },
+  "escalate-f0.2-seed520": {
+   "chain_wall_seconds": 0.011170021025463939,
+   "cpu_seconds": 20.904685790000002,
+   "device": "cuda",
+   "escalation_check_wall_seconds": 2.632908197119832,
+   "gpu_peak_bytes": 512506880,
+   "heads_cpu_seconds": 8.596490531999999,
+   "heads_wall_seconds": 8.746797665022314,
+   "parameters": {
+    "heads": 285477,
+    "pred": 327760
+   },
+   "peak_rss_kib": 1314352,
+   "pred_cpu_seconds": 3.742247948000001,
+   "pred_wall_seconds": 3.7424912420101464,
+   "read_cpu_seconds": 8.56594328,
+   "single_hop_read_wall_seconds": 8.554557755822316
+  },
+  "escalate-f0.8-seed520": {
+   "chain_wall_seconds": 786.4264174071141,
+   "cpu_seconds": 807.7131176610001,
+   "device": "cuda",
+   "escalation_check_wall_seconds": 2.6844653671141714,
+   "gpu_peak_bytes": 512506880,
+   "heads_cpu_seconds": 9.008025825999999,
+   "heads_wall_seconds": 9.160118157975376,
+   "parameters": {
+    "heads": 285477,
+    "pred": 327760
+   },
+   "peak_rss_kib": 2663204,
+   "pred_cpu_seconds": 3.6321674690000005,
+   "pred_wall_seconds": 3.635026334086433,
+   "read_cpu_seconds": 795.0729212260001,
+   "single_hop_read_wall_seconds": 8.496765994932503
+  },
+  "kb4-f0.05-seed520": {
+   "chain_wall_seconds": 0.01243963511660695,
+   "cpu_seconds": 7.0382290880000005,
+   "device": "cuda",
+   "escalation_check_wall_seconds": null,
+   "gpu_peak_bytes": 190759936,
+   "heads_cpu_seconds": 2.589691848,
+   "heads_wall_seconds": 2.5912552811205387,
+   "parameters": {
+    "heads": 284773,
+    "pred": 327760
+   },
+   "peak_rss_kib": 1271752,
+   "pred_cpu_seconds": 1.3878390299999999,
+   "pred_wall_seconds": 1.3875471698120236,
+   "read_cpu_seconds": 3.06069443,
+   "resumed": true,
+   "single_hop_read_wall_seconds": 3.0494736849796027
+  },
+  "kb4-f0.2-seed520": {
+   "chain_wall_seconds": 0.01155645796097815,
+   "cpu_seconds": 7.10858176,
+   "device": "cuda",
+   "escalation_check_wall_seconds": null,
+   "gpu_peak_bytes": 190759936,
+   "heads_cpu_seconds": 2.562953353,
+   "heads_wall_seconds": 2.565594834042713,
+   "parameters": {
+    "heads": 284773,
+    "pred": 327760
+   },
+   "peak_rss_kib": 1271504,
+   "pred_cpu_seconds": 1.394390956,
+   "pred_wall_seconds": 1.3940233569592237,
+   "read_cpu_seconds": 3.1512335109999996,
+   "resumed": true,
+   "single_hop_read_wall_seconds": 3.1408941650297493
+  },
+  "kb4-f0.8-seed520": {
+   "chain_wall_seconds": 2859.855988259893,
+   "cpu_seconds": 2877.5748327720003,
+   "device": "cuda",
+   "escalation_check_wall_seconds": null,
+   "gpu_peak_bytes": 377989632,
+   "heads_cpu_seconds": 6.092381009,
+   "heads_wall_seconds": 6.232106733834371,
+   "parameters": {
+    "heads": 284773,
+    "pred": 327760
+   },
+   "peak_rss_kib": 2205940,
+   "pred_cpu_seconds": 3.417696338999999,
+   "pred_wall_seconds": 3.417491414118558,
+   "read_cpu_seconds": 2868.0647498840003,
+   "resumed": true,
+   "single_hop_read_wall_seconds": 7.662993615027517
+  }
+ },
+ "torch": "2.14.1+cu130",
+ "wall_seconds": 808.2572697279975,
+ "workers": 3
+}

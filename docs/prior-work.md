@@ -2696,3 +2696,63 @@ informative about its input under a narrow supervised signal (autoencoder regula
 self-supervision) **[familiar]**. **[read: local]** In memory interface v4 the random encoder's codes start linear in
 the entity features, and training on 51 told rows per relation leaves them nonlinear (ridge map from codes 0.02–0.03
 of untold rows; from raw features 1.000).
+
+## K-branch bilinear readouts and adaptive capacity control (2026-11-26)
+
+For [memory interface v6](memory-interface-v6.md). No new web search; from the general probe's and diagnostic's
+reading.
+
+- **Bilinear relational scoring.** Scoring a pair by E_jᵀ M_r E_i is RESCAL (Nickel, Tresp and Kriegel 2011); building
+  each M_r from shared bases is R-GCN's basis decomposition (Schlichtkrull et al. 2018) **[familiar]**.
+- **Mixtures of low-rank scorers.** A single low-rank softmax has a rank bottleneck; a mixture of K softmaxes
+  removes it (Yang et al. 2018, "Breaking the softmax bottleneck") **[familiar]**. The K-branch readout's logsumexp
+  over K bilinear forms is a soft OR in the same spirit; a single form cannot rank a union of maps without ties
+  (diagnostic wave 3) **[derived; read: local]**.
+- **Factorised decay.** L2 decay on both factors of a product UVᵀ is equivalent at the optimum to a nuclear-norm
+  penalty on the product (Srebro, Rennie and Jaakkola 2005) **[familiar]**. **[read: local]** On seed 520 the
+  factorised snap lifted v5 parity (0.70 against 0.00) but underfit cond and sets.
+- **Constrained capacity control.** GECO (Rezende and Viola 2018) turns a weighted penalty into a constraint on
+  reconstruction error with a Lagrange multiplier updated during training **[familiar]**. Plateau-triggered schedules
+  (ReduceLROnPlateau) change a scalar when a monitored loss stops improving **[familiar]**. Zero-initialising a
+  residual branch so a network starts as its skip path is ReZero (Bachlechner et al. 2020) and Fixup (Zhang et al.
+  2019) **[familiar]**.
+- **Scale escape [derived; read: local].** A penalty on one summand inside a normalisation can be escaped by
+  shrinking all summands together: normalize(a + b) is unchanged under (a, b) → (ca, cb) while |cb|² → 0. Seen in the
+  general probe (linear path 8 → 0.26).
+
+## Escalating difficulty before changing a representation (2026-11-26)
+
+For [memory interface v6](memory-interface-v6.md)'s `escalate` arm, which replaced the adaptive penalty arm at the
+user's request: difficulty first gets an episodic store and checking, and only persistent failure, confirmed on
+held-out told rows, relaxes the penalty on the sense's nonlinear part. Searches 2026-11-26 (standard web search):
+"dynamically expandable network expand capacity only when loss above threshold", "adaptive resonance theory
+vigilance mismatch search before recruiting new category", "complementary learning systems McClelland McNaughton
+O'Reilly 1995". Only search result pages were seen; no full texts were read.
+
+- **Search before recruiting (ART).** In adaptive resonance theory a mismatch below the vigilance level resets the
+  active category and searches the others; a new category is committed only if none matches (Carpenter and Grossberg,
+  ART patents and Boston University technical reports in the search results) **[abstract]**. That is the same order
+  as here: try what exists, change the representation only when the search fails. ART's change is a new category,
+  committed at once; here it is a weaker penalty on shared codes, kept only if held-out rows improve. Analogy, not an
+  implementation **[analogy]**.
+- **Fast store first, slow structure later (CLS).** [McClelland, McNaughton and O'Reilly
+  1995](https://pubmed.ncbi.nlm.nih.gov/7624455/): a hippocampal system learns new items quickly without disturbing
+  neocortical structure, and the neocortex learns gradually from interleaved reinstatement **[abstract]**. The
+  episodic store here takes failing told rows at once, as the fast system does. It does not replay them, so it is not
+  a test of interleaved consolidation; the readout keeps training on its own fit rows **[derived]**.
+- **Capacity grown on demand (DEN).** [Yoon et al. 2018, Dynamically Expandable
+  Networks](https://arxiv.org/abs/1708.01547): a network for task sequences retrains selectively and adds units only
+  when needed, matching a batch model with fewer parameters **[abstract]**. The trigger detail was not read. DEN adds
+  capacity per task; here capacity is a global penalty weight, released per check.
+- **Validation-gated changes.** Keeping a change only if held-out rows improve is early stopping or validation-based
+  model selection applied to a schedule, close to a plateau schedule with an acceptance test **[familiar]**. Holding
+  out check rows costs the readout 20% of its told rows **[derived]**.
+- **Escalation without representation change.** Adaptive computation time (Graves 2016) and PonderNet spend more
+  inference on hard inputs with fixed weights **[familiar]**. Here the extra effort is retrieval and the existing
+  veto and snap-critic reads; no extra inference steps are added.
+- **Known failure modes [derived].** A trial cannot show generalisation if the check rows are few (10 per relation at
+  51 told rows) or noisy; a slow representation change may not move check rows within the trial window, so a useful
+  relaxation is reverted; reverting λ does not undo encoder movement already made; the store answers an untold query
+  wrongly if its source code nearly matches a stored source of the same relation.
+- **[read: local]** The replaced adaptive rule, run on seed 520 before it was replaced, halved λ to 0.01 at 51 rows
+  and to 1.6 × 10⁻⁴ at 819 while told rows were still unfitted (told map exact 0.55 and 0.70).
