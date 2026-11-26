@@ -114,4 +114,4 @@ taken) and lowers exact. At 51 rows (v4) the ranking itself fails (top-1 about 0
 there. The finished `rand-lin` and `good-codes` arms have median answer rank 0 with untold exact 0.21 and 0.12, so the
 same under-threshold pattern may apply to them; their states were not saved, so this is unread. This repeats the
 project's earlier finding that a fixed threshold fails on untold rows ([threshold calibration
-v1](set-operator-threshold-calibration-v1-results.md)).
+v1](set-operators-threshold-calibration-v1-results.md)).
