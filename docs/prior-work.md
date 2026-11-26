@@ -2685,3 +2685,14 @@ about n^k steps, so products of two known features are within reach while high-o
 2022) **[familiar]**. A rule chosen by one feature is a two-expert mixture (mixture-of-experts gating) **[familiar]**.
 Both families are linear in the answer's features and quadratic in the source's, so a bilinear score over codes can
 represent them only when the shared encoder supplies source feature products **[derived]**.
+
+## Memorisation in learned encoders at small data (2026-11-26)
+
+For the [51-told-row diagnostic](memory-interface-small-told-diagnostic.md). No new web search. Networks trained far
+from initialisation ("rich" regime) learn features; near it ("lazy" regime) they act as a fixed kernel (Chizat et al.
+2019) **[familiar]**. Grokking has been described as a lazy-to-rich transition (Kumar et al. 2024) and tied to weight
+norm (Liu et al. 2022) **[familiar]**. Auxiliary reconstruction losses are a standard way to keep a representation
+informative about its input under a narrow supervised signal (autoencoder regularisation; multi-task
+self-supervision) **[familiar]**. **[read: local]** In memory interface v4 the random encoder's codes start linear in
+the entity features, and training on 51 told rows per relation leaves them nonlinear (ridge map from codes 0.02–0.03
+of untold rows; from raw features 1.000).

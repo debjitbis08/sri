@@ -1,0 +1,178 @@
+"""Diagnostic, not a frozen contract: plan in docs/memory-interface-small-told-diagnostic.md. Why the v4 heads
+memorise 51 told rows per relation at n = 1,024. Post hoc reads on v4's saved fits
+(experiments/memory_interface_v4_small_told_posthoc.py) found the codes learned from 51 rows are not linear in the
+entity features, while a ridge map on the raw features answers every untold row from the same 51 rows.
+
+Heads only, probe seed 520, n = 1,024, the told-fraction f = 0.05 masks, v4 heads settings (AdamW lr 3e-3, decay 0.1
+on B and relation codes, gain fixed at 1, 48,000 updates, cosine) except the arm's change:
+  base        v4 heads exactly
+  enc-wd      decay 0.1 on the encoder weights too
+  lin         linear encoder (P -> d, bias), unit-normalised
+  recon       base + a linear decoder d -> P trained to reconstruct each entity's features from its code
+              (MSE, weight 1, all n entities every update: the sense reconstructs its own input)
+  rand-lin    fixed random linear encoder, not trained (reference only: fixed codes)
+  good-codes  codes frozen from the stabilisation probe's selected heads (fitted on 737 told rows of this seed;
+              reference only: a cross-read)
+Reads 12 times during training: told / untold map exact, untold set F1, feature decodability of the codes and the
+ridge linear-map reader on the codes (post hoc script's reads).
+
+Usage: NFI_DEVICE=cuda /data/venvs/sri-cuda/bin/python -m experiments.memory_interface_small_told_diagnostic <arm>
+       ... summary
+Writes reports/memory-interface-small-told-diagnostic-<arm>.json (skipped if present) and ...-summary.json
+"""
+import json
+import resource
+import sys
+import time
+
+import torch
+import torch.nn.functional as F
+
+from experiments import durable as DUR
+from experiments import memory_interface_v4 as V4
+from experiments import memory_interface_v4_small_told_posthoc as PH
+
+MI, TF, N = V4.MI, V4.TF, V4.N
+SEED, FRAC, N_EVAL, LAM = 520, 0.05, 12, 0.1
+NAME = 'memory-interface-small-told-diagnostic' + ('-smoke' if MI.SMOKE else '')
+ARMS = ('base', 'enc-wd', 'lin', 'recon', 'rand-lin', 'good-codes')
+GOOD = MI.ROOT / 'runs/memory-interface-v3-stabilisation-probe/E-h-wdBC-lr3e-3-g1.pt'
+
+
+class Arm(MI.Heads):
+    """v4 heads (v3 unit-norm sense heads, gain fixed) with the arm's encoder."""
+
+    def __init__(self, arm, n_rel, seed):
+        super().__init__(N, n_rel, seed)
+        self.arm = arm
+        self.gain.requires_grad_(False)
+        P = self.z.shape[1]
+        g = torch.Generator().manual_seed(seed + 61)
+        if arm in ('lin', 'rand-lin'):
+            self.l1 = torch.nn.Parameter(torch.randn(P, MI.D, generator=g) / P ** .5)
+            self.lb = torch.nn.Parameter(torch.zeros(MI.D))
+            if arm == 'rand-lin':
+                self.lb.data.zero_()
+                self.l1.requires_grad_(False); self.lb.requires_grad_(False)
+        if arm == 'recon':
+            self.dec = torch.nn.Parameter(torch.randn(MI.D, P, generator=g) / MI.D ** .5)
+            self.decb = torch.nn.Parameter(torch.zeros(P))
+        if arm == 'good-codes':
+            self.register_buffer('fixed', torch.load(GOOD))
+        if arm in ('lin', 'rand-lin', 'good-codes'):
+            for k in ('e1', 'e2', 'eb1', 'eb2'):
+                getattr(self, k).requires_grad_(False)
+
+    @property
+    def E(self):
+        if self.arm in ('lin', 'rand-lin'):
+            return F.normalize(self.z @ self.l1 + self.lb, dim=1)
+        if self.arm == 'good-codes':
+            return self.fixed
+        return super().E
+
+
+def reads(model, R, train, ev, kinds):
+    maps = [i for i, k in enumerate(kinds) if k == 'map']
+    out = {}
+    with torch.no_grad():
+        E = model.E
+        for kind in ('map', 'set'):
+            st = {'told': [0] * 5, 'untold': [0] * 5}
+            for r in [i for i, k in enumerate(kinds) if k == kind]:
+                for name, sel in (('told', train[r]), ('untold', ~ev[r])):
+                    src = torch.nonzero(sel)[:, 0]
+                    pr = torch.cat([model.logits(r, src[lo:lo + 256]) for lo in range(0, len(src), 256)]) > 0
+                    y = R[r, src]
+                    a = st[name]
+                    a[0] += len(src); a[1] += int(pr.eq(y).all(1).sum()); a[2] += int((pr & y).sum())
+                    a[3] += int((pr & ~y).sum()); a[4] += int((~pr & y).sum())
+            for name, (rows, ex, tp, fp, fn) in st.items():
+                out[f'{kind}_exact_{name}'] = ex / max(rows, 1)
+                out[f'{kind}_f1_{name}'] = 2 * tp / max(2 * tp + fp + fn, 1)
+        z = model.z
+        g = torch.Generator().manual_seed(SEED + 77)
+        perm = torch.randperm(N, generator=g).to(MI.DEV)
+        a, b = perm[:N // 2], perm[N // 2:]
+        one = lambda i: torch.cat([E[i], torch.ones(len(i), 1, device=MI.DEV)], 1)
+        out['feature_decode'] = float(((one(b) @ PH.ridge_map(one(a), z[a], LAM)).sign() == z[b]).float().mean())
+        out['linear_reader_codes'] = PH.linear_reader(E, R, train, ev, maps, LAM)
+        ranks = []
+        for r in maps:
+            un = torch.nonzero(~ev[r])[:, 0]
+            lg = model.logits(r, un)
+            ranks.append((lg > lg.gather(1, R[r, un].float().argmax(1)[:, None])).sum(1).float())
+        out['heads_rank_median'] = float(torch.cat(ranks).median())
+    return out
+
+
+def run(arm):
+    path = MI.ROOT / 'reports' / f'{NAME}-{arm}.json'
+    if path.exists():
+        print(arm, 'done already', flush=True)
+        return
+    if MI.DEV.type == 'cuda':
+        torch.use_deterministic_algorithms(True, warn_only=True)
+    t0, c0 = time.perf_counter(), time.process_time()
+    R, kinds, _, _, _ = MI.world(SEED, N)
+    train, ev = TF.masks(SEED, N, FRAC, R.shape[0])
+    R, train, ev = R.to(MI.DEV), train.to(MI.DEV), ev.to(MI.DEV)
+    model = Arm(arm, R.shape[0], SEED + 1000).to(MI.DEV)
+    named = [(k, p) for k, p in model.named_parameters() if p.requires_grad]
+    dec_keys = ('B', 'code') + (('e1', 'e2') if arm == 'enc-wd' else ())
+    opt = torch.optim.AdamW([{'params': [p for k, p in named if k in dec_keys], 'weight_decay': V4.WD},
+                             {'params': [p for k, p in named if k not in dec_keys], 'weight_decay': 0.0}], lr=V4.LR)
+    T = MI.updates(MI.T_HEADS, N)
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T)
+    g = torch.Generator().manual_seed(SEED + 1000 + 7)
+    allr = torch.arange(R.shape[0], device=MI.DEV)
+    curve = []
+    for t in range(T):
+        src = torch.randperm(N, generator=g)[:MI.BATCH].to(MI.DEV)
+        opt.zero_grad()
+        loss = MI.balanced(model.logits(allr, src), R[:, src], train[:, src]).mean()
+        if arm == 'recon':
+            rec = F.mse_loss(model.E @ model.dec + model.decb, model.z)
+            loss = loss + rec
+        loss.backward()
+        opt.step()
+        sched.step()
+        if (t + 1) % (T // N_EVAL) == 0:
+            pnorm = float(sum(p.detach().pow(2).sum() for k, p in named) ** .5)
+            curve.append({'update': t + 1, 'loss': float(loss), 'param_norm': pnorm,
+                          **({'recon_mse': float(rec)} if arm == 'recon' else {}),
+                          **reads(model, R, train, ev, kinds)})
+            print(arm, t + 1, {k: round(v, 4) for k, v in curve[-1].items() if k != 'update'}, flush=True)
+    out = {'arm': arm, 'seed': SEED, 'n': N, 'told_rows_per_relation': int(round(FRAC * N)), 'updates': T,
+           'end': curve[-1], 'curve': curve,
+           'runtime': {'scope': 'nondeterministic timing', 'wall_seconds': time.perf_counter() - t0,
+                       'cpu_seconds': time.process_time() - c0, 'device': str(MI.DEV),
+                       'gpu_peak_bytes': torch.cuda.max_memory_allocated() if MI.DEV.type == 'cuda' else None,
+                       'peak_rss_kib': resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+                       'revision': MI.X.git('rev-parse', 'HEAD'),
+                       'dirty_including_untracked': bool(MI.X.git('status', '--porcelain')),
+                       'runner_sha256': MI.nc.sha256(__file__), 'torch': torch.__version__}}
+    DUR.atomic_write(str(path), json.dumps(DUR.roundtrip(out), sort_keys=True, indent=1).encode())
+
+
+def summary():
+    res = {a: json.load(open(MI.ROOT / 'reports' / f'{NAME}-{a}.json')) for a in ARMS}
+    rows = {}
+    for a, r in res.items():
+        e = r['end']
+        best = max(r['curve'], key=lambda c: c['map_exact_untold'])
+        label = ('learns' if e['map_exact_untold'] >= 0.5 else
+                 'memorises' if e['map_exact_told'] >= 0.99 and e['map_exact_untold'] <= 0.10 else 'partial')
+        rows[a] = {'reading': label, **{k: e[k] for k in ('map_exact_told', 'map_exact_untold', 'set_f1_untold',
+                                                          'feature_decode', 'linear_reader_codes',
+                                                          'heads_rank_median')},
+                   'best_untold': best['map_exact_untold'], 'best_update': best['update'],
+                   'wall_seconds': r['runtime']['wall_seconds']}
+    out = {'arms': rows, 'total_wall_seconds': sum(x['wall_seconds'] for x in rows.values())}
+    DUR.atomic_write(str(MI.ROOT / 'reports' / f'{NAME}-summary.json'),
+                     json.dumps(DUR.roundtrip(out), sort_keys=True, indent=1).encode())
+    print(json.dumps(DUR.roundtrip(out), indent=1))
+
+
+if __name__ == '__main__':
+    summary() if sys.argv[1] == 'summary' else run(sys.argv[1])
