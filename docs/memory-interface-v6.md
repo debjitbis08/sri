@@ -8,6 +8,85 @@ adaptive with it, go ahead"). The `escalate` arm is that idea; its levels, signa
 run on any seed before freezing (smoke runs check mechanics only). The replaced adaptive rule was run twice on seed
 520 (see Computation).
 
+## Amendment (2026-11-27): the run tests the view mixture
+
+The frozen design below was never run on a fresh seed. Six pilots on probe seed 520
+([1](memory-interface-v6-pilot.md)–[6](memory-interface-v6-pilot6.md)) replaced it. The user ruled that routing must be
+learned, not set by a rule. Pilot 6's prequential view mixture is the first design to pass both halves of the bar on
+seed 520. The user chose the cheaper of two proposed runs ("yes go ahead"). Everything from **Why** onward is kept as
+history. It is superseded where this section differs. Seeds 543–547 are still unread.
+
+**Arms** (`experiments/memory_interface_v6_mix.py`). Both arms are heads only; no predictor, snap or chains.
+
+| arm | views |
+|---|---|
+| `mix3` | pilot 6 exactly: `lin`, `nl` (pilot 2's open code), `quad` (pairwise products, 55 features) |
+| `mix2` | `lin` and `nl` only. `quad` is a designed feature map, in tension with the [universality](prior-work.md) rule, so `mix2` asks whether the design works without it. |
+
+**Shared design:**
+- Each view has its own sense and its own K = 4 soft-OR bilinear heads, and trains all the time on the told rows
+  revealed so far.
+- Told rows are streamed over the first half of training.
+- Every view scores each arriving row before training on it, with pilot 6's answer likelihood.
+- Each relation has Fixed Share weights over the views (η = 0.1, α = 0.01). The read is the weighted mixture of the
+  views' probabilities.
+- AdamW lr 3e-3 and 48,000 updates as in pilot 6, held constant until 90% of training, then cosine.
+
+All constants are pilot 6's and were chosen on seed 520 (see Computation).
+
+**Fractions and seeds.** f = 0.05 (51 told rows) and 0.8 (819) on seeds 543–545: 2 arms × 2 fractions × 3 seeds =
+12 fits. f = 0.2 is dropped. Seeds 546–547 are held back as the follow-up named below.
+
+**Readings (fixed before the run).** Untold map exact unless stated. Each reading is per arm and per seed.
+- **`handles every family at 819`:** told map exact ≥ 0.99 and untold ≥ 0.90 for perm, parity and cond.
+- **`perm learns at 51`:** perm untold map exact ≥ 0.50 and perm set F1 ≥ 0.50.
+- **`general`:** both of the above. This is the original contract's `general` bar.
+- **Diagnostics, reported with no pass mark:**
+  - `matches lin view at 51`: the mixture's perm maps are ≥ its own `lin` view's − 0.02. The `lin` view alone is
+    the in-run stand-in for `closed-all`. It trains on streamed rows, so it is a slightly weaker reference than
+    pilot 3's.
+  - `no nl weight on perm at 51`.
+  - `parity off lin at 819`.
+  - Set F1 per family.
+  - The mixture's weights over the views.
+
+**Verdict per arm:**
+- **pass** if `general` holds on 3 of 3 seeds.
+- **fail** if it holds on none.
+- **mixed** (1 or 2 seeds): run seeds 546–547 with the same code (`EV_SEEDS=546,547`). The arm passes if `general`
+  holds on at least 4 of the 5 seeds.
+
+`mix2` is judged on its own. If `mix3` passes and `mix2` fails, the result rests on the designed view.
+
+**Expected [hypothesis].**
+- `mix3` passes. Its likeliest failure is a fresh seed where streamed `lin` at 51 rows falls under 0.50 perm set F1.
+  On seed 520 it got 0.798 exact, against 0.810 for the mixture.
+- `mix2` holds 51-row perm, since `nl` never won there. At 819 its parity maps follow the `nl` view, which reached
+  only 0.798 alone on seed 520, so `mix2` likely fails `handles every family at 819` on parity.
+
+**Prior work.** As in [escalation analysis §4](escalation-analysis.md#4-why-the-learned-gate-cannot-recognise-failure-review-of-pilot-4)
+and [prior work](prior-work.md#learned-routing-with-a-complexity-price-2026-11-26):
+- The design is exponential weights (Bayesian model averaging) over prequential code lengths, with a Fixed Share
+  floor (Herbster and Warmuth 1998) and tempering (Grünwald 2012) **[familiar]**.
+- Known failure modes:
+  - The mixture cannot beat its best view.
+  - At 51 rows the views memorise or fit linearly; nothing else is available.
+  - Tempering slows switching when a view improves late.
+
+**Scaling.**
+- Training costs V views × one `kb4` learner. Each arriving row costs one forward pass per view.
+- The weights are O(R · V).
+- `quad` grows as P²/2 features, which is the scaling limit noted in escalation analysis §2B. That is a further
+  reason to test `mix2`.
+
+**Computation.**
+- Pilot 6 took 1,866 s and 2,134 s per fit with 2 workers.
+- Estimate: 12 fits with 4 workers, about 2.5–3 hours wall.
+- Peak CUDA memory in the smoke run was 0.25–0.37 GB per fit.
+- Runtime JSON: `reports/memory-interface-v6-mix-runtime.json`.
+- Selection cost on seed 520: pilots 1–6 (24 fits, about 4 hours wall, counted in each pilot doc) plus the earlier
+  lambda checks.
+
 ## Why
 
 The [51-row diagnostic](memory-interface-small-told-diagnostic.md) and the general probe (both on probe seed 520 only)
