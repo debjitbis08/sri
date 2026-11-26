@@ -391,10 +391,14 @@ K = 4 sets 0.874–0.883 exact.
 - **K = 2 is exactly the world's set structure** (every set is a union of two maps). It is a structural prior given to
   the learner, not learned. K = 4 is the fairer test of a readout that does not know the count.
 - **With K = 4, 7 of 8 set relations are exact.** In each, two branches carry the answers and the other two score no
-  answer above zero (read per branch on untold rows; spare-branch biases −0.5 to −0.6, live ones −2.1 to −2.6). In the
-  failing relation (untold exact 0.01) two live branches each cover about 73% of the answers: each has learned a mixture
-  of the two maps rather than one map **[read; why not]**. A known failure of mixtures of experts (branch mixing)
-  **[familiar]**.
+  answer above zero (read per branch on untold rows; spare-branch biases −0.5 to −0.6, live ones −2.1 to −2.6). The
+  failing relation (untold exact 0.01) is not branch mixing, although that was the first reading here: recovering the
+  world's two maps shows branch 0 carries T₁ and branch 2 carries T₂ (each covers 0.72–0.77 of its own map's answers
+  and 0.02–0.03 of the other's). The misses do not follow a source half-space (best single-feature split 0.55). The
+  relation never fitted its told rows (told exact 0.10; told misses per branch 0.04–0.06, but scattered across rows),
+  its branches rank their own answer first on only 0.76–0.89 of sources, and in the combined readout the weakest
+  answer is above every distractor on 0.32 of untold rows. It is a relation that did not converge to its rule; why is
+  not read **[read: post hoc on the saved state, recovered maps from the world's generator]**.
 - **Scope.** One probe seed. Linear trained encoder only: the nonlinear encoder still warps (wave 3 `bil-base`), so
   this readout is not yet combined with a sense that could carry v5's nonlinear features. The predictor (snap) is
   untouched and still memorises at 51 rows. Parity is not representable by this readout on feature-linear codes
