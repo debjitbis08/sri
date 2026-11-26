@@ -33,3 +33,43 @@ all, because E_nl learns little while they are mostly closed.
 ## Computation
 
 `reports/memory-interface-v6-pilot4-runtime.json`. 3 fits on 3 workers, about 40 minutes wall.
+
+## Results (ran 2026-11-26)
+
+Heads exact on untold rows, seed 520. 32 min wall for 3 fits.
+
+| fit | gates open at end | perm map | perm set | parity map | parity set | cond map | cond set |
+|---|---|---|---|---|---|---|---|
+| `learned-c` f0.8 | none | 1.000 | 1.000 | 0.000 | 0.000 | 0.750 | 0.667 |
+| `learned-c` f0.05 | none | 0.890 | 0.683 | 0.000 | 0.000 | 0.044 | 0.000 |
+| `force13` f0.05 | 13 (forced) | 0.917 | 0.841 | 0.001 | 0.000 | 0.078 | 0.000 |
+| pilot 3 `learned` f0.8 | 7 parity, 2 cond | 1.000 | 1.000 | 0.866 | 0.688 | 1.000 | 0.857 |
+| pilot 3 `learned` f0.05 | 13 | 0.798 | 0.220 | 0.000 | 0.000 | 0.174 | 0.000 |
+| pilot 3 `closed-all` f0.05 | none | 0.955 | 0.802 | 0.002 | 0.000 | 0.044 | 0.002 |
+
+Readings:
+
+- **`closed on perm at 51`: pass**, but every gate closed, at both sizes.
+- **`opens parity at 819`: fails.** No gate opened. Parity's P(open) fell steadily from 0.1 to 0.001 while its NLL
+  stayed at 35 nats per row: 819 rows × 35 nats ≈ 28,700 nats of possible gain, against a 1,730-nat price.
+- **`learned-c approaches routed at 819`: fails** (parity 0.000).
+- **`learned-c matches closed-all at 51`: fails narrowly.** Perm maps 0.890 against 0.955; well above pilot 3's 0.798.
+- **`one open relation harms 51-row perm`: fails** (0.917 against 0.955, −0.038; bar −0.05). One memorising
+  relation sharing the bases costs little, so pilot 3's 51-row loss came mainly from its half-open start.
+
+What it shows:
+
+- **The gate's gradient sees only the current gain, not the potential one.** With the gate rarely open, E_nl barely
+  trains. Opening then gains nothing at the margin, the price pushes the gate shut, and E_nl never gets the training
+  that would make opening pay. Pilot 3 escaped this only because its half-open start trained E_nl, and that start is
+  what cost accuracy. This is the exploration problem of gradient-trained gates: a route has to be trained before it
+  can be judged.
+- **The likely repair is a shadow route.** Train the nonlinear route all the time on a parallel shadow head per
+  relation that never feeds the output. The gate then compares the main route with an already trained alternative,
+  and the main heads are never exposed to E_nl before their gate opens. The cost is about twice the head compute. The
+  price still has to stop memorisation at 51 rows: parity at 51 (51 × 35 ≈ 1,800 nats against 1,014) would open.
+- **Single-run noise is unmeasured.** Runs that differ only in sampled gates, or in one forced relation, give 51-row
+  perm maps from 0.890 to 0.955. Differences of a few hundredths at 51 rows may be within training noise on one seed;
+  repeats with different batch orders would measure it.
+
+One seed, the selection seed; nothing confirmed. Next step is the user's.

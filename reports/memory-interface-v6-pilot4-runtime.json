@@ -1,0 +1,23 @@
+{
+ "command": "/home/debjit/code/sri/experiments/memory_interface_v6_pilot4.py",
+ "device": "cuda",
+ "dirty_including_untracked": true,
+ "revision": "2559c36e0050df4b4b43ce6a7359ed88ca0761f4",
+ "scope": "nondeterministic timing",
+ "tasks": {
+  "force13-f0.05": {
+   "peak_rss_kib": 1204176,
+   "train_wall_seconds": 1366.7593090371229
+  },
+  "learned-c-f0.05": {
+   "peak_rss_kib": 1254904,
+   "train_wall_seconds": 1903.5306768352166
+  },
+  "learned-c-f0.8": {
+   "peak_rss_kib": 1255292,
+   "train_wall_seconds": 1903.5166462990455
+  }
+ },
+ "wall_seconds": 1904.53328220197,
+ "workers": 3
+}
