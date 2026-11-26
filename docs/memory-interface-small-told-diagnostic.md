@@ -91,3 +91,27 @@ untold rows. All at n = 1,024 only.
 Per arm reports `reports/memory-interface-small-told-diagnostic-<arm>.json` carry wall, CPU and GPU peak; summary in
 `-summary.json`. Estimate: about 1,200 s per arm with three sharing the GPU, about 40 min wall. The post hoc reads
 took under a minute. Smoke runs (200 updates each) are not counted as results.
+
+## Review and threshold read (2026-11-26, after wave 1)
+
+A reviewer proposed three compounding causes: encoder warping, readers memorising through spare code directions,
+and the balanced loss putting the logit-0 threshold at posterior 1/n so that distractors spill above 0. A post hoc
+read on v4's fits (`experiments/memory_interface_v4_threshold_posthoc.py`,
+`reports/memory-interface-v4-threshold-posthoc.json`; untold map rows, seed ranges) tests the third:
+
+| told rows | learner | top-1 | exact at 0 | predicted set size | false negatives per row | exact, best single threshold read on untold rows (oracle) |
+|---|---|---|---|---|---|---|
+| 51 | heads | 0.015–0.022 | 0.000–0.001 | 0.04–0.05 | 1.00 | 0.003–0.006 |
+| 205 | heads | 1.000 | 0.86–0.91 | 0.87–0.92 | 0.08–0.13 | 0.89–0.93 |
+| 205 | snap | 0.87–0.90 | 0.39–0.45 | 0.57–0.69 | 0.45–0.53 | 0.43–0.46 |
+| 819 | heads | 1.000 | 1.000 | 1.00 | 0.00 | 1.000 |
+
+**Readings [read].** At 205 rows the heads rank the answer first on every untold row. Their misses are empty answers:
+the right answer is first but scored below 0. They are not distractors above 0, so the sign is opposite to the
+reviewer's mechanism. A single global threshold recovers at most 0.03 even when chosen on the untold rows themselves.
+A threshold chosen on told rows is degenerate (told rows are exact over a wide range, so the lowest such value is
+taken) and lowers exact. At 51 rows (v4) the ranking itself fails (top-1 about 0.02), so thresholds are not the issue
+there. The finished `rand-lin` and `good-codes` arms have median answer rank 0 with untold exact 0.21 and 0.12, so the
+same under-threshold pattern may apply to them; their states were not saved, so this is unread. This repeats the
+project's earlier finding that a fixed threshold fails on untold rows ([threshold calibration
+v1](set-operator-threshold-calibration-v1-results.md)).
