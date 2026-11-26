@@ -2756,3 +2756,8 @@ O'Reilly 1995". Only search result pages were seen; no full texts were read.
   wrongly if its source code nearly matches a stored source of the same relation.
 - **[read: local]** The replaced adaptive rule, run on seed 520 before it was replaced, halved λ to 0.01 at 51 rows
   and to 1.6 × 10⁻⁴ at 819 while told rows were still unfitted (told map exact 0.55 and 0.70).
+- **Follow-up (2026-11-26).** After the [v6 pilot](memory-interface-v6-pilot.md), the
+  [escalation analysis](escalation-analysis.md) records why escalation starved under a cosine schedule **[derived]**,
+  that reverting λ is not rollback **[read: local]**, the limits of a fixed store key threshold (cos ≈ 1 − 2h/P for ±1
+  features; 0.798 measured at P = 10) **[read: local; derived]**, and why one global λ fails with heterogeneous
+  relations **[derived]**.

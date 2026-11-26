@@ -73,3 +73,7 @@ evident levers; changing them is a v6 amendment and the user's decision.
 
 Computation: 1,630 s wall for the 4 fits run together on one GPU (heads 1,623 s each; escalation checks 8.2–8.6 s
 per fit).
+
+Review (2026-11-26): [escalation analysis](escalation-analysis.md) traces the slow escalation to a hidden stall (parity
+is partly linear, so its loss keeps falling), an 8,000-update cost per kept halving, and a cosine schedule with 8% of
+its budget left at the first parity trial. It also lists what breaks at scale.
