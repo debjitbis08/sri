@@ -54,3 +54,45 @@ Heads exact on untold rows.
 ## Computation
 
 `reports/memory-interface-v6-pilot3-runtime.json`. 4 fits on 4 workers, about 35 minutes wall.
+
+## Results (ran 2026-11-26)
+
+Heads exact on untold rows (F1 in brackets), seed 520. 40 min wall for 4 fits.
+
+| fit | gates open at end | perm map | perm set | parity map | parity set | cond map | cond set |
+|---|---|---|---|---|---|---|---|
+| `learned` f0.8 | all 7 parity; cond sets 14, 19 | 1.000 | 1.000 | 0.866 | 0.688 | 1.000 | 0.857 |
+| `closed-all` f0.8 | none | 1.000 | 1.000 | 0.000 | 0.000 | 1.000 | 0.667 |
+| pilot 2 `routed` f0.8 | 7 parity; cond set 14 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
+| pilot 2 `open` f0.8 | all | 0.999 | 0.539 | 0.861 | 0.649 | 0.704 | 0.431 |
+| `learned` f0.05 | parity set 13 only | 0.798 | 0.220 | 0.000 | 0.000 | 0.174 | 0.000 |
+| `closed-all` f0.05 | none | **0.955** | **0.802** | 0.002 | 0.000 | 0.044 | 0.002 |
+
+Readings:
+
+- **`closed on perm at 51`: pass.** Every perm gate closed by 8,000 updates (P(open) 0.01). Only parity set 13 opened:
+  its per-row NLL started at 281 nats, so the gain from opening exceeded the 1,014-nat price early.
+- **`opens parity at 819`: pass.** All 7 parity gates opened (P(open) 0.96 by 8,000 updates), plus cond sets 14 and 19.
+  This is the same pattern as pilot 2's rule-set gates, now learned.
+- **`learned matches closed at 51`: fails.** Perm maps 0.798 against 0.955; sets 0.220 against 0.802.
+- **`learned approaches routed at 819`: fails.** Parity maps 0.866 against `routed`'s 1.000 (bar 0.90); parity told
+  rows 0.956, so it underfits.
+
+What it shows:
+
+- **The learned gates choose the right routes.** At 819 rows the price-based gates open exactly where the linear code
+  cannot fit, and stay closed for perm and cond maps. At 51 rows they keep perm closed with no check rows. The route
+  decision itself works.
+- **The early exploratory phase costs accuracy.** Gates start at P(open) = 0.5 and take about 8,000 updates to decide.
+  Meanwhile every relation sometimes reads the nonlinear code, so the shared bases and E_nl are shaped as in `open`.
+  At 819, parity (0.866) lands where pilot 2's `open` did (0.861), not where `routed` did (1.000); `routed` trained
+  linearly first and opened parity at 10,000. At 51 rows, perm loses against `closed-all` although its gates were
+  closed for the last 40,000 updates. Two causes are possible and not separated: the first 8,000 updates with
+  sampled gates, and relation 13 memorising through the shared bases.
+- **Holding out check rows was expensive.** `closed-all` at 51 rows (all 51 told rows) reaches perm maps 0.955 and
+  sets 0.802, against pilot 2's `closed` (41 rows) at 0.750 and 0.302. Pilot 2's 51-row comparisons were all made
+  with this handicap. The price-based gate needs no held-out rows.
+
+One seed, the selection seed; nothing confirmed. The evident lever is how the gates start: closed-biased (small
+P(open) at init) so the nonlinear code is explored gently, at the risk that a gate never opens. Choosing it is the
+user's decision.
