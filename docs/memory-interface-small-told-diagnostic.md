@@ -363,5 +363,5 @@ codes with a constant term could express the conditional rules through a source-
 parity **[derived, review; untested]**.
 
 **Scaling.** Per update O(R · K · H · d² + R · K · B · n · d): K times the bilinear readout's cost. Storage adds
-R · K · (2H + 1) branch parameters (5,160 at K = 2). Smoke timing: about 6 s per 200 updates, the same as the bilinear
+R · K · (2H + 1) branch parameters (5,160 at K = 2). Smoke timing: about 3 s per 200 updates alone on the GPU (including setup), close to the bilinear
 arms; estimate about 20–25 min wall for the three arms together.
