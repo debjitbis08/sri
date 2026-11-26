@@ -158,3 +158,55 @@ relation). Decay as before on the forms and relation codes.
 Readings as for waves 1–2. **Expected [hypothesis]:** `bil-rand-lin`, `bil-good-codes` and `bil-lin` learn;
 `bil-base` not predicted. A pure bilinear form cannot represent v5's parity and conditional families on
 feature-linear codes [derived from v5's prior-work note], so a gate-free readout is a locus test, not a remedy.
+
+## Wave 3: results (2026-11-26)
+
+`reports/memory-interface-small-told-diagnostic-w3-<arm>.json`, `-w3-summary.json`; states in
+`runs/memory-interface-small-told-diagnostic-w3/states/`. End of training; untold map rows unless stated.
+
+| arm | told map exact | untold map exact | top-1 | predicted set size | false positives per row | false negatives per row | untold set F1 | ridge map on codes |
+|---|---|---|---|---|---|---|---|---|
+| `rand-lin` (gated, rerun) | 0.887 | 0.207 | 0.61 | 1.33 | 0.79 | 0.46 | 0.18 | 1.00 |
+| `good-codes` (gated, rerun) | 1.000 | 0.117 | 0.78 | 0.12 | 0.00 | 0.88 | 0.24 | 1.00 |
+| `bil-rand-lin` | 0.000 | 0.000 | 1.00 | 16.0 | 15.0 | 0.00 | 0.03 | 1.00 |
+| `bil-good-codes` | 0.051 | 0.173 (0.263 at 8–24k) | 0.80 | 2.2 | 1.5 | 0.27 | 0.29 | 1.00 |
+| **`bil-lin`** | **0.998** | **0.969** | **1.00** | 1.07 | 0.07 | 0.00 | 0.04 | 1.00 |
+| `bil-base` | 1.000 | 0.011 | 0.09 | 0.26 | 0.21 | 0.95 | 0.07 | 0.40 |
+
+The reruns repeat waves 1–2 to three decimals.
+
+**Readings [read, one seed].**
+- **A fully learned system learns the maps from 51 rows: a trained linear encoder with a pure bilinear readout**
+  (`bil-lin`, 0.969 untold, told 0.998). Told and untold rise together over training (0.05 / 0.17 at 8k, 0.88 / 0.85 at
+  32k), so it does not memorise first. It cannot represent sets, which are unions of two maps: set F1 0.04 **[derived:
+  one bilinear form scores the union's two answers no higher than other entities]**.
+- **The gates are one locus.** On the same kind of codes the gated heads stop at 0.21–0.23 (`lin`, `rand-lin`).
+  Median rank 0 overstated their ranking: top-1 is 0.61 (`rand-lin`) and 0.78 (`good-codes`). The gated heads therefore
+  also misrank. They fail on both sides of the threshold (`rand-lin`) or mainly by empty answers (`good-codes`, 0.88
+  false negatives per row).
+- **The nonlinear encoder is the other, and it warps under either readout.** `bil-base` memorises like `base`
+  (ridge map 1.00 at init → 0.40, top-1 0.09). Simplifying the readout does not protect the encoder.
+- **Fixed codes do not suit the bilinear readout.** On a fixed random linear encoder the bilinear readout ranks every
+  answer first (top-1 1.00) but never separates it by a threshold (16 answers per row, told 0.000). On `good-codes`
+  it neither fits nor holds. A trained linear encoder can shape the codes so that one bias separates the answer; fixed
+  codes cannot. One untested account: unit-normalising a non-orthogonal linear map spreads score scales across
+  sources, so no single bias fits (the reviewer's isometry point) **[hypothesis]**.
+
+## Wave 4 (queued after wave 3)
+
+Report prefix `-w4-`. The question is now whether the readout can keep the gates that sets and v5's rules need without
+losing `bil-lin`'s learning, and whether a nonlinear encoder can be kept from warping.
+
+| arm | encoder | readout | question |
+|---|---|---|---|
+| `lin-hbwd` | linear | gated; decay 0.1 also on gate biases | do undecayed gate biases allow sharp pair gates? |
+| `lin-wd0.5` | linear | gated; decay 0.5 on forms, codes, biases | does strong decay make the gates simple? |
+| `lin-h16` | linear | gated, H = 16 | fewer forms |
+| `mix-lin` | linear | gated (decay 0.5, biases too) + one bilinear form per relation (decay 0.1) | does a cheap linear path plus an expensive gated path learn maps and sets? |
+| `bil-recon16` | v4 nonlinear, d = 16, reconstruction loss | bilinear | does closing the code's free dimensions stop the warping? |
+| `mix-recon16` | v4 nonlinear, d = 16, reconstruction loss | mix | the combined candidate |
+
+**Expected [hypothesis]:** `mix-lin` learns maps (≥ 0.5) and improves sets over `bil-lin`; the three gated `lin` arms
+partial; `bil-recon16` not predicted (16 dimensions still leave 6 beyond the features). The calibrated-loss arms
+proposed in review are deferred: with `bil-lin` at 0.07 false positives per row there is little threshold error left
+on the readout that learns.

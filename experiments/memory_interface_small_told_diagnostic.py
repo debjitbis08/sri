@@ -37,16 +37,29 @@ SEED, FRAC, N_EVAL, LAM = 520, 0.05, 12, 0.1
 import os
 WAVE = os.environ.get('EV_WAVE', '')                              # '3': wave 3 (reads below, states saved)
 NAME = 'memory-interface-small-told-diagnostic' + ('-w' + WAVE if WAVE else '') + ('-smoke' if MI.SMOKE else '')
+W4 = {  # wave 4: name -> base arm (wave 1-3 naming), code dimension D, forms H, decay on the gated readout, decay
+        # on the gate biases hb, mix = gated readout plus one pure bilinear form per relation (M, decay 0.1)
+    'lin-hbwd':    dict(arm='lin', D=64, H=64, wd=0.1, hb=True, mix=False),
+    'lin-wd0.5':   dict(arm='lin', D=64, H=64, wd=0.5, hb=True, mix=False),
+    'lin-h16':     dict(arm='lin', D=64, H=16, wd=0.1, hb=False, mix=False),
+    'mix-lin':     dict(arm='lin', D=64, H=64, wd=0.5, hb=True, mix=True),
+    'bil-recon16': dict(arm='bil-recon', D=16, H=64, wd=0.1, hb=False, mix=False),
+    'mix-recon16': dict(arm='recon', D=16, H=64, wd=0.5, hb=True, mix=True),
+}
 ARMS = (('rand-lin', 'good-codes', 'bil-rand-lin', 'bil-good-codes', 'bil-lin', 'bil-base') if WAVE == '3'
-        else ('base', 'enc-wd', 'lin', 'recon', 'rand-lin', 'good-codes'))
+        else tuple(W4) if WAVE == '4' else ('base', 'enc-wd', 'lin', 'recon', 'rand-lin', 'good-codes'))
 GOOD = MI.ROOT / 'runs/memory-interface-v3-stabilisation-probe/E-h-wdBC-lr3e-3-g1.pt'
 
 
 class Arm(MI.Heads):
     """v4 heads (v3 unit-norm sense heads, gain fixed) with the arm's encoder."""
 
-    def __init__(self, arm, n_rel, seed):
+    def __init__(self, arm, n_rel, seed, mix=False):
         super().__init__(N, n_rel, seed)
+        self.mix = mix
+        if mix:
+            gm = torch.Generator().manual_seed(seed + 91)
+            self.M = torch.nn.Parameter(torch.randn(n_rel, MI.D, MI.D, generator=gm) / MI.D)
         self.bil = arm.startswith('bil-')                        # wave 3: pure bilinear readout (no gates)
         arm = arm[4:] if self.bil else arm
         if self.bil:
@@ -79,6 +92,12 @@ class Arm(MI.Heads):
         return super().E
 
     def logits(self, rel, src, cand=None):
+        if self.mix:
+            E = self.E
+            M = self.M[rel] if not isinstance(rel, int) else self.M[rel][None]
+            lin = torch.einsum('sd,rde,ce->rsc', E[src], M, E)
+            g = super().logits(rel, src, cand)
+            return g + (lin[0] if isinstance(rel, int) else lin)
         if not self.bil:
             return super().logits(rel, src, cand)
         assert cand is None
@@ -139,17 +158,22 @@ def run(arm):
     if path.exists():
         print(arm, 'done already', flush=True)
         return
+    if WAVE == '4':
+        MI.D, MI.H = W4[arm]['D'], W4[arm]['H']
     if MI.DEV.type == 'cuda':
         torch.use_deterministic_algorithms(True, warn_only=True)
     t0, c0 = time.perf_counter(), time.process_time()
     R, kinds, _, _, _ = MI.world(SEED, N)
     train, ev = TF.masks(SEED, N, FRAC, R.shape[0])
     R, train, ev = R.to(MI.DEV), train.to(MI.DEV), ev.to(MI.DEV)
-    model = Arm(arm, R.shape[0], SEED + 1000).to(MI.DEV)
+    cfg = W4[arm] if WAVE == '4' else dict(arm=arm, wd=V4.WD, hb=False, mix=False)
+    model = Arm(cfg['arm'], R.shape[0], SEED + 1000, mix=cfg['mix']).to(MI.DEV)
     named = [(k, p) for k, p in model.named_parameters() if p.requires_grad]
-    dec_keys = ('B', 'code') + (('e1', 'e2') if arm == 'enc-wd' else ())
-    opt = torch.optim.AdamW([{'params': [p for k, p in named if k in dec_keys], 'weight_decay': V4.WD},
-                             {'params': [p for k, p in named if k not in dec_keys], 'weight_decay': 0.0}], lr=V4.LR)
+    dec_keys = ('B', 'code') + (('e1', 'e2') if arm == 'enc-wd' else ()) + (('hb',) if cfg['hb'] else ())
+    opt = torch.optim.AdamW([{'params': [p for k, p in named if k in dec_keys], 'weight_decay': cfg['wd']},
+                             {'params': [p for k, p in named if k == 'M'], 'weight_decay': V4.WD},
+                             {'params': [p for k, p in named if k not in dec_keys + ('M',)], 'weight_decay': 0.0}],
+                            lr=V4.LR)
     T = MI.updates(MI.T_HEADS, N)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T)
     g = torch.Generator().manual_seed(SEED + 1000 + 7)
@@ -159,7 +183,7 @@ def run(arm):
         src = torch.randperm(N, generator=g)[:MI.BATCH].to(MI.DEV)
         opt.zero_grad()
         loss = MI.balanced(model.logits(allr, src), R[:, src], train[:, src]).mean()
-        if arm == 'recon':
+        if model.arm == 'recon':
             rec = F.mse_loss(model.E @ model.dec + model.decb, model.z)
             loss = loss + rec
         loss.backward()
@@ -168,13 +192,13 @@ def run(arm):
         if (t + 1) % (T // N_EVAL) == 0:
             pnorm = float(sum(p.detach().pow(2).sum() for k, p in named) ** .5)
             curve.append({'update': t + 1, 'loss': float(loss), 'param_norm': pnorm,
-                          **({'recon_mse': float(rec)} if arm == 'recon' else {}),
+                          **({'recon_mse': float(rec)} if model.arm == 'recon' else {}),
                           **reads(model, R, train, ev, kinds)})
             print(arm, t + 1, {k: round(v, 4) for k, v in curve[-1].items() if k != 'update'}, flush=True)
     ck = MI.ROOT / 'runs' / NAME / 'states' / f'{arm}.pt'
     ck.parent.mkdir(parents=True, exist_ok=True)
     torch.save({k: v.cpu() for k, v in model.state_dict().items()}, ck)
-    out = {'checkpoint': str(ck.relative_to(MI.ROOT)), 'arm': arm, 'seed': SEED, 'n': N, 'told_rows_per_relation': int(round(FRAC * N)), 'updates': T,
+    out = {'config': {k: v for k, v in cfg.items()}, 'D': MI.D, 'H': MI.H, 'checkpoint': str(ck.relative_to(MI.ROOT)), 'arm': arm, 'seed': SEED, 'n': N, 'told_rows_per_relation': int(round(FRAC * N)), 'updates': T,
            'end': curve[-1], 'curve': curve,
            'runtime': {'scope': 'nondeterministic timing', 'wall_seconds': time.perf_counter() - t0,
                        'cpu_seconds': time.process_time() - c0, 'device': str(MI.DEV),

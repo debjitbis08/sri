@@ -1,0 +1,77 @@
+{
+ "arms": {
+  "bil-base": {
+   "best_untold": 0.12926829268292683,
+   "best_update": 4000,
+   "feature_decode": 0.9990234375,
+   "heads_rank_median": 7.0,
+   "linear_reader_codes": 0.39471544715447154,
+   "map_exact_told": 1.0,
+   "map_exact_untold": 0.011382113821138212,
+   "reading": "memorises",
+   "set_f1_untold": 0.06780442804428044,
+   "wall_seconds": 878.0681390769314
+  },
+  "bil-good-codes": {
+   "best_untold": 0.2760162601626016,
+   "best_update": 12000,
+   "feature_decode": 1.0,
+   "heads_rank_median": 0.0,
+   "linear_reader_codes": 0.9995934959349594,
+   "map_exact_told": 0.05065359477124183,
+   "map_exact_untold": 0.17276422764227642,
+   "reading": "partial",
+   "set_f1_untold": 0.29285543035243344,
+   "wall_seconds": 852.4583350028843
+  },
+  "bil-lin": {
+   "best_untold": 0.96869918699187,
+   "best_update": 48000,
+   "feature_decode": 1.0,
+   "heads_rank_median": 0.0,
+   "linear_reader_codes": 1.0,
+   "map_exact_told": 0.9983660130718954,
+   "map_exact_untold": 0.96869918699187,
+   "reading": "learns",
+   "set_f1_untold": 0.040531500851374365,
+   "wall_seconds": 852.4971933981869
+  },
+  "bil-rand-lin": {
+   "best_untold": 0.0,
+   "best_update": 4000,
+   "feature_decode": 1.0,
+   "heads_rank_median": 0.0,
+   "linear_reader_codes": 1.0,
+   "map_exact_told": 0.0,
+   "map_exact_untold": 0.0,
+   "reading": "partial",
+   "set_f1_untold": 0.02970232516176891,
+   "wall_seconds": 852.5059467297979
+  },
+  "good-codes": {
+   "best_untold": 0.1402439024390244,
+   "best_update": 8000,
+   "feature_decode": 1.0,
+   "heads_rank_median": 0.0,
+   "linear_reader_codes": 0.9995934959349594,
+   "map_exact_told": 1.0,
+   "map_exact_untold": 0.11707317073170732,
+   "reading": "partial",
+   "set_f1_untold": 0.23856548856548856,
+   "wall_seconds": 1062.682647319045
+  },
+  "rand-lin": {
+   "best_untold": 0.20691056910569106,
+   "best_update": 40000,
+   "feature_decode": 1.0,
+   "heads_rank_median": 0.0,
+   "linear_reader_codes": 1.0,
+   "map_exact_told": 0.8872549019607843,
+   "map_exact_untold": 0.20691056910569106,
+   "reading": "partial",
+   "set_f1_untold": 0.18299565177167176,
+   "wall_seconds": 1062.768162734108
+  }
+ },
+ "total_wall_seconds": 5560.980424260953
+}
