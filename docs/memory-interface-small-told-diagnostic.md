@@ -210,3 +210,47 @@ losing `bil-lin`'s learning, and whether a nonlinear encoder can be kept from wa
 partial; `bil-recon16` not predicted (16 dimensions still leave 6 beyond the features). The calibrated-loss arms
 proposed in review are deferred: with `bil-lin` at 0.07 false positives per row there is little threshold error left
 on the readout that learns.
+
+## Wave 4: results (2026-11-26)
+
+`reports/memory-interface-small-told-diagnostic-w4-<arm>.json`, `-w4-summary.json`. End of training (48,000 updates).
+
+| arm | told map exact | untold map exact | top-1 | false positives / negatives per row | told set F1 | untold set F1 | ridge map on codes |
+|---|---|---|---|---|---|---|---|
+| `lin-hbwd` | 0.998 | 0.223 | 0.61 | 0.51 / 0.54 | 0.995 | 0.184 | 1.00 |
+| `lin-wd0.5` | 0.000 | 0.057 | 0.91 | 5.05 / 0.06 | 0.088 | 0.076 | 1.00 |
+| `lin-h16` | 0.000 | 0.002 | 0.22 | 15.1 / 0.28 | 0.067 | 0.046 | 1.00 |
+| `mix-lin` | 0.714 | **0.637** | **1.00** | 0.90 / 0.00 | 0.135 | 0.104 | 1.00 |
+| `bil-recon16` | 0.637 | 0.365 | 0.93 | 1.21 / 0.21 | 0.40 | 0.091 | **0.99** |
+| `mix-recon16` | 0.000 | 0.086 | 0.80 | 4.13 / 0.11 | 0.143 | 0.074 | 0.90 |
+| (wave 3) `bil-lin` | 0.998 | 0.969 | 1.00 | 0.07 / 0.00 | — | 0.04 | 1.00 |
+| (wave 3) `bil-base` | 1.000 | 0.011 | 0.09 | 0.21 / 0.95 | — | 0.07 | 0.40 |
+
+**Readings [read, one seed].**
+- **Regularising the gates does not make them learn.** Decay on the gate biases changes nothing (`lin-hbwd` 0.22, as
+  `lin`). Strong decay or fewer forms stop the gated heads fitting at all (told 0.000). The gated readout fits told
+  sets (0.995) and misranks untold maps: it memorises through the gates on linear codes too.
+- **The mixed readout learns maps but is under-fitted.** `mix-lin` ranks every untold answer first and is still rising
+  at the end (untold 0.55 → 0.64 over the last 24k updates, told 0.71). Its gated part, at decay 0.5, fits sets no
+  better than the bilinear form alone (told set F1 0.135).
+- **Reconstruction with small codes stops the warping.** With a nonlinear encoder, d = 16 and the reconstruction
+  loss, the codes stay map-linear (ridge 0.99 against 0.40 for `bil-base` and 0.68 for `recon` at d = 64), and the
+  bilinear readout reaches 0.365 untold, under-fitted (told 0.64, still rising). This supports the reviewer's
+  free-dimension account of the `recon` failure. Adding the decayed gated path (`mix-recon16`) loses it.
+- **No arm learns sets from 51 rows.** The best untold set F1 is 0.18–0.29 (`lin-hbwd`, `bil-good-codes` peak).
+- Several arms are still improving at the end of the cosine schedule, so their end values are lower bounds on what
+  the same arm reaches with more updates.
+
+## Where the 51-row memorisation sits (after four waves)
+
+1. **The encoder warps.** A learned nonlinear encoder bends its feature-linear initial codes to fit about two told
+   rows per entity, under every readout. Weight decay cannot stop it (normalised codes are scale-invariant).
+   Reconstruction at d = 64 leaves 54 free dimensions. Reconstruction at d = 16 keeps the codes linear.
+2. **The gated readout memorises even on linear codes.** It fits told rows with the gates and misranks untold ones
+   (top-1 0.61). The pure bilinear readout does not (0.969 with a trained linear encoder), and needs a trained encoder
+   to separate answers by a single bias.
+3. **Sets need a nonlinearity that 51 rows do not yet teach.** The bilinear readout cannot represent a union of two
+   maps; the gated part that could memorises or, under strong decay, does not fit.
+
+Total cost of the diagnostic so far: 18 arm fits, three sharing the GPU at a time; summed arm wall time 7,221 s (waves 1–2), 5,561 s (wave 3), 6,209 s (wave 4), about 1.1 hours of wall per wave pair; GTX 1650;
+post hoc reads under 5 minutes. All on probe seed 520 with arms read on untold rows: nothing here is confirmed.
