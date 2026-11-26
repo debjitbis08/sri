@@ -39,6 +39,7 @@ SEED = 520
 JOBS = [('mix', '0.05'), ('mix', '0.8'), ('closed-rep1', '0.05'), ('closed-rep2', '0.05')]
 VIEWS = ('lin', 'nl', 'quad')
 ALPHA = 0.01                                                     # Fixed Share mixing rate, fixed before the run
+ETA = 1.0                                                        # weight learning rate (pilot 6 tempers it)
 STREAM = 0.5                                                     # told rows arrive over this fraction of training
 H, D = 64, MI.D
 
@@ -97,6 +98,9 @@ def row_nll(lg, y):
     return F.binary_cross_entropy_with_logits(lg, y.float(), reduction='none').sum(-1)
 
 
+ROW_NLL = row_nll                                                # pilot 6 swaps the scoring likelihood
+
+
 def reveal_schedule(told, seed, T):
     """(update, relation, source) for every told row, evenly spaced over the stream, in a seeded order."""
     g = np.random.default_rng(seed * 10 + N + 13)
@@ -136,9 +140,9 @@ def train_mix(R, told, seed):
                 st = torch.tensor(srcs, device=MI.DEV)
                 lgs = [m.logits(allr, st) for m in views]                       # (nr, S, n) per view
                 for r, i in new:
-                    nll = torch.stack([row_nll(lg[r, col[i]], R[r, i]) for lg in lgs])
+                    nll = torch.stack([ROW_NLL(lg[r, col[i]], R[r, i]) for lg in lgs])
                     L[r] += nll
-                    wr = w[r] * torch.exp(-(nll - nll.min()))
+                    wr = w[r] * torch.exp(-ETA * (nll - nll.min()))
                     wr = wr / wr.sum()
                     w[r] = (1 - ALPHA) * wr + ALPHA / V
                     avail[r, i] = True
