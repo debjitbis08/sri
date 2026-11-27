@@ -121,13 +121,16 @@ class SnapRead:
 
 
 class LogMixture:
-    """logit of sum_v w_rv sigmoid(s_v), computed in log space (exact ordering over the float32 range)."""
+    """logit of sum_v w_rv sigmoid(s_v), computed in log space and float64. With one view active the mixture's p
+    saturates below max_v w_rv, so float32 ties every candidate above about s = 19; float64 keeps unit steps ordered
+    to about s = 40. The returned logits stay float64."""
 
     def __init__(self, members, w):
-        self.members, self.lw = members, torch.log(w)
+        self.members, self.lw = members, torch.log(w.double())
 
     def logits(self, rel, src, cand=None):
-        s = torch.stack([m.logits(rel, src, cand) if cand is not None else m.logits(rel, src) for m in self.members])
+        s = torch.stack([m.logits(rel, src, cand) if cand is not None else m.logits(rel, src)
+                         for m in self.members]).double()
         lw = self.lw[rel]                                                          # (V,) or (R, V)
         lw = lw.reshape(lw.shape + (1,) * (s.dim() - lw.dim())) if lw.dim() == 1 else \
             lw.T.reshape((lw.shape[1], lw.shape[0]) + (1,) * (s.dim() - 2))
@@ -317,11 +320,12 @@ def fam_rels():
 
 
 def snap_extras(mix, R, rows):
-    """Per family on the given rows: false positives per row; for maps, top-1 = answer."""
+    """Per family on the given rows: false positives per row; for maps, top-1 = answer and the share of rows whose
+    top two logits tie exactly (ranking lost to saturation)."""
     out = {}
     with torch.no_grad():
         for key, rels in fam_rels().items():
-            fp, nrow, top = 0., 0., 0.
+            fp, nrow, top, tie = 0., 0., 0., 0.
             for r in rels:
                 src = torch.nonzero(rows[r]).flatten()
                 lg = mix.logits(r, src)
@@ -329,9 +333,12 @@ def snap_extras(mix, R, rows):
                 fp += float(((lg > 0) & ~y).sum()); nrow += len(src)
                 if key.endswith('/map'):
                     top += float(y.gather(1, lg.argmax(1, keepdim=True)).sum())
+                    t2 = lg.topk(2, dim=1).values
+                    tie += float((t2[:, 0] == t2[:, 1]).sum())
             out[key] = {'fp_per_row': fp / max(nrow, 1)}
             if key.endswith('/map'):
                 out[key]['top1'] = top / max(nrow, 1)
+                out[key]['top1_tied'] = tie / max(nrow, 1)
     return out
 
 
@@ -406,7 +413,7 @@ def hop_chunk_mix(arm, heads, pred, r, members):
         cand = sim.topk(MI.K_SHORT).indices
     else:
         score = pred.logits(r, m)
-        st['query'] = torch.cat([score, torch.zeros(len(m), 1, device=MI.DEV)], 1)
+        st['query'] = torch.cat([score, score.new_zeros(len(m), 1)], 1)
         if arm == 'shortlist-query':
             cand = score.topk(MI.K_SHORT).indices
         else:
@@ -571,9 +578,9 @@ def readings(res):
                                                                    for k, d in diff.items()}
     hw = float(np.mean([res['noise-f0.05']['weights_end'][r][1] for r in PERM_RELS]))
     out['heads nl weight on perm relations at 51 (mean)'] = hw
-    out['leak at 51 (after nl weight on perm >= 0.5 while heads <= 0.1)'] = {
-        x: bool(out['snaps'][f'{x}-after']['nl weight on perm relations at 51 (mean)'] >= 0.5 and hw <= 0.1)
-        for x in NOISES}
+    key = 'nl weight on perm relations at 51 (mean)'
+    out['leak at 51 (after - co nl weight on perm >= 0.10)'] = {
+        x: bool(out['snaps'][f'{x}-after'][key] - out['snaps'][f'{x}-co'][key] >= 0.10) for x in NOISES}
     if 'chains' in res['noise-f0.8']:
         out['chains'] = chain_readings(res['noise-f0.8']['chains'])
     return out

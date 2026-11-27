@@ -61,6 +61,10 @@ codes have already trained on every told row: that is the leakage check.
 softplus(s_v)). `P5.Mixture` clamps p to [1e-7, 1 − 1e-7] and so ties every candidate beyond about ±16. That never
 changed a threshold read (p > 0.5 is unaffected), but it breaks rankings. Rankings (top-8 fusion, shortlists, retries,
 chain margins) use the log-space form; the heads' threshold reads keep `P5.Mixture`, as in every earlier v6 study.
+The log-space form is computed and kept in float64 (review, 2026-11-28). With one view active (say w_nl = 0.98 and
+s_lin < 0), p cannot exceed about 0.98 + 0.02 σ(s_lin), so the logit compresses all s_nl above about 19 into a band
+narrower than float32's spacing: s_nl = 21 and 28 give the same float32 logit. Float64 keeps unit steps ordered to
+about s_nl = 40. Map reads record `top1_tied`, the share of rows whose top two logits still tie.
 
 **Chains (f = 0.8 only):** v3's 12 map chains to depth 8 and 12 set chains to depth 3, over v5's 20 relations (v3's
 draws). The class, ball and order sets (11 to 1,023 answers) are read single-hop only. v1's five arms, made two-view:
@@ -105,9 +109,16 @@ Untold rows. Cells are exact for maps and v5's sets, and F1 for the new families
   ≥ 0.95 at 819 (of 8), extra answers per row, and the mean `nl` weight on the perm relations at each fraction.
 - **`moving-target penalty`,** per noise setting and fraction: some cell where `-after` exceeds `-co` by more than
   0.02.
-- **`leak at 51`,** per noise setting: the `-after` snap's mean `nl` weight on the perm relations at 51 is ≥ 0.5 while
-  the heads' is ≤ 0.1.
-- **Chains:** v3's readings per arm, as above. No pass mark here; they are recorded for the contract.
+- **`leak at 51`,** per noise setting: the `-after` snap's mean `nl` weight on the perm relations at 51 exceeds its
+  paired `-co` snap's by ≥ 0.10. (Changed before the run, on review, from "`-after` ≥ 0.5 while the heads' ≤ 0.1": the
+  sets-world draw on seed 520 had the heads at 0.105, which would force the reading false, and a leak that only makes
+  the views tie keeps Fixed Share near 0.4–0.5 after 51 arrivals.)
+- **Chains:** v3's readings per arm, as above. No pass mark here; they are recorded for the contract. Two notes from
+  review for the contract's readings:
+  - here `holds`, `critic separates` and `critic adds` are not gated on `MI.summarize`'s told checks;
+  - critic false accepts are averaged over all surviving (chain, hop) pairs, not hop by hop.
+- **Expected for `sum` fusion:** with one view active, positive mixture logits are capped near log(w/(1 − w)) ≈ 3.9
+  while negative ones are unbounded, so `sum` should act close to `veto` on parity, unlike single-view v4 and v5.
 
 **What the pilot decides:**
 - Option (a) is carried to the contract. If `moving-target penalty` fires, the size and the cells are reported and the
