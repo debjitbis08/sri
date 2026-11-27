@@ -229,3 +229,15 @@ both views fit (perm, class, ball, order) end with weights near 0.50/0.50. Parit
 51 perm sits at 0.96–0.98 on `lin`. So the snap predictor and chains must choose how to read these spaces: per-view
 predictors mixed by the weights, or a single predictor over both views. This decision has to be part of that
 contract.
+
+## Reproducibility note (2026-11-28)
+
+Found while preparing the [snap and chains pilot](memory-interface-v6-snap-pilot.md). `SW.Noisy` draws its
+branch-score noise from PyTorch's global CUDA generator, which the runner never seeds; its initial seed differs in
+every process. `base` fits repeat bit for bit, but `noise` fits do not: two identical smoke runs differ in end weights
+by up to about 0.05. Each `noise` fit here (and in the [sets-world probe](memory-interface-v6-sets-world.md)) is one
+unrecorded noise draw, so the reported numbers cannot be regenerated exactly.
+
+The readings and the decision are unaffected as results: the noise is random either way, and the comparison is across
+5 seeds. But the per-seed `noise` numbers include unrecorded randomness beyond the stated seed, and this contract's
+artifacts are not reproducible. Later runners seed the noise from a generator per view.

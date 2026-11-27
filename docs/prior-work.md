@@ -2802,3 +2802,22 @@ chose a complexity price over training the router on held-out rows. No new web s
   annealing (Rose 1998) **[familiar]**. On the probe seed it repaired a union and cost one 51-row relation
   ([sets world](memory-interface-v6-sets-world.md)); the fresh-seed test is the
   [heads contract](memory-interface-v6-heads-contract.md).
+
+## Co-trained readers on detached codes and prequential validity (2026-11-27)
+
+For the [snap and chains pilot](memory-interface-v6-snap-pilot.md). No new web search; familiar sources, to be read
+before a contract rests on them.
+
+- **[familiar]** Online linear probes: self-supervised code bases (SimCLR, BYOL) train a classifier on stop-gradient
+  features during pre-training, to track how good the features are without changing them. The pilot's `-co` snaps
+  are this pattern with a K-query retrieval head in place of the classifier.
+- **[familiar]** Prequential evaluation (Dawid 1984) and prequential code length (Blier and Ollivier 2018, "The
+  description length of deep learning models") score each item before the model trains on it. Fixed Share weights
+  scored this way are an online model-selection estimator.
+- **[derived]** A reader trained after its codes, on codes already fit to every told row, scores rows those codes have
+  seen. Its prequential weights are then not out-of-sample for the whole learner and can favour a view that memorises.
+  Training the reader alongside on detached codes keeps every arriving row unseen by both.
+- **[familiar]** A reader on still-moving detached codes is the fast half of two-timescale stochastic approximation
+  (Borkar 1997). It converges when the slower process settles; the cost is fitting early, transient codes.
+- **Implication [hypothesis].** In this program, `-co` keeps the snap's weights honest at 51 rows at little cost,
+  since the codes settle well before the cosine schedule ends. The pilot measures both halves.
