@@ -76,3 +76,54 @@ needs a frozen contract on seeds 546–547 plus new fresh seeds.
   per-view reads cost roughly twice that.
 - Runtime JSON: `reports/memory-interface-v6-mix-cos-runtime.json`.
 - Selection cost so far: stage A (10 fits, 3,968 s wall).
+
+## Results (ran 2026-11-27)
+
+4 fits, 3,004 s wall with 4 workers (2,686–3,001 s per fit; 11,390 worker CPU s; peak CUDA 0.25 GB per fit;
+`reports/memory-interface-v6-mix-cos.json` and `-runtime.json`). Seed 520, untold exact, set F1 in brackets.
+
+| arm | 51 perm map | 51 perm set | 819 parity map | 819 parity set | 819 cond map | 819 cond set | `general` |
+|---|---|---|---|---|---|---|---|
+| **`mix2-cos`** | 0.938 | 0.924 (0.965) | **0.993** | 0.793 (0.903) | 1.000 | 0.963 | **yes** |
+| `mix2-cos-resp` | 0.974 | 0.959 (0.990) | 0.988 | 0.776 (0.902) | 1.000 | 0.984 | yes |
+| pilot 6 `mix3` (constant lr) | 0.959 | 0.810 | 1.000 | 0.732 | 0.998 | 0.904 | yes |
+
+Perm maps and sets at 819 are 1.000 in both arms.
+
+**Readings:**
+- **`general`: yes for both arms.** At 819 every family's maps pass (told 1.000; untold parity 0.993 / 0.988). At
+  51 perm maps are 0.938 / 0.974.
+- **`resp improves parity sets at 819`: no** (0.776 against 0.793).
+- **`resp costs perm maps at 51`: no.** It gains 0.036 (0.974 against 0.938), but that is at the edge of the init
+  noise for `closed-all` at 51 (0.922–0.955 over three inits in pilot 5).
+- **Diagnostics:**
+  - `nl` never collapses in either arm. The last gradient spike is at 22k (norm 8).
+  - At 51, `matches lin view` and `no nl weight on perm` hold in both arms.
+- **Check:** `mix2-cos`'s `nl` view reproduces stage A's `nl-cos` on seed 520 exactly (parity maps 0.993, sets
+  0.793, cond sets 0.945).
+
+**What it shows:**
+- **Without the designed `quad` view, the mixture passes on seed 520 once the schedule is fixed.** In the amended
+  run `mix2`'s failure was the constant-lr cycle. With cosine, parity weights go to `nl` (0.97–0.98) and perm and
+  cond maps go to `lin`. On this seed `mix2-cos` matches or beats pilot 6's `mix3` everywhere except parity maps
+  (0.993 against 1.000).
+- **The weighting barely acts at 819, so it cannot specialise `nl`:**
+  - On perm and cond maps both views are exact, so their weights stay tied near 0.5 (`nl` 0.46–0.49). The scaling
+    then gives both views full weight, and `nl` still trains on those relations as before.
+  - Only where one view clearly loses does the scaling bite: `lin` on parity, and `nl` on two of the sets.
+  - So the hypothesis was wrong in its mechanism. Fixed Share leaves ties tied, and a tie gives no reason to drop
+    either view. Parity sets stay at `nl`'s own level (0.78–0.79; stage A's parity-only reference 1.000, though at
+    constant lr).
+  - The weighting does cost `nl` where it loses: its perm sets fall from 1.000 to 0.754 and its cond sets from
+    0.945 to 0.811. The mixture does not read those from `nl`.
+- **At 51 the weighting acts on more relations.** `nl` leads several cond and parity relations that nothing
+  predicts from 51 rows, so `lin` trains less on them. That is a plausible reason for its better perm maps
+  (0.973 against 0.937 alone), but one init cannot separate it from noise.
+- **Prediction check:** `mix2-cos` passing and the 51-row behaviour held. The parity-set gain did not, for the
+  reason above.
+
+Seed 520 is the selection seed, so neither pass is confirmed. Next step is the user's. The options:
+1. Freeze `mix2-cos` (unweighted, the simpler arm) in a contract on fresh seeds: 546–547 plus three new ones.
+2. Separately diagnose parity sets. A cosine parity-only `nl` reference on seed 520 would show whether specialising
+   helps sets once both arms are stable, or whether the gap is capacity or threshold. If it is capacity, the gated
+   or bilinear sense layer the user allowed is the next arm.
