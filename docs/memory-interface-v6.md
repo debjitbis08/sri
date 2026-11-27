@@ -318,8 +318,10 @@ Perm maps and sets at 819 are 1.000 in every fit.
   - Perm maps are lower than on seed 520 (0.87–0.89 against 0.959). The `lin` view alone falls by the same amount,
     so the drop belongs to the seeds' worlds, not to the mixing.
 - **At 819 rows parity's weight leaves `lin` in every fit:**
-  - `mix3` 545 has one relation (a perm set) whose top weight is `quad`, so the diagnostic `parity off lin` is false
-    there, while parity itself is on `quad` or `nl`.
+  - Exception: `mix3` and `mix2` on seed 545, where the diagnostic `parity off lin` is false. There, parity maps 4
+    and 7 keep near-uniform weights (`lin` 0.34 and 0.35 in `mix3`). The `lin` view alone gets 0.500 parity maps on
+    that seed, consistent with these two maps being linear in that world (v5's parity rule can be). All views then
+    predict them, and the weights have no reason to move. The other parity relations moved to `quad` or `nl`.
   - In `mix3` the parity maps go to `quad`, which is exact (1.000) alone on every seed.
 - **`mix2` fails because its nonlinear view is unreliable, not because of the weighting:**
   - Alone, the `nl` view gets parity maps 0.999, 0.123 and 0.882 on the three seeds. On seed 544 it is poor even on
