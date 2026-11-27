@@ -128,3 +128,84 @@ Seed 520 is the probe seed, and these constants are mine. A pass needs a frozen 
 - Estimate: stage B's mix fits took 2,700–3,000 s at 4 workers. 30% more relations and two waves of 4 suggest about
   100–120 min wall.
 - Runtime JSON: `reports/memory-interface-v6-sets-world-runtime.json`.
+
+## Results (ran 2026-11-27)
+
+6 fits, 5,801 s wall with 4 workers (`reports/memory-interface-v6-sets-world.json` and `-runtime.json`). Train wall
+per fit: `base` and `noise` 3,337 s at 51 and 4,154 s at 819; `caps` 2,242 s and 2,440 s. 19,746 worker CPU s;
+peak CUDA 0.32 GB per fit. Seed 520, untold, mixture read.
+
+Untold exact; F1 in brackets where the readings use it:
+
+| arm | f | perm map | perm set | parity map | parity set | cond map | cond set | class | ball | order |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `base` | 51 | 0.871 | 0.888 (0.950) | 0.013 | 0.000 | 0.099 | 0.000 | 0.990 (1.000) | 1.000 (1.000) | 0.022 (0.986) |
+| `noise` | 51 | 0.965 | **0.715 (0.854)** | 0.010 | 0.000 | 0.082 | 0.000 | 0.993 (1.000) | 1.000 (1.000) | 0.054 (0.987) |
+| `caps` | 51 | **0.994** | 0.959 (0.974) | 0.020 | 0.000 | 0.420 | 0.000 | 0.990 (1.000) | 1.000 (1.000) | 0.073 (0.993) |
+| `base` | 819 | 1.000 | 1.000 | 1.000 | 0.956 (0.985) | 1.000 | 0.993 | 1.000 | 1.000 | 0.973 (1.000) |
+| `noise` | 819 | 1.000 | 1.000 | 1.000 | **1.000** | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 (1.000) |
+| `caps` | 819 | 1.000 | 1.000 | 0.996 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0.978 (1.000) |
+
+**Readings:**
+
+| reading | `base` | `noise` | `caps` |
+|---|---|---|---|
+| unions ≥ 0.95 at 819 (of 8) | 7 | 8 | 8 |
+| `old general` | yes | yes | yes |
+| new families learned at 819 (F1 ≥ 0.90) | all three | all three | all three |
+
+- **`noise repairs unions`: yes.** `base` misses relation 15, a parity union, at 0.873. `noise` and `caps` read
+  1.000 on it.
+- **`noise costs nothing`: no.** One cell fails: perm sets at 51 (0.715 against 0.888). The miss is relation 17,
+  0.449 against 0.810. `noise` does not fit relation 17's told rows either (0.902 against 1.000), so the noise
+  still interferes at 51 rows. Every other cell is within 0.02, at both fractions.
+- **`caps fail on orderings`: no.** Order F1 is 1.000 at 819, and exact is 0.978 against `base`'s 0.973.
+- **`caps hold constant-size sets`: yes** (class and ball 1.000).
+
+**Diagnostics:**
+- **`base`'s miss on relation 15 is not single-branch capture.** It sits in the `nl` view (mixture weight 0.96),
+  which fits the told rows (0.994) but reads 0.873 untold, with 4 live branches (code norms 13.8–16.0). Under
+  `noise` the same view uses 3 live branches (16.3 / 1.3 / 16.1 / 18.0) and reads 1.000. So here memorisation is
+  spread across branches, not concentrated in one.
+- **The new families:**
+  - Class and ball relations are exact at 51 rows in every arm.
+  - Orderings at 51 have F1 0.99 but exact 0.02–0.07. With sets of about 512 answers, the cut is placed nearly
+    right on each row but not exactly. F1 overstates how well orderings are learned at 51.
+  - At 819, orderings are carried by `nl` (argmax), though the weights are near ties (0.51–0.54).
+- **`lin` learns `class/par` exactly.** The relation j : z_j[a]·z_j[b] = s·z_i[c′] is not linear in z_j, but
+  `lin` reads it exact at 51 and holds most of the weight on it in `caps` and `noise`. This contradicts the
+  expectation that `class/par` goes to `nl`, and is unexplained.
+- `caps` has the best 51-row reads (perm maps 0.994, sets 0.959, cond maps 0.420), and its fits are about 40% faster.
+
+**Interpretation (by the rules fixed before the run):**
+- `noise` repaired the union, but it is not free at 51. The fixed reading "noise repairs the unions at no cost
+  and caps fail on orderings" does not apply: both halves miss.
+- What the run shows instead:
+  - **`caps` did not show the weakness built in to expose it.** On this world and seed, the generator-shaped prior
+    passes every reading and has the best 51-row cells.
+  - The ordering test did not separate the arms. In this world the threshold for an ordering varies with the
+    source, but it can be absorbed into a per-source score offset: the gate σ(u·E_i + c) and the bias. So caps
+    can represent varying sizes after all. This is a design gap in the test. A test that defeats caps would need
+    sets whose answers lie in more than one region at once.
+- **Capture recurred once in `base` (relation 15), so the fixes are compared on one failing relation.** This is
+  thin evidence.
+
+**Prediction check:**
+- `base` capturing a union: held, though on relation 15 rather than 13, and spread over branches rather than in a
+  single one.
+- `noise` repairing it: held.
+- `class/par` on `nl`: wrong (both views learn it).
+- `order` hardest: held at 51 by exact, not at 819.
+- `caps` falling on orderings: wrong.
+
+Seed 520 is the probe seed, so nothing here is confirmed. Selection cost of this line so far (wall): stage A 3,968 s, stage B 3,004 s, the parity-set
+diagnostic 1,599 s, the refit's second launch 3,095 s (the first launch's wall is not recorded) and this probe
+5,801 s.
+
+Next step is the user's. The options:
+1. **Freeze a contract** on seeds 546–547 plus new seeds, with `base`, `noise` and `caps`. The aim is to see
+   whether capture recurs often enough to compare the fixes, and whether `noise`'s 51-row cost is seed noise.
+2. **Change the noise schedule first:** smaller σ, or a shorter anneal at small told counts. The 51-row cost
+   points to the noise outlasting the fit of the told rows.
+3. **Fix the test of caps:** add a family whose sets cannot be represented as one cap per branch, for example
+   sets in two disjoint regions or XOR-shaped sets, so that caps' built-in form is actually tested.

@@ -1,0 +1,67 @@
+{
+ "command": "/home/debjit/code/sri/experiments/memory_interface_v6_sets_world.py",
+ "device": "cuda",
+ "device_name": "NVIDIA GeForce GTX 1650",
+ "dirty_including_untracked": true,
+ "dtype": "float32",
+ "noise_end": 0.5,
+ "platform": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+ "python": "3.12.3",
+ "revision": "89a60bbc0fab15cc5266a0f475b902be301a38f5",
+ "scope": "nondeterministic timing",
+ "sig0": 2.0,
+ "tasks": {
+  "base-f0.05": {
+   "peak_cuda_bytes": 317283328,
+   "peak_rss_kib": 1223760,
+   "process_cpu_seconds": 3357.197821618,
+   "read_wall_seconds": 21.679404261987656,
+   "train_wall_seconds": 3337.3862808200065,
+   "updates": 48000
+  },
+  "base-f0.8": {
+   "peak_cuda_bytes": 317283328,
+   "peak_rss_kib": 1225960,
+   "process_cpu_seconds": 4170.297112208,
+   "read_wall_seconds": 17.947667978005484,
+   "train_wall_seconds": 4154.417677277001,
+   "updates": 48000
+  },
+  "caps-f0.05": {
+   "peak_cuda_bytes": 317393920,
+   "peak_rss_kib": 1199920,
+   "process_cpu_seconds": 2248.478677313,
+   "read_wall_seconds": 6.0052893571555614,
+   "train_wall_seconds": 2241.7667621159926,
+   "updates": 48000
+  },
+  "caps-f0.8": {
+   "peak_cuda_bytes": 317393920,
+   "peak_rss_kib": 1201324,
+   "process_cpu_seconds": 2441.748851761,
+   "read_wall_seconds": 1.3780973618850112,
+   "train_wall_seconds": 2439.6293117990717,
+   "updates": 48000
+  },
+  "noise-f0.05": {
+   "peak_cuda_bytes": 317283328,
+   "peak_rss_kib": 1225640,
+   "process_cpu_seconds": 3357.31440021,
+   "read_wall_seconds": 21.642151997890323,
+   "train_wall_seconds": 3337.5839622870553,
+   "updates": 48000
+  },
+  "noise-f0.8": {
+   "peak_cuda_bytes": 317283328,
+   "peak_rss_kib": 1227840,
+   "process_cpu_seconds": 4170.674983049999,
+   "read_wall_seconds": 17.941565482877195,
+   "train_wall_seconds": 4154.453320679953,
+   "updates": 48000
+  }
+ },
+ "torch": "2.14.1+cu130",
+ "wall_seconds": 5801.008884414099,
+ "worker_cpu_seconds_total": 19745.71184616,
+ "workers": 4
+}
