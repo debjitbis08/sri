@@ -125,6 +125,6 @@ Seed 520 is the probe seed, and these constants are mine. A pass needs a frozen 
 ## Computation
 
 - 6 fits on 4 workers (6 do not fit in the GTX 1650's 4 GB next to process overhead: smoke peak 0.32–0.49 GB per fit plus about 0.25 GB per process), 48,000 updates each, batch 64, d = 64, H = 64, K = 4, float32 on a GTX 1650.
-- Estimate: stage B's mix fits took 2,700–3,000 s at 4 workers. 30% more relations and 6 workers suggest about
-  75–100 min wall.
+- Estimate: stage B's mix fits took 2,700–3,000 s at 4 workers. 30% more relations and two waves of 4 suggest about
+  100–120 min wall.
 - Runtime JSON: `reports/memory-interface-v6-sets-world-runtime.json`.
