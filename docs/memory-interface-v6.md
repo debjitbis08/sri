@@ -288,3 +288,44 @@ on seed 520 and counted there. Before the replacement, the adaptive rule was run
 (heads only, about 1,690 s wall each; `runs/memory-interface-v6-lambda-check`, reports
 `memory-interface-v6-lambda-check-f*.json`). It informed dropping that rule, not any `escalate` constant. The
 `escalate` rule was not run on any seed before freezing.
+
+## Results of the amended run (2026-11-27)
+
+Seeds 543–545, 12 fits, 10,749 s wall with 4 workers (2,447–4,681 s per fit; `reports/memory-interface-v6-mix.json`
+and `-runtime.json`). Untold exact, with F1 in brackets for sets.
+
+| arm, seed | 51 perm map | 51 perm set | 819 parity map | 819 parity set | 819 cond map | `general` |
+|---|---|---|---|---|---|---|
+| `mix3` 543 | 0.873 | 0.861 (0.943) | 1.000 | 0.998 | 1.000 | yes |
+| `mix3` 544 | 0.894 | 0.866 (0.949) | 1.000 | 0.502 | 0.991 | yes |
+| `mix3` 545 | 0.876 | 0.739 (0.879) | 1.000 | 0.704 | 1.000 | yes |
+| `mix2` 543 | 0.870 | 0.859 (0.943) | 0.999 | 0.998 | 1.000 | yes |
+| `mix2` 544 | 0.891 | 0.861 (0.946) | 0.124 | 0.132 | 1.000 | no |
+| `mix2` 545 | 0.876 | 0.737 (0.879) | 0.929 (told 0.954) | 0.506 | 1.000 | no |
+
+Perm maps and sets at 819 are 1.000 in every fit.
+
+**Verdicts:**
+- **`mix3`: pass.** `general` held on 3 of 3 seeds.
+- **`mix2`: fail.** `general` held on 1 of 3 seeds. The rule names a follow-up on seeds 546–547 for a mixed result,
+  with a pass at ≥ 4 of 5. With two failures already, 4 of 5 is out of reach, so the follow-up was not run. Seeds
+  546–547 stay unread.
+
+**Reading:**
+- **At 51 rows the mixture matches its linear view on every seed:**
+  - Mixture perm maps are 0.003–0.011 above the `lin` view's (0.863–0.883).
+  - No perm relation's top weight is `nl`.
+  - Perm maps are lower than on seed 520 (0.87–0.89 against 0.959). The `lin` view alone falls by the same amount,
+    so the drop belongs to the seeds' worlds, not to the mixing.
+- **At 819 rows parity's weight leaves `lin` in every fit:**
+  - `mix3` 545 has one relation (a perm set) whose top weight is `quad`, so the diagnostic `parity off lin` is false
+    there, while parity itself is on `quad` or `nl`.
+  - In `mix3` the parity maps go to `quad`, which is exact (1.000) alone on every seed.
+- **`mix2` fails because its nonlinear view is unreliable, not because of the weighting:**
+  - Alone, the `nl` view gets parity maps 0.999, 0.123 and 0.882 on the three seeds. On seed 544 it is poor even on
+    perm (0.787).
+  - The mixture followed the best view each time. It cannot exceed that view.
+- **Parity sets at 819 remain the weak cell:** `mix3` gets 0.998, 0.502 and 0.704 (seed mean 0.735). These scores
+  are no pass mark, but they are well below `routed`'s 1.000 on seed 520. No single view gets them reliably either.
+- **Prediction check:** the hypothesis (`mix3` passes; `mix2` fails on parity at 819) held. The universality
+  question stays open: the design that passes needs the designed pairwise-product view.

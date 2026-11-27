@@ -1,0 +1,88 @@
+{
+ "command": "/home/debjit/code/sri/experiments/memory_interface_v6_mix.py",
+ "device": "cuda",
+ "dirty_including_untracked": true,
+ "revision": "5b8b986bc40d678acd9cff31cc7fd034d304cf4d",
+ "scope": "nondeterministic timing",
+ "seeds": [
+  543,
+  544,
+  545
+ ],
+ "tasks": {
+  "mix2-s543-f0.05": {
+   "peak_cuda_bytes": 246088192,
+   "peak_rss_kib": 1215244,
+   "read_wall_seconds": 18.21196694113314,
+   "train_wall_seconds": 2503.1932697829325
+  },
+  "mix2-s543-f0.8": {
+   "peak_cuda_bytes": 247316992,
+   "peak_rss_kib": 1216868,
+   "read_wall_seconds": 20.588476944016293,
+   "train_wall_seconds": 3321.548164079897
+  },
+  "mix2-s544-f0.05": {
+   "peak_cuda_bytes": 247316992,
+   "peak_rss_kib": 1184216,
+   "read_wall_seconds": 11.773024041904137,
+   "train_wall_seconds": 2578.9785035410896
+  },
+  "mix2-s544-f0.8": {
+   "peak_cuda_bytes": 247316992,
+   "peak_rss_kib": 1186176,
+   "read_wall_seconds": 12.521464719204232,
+   "train_wall_seconds": 3307.281723023858
+  },
+  "mix2-s545-f0.05": {
+   "peak_cuda_bytes": 247316992,
+   "peak_rss_kib": 1185236,
+   "read_wall_seconds": 13.694479732075706,
+   "train_wall_seconds": 2446.524643940851
+  },
+  "mix2-s545-f0.8": {
+   "peak_cuda_bytes": 247316992,
+   "peak_rss_kib": 1186996,
+   "read_wall_seconds": 0.7159408971201628,
+   "train_wall_seconds": 2723.433836082928
+  },
+  "mix3-s543-f0.05": {
+   "peak_cuda_bytes": 300337664,
+   "peak_rss_kib": 1215336,
+   "read_wall_seconds": 23.446749135153368,
+   "train_wall_seconds": 3586.478566262871
+  },
+  "mix3-s543-f0.8": {
+   "peak_cuda_bytes": 299682304,
+   "peak_rss_kib": 1217144,
+   "read_wall_seconds": 22.942596765002236,
+   "train_wall_seconds": 4681.302675003884
+  },
+  "mix3-s544-f0.05": {
+   "peak_cuda_bytes": 299436544,
+   "peak_rss_kib": 1184008,
+   "read_wall_seconds": 15.980025545926765,
+   "train_wall_seconds": 3663.9510537160095
+  },
+  "mix3-s544-f0.8": {
+   "peak_cuda_bytes": 299600384,
+   "peak_rss_kib": 1185568,
+   "read_wall_seconds": 17.22258812515065,
+   "train_wall_seconds": 4664.8020620448515
+  },
+  "mix3-s545-f0.05": {
+   "peak_cuda_bytes": 299026944,
+   "peak_rss_kib": 1184504,
+   "read_wall_seconds": 23.02514033508487,
+   "train_wall_seconds": 3611.327636928996
+  },
+  "mix3-s545-f0.8": {
+   "peak_cuda_bytes": 300337664,
+   "peak_rss_kib": 1186744,
+   "read_wall_seconds": 8.412564973114058,
+   "train_wall_seconds": 4420.212609583046
+  }
+ },
+ "wall_seconds": 10749.15673278994,
+ "workers": 4
+}
