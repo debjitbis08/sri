@@ -2791,3 +2791,14 @@ chose a complexity price over training the router on held-out rows. No new web s
   views by cumulative online log-loss (prediction with expert advice; Bayesian model averaging, which equals
   prequential MDL), Fixed Share (Herbster and Warmuth 1998) so no view's weight becomes absorbing, and unexpected
   uncertainty (Yu and Dayan 2005) **[familiar]**.
+
+## Branch capture in soft-OR readouts (memory interface v6, 2026-11-27)
+
+- A K-branch logsumexp readout trained on two-map unions can let one branch take both maps and memorise the told rows.
+  This is the expert-collapse failure of mixtures (Shazeer et al. 2017) **[familiar]**. Squared L2 decay does not
+  favour it (equal cost split or shared) **[derived]**. Fitting a fresh `kb4` head on frozen codes makes capture total,
+  while one-target-per-branch Noisy-OR pointers avoid it ([readout refit](memory-interface-v6-readout-refit.md)).
+- The general fix under test is annealed branch-score noise: noisy gating (Shazeer et al. 2017) and deterministic
+  annealing (Rose 1998) **[familiar]**. On the probe seed it repaired a union and cost one 51-row relation
+  ([sets world](memory-interface-v6-sets-world.md)); the fresh-seed test is the
+  [heads contract](memory-interface-v6-heads-contract.md).
