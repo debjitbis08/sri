@@ -90,3 +90,64 @@ normalisation and gates. `noisy-or` adds a softmax over the n candidates per bra
 - 12 fits on 6 workers. The mechanics check took 68–72 s per 3,000 updates with 3 in parallel, so the estimate is
   about 45–75 min wall.
 - Runtime JSON: `reports/memory-interface-v6-readout-refit-runtime.json`.
+
+## Results (ran 2026-11-27)
+
+12 fits, `reports/memory-interface-v6-readout-refit.json` and `-runtime.json`. Train wall per fit: `kb4` and `unit`
+2,157 s on `nl-cos` and 1,354–1,413 s on `nl-cos-par`; `noisy-or` 1,417–1,670 s; peak CUDA under 0.3 GB per fit.
+The runtime JSON's wall (3,095 s, 4 workers) covers the second launch only. The first launch finished four fits
+(`kb4` and `unit` on both `nl-cos` checkpoints) before it stopped, so the total wall is not recorded.
+
+Untold exact on the parity-set relations 13 / 15 / 18:
+
+| readout | `nl-cos` 520 | `nl-cos` 544 | `nl-cos-par` 520 | `nl-cos-par` 544 |
+|---|---|---|---|---|
+| `kb4` (control) | 0.366 / 0.302 / 0.307 | 0.302 / 0.449 / 0.502 | 0.190 / 0.220 / 0.341 | 0.229 / 0.410 / 0.405 |
+| `unit` | 0.376 / 0.371 / 0.322 | 0.346 / 0.449 / 0.585 | 0.190 / 0.302 / 1.000 | 0.990 / 0.522 / 1.000 |
+| `noisy-or` | **0.937** / 1.000 / 1.000 | 0.985 / 1.000 / 1.000 | **0.946** / 1.000 / 1.000 | 1.000 / 0.985 / 1.000 |
+
+The other families on the `nl-cos` checkpoints (untold exact, 520 / 544):
+
+| readout | perm sets | cond maps | cond sets | parity maps |
+|---|---|---|---|---|
+| `kb4` | 0.720 / 0.883 | 0.955 / 0.996 | 0.385 / 0.332 | 0.980 / 0.998 |
+| `unit` | 0.920 / 0.871 | 0.961 / 0.994 | 0.636 / 0.577 | 0.980 / 0.994 |
+| `noisy-or` | 1.000 / 1.000 | 1.000 / 1.000 | 0.990 / 0.998 | 1.000 / 1.000 |
+
+Perm maps are 1.000 for every readout.
+
+**Readings:**
+- **`control reproduces`: yes on both loci** (relation 13 on 520: 0.366; relation 15 on `par` 544: 0.410). But the
+  refitted `kb4` is much worse than the jointly trained readout it replaces. Every set family falls, for example
+  parity sets 0.325 against 0.793 and cond sets 0.385 against 0.945 on 520. So the control reproduces more than the
+  original failure.
+- **`noisy-or repairs both loci`: no, narrowly.** Relation 15 on `par` 544 reaches 0.985, but relation 13 on 520
+  stays at 0.937. Every parity set ≥ 0.95: no, with the same miss, plus 0.946 on `par` 520. Costs nothing elsewhere:
+  yes. It is the best readout on every cell.
+- **`unit`: fails all three repair readings,** apart from two relations on the `par` checkpoints (18 on both, 13 on
+  544). It costs nothing elsewhere and beats `kb4` on perm and cond sets.
+- **Live branches:**
+  - The refitted `kb4` has **exactly one live branch on every set relation** on every checkpoint: total capture.
+    On relation 13 (520) the branch code norms are [2.7, 2.7, 2.7, 33.4].
+  - `noisy-or` uses 2–4 branches per set.
+  - The live rule (code norm > 5) does not apply to `unit`, whose codes are normalised. It reports 0 there, so
+    `unit`'s branch use is unread.
+- **Told fit:** the refitted `kb4` does not even fit the told parity sets (0.871 on 520; `unit` 0.984, `noisy-or`
+  1.000). Capture here is underfitting, not only memorisation.
+
+**What it shows:**
+- **The codes are not the limit.** On frozen codes, a readout with one target per branch reaches 0.94–1.00 on every
+  parity set where `kb4` reads 0.19–0.50.
+- **`kb4`'s failure is capture, and fitting from cold makes it worse.** With all told rows from the start and a
+  fresh head, a single branch takes every set relation. In joint training it took only some. This supports the
+  account that capture is a matter of the training dynamics: the starting conditions change how much of it there
+  is.
+- **Caps alone do not stop capture.** One unit-norm query per branch still lets one branch cover both maps, as long
+  as a single cap can hold both targets.
+- `noisy-or` is a reference: its one-target-per-branch form matches how v5 builds its sets. So these results do not
+  make it the fix. They locate the failure.
+- **Prediction check:** the control reproduced the failure, as expected. `noisy-or` repaired almost everything but
+  missed the bar on seed 520's relation 13. `unit` did not repair the loci, against the hypothesis.
+
+The [sets-world probe](memory-interface-v6-sets-world.md) tests whether a general training fix gives the same
+effect.
