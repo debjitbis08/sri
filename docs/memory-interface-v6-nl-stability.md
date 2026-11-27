@@ -86,3 +86,66 @@ D), every 2,000 updates (24 times). The mixture's scaling is unchanged by this p
 - 10 fits, 48,000 updates each, batch 64, d = 64, H = 64, K = 4, float32 on a GTX 1650 with 4 workers.
 - Estimate: about 1–1.5 h wall. The smoke run shows 0.31 GB peak CUDA memory per fit.
 - Runtime JSON: `reports/memory-interface-v6-nl-stability-runtime.json`, with per-fit wall, CPU and memory.
+
+## Results (ran 2026-11-27)
+
+10 fits, 3,968 s wall with 4 workers (798–1,588 s per fit; 14,257 worker CPU s; peak CUDA 0.19 GB per fit;
+`reports/memory-interface-v6-nl-stability.json` and `-runtime.json`). Untold exact, at update 48,000.
+
+| arm, seed | parity map | parity set | cond map | cond set | perm map | perm set | collapse (told parity maps) |
+|---|---|---|---|---|---|---|---|
+| `nl-const` 520 | 0.798 | 0.644 | 0.921 | 0.725 | 1.000 | 1.000 | 32k → 34k |
+| `nl-const` 544 | 0.123 | 0.138 | 0.409 | 0.180 | 0.787 | 0.510 | 32k → 36k |
+| **`nl-cos`** 520 | **0.993** | 0.793 | 0.996 | 0.945 | 1.000 | 1.000 | none |
+| **`nl-cos`** 544 | **1.000** | 0.979 | 0.999 | 0.902 | 1.000 | 0.966 | none |
+| `v4-const` 520 | 0.878 | 0.707 | 0.827 | 0.462 | 1.000 | 0.810 | 40k → 42k |
+| `v4-const` 544 | 0.939 | 0.743 | 0.862 | 0.478 | 1.000 | 0.780 | 30k → 32k |
+| `v4-cos` 520 | 0.995 | 0.727 | 0.979 | 0.829 | 1.000 | 0.956 | none |
+| `v4-cos` 544 | 0.998 | 0.873 | 0.993 | 0.652 | 1.000 | 0.937 | none |
+| `nl-const-par` 520 (ref) | 1.000 | 1.000 | — | — | — | — | 20k → 26k, recovered |
+| `nl-const-par` 544 (ref) | 0.999 | 0.925 | — | — | — | — | 26k → 36k, recovered |
+
+**Readings:**
+- **`nl-const reproduces a collapse`: yes**, on both seeds. The end values match the mix run's `nl` view exactly
+  (0.798 and 0.123), so the probe reproduces the failure.
+- **`nl-cos stable on every seed`: yes. `v4-cos`: yes.** `v4-const`: no. `nl-const-par`: no (it collapses and
+  recovers before the end).
+- By the interpretation fixed before the run: **the schedule is enough.** The sense form is not: the plain sense
+  still collapses at constant lr. Restricting the loss to parity does not stop the collapses, so crowding does not
+  cause them.
+
+**What the checkpoint logs show:**
+- **The collapse is a repeating cycle, not one late event.** At constant lr every fit goes through several
+  spike–collapse–recovery cycles:
+  - The training loss sits near 0, then one window holds a spike (max loss 1–8, gradient norm 5–30). Told parity
+    maps drop to near 0 and B's norm falls by 20–30%.
+  - The fit then refits within 4k–8k updates.
+  - Spikes with gradient norm above 5 land at 14k, 20k and 42k (`nl-const` 520) and at 20k, 26k, 36k and 44k (544).
+    Plain `v4-const` cycles more often, five or six times.
+- **The end value is the phase of the cycle when training stops.** Seed 544's last spike (44k) leaves too little
+  lr-decay time to refit (told 0.085). Seed 520 is caught part-way through refitting (told 0.869).
+- **The reviewer's "learned, then collapsed in the second half" is half right.** Updates 18k–24k fell in a good
+  phase on 544 (told parity maps 0.80–1.00), so the prequential scores were real. But collapses also happen during
+  the stream (544 at 20k), so the stream ending at 24k is not what triggers them.
+- **Under cosine the cycles stop once lr falls.** The last spike is at 22k–24k (lr about 0.5–0.6 of peak). After
+  that told parity maps stay at 1.000 and B's norm levels off. This is the stabilisation probe's finding again
+  (collapses at near-peak lr in the same heads).
+- **Prediction check:** collapses on both seeds and stable cosine arms, as expected. The prediction that the collapse
+  falls after the stream (24k–43k) was wrong: the cycles start at 8k–14k.
+
+**Diagnostics:**
+- **Parity sets** remain the weak cell even when stable: `nl-cos` 0.793 / 0.979 and `v4-cos` 0.727 / 0.873. The
+  parity-only reference reaches 1.000 / 0.925 despite collapses on the way, so specialisation may help sets on seed
+  520. That reference also ran at constant lr, so the comparison is not clean.
+- **The compound code beats the plain v4 sense under cosine** on cond sets (0.945 / 0.902 against 0.829 / 0.652) and
+  perm sets. So plain v4 is not the better `nl` view here.
+
+**What it means for the mixture.** The mix run inherited pilot 2's constant-lr schedule. `mix2` failed because its
+`nl` view was caught at a bad phase of the cycle on seed 544 (and part-way on 545), not because the view cannot
+learn parity. With cosine, the same view is exact on parity maps on both seeds. Stage B is therefore narrower than
+first proposed:
+1. `mix2` with cosine from update 0. Told rows are still streamed over the first half, where lr is still above half
+   its peak.
+2. The same with the view losses weighted by the mixture weights (with a floor), for parity sets.
+
+Both at 51 and 819 on seed 520. Next step is the user's.
