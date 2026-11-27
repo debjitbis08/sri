@@ -179,3 +179,53 @@ Order F1 is 0.986–0.993 at 51 and 1.000 at 819 in both arms.
 - Parity and conditional rules are still not learned at 51 rows by either arm (≤ 0.17 exact). `general` at 51
   only asks about perm.
 - The ordering family did not separate the arms (see the probe).
+
+## Review notes (post hoc, 2026-11-27)
+
+An external review of 61f959e matched every number and reading above to the artifacts, and raised four points from
+the raw data. I checked each against the report and the code. None changes a reading or the decision.
+
+1. **At 819, `noise` fits parity sets sooner, during the end of the anneal.** In `nl`'s read (parity sets, untold
+   exact), `noise` first reaches ≥ 0.99 at update 20,000–22,000 on every seed, while σ is still 0.13–0.03, and
+   stays ≥ 0.993 afterwards. `base` reads 0.615–0.904 at 26,000. It reaches ≥ 0.99 only on 547 (38,000) and 548
+   (30,000), and ends at 0.894–0.964 on the other three seeds. The review placed `noise`'s convergence after the
+   anneal; it comes slightly before.
+2. **Two sharp 51-row collapses go with `lin` failing to fit told rows.** Both are near zero untold: `base` on
+   seed 548, relation 12 (0.024), and `noise` on seed 550, relation 17 (0.034).
+   - On those fits, `lin`'s told perm-set read is 0.480 and 0.490. `nl` fits the told rows (1.000), and Fixed Share
+     moved weight to `nl` (w_lin 0.202 and 0.266 at the end), so the mixture's told read hides the failure.
+   - Over the 5 seeds, `lin`'s told perm-set exact at 51 is 0.690 for `base` and 0.833 for `noise`. Untold perm-set
+     F1 is 0.708 and 0.770.
+   - The per-view told reads are stored per family, not per relation, so the link to relations 12 and 17 is at
+     family level. It is an association: the run does not show that `lin`'s told fit causes the untold gain.
+3. **Parity-union draws differ in weight, but weight does not explain every miss.** In v5's generator, relations
+   13, 15 and 18 are identically distributed. Each is a union of two parity maps, and each output coordinate takes
+   a second bit with probability 1/2. Replaying the draws gives the number of two-bit products per map:
+
+   | seed | r13 | r15 | r18 |
+   |---|---|---|---|
+   | 546 | 2 + 4 | **2 + 3** | 4 + 4 |
+   | 547 | 2 + 4 | 5 + 5 | 5 + 3 |
+   | 548 | 3 + 3 | 2 + 5 | 3 + 5 |
+   | 549 | **4 + 6** | **8 + 6** | 3 + 5 |
+   | 550 | 4 + 4 | **8 + 4** | 5 + 4 |
+
+   Bold marks `base`'s misses. The two heaviest draws (relation 15 on 549 and 550) are missed. But relation 15 on
+   546 is the lightest draw in the table and is also missed (0.888). So draw weight may contribute, but it is not
+   the whole cause. `noise` passes every draw.
+4. **`lin` learning `class/par` (relation 21) replicates and is explained.**
+   - `lin` reads 1.000 untold on relation 21 at 819 on all 5 seeds in both arms, with 2 live branches (3 for
+     `base` on 550).
+   - `lin`'s code has a learned bias (E = normalize(zW + b)), so its bilinear score has linear and constant terms
+     as well as products z_i[k] z_j[l].
+   - Two branches cover the relation: z_j[a] + s z_i[c′] z_j[b] > 1.5, and its negation with both signs flipped.
+     The first holds exactly when z_j[a] = 1 and z_j[b] = s z_i[c′]; the second when both are reversed. Their OR is
+     z_j[a] z_j[b] = s z_i[c′], so no nonlinear features are needed.
+   - This answers the "unexplained" note in the [sets-world probe](memory-interface-v6-sets-world.md). Up to the
+     per-row normalisation, the bias makes the readout a quadratic form over (z, 1).
+
+**For the next contract:** `mix2-cos` has two code spaces, one per view, not the single E of v4/v5. At 819, relations
+both views fit (perm, class, ball, order) end with weights near 0.50/0.50. Parity sits at 0.97–0.98 on `nl`, and at
+51 perm sits at 0.96–0.98 on `lin`. So the snap predictor and chains must choose how to read these spaces: per-view
+predictors mixed by the weights, or a single predictor over both views. This decision has to be part of that
+contract.
