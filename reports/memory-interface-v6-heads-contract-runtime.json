@@ -1,0 +1,179 @@
+{
+ "command": "/home/debjit/code/sri/experiments/memory_interface_v6_heads_contract.py",
+ "device": "cuda",
+ "device_name": "NVIDIA GeForce GTX 1650",
+ "dirty_including_untracked": true,
+ "dtype": "float32",
+ "noise_end": 0.5,
+ "platform": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+ "python": "3.12.3",
+ "revision": "ef2959a1f3f165b267e581c3d87448d836c8cd7d",
+ "scope": "nondeterministic timing",
+ "sig0": 2.0,
+ "tasks": {
+  "base-f0.05-s546": {
+   "peak_cuda_bytes": 297634304,
+   "peak_rss_kib": 1218724,
+   "process_cpu_seconds": 3362.045995825,
+   "read_wall_seconds": 21.696945318952203,
+   "train_wall_seconds": 3341.727887550136,
+   "updates": 48000
+  },
+  "base-f0.05-s547": {
+   "peak_cuda_bytes": 297634304,
+   "peak_rss_kib": 1189484,
+   "process_cpu_seconds": 3340.4010311680004,
+   "read_wall_seconds": 21.665127447107807,
+   "train_wall_seconds": 3319.6027204089332,
+   "updates": 48000
+  },
+  "base-f0.05-s548": {
+   "peak_cuda_bytes": 297634304,
+   "peak_rss_kib": 1190192,
+   "process_cpu_seconds": 3459.7660689649997,
+   "read_wall_seconds": 14.95530982594937,
+   "train_wall_seconds": 3446.0676457579248,
+   "updates": 48000
+  },
+  "base-f0.05-s549": {
+   "peak_cuda_bytes": 297503232,
+   "peak_rss_kib": 1192188,
+   "process_cpu_seconds": 3475.708051258,
+   "read_wall_seconds": 14.886152598075569,
+   "train_wall_seconds": 3461.5487046979833,
+   "updates": 48000
+  },
+  "base-f0.05-s550": {
+   "peak_cuda_bytes": 297634304,
+   "peak_rss_kib": 1193924,
+   "process_cpu_seconds": 3475.998250399,
+   "read_wall_seconds": 15.014489185996354,
+   "train_wall_seconds": 3461.9845062349923,
+   "updates": 48000
+  },
+  "base-f0.8-s546": {
+   "peak_cuda_bytes": 298158592,
+   "peak_rss_kib": 1220700,
+   "process_cpu_seconds": 4251.469684327,
+   "read_wall_seconds": 21.77672273805365,
+   "train_wall_seconds": 4231.503966408083,
+   "updates": 48000
+  },
+  "base-f0.8-s547": {
+   "peak_cuda_bytes": 297634304,
+   "peak_rss_kib": 1192004,
+   "process_cpu_seconds": 4237.550995386,
+   "read_wall_seconds": 21.780844347085804,
+   "train_wall_seconds": 4216.806847915053,
+   "updates": 48000
+  },
+  "base-f0.8-s548": {
+   "peak_cuda_bytes": 298158592,
+   "peak_rss_kib": 1193644,
+   "process_cpu_seconds": 4241.2226135949995,
+   "read_wall_seconds": 21.294516562018543,
+   "train_wall_seconds": 4221.466754330089,
+   "updates": 48000
+  },
+  "base-f0.8-s549": {
+   "peak_cuda_bytes": 297634304,
+   "peak_rss_kib": 1195784,
+   "process_cpu_seconds": 4242.5195639230005,
+   "read_wall_seconds": 9.506250740028918,
+   "train_wall_seconds": 4234.353821890894,
+   "updates": 48000
+  },
+  "base-f0.8-s550": {
+   "peak_cuda_bytes": 298158592,
+   "peak_rss_kib": 1197484,
+   "process_cpu_seconds": 2000.2360208139999,
+   "read_wall_seconds": 2.426073371199891,
+   "train_wall_seconds": 1996.7507385718636,
+   "updates": 48000
+  },
+  "noise-f0.05-s546": {
+   "peak_cuda_bytes": 296995328,
+   "peak_rss_kib": 1220892,
+   "process_cpu_seconds": 3362.076342569,
+   "read_wall_seconds": 21.716460140887648,
+   "train_wall_seconds": 3341.5397521371488,
+   "updates": 48000
+  },
+  "noise-f0.05-s547": {
+   "peak_cuda_bytes": 297634304,
+   "peak_rss_kib": 1190676,
+   "process_cpu_seconds": 3340.08817414,
+   "read_wall_seconds": 21.661450088955462,
+   "train_wall_seconds": 3319.536394526018,
+   "updates": 48000
+  },
+  "noise-f0.05-s548": {
+   "peak_cuda_bytes": 297634304,
+   "peak_rss_kib": 1192252,
+   "process_cpu_seconds": 3459.821917618,
+   "read_wall_seconds": 14.974144722800702,
+   "train_wall_seconds": 3446.0029075772036,
+   "updates": 48000
+  },
+  "noise-f0.05-s549": {
+   "peak_cuda_bytes": 297503232,
+   "peak_rss_kib": 1194236,
+   "process_cpu_seconds": 3475.4311702510004,
+   "read_wall_seconds": 14.953418134944513,
+   "train_wall_seconds": 3461.623303888133,
+   "updates": 48000
+  },
+  "noise-f0.05-s550": {
+   "peak_cuda_bytes": 297634304,
+   "peak_rss_kib": 1196328,
+   "process_cpu_seconds": 3476.0126772060003,
+   "read_wall_seconds": 14.980545934988186,
+   "train_wall_seconds": 3462.0644885359798,
+   "updates": 48000
+  },
+  "noise-f0.8-s546": {
+   "peak_cuda_bytes": 297634304,
+   "peak_rss_kib": 1222600,
+   "process_cpu_seconds": 4251.665631087,
+   "read_wall_seconds": 21.77917531505227,
+   "train_wall_seconds": 4231.52789518307,
+   "updates": 48000
+  },
+  "noise-f0.8-s547": {
+   "peak_cuda_bytes": 297634304,
+   "peak_rss_kib": 1193976,
+   "process_cpu_seconds": 4237.423593545,
+   "read_wall_seconds": 21.778596501098946,
+   "train_wall_seconds": 4216.8393692479,
+   "updates": 48000
+  },
+  "noise-f0.8-s548": {
+   "peak_cuda_bytes": 297634304,
+   "peak_rss_kib": 1196028,
+   "process_cpu_seconds": 4240.927520679,
+   "read_wall_seconds": 21.383514687186107,
+   "train_wall_seconds": 4221.382453332888,
+   "updates": 48000
+  },
+  "noise-f0.8-s549": {
+   "peak_cuda_bytes": 297634304,
+   "peak_rss_kib": 1197448,
+   "process_cpu_seconds": 4242.3041889040005,
+   "read_wall_seconds": 9.558783781947568,
+   "train_wall_seconds": 4234.263661616016,
+   "updates": 48000
+  },
+  "noise-f0.8-s550": {
+   "peak_cuda_bytes": 297634304,
+   "peak_rss_kib": 1199608,
+   "process_cpu_seconds": 2000.179829951,
+   "read_wall_seconds": 2.3354255810845643,
+   "train_wall_seconds": 1996.8313698300626,
+   "updates": 48000
+  }
+ },
+ "torch": "2.14.1+cu130",
+ "wall_seconds": 18979.355723109096,
+ "worker_cpu_seconds_total": 72172.84932161,
+ "workers": 4
+}
