@@ -71,3 +71,50 @@ One view, as stage A. The diagnostic reads cost O(rows · n) per relation, plus 
 
 - 4 fits on 4 workers, about 25–30 min wall. Stage A's one-view fits took 800–1,590 s.
 - Runtime JSON: `reports/memory-interface-v6-parity-sets-runtime.json`.
+
+## Results (ran 2026-11-27)
+
+4 fits, 1,599 s wall with 4 workers (1,597 s per fit; 6,387 worker CPU s;
+`reports/memory-interface-v6-parity-sets.json` and `-runtime.json`; trained state in
+`runs/memory-interface-v6-parity-sets/`). Untold parity-set exact per relation (relations 13, 15, 18), with the
+family value (their mean).
+
+| arm, seed | rel 13 | rel 15 | rel 18 | family | told family | separable (mean) | oracle threshold (mean) |
+|---|---|---|---|---|---|---|---|
+| `nl-cos` 520 | **0.380** | 1.000 | 1.000 | 0.793 | 0.998 | 0.914 | 0.798 |
+| `nl-cos` 544 | 0.937 | 1.000 | 1.000 | 0.979 | 1.000 | 0.993 | 0.987 |
+| `nl-cos-par` 520 (ref) | 0.961 | 1.000 | 1.000 | 0.987 | 1.000 | 1.000 | 0.990 |
+| `nl-cos-par` 544 (ref) | 0.980 | **0.829** | 1.000 | 0.937 | 1.000 | 0.993 | 0.961 |
+
+**Readings:**
+- **`specialisation helps sets`: no.** It gains 0.194 on seed 520 but loses 0.042 on 544.
+- **`nl-cos misses mostly threshold`: no.** It holds on 520 (separable 0.914 against exact 0.793) but not on 544
+  (0.993 against 0.979).
+- **`nl-cos fits told sets`: yes** (0.998 and 1.000), so it is not an optimisation problem on trained rows.
+- **Check:** `nl-cos` reproduces stage A exactly on both seeds (0.793 and 0.979).
+
+**What it shows:**
+- **The weak parity-set cell is one relation per fit, not the family.** Of 12 parity-set reads, 10 are ≥ 0.94 and
+  8 are exact. Seed 520's 0.793 is relation 13 alone: told 0.993, untold 0.380. That is memorising the told rows,
+  not failing to fit them.
+- **Its misses are part ranking, part a row-dependent cut.**
+  - 26% of relation 13's untold rows are ranking misses.
+  - 36% rank every answer above every non-answer but still miss, mostly false positives (45% of rows).
+  - The best single threshold barely helps (0.395). So these rows need different cuts, not a shifted global one.
+  - Answer sets are size 2 throughout, so it is not about large sets.
+- **Training on parity alone repairs one seed's weak relation and makes another seed's worse** (544 relation 15:
+  0.829, mostly false positives, oracle 0.888). So sharing capacity with the other 17 relations is not a consistent
+  cause. Which relation generalises poorly depends on the seed and the training set, and specialising only moves
+  the problem.
+- **Prediction check:** the guess that specialisation lifts 520 held, but it does not generalise to 544. The guess
+  that misses are ranking misses on larger answer sets was wrong: answer sets are all size 2, and the misses are
+  split.
+
+**Implication.** Neither more specialisation nor a global threshold fixes parity sets. The remaining failure is
+occasional memorisation of a single nonlinear set relation from 819 rows. Possible responses, none tested:
+- a row-adaptive cut, which would recover the separable 36% (relation 13's ceiling 0.741);
+- the gated or bilinear sense layer, if the memorisation is an inductive-bias limit;
+- checking whether the failing relation changes with the init seed.
+
+Parity sets were a diagnostic with no pass mark in the amended v6 run. `mix2-cos` passes the `general` bar without
+them. Next step is the user's.

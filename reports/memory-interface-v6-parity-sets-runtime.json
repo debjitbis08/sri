@@ -1,0 +1,49 @@
+{
+ "command": "/home/debjit/code/sri/experiments/memory_interface_v6_parity_sets.py",
+ "device": "cuda",
+ "device_name": "NVIDIA GeForce GTX 1650",
+ "dirty_including_untracked": true,
+ "dtype": "float32",
+ "platform": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+ "python": "3.12.3",
+ "revision": "4041c83fa9209a0880e25e19eef0e9738326a034",
+ "scope": "nondeterministic timing",
+ "tasks": {
+  "nl-cos-par-s520": {
+   "peak_cuda_bytes": 194148864,
+   "peak_rss_kib": 1283948,
+   "process_cpu_seconds": 1596.639292051,
+   "read_wall_seconds": 1.6635518970433623,
+   "train_wall_seconds": 1596.7797993749846,
+   "updates": 48000
+  },
+  "nl-cos-par-s544": {
+   "peak_cuda_bytes": 194148864,
+   "peak_rss_kib": 1284140,
+   "process_cpu_seconds": 1596.5694189029998,
+   "read_wall_seconds": 1.6735068741254508,
+   "train_wall_seconds": 1596.7805315880105,
+   "updates": 48000
+  },
+  "nl-cos-s520": {
+   "peak_cuda_bytes": 194148864,
+   "peak_rss_kib": 1283760,
+   "process_cpu_seconds": 1596.8533659700001,
+   "read_wall_seconds": 1.675003251992166,
+   "train_wall_seconds": 1596.8168629759457,
+   "updates": 48000
+  },
+  "nl-cos-s544": {
+   "peak_cuda_bytes": 194148864,
+   "peak_rss_kib": 1283640,
+   "process_cpu_seconds": 1596.7635044390001,
+   "read_wall_seconds": 1.6917414341587573,
+   "train_wall_seconds": 1596.8326343118679,
+   "updates": 48000
+  }
+ },
+ "torch": "2.14.1+cu130",
+ "wall_seconds": 1599.0127324350178,
+ "worker_cpu_seconds_total": 6386.825581363,
+ "workers": 4
+}
