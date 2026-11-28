@@ -1,6 +1,6 @@
 # Memory interface v6: built-in peer disagreement pilot (Option A design)
 
-Status: **Frozen (2026-11-28, user approved revision 3). Not yet run.**
+Status: **Frozen and run (2026-11-28; results below).**
 
 Follows the [Step 2 checkpoint diagnostics](memory-interface-v6-checkpoint-diagnostics.md) and the user's decision
 to take a focused detour (Option A) testing **principled, purely neural disagreement mechanisms built into `v6`** before
@@ -206,3 +206,91 @@ are written separately:
     For `dual-kcode` (Peer 1 reads `(E_v.detach(), B_v.detach())`) and `views3` (`lin_1` shares 3-way Fixed Share `w`),
     the reveal schedule is shared ($s'$) so every arriving row is strictly unseen by all shared parameters/views when
     scored prequentially (zero prequential leakage).
+
+---
+
+## Results (ran 2026-11-28)
+
+9 fits on probe seed **520**, **12,880 s wall (3.58 h)** and `24,223` worker CPU s with 2 workers on GTX 1650 (peak
+CUDA `298–306 MB`/worker), at revision `db8bd2a` (dirty: untracked smoke JSONs). Probe seed 520 only: nothing here
+is confirmed until tested on fresh seeds (`556–560`).
+- Scientific JSON: `reports/memory-interface-v6-disagreement-pilot.json.gz` (uncompressed SHA-256:
+  `2ce71219149cf277bababdf6a7fb2194285db259db4f4ae91728f4d0caadcc8b`).
+- Runtime JSON: `reports/memory-interface-v6-disagreement-pilot-runtime.json`.
+
+### Sanity checks (all passed)
+
+- **Bit-for-bit Peer 0 control:** `dual-kcode` Peer 0 and `peer-ind` Peer 0 matched `base` with `0.0` max discrepancy
+  at both `f = 0.05` and `f = 0.8`. `base` matched the snap pilot's seed-520 seeded `noise` heads (`0.905 / 0.490` at
+  51 rows; `1.000` and `8/8` unions at 819).
+- **`B2-inter` recall:** `0` missed positives (`1.0000` recall) across all 9 fits, all arms, and all readouts
+  (`peer-veto` $C_0 \cap C_1$, `peer-PoE` $C_0 \cup C_1$, `views3`, `base`). At `f = 0.8`, every arm's `B2-inter`
+  hits exact ground-truth cardinality on maps (`1.00`), unions (`2.00`), `class` (`512.0`), and `ball` (`33.5`).
+- **Algebraic note (`peer-mean ≡ peer-PoE` for 2 equal-weight binary peers) [derived]:** For two equal-weight
+  sigmoids, $\frac{1}{2}(\sigma(\ell_0) + \sigma(\ell_1)) > \frac{1}{2} \iff \sigma(\ell_0) > \sigma(-\ell_1) \iff
+  \ell_0 + \ell_1 > 0$, so `peer-mean` and `peer-PoE` give identical thresholded predictions in `dual-kcode` and
+  `peer-ind`. They diverge for 3 unequal-weight views in `views3`, where `poe3` cuts `mix3`'s unlearned FPs more than
+  in half (`7.65 → 3.42`) at the same `perm` accuracy.
+
+### Primary readings (seed 520, untold rows)
+
+| arm (chosen readout) | size | train wall `0.05 / 0.8` | 51 `perm` map | 51 `perm` set | **51 `perm` mean** | 51 `unlearn` fp/row (ratio vs `base`) | 819 `general` / unions / max drop | passes screening? |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| **`base`** (`mix`) | `2.30 MB` | `1,636 / 2,135 s` | 0.905 | 0.490 | **0.698** | 5.89 (1.00×) | yes / 8/8 / 0.000 | control |
+| **`base-dnoise`** (`mix`) | `2.30 MB` | `1,849 s` / *(same)* | **0.959** | 0.439 | 0.699 (+0.001) | 4.28 (0.73×) | yes / 8/8 / 0.000 | no |
+| **`dual-kcode`** (`peer-PoE`) | `2.40 MB` | `3,208 / 3,953 s` | 0.921 | 0.537 | 0.729 (+0.031) | 5.31 (0.90×) | yes / 8/8 / 0.000 | no |
+| **`views3`** (`poe3`) | `3.40 MB` | `2,669 / 3,240 s` | 0.927 | **0.807** | **0.867 (+0.170)** | 3.42 (0.58×) | yes / 8/8 / 0.000 | **yes (winner)** |
+| **`peer-ind`** (`peer-PoE`) | `4.59 MB` | `3,303 / 2,181 s`* | 0.941 | 0.793 | **0.867 (+0.170)** | **2.07 (0.35×)** | yes / 8/8 / 0.000 | **yes** |
+| *hist. `plain-co` (`fallback`)* | *`5.75 MB`* | *(coupled)* | *0.933* | *0.615* | *0.774 (+0.076)* | *—* | *yes / 8/8* | *reference* |
+| *hist. `plain-co` (`sum`)* | *`5.75 MB`* | *(coupled)* | *0.932* | *0.773* | *0.852 (+0.155)* | *—* | *yes / 8/8* | *reference* |
+
+*(\*`peer-ind-f0.8` ran unshared as the 9th fit, so its `2,181 s` is unshared GPU time while the other 8 fits shared the
+GPU in pairs.)*
+
+**Pre-committed decision:** Both **`views3` (`poe3`)** and **`peer-ind` (`peer-PoE`)** pass all screening gates —
+beating `base` by `+0.170`, historical `plain-co fallback` (`0.774`) by `+0.093`, and like-for-like historical
+`plain-co sum` (`0.852`) by `+0.015`, with `0.000` drop at `f = 0.8`. Under the cheapest-first winner rule,
+**`views3` (`poe3`) is the recommended winner** (`3.40 MB`, exact tie on 51-row `perm` mean `0.8671` vs. `0.8671`;
+`peer-ind`'s `1.66×` lower unlearned FPs is below the `2.0×` bar required to override a cheaper passing arm).
+
+### Mechanistic breakdown by arm
+
+1. **`base-dnoise` (`1.0×` compute):** Cutting 51-row branch noise (`σ₀ = 0.50`) lifted `perm/map` sharply (`0.905 →
+   0.959`, `fn = 0.005`; `poe_views = 0.967`), consistent with Step 2 Block E — but hurt `perm/set` (`0.490 → 0.439`) as
+   `rel 17` still collapsed onto `nl` (`w_nl = 0.877`).
+2. **`dual-kcode` (`+0.11 MB`):** Shared `(E_v, B_v)` correlated errors as predicted: both peers stuck on `w_nl =
+   0.46–0.48` on `rel 17`, `perm` rose only `+0.031` (`0.729`), `unlearn_fp` barely moved (`5.89 → 5.31`), and
+   wall time (`3,208–3,953 s`) was actually slower than `views3` (`2,669–3,240 s`).
+3. **`views3` (`lin_0, nl, lin_1`, `3.40 MB`):** Fixed the `lin → nl` routing panic directly: on `rel 17`, weights
+   shifted to `[0.170, 0.165, 0.666]` (routing onto generalising `lin_1` instead of `nl`). Importantly, `poe3`
+   (`0.927 / 0.807 = 0.867`, `perm/map fp = 0.015`, `cond/map = 0.215`) beat **both** individual linear views
+   (`lin_0 = 0.683`, `lin_1 = 0.810`) by `+0.057` over the stronger view, and cut `mix3`'s unlearned FPs more than in
+   half (`7.65 → 3.42`; `lin-veto-gated` reached `2.39` at `perm = 0.779`).
+4. **`peer-ind` (`2 × (lin, nl)`, `4.59 MB`):** Matched `views3` on 51-row `perm` (`0.941 / 0.793 = 0.867`, `perm/map
+   fp = 0.018`, `perm/set fp = 0.034`) while delivering the strongest epistemic abstention: `peer-PoE` cut unlearned
+   51-row FPs **65%** (`5.89 → 2.07`, `cond/map fp = 0.36` vs. `1.57`), and `peer-veto` cut them **82%** (`1.08`,
+   `cond/map fp = 0.16`, at `perm = 0.763`; `peer-fallback = 0.792` with `perm/map = 0.951`, `fp = 0.005`). Duplicating
+   `nl` gives extra abstention on unlearned `parity`/`cond` because the two `nl` views memorise different spurious
+   patterns.
+
+### Secondary diagnostics: IoU abstention and error-detection AUROC (`f = 0.05`)
+
+- **Candidate IoU (`B2-inter`) cleanly separates learned vs. unlearned families at 51 rows:**
+  - `views3` (`lin_0` vs. `lin_1`): learned `ball = 1.000`, `class = 0.976`, `order = 0.953`, `perm/map = 0.707`,
+    `perm/set = 0.500` vs. unlearned `cond/set = 0.115`, `parity/set = 0.148`, `parity/map = 0.178`, `cond/map = 0.269`.
+  - `peer-ind` (`Peer 0` vs. `Peer 1`): learned `ball = 1.000`, `class = 1.000`, `order = 0.925`, `perm/map = 0.710`,
+    `perm/set = 0.539` vs. unlearned `parity/set = 0.127`, `cond/set = 0.129`, `parity/map = 0.132`, `cond/map = 0.219`.
+  - At `f = 0.8`, `peer-ind` `pred_iou` is `1.0000` on every single family (sanity check).
+- **Within-`perm` error-detection AUROC at `f = 0.05` (`peer_u_max`):**
+  - `peer-ind`: `perm/map = 0.8765`, `perm/set = 0.8590` (against `base`'s single-head margin/entropy `0.6853 / 0.7146`
+    on `base`'s own errors). *(Note: the JSON's `single_neg_margin` inside `peer-ind` scored Peer 0's margin against
+    `peer-PoE` errors, giving `0.461 / 0.562`, whereas inside `views3` it scored `l_mix3`'s margin — which already
+    pools all 3 views — giving `0.852 / 0.834` vs. `peer_u_max = 0.802 / 0.802`.)*
+  - Family-level unlearned-vs.-learned AUROC (diagnostic): `views3 = 0.9162`, `peer-ind = 0.8975` (vs. `base` `0.8049`).
+
+### Single-seed caveats
+
+- Probe seed **520** only. On seed 520, Peer 1 (`0.892`) and `lin_1` (`0.810`) happened to avoid Peer 0's `rel 17`
+  routing stumble (`0.490`), so part of the `+0.170` gain reflects variance reduction across two independent runs on a
+  bad seed for `base`; confirming the true mean gain across seeds (and deciding between **`views3` (`3.40 MB`)** and
+  **`peer-ind` (`4.59 MB`, stronger abstention)**) requires a fresh-seed contract (`seeds 556–560`).
