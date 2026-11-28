@@ -8,6 +8,21 @@ studies are not yet reviewed.
 
 ## Search record and evidence levels
 
+2026-11-28: [architecture mathematical review](architecture-math-review.md). Review of the
+P1–P6/O1–O3 claims, with algebraic counterexamples and corrected assumptions **[derived]**.
+**[read: Rennie–Srebro 2005, §2.2, Lemma 1]** Frobenius-regularized factorization induces
+a nuclear norm on the matrix being factorized; for shared operator dictionaries this is
+the stacked vectorized-operator matrix, not each individual operator. **[abstract]**
+Brogni–Joosten FO³ translation; pairing source available only as search abstract.
+Source links and queries are in the review. Implication: retain the head-query recall
+bound, but do not treat the note's composition, collapse or margin claims as established
+impossibility theorems. No experiment or new contract.
+Second pass on the revised note: **[derived]** the proposed inverse-Gram contraction
+has the wrong basis transformation; score composition uses M_s(EE^T)M_r and still
+does not implement Boolean composition. **[abstract: Loshchilov–Hutter]** adaptive
+weight decay is not an explicit L2 objective, so the fsnap nuclear-norm interpretation
+remains conditional. Details, remaining scope issues and source links are in the review.
+
 2026-11-14: [split code v1 contract](set-split-code-v1.md). No new search; it draws on the 2026-11-13 reading notes
 below. Per-context tables of position codes with shared relation operators and decoding over one context's entities
 are the Tolman–Eichenbaum factorization with the memory reset per environment **[read, there]**, here with set-valued
@@ -2837,3 +2852,40 @@ For the [interface and chains contract](memory-interface-v6-interface-contract.m
 - **[derived, from the snap pilot]** With the heads as verifier, the snap's threshold errors cost pair checks, not
   accuracy, as long as the answer is among the snap's positives plus the retries. Correlated errors (both read the
   same codes) would show as critic false accepts; the pilot had none.
+
+## Zero-training head-query proposers, effective rank, and semi-naive closure (2026-11-28)
+
+For the [Step 2 checkpoint diagnostics design](memory-interface-v6-checkpoint-diagnostics.md). Search date 2026-11-28.
+
+- **Safe threshold pruning for log-sum-exp queries (B2 / B2-major).**
+  - **[familiar]** Safe threshold pruning in top-k / thresholded retrieval: Fagin's Threshold Algorithm (Fagin, Lotem
+    and Naor 2001/2003) and WAND / MaxScore (Broder et al. 2003; Turtle and Flood 1995), which use exact upper bounds on
+    partial scores to prune candidates without losing recall.
+  - **[derived]** For a convex mixture $\sum_v w_{rv} \sigma(\operatorname{logsumexp}_k s_{v,r,k}) > \frac{1}{2}$,
+    both the union bound ($\exists (v, k): s_{v,r,k} > -\log K$) and the dominant-view bound (for $w_{r,v^*} > \frac{1}{2}$,
+    $\exists k: s_{v^*,r,k} > \log(2 w_{r,v^*} - 1) - \log K$) guarantee 100% recall relative to `heads-all`. Neither
+    bounds $|C(i)|$ a priori. On a dense scan, the most obvious cheaper/direct alternative is **`heads-all` itself**
+    (which evaluates the same $O(V K n d)$ inner products directly, while `B2-major` cuts dense scan views from 2 to 1);
+    the candidate count $|C(i)|$ matters for indexed retrieval and verifier-load comparison against co-trained `Snap`.
+- **Transpose-tied inverse relations (Block C1).**
+  - **[familiar]** RESCAL-style bilinear relational models (Nickel, Tresp and Kriegel 2011) read inverse relations via
+    $M^\top$ (alongside SimplE, Kazemi and Poole 2018, already noted above). Swapping `(cf, cb)` in `v6` gives
+    $L_r^{\text{swap}} = L_r^\top$ identically, so column-read accuracy is fixed by the forward score matrix and tests
+    no converse generalisation; only backward proposer selectivity and reversed-chain execution are empirical.
+- **Effective rank (B1, B4).**
+  - **[search summary]** Roy and Vetterli (2007), "The effective rank: A measure of effective dimensionality"
+    (EUSIPCO 2007; search query `"The effective rank: A measure of effective dimensionality" Roy Vetterli 2007 EUSIPCO`).
+    Defines continuous $\operatorname{erank}(A) = \exp(H(p))$ from normalized singular values $p_k = \sigma_k / \|\sigma\|_1$.
+  - **Program use:** Pairs with numerical rank and stable rank to measure actual dimensionality of $E_{\text{lin}},
+    E_{\text{nl}}$ and operator matrices $M, Q$ without relying solely on a thresholded rank cutoff. Variational
+    nuclear-norm caveats for AdamW follow [architecture math review](architecture-math-review.md) (Rennie & Srebro
+    2005 **[read, there]**; Loshchilov & Hutter 2019 **[abstract, there]**).
+- **Semi-naive fixed-point closure (B3b).**
+  - **[search summary]** Bancilhon (1986), "Naive evaluation of recursively defined relations" (*On Knowledge Base
+    Management Systems*; search query `"Naive evaluation of recursively defined relations" Bancilhon 1986 semi-naive
+    datalog`). Expanding only newly discovered tuples $\Delta_t$ avoids redundant re-evaluation of already-reached
+    elements while reaching the same least fixed point as naive monotone iteration.
+  - **[derived]** Because `v6`'s hop operators (`heads-all`, `snap-critic`, `B2-major`) compute each node's outgoing
+    set independently of the accumulated set $S_t$, frontier BFS $\Delta_{t+1} = \operatorname{Hop}_r(\Delta_t)
+    \setminus S_t$ is algebraically identical to $S_{t+1} = S_t \cup \operatorname{Hop}_r(S_t)$ and terminates in at
+    most $n - |S_0|$ strict expansions plus one certifying step.
