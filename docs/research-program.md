@@ -168,4 +168,4 @@ We prioritize minimal exact models and analytical understanding over scale campa
 
 `src/model.py` contains only finite undirected weighted reachability. `docs/foundations.md` proves convergence and threshold properties for **that restricted model**. These results do not extend automatically to cancellation, nonlinear interference, higher topology, sleep consolidation, or reasoning.
 
-See [`roadmap.md`](roadmap.md) for milestones and acceptance criteria and [`open-problems.md`](open-problems.md) for the continuously maintained problem register.
+See [`roadmap-v0.1-historical.md`](roadmap-v0.1-historical.md) for milestones and acceptance criteria and [`open-problems.md`](open-problems.md) for the continuously maintained problem register.

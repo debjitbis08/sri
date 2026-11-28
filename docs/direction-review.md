@@ -35,7 +35,7 @@ Suggested course:
 
 ## Goals used for this review
 
-The program documents ([research program](research-program.md), [roadmap](roadmap.md),
+The program documents ([research program](research-program.md), [roadmap](roadmap-v0.1-historical.md),
 [open problems](open-problems.md)) were last changed on 2026-10-23 to 2026-10-25 and describe the reachability
 baseline. The goals below are taken from the user's later directions as recorded in the design notes and results:
 
