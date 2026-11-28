@@ -195,3 +195,121 @@ V views, R relations, K branches, d = 64, n entities, batch B = 64.
 - Runtime JSON: `reports/memory-interface-v6-snap-pilot-runtime.json`, phases per fit: heads with `-co` snaps,
   `-after` snaps, single-hop reads, chains.
 - Selection cost behind this pilot: the heads contract (18,979 s) and the work before it, counted there.
+
+## Results (ran 2026-11-28)
+
+2 fits, 8,587 s wall (2.4 h) with 2 workers, at revision ce22d6d. Results are in
+`reports/memory-interface-v6-snap-pilot.json.gz` (gzip -n -9; the uncompressed SHA-256 is
+`fb84bf1cb4a2b73eeddeafa9afeec2a293064059f0c26fb86bb80d822a4a5d33`). Timing is in `-runtime.json`. Probe seed 520
+only: nothing below is confirmed.
+
+**Heads (seeded noise draw).** At 819 every family reads 1.000 untold (order 0.998), 8/8 unions. At 51: perm map
+0.905, perm set 0.490, parity and cond ≤ 0.10, class 0.998, ball 1.000, order F1 0.988. Inside the heads contract's
+range for `noise`. The heads' mean `nl` weight on perm relations at 51 is 0.164. The log-space mixture's family reads
+equal the clamped mixture's.
+
+**Snap alone, untold exact** (F1 for class, ball and order), each variant mixed by its own weights:
+
+| variant | f | perm map | perm set | parity map | parity set | cond map | cond set | class | ball | order |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `plain-co` | 51 | 0.606 | 0.790 | 0.002 | 0.000 | 0.120 | 0.008 | 1.000 | 0.976 | 0.973 |
+| `noisy-co` | 51 | 0.371 | 0.593 | 0.013 | 0.002 | 0.140 | 0.002 | 1.000 | 1.000 | 0.975 |
+| `plain-after` | 51 | 0.718 | 0.588 | 0.004 | 0.000 | 0.118 | 0.002 | 1.000 | 1.000 | 0.976 |
+| `noisy-after` | 51 | 0.343 | 0.576 | 0.007 | 0.000 | 0.124 | 0.000 | 1.000 | 1.000 | 0.973 |
+| `plain-co` | 819 | 1.000 | 1.000 | 0.002 | 0.076 | 0.999 | 0.701 | 1.000 | 1.000 | 0.999 |
+| `noisy-co` | 819 | 1.000 | 1.000 | 0.001 | 0.026 | 1.000 | 1.000 | 1.000 | 1.000 | 0.999 |
+| `plain-after` | 819 | 1.000 | 1.000 | 0.002 | 0.070 | 0.999 | 0.667 | 1.000 | 1.000 | 0.999 |
+| `noisy-after` | 819 | 1.000 | 1.000 | 0.002 | 0.021 | 1.000 | 1.000 | 1.000 | 1.000 | 0.999 |
+
+Mixing the same snaps by the heads' weights instead of their own: perm maps at 51 move by +0.03 to +0.04, perm sets
+at 51 lose 0.04–0.07, and `plain` cond sets at 819 lose the most (0.70 → 0.45, 0.67 → 0.52). Every other cell moves by
+≤ 0.03. The snap's own weights are the better mix on sets.
+
+**Readings:**
+- **`heads unchanged`:** true (smoke, before the launch).
+- **`general` per snap variant: false for all four.** The 819 maps fail on parity in every variant (told and untold
+  ≤ 0.006). New families at 819 pass in all four. Perm at 51 passes for the plain snaps only (`plain-co` 0.606 /
+  0.790, `plain-after` 0.718 / 0.588); the noisy snaps fail on perm maps (0.34–0.37).
+- **Unions ≥ 0.95 at 819:** 4 of 8 (plain), 5 of 8 (noisy). Relations 13, 15 and 18 (the three parity unions) fail in
+  every variant (≤ 0.22). Relation 14 (a cond union) fails for the plain snaps (0.000, 0.112) and passes for the noisy
+  ones (1.000).
+- **Extra answers per untold row at 819:** zero on perm and cond maps, 2.5–2.8 on parity maps, 3.9–8.2 on parity
+  sets, 1.9–3.6 on cond sets for the plain snaps (0 for the noisy ones), 0.2–0.3 on order. **Parity map top-1 is
+  1.000** in every variant, with no ties. The parity failure is a threshold failure: the answer ranks first and
+  extras pass s > 0.
+- **Mean `nl` weight on perm relations:** at 51, 0.053 (`plain-co`), 0.089 (`noisy-co`), 0.021 (`plain-after`),
+  0.023 (`noisy-after`); at 819, 0.37–0.49.
+- **`moving-target penalty`: fires at `plain @ 0.05` only, in both directions.** Perm maps: `-after` 0.718 against
+  `-co` 0.606 (+0.112). Perm sets: `-co` 0.790 against `-after` 0.588 (−0.202). Ball +0.024. Every other cell, and
+  every cell at 819 and for the noisy snaps, is within 0.02 or favours `-co` (largest: noisy perm maps at 51 −0.028,
+  plain cond sets at 819 −0.034).
+- **`leak at 51`: false for both noise settings.** The `-after` snaps hold *less* `nl` weight on perm than the `-co`
+  snaps (0.021 against 0.053, 0.023 against 0.089).
+
+**Fusion with the heads** (v4's rules, untold). At 819 `heads`, `veto`, `fallback` and `either` read 1.000 on every
+family in every variant. `sum` reads 0.977–0.989 on parity maps and 0.985–1.000 on parity sets: close to `veto`, as
+expected from the one-sided logit cap, but not equal to it. At 51 no rule repairs parity or cond (≤ 0.03 maps, ≤ 0.23
+sets). On perm sets at 51 `either` (0.93–0.96) and `sum` (0.92–0.94) beat the heads alone (0.828).
+
+**Chains (f = 0.8):**
+
+| arm | map exact d8 | set F1 d3 | pair checks per row (d1) |
+|---|---|---|---|
+| `heads-all` | 1.000 | 1.000 | 1,024 |
+| `shortlist-source` | 0.000 | 0.001 | 8 |
+| `shortlist-query`, each snap | 1.000 | 0.993–1.000 | 8 |
+| `snap`, each snap | 0.167–0.169 | 0.31–0.54 | 0 |
+| `snap-critic`, each snap | 1.000 | 1.000 | 3.27–3.32 |
+
+- **`holds`:** `heads-all`, `shortlist-query` and `snap-critic` for every snap variant; not `snap` or
+  `shortlist-source`.
+- **`critic separates` and `critic adds`: true for all four variants.** False accepts and false rejects are 0.000
+  on maps.
+- **`snap` alone fails where the chain meets a parity-like hop.** On `plain-co`, 2 of 12 map chains stay exact at
+  depth 8, with one member per row throughout. The others break at the first hop with 2.6–5 members per row, and
+  members then grow (up to 270 per row). `snap-critic` brings each such hop back to one surviving member at the next
+  step and stays exact on all 12 chains.
+- `snap-critic` uses about 310 times fewer pair checks than `heads-all` for the same reads.
+
+**Prediction check:**
+- At 819 the plain snap ranks the answer first and returns extra parity answers: held (top-1 1.000, 2.5–2.8 extras
+  on maps against the general probe's 1.9). Snap-critic removes them in chains: held, completely.
+- Less branch capture on sets than in the cold refit: held. At 819 no union has a single live branch in any variant
+  (2–4 live in `lin`). The noisy snaps fail fewer unions (3 against 4), the plain ones also miss a cond union.
+- At 51 the `-co` snaps keep most weight on `lin` for perm: held (`nl` ≤ 0.09). The `-after` snaps did not leak.
+- `-after` and `-co` within 0.02 at 819: held.
+
+**Observations not covered by the readings:**
+- **At 51 rows the snaps read told rows worse than untold ones** in perm maps (for example `noisy-after` 0.010 told,
+  0.343 untold; `plain-co` 0.382 against 0.606). The heads do not (told 1.000). Not explained here; a likely cause is
+  told sources getting extra answers above s > 0 from the balanced BCE on 51 rows, but the run records extras on
+  untold rows only, so this is not checked.
+- The snap is a weaker reader than the heads at 51 rows on perm maps (0.34–0.72 against 0.905). It does not change the
+  combined reads, where the heads decide.
+
+**What this decides, by the plan:**
+- **Option (a), training alongside, goes to the contract.** The moving-target penalty fired at one fraction for the
+  plain snap, with one cell each way (perm maps favour `-after` by 0.112, perm sets favour `-co` by 0.202). By the plan
+  this is reported and **the user decides between (a) and (b)** before freezing.
+- **`plain-co` and `noisy-co` both go to the contract as arms.** On this seed plain is better at 51 on perm (0.61 /
+  0.79 against 0.37 / 0.59) and noisy is better on the cond sets and the cond union at 819. The decision rule is the
+  contract's.
+- The snap alone is not a usable reader on parity; with the heads as critic it is exact in chains at about 3.3 pair
+  checks per row.
+
+**Computation** (runtime JSON; nondeterministic timing):
+
+| phase | f = 0.05 | f = 0.8 |
+|---|---|---|
+| heads with the `-co` snaps (48,000 updates) | 4,596 s | 5,871 s |
+| `-after` snaps | 2,935 s | 2,622 s |
+| single-hop reads | 72 s | 18 s |
+| chains | (not run) | 76 s |
+| process CPU | 7,606 s | 8,589 s |
+
+- Peak CUDA 0.33 GB per fit; peak RSS 1.3–1.4 GB.
+- 16,195 worker CPU s in total.
+- 2.4 h wall against the 5–7 h estimate. Trained snaps return few answers, so chains took 76 s rather than the
+  smoke's 3,186 s. The training phases also came in under the estimate (heads with `-co` snaps 4,596–5,871 s against
+  7,500 s, `-after` 2,622–2,935 s against 4,300 s), though the two fits shared the GPU.
+- Per fit at 819 with both `-co` snaps: about 0.12 s per update, alongside the heads.
