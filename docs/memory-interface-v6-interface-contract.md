@@ -158,6 +158,8 @@ here.
 | snap-critic pair checks per row (d1) | 3.79 | 3.63 |
 
 `noisy-co` leads the tie-break by 0.024, which is more than 0.02. Had it passed reading 3, rule 1 would have chosen it.
+The decision stands. `noisy-co` is not confirmed by this contract, and it is not rejected as a candidate. The
+post hoc comparison of the two arms (not a reading) is under **Arm comparison** below.
 
 **Heads (untold, mean [min–max] over seeds 551–555):**
 
@@ -171,7 +173,8 @@ here.
 - These are within the heads contract's `noise` range (51: perm map 0.921, perm set 0.599). Because every
   generator is now seeded, they repeat bit for bit. The heads contract's reproducibility gap is closed for these
   seeds.
-- `nl` weight on perm relations at 51 rows: 0.05–0.20.
+- `nl` weight on perm at 51 rows, per-seed mean: 0.05–0.20 on perm maps (0.05–0.25 across all perm relations,
+  including perm sets). Single relations reach 0.57 (perm map, seed 551) and 0.91 (perm set, seed 552).
 
 **Combined reads (untold, mean over seeds):**
 
@@ -188,7 +191,8 @@ here.
   - `noisy-co` with `fallback`: +0.040 on perm maps and +0.098 on perm sets.
   - `noisy-co` with `veto`: loses on perm maps. Its snap misses answers the heads have (snap alone 0.37), and `veto`
     keeps only answers both accept.
-- **At 819:** every fused cell is ≥ the heads alone, the largest gain +0.003 on parity sets.
+- **At 819:** every fused cell matches or beats the heads alone to three decimals (`order` F1 is −0.0001 to −0.0003
+  below heads, rounding to 1.000; largest gain +0.003 on parity sets).
 
 **Chains (f = 0.8), every seed and both arms:**
 - **`snap-critic`:**
@@ -203,17 +207,38 @@ here.
 - **Parity is a threshold failure:**
   - untold exact at 819: 0.142 (`plain-co`) and 0.164 (`noisy-co`) on maps; 0.03 and 0.07 on sets;
   - extra answers per row on parity maps: 2.8 and 2.2;
-  - top-1 on parity maps is 0.75–1.00, below seed 520's 1.000 on two of five seeds for `plain-co`.
+  - top-1 on parity maps is 0.75–1.00, below seed 520's 1.000 on three of five seeds for both arms (`plain-co`: 0.751,
+    0.930, 0.946; `noisy-co`: 0.912, 0.916, 0.949).
 
   The heads remove the extras in every fused read and chain.
-- **Unions:** the three parity unions (13, 15, 18) fail in every snap on every seed (≤ 0.43). The cond union 14 fails
-  for `plain-co` on seeds 552 and 553 (0.07, 0.18) and passes for `noisy-co` on all five. Cond sets at 819: 0.822
-  (`plain-co`) against 0.999 (`noisy-co`). Both read 1.000 once the heads verify.
+- **Unions:** the three parity unions (13, 15, 18) fail in `plain-co` on every seed (≤ 0.43), and in `noisy-co` on every
+  seed except relation 15 on seed 554 (0.971). `plain-co` fails one cond union on three of five seeds:
+  relation 16 on seed 552 (0.073), relation 14 on seed 553 (0.180) and relation 19 on seed 555 (0.156). Each failure
+  has a dead linear-view branch (`live = 3`). Dead branches also occur on unions that pass (relation 16 on seeds 551
+  and 554, 0.971), in the `nl` view, and once for `noisy-co` (`nl`, relation 16, seed 552, 0.990). `noisy-co` passes
+  all three cond unions on all five seeds (0.990–1.000).
+  Cond sets at 819: 0.822 (`plain-co`, 1.92 fp/row) against 0.999 (`noisy-co`, 0.00 fp/row). Both read 1.000 once the
+  heads verify. On the three seeds with a failed union, `plain-co`'s depth-1 set chains use 0.5–1.6 more pair checks per
+  row than `noisy-co`'s. Elsewhere the two are within 0.06.
 - **Told rows read worse than untold at 51 rows,** as on seed 520: perm map exact told 0.17–0.42 against untold
   0.54–0.64 (`plain-co`). The new told-row extras are consistent with that. The snap gives more extra answers on told
   sources than on untold ones at 51 (perm maps 2.22 against 1.29, cond maps 6.0 against 2.4), and the two are equal at
   819. A likely cause [hypothesis] is the snap's balanced BCE on 51 rows widening the positive region around told
   sources.
+
+**Arm comparison (post hoc, not a reading; seed 520 is the pilot seed the design was chosen on):**
+- **`plain-co` is ahead on `veto`, 51-row perm maps,** on 551–555 (5/5) and on 520.
+- **`noisy-co` is ahead on unions:** cond unions 15/15 against 12/15 on 551–555, and 3/3 against 2/3 on 520. Cond-set
+  false positives from the snap alone at 819: 0.00 against 1.92 per row.
+- **On 51-row perm sets, fused,** `noisy-co` is +0.052. On perm maps under `fallback`, `plain-co` is slightly ahead
+  (+0.045 against +0.040). Of `noisy-co`'s 0.024 tie-break lead, seed 555 gives most (+0.089); it is ahead on four
+  seeds and behind on 554.
+- **[hypothesis]** `noisy-co`'s `veto` loss: branch noise spreads 1-branch perm maps over more live branches at 51 rows
+  (mostly 3–4 against `plain-co`'s 1–3), and the snap misses answers the heads have. Branch counts and the misses
+  were measured; the link between them was not tested.
+
+Whether `noisy-co` does better in harder worlds is a question for a new contract, frozen in advance and run on fresh
+seeds.
 
 **Prediction check:**
 - Heads replicate on 5 of 5: held.
