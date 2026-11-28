@@ -223,9 +223,18 @@ is confirmed until tested on fresh seeds (`556–560`).
 - **Bit-for-bit Peer 0 control:** `dual-kcode` Peer 0 and `peer-ind` Peer 0 matched `base` with `0.0` max discrepancy
   at both `f = 0.05` and `f = 0.8`. `base` matched the snap pilot's seed-520 seeded `noise` heads (`0.905 / 0.490` at
   51 rows; `1.000` and `8/8` unions at 819).
-- **`B2-inter` recall:** `0` missed positives (`1.0000` recall) across all 9 fits, all arms, and all readouts
-  (`peer-veto` $C_0 \cap C_1$, `peer-PoE` $C_0 \cup C_1$, `views3`, `base`). At `f = 0.8`, every arm's `B2-inter`
-  hits exact ground-truth cardinality on maps (`1.00`), unions (`2.00`), `class` (`512.0`), and `ball` (`33.5`).
+- **`B2-inter` recall:** `0` missed positives (`1.0000` recall) for `base` (`mix`), `base-dnoise` (`mix`),
+  `dual-kcode` (`peer-veto` $C_0 \cap C_1$ and `peer-PoE` $C_0 \cup C_1$), `peer-ind` (`peer-veto` and `peer-PoE`),
+  and `views3` verified against **`mix3`**. *Scope correction (2026-11-29):* `views3`'s runner checked `B2-inter`
+  against `mix3`, not against `poe3`. Because `poe3` sums unbounded logits ($\sum_v w_{rv} \ell_v > 0$), `B2-major`
+  does not hold as an unconditional theorem for `poe3`: checked directly on the saved `views3` checkpoints, `B2-inter`
+  misses `0 / 430,375` `poe3 > 0` positives at `f = 0.8` and `16 / 434,699` at `f = 0.05` (`0.999963` recall; all 16
+  on unlearned `parity`/`cond`, `0` on learned families), while `B2-union` misses `0` at both fractions. By contrast,
+  `peer-ind`'s `peer-PoE` averages bounded `LogMixture` logits, so `b2_0 | b2_1` holds by theorem. For a fresh-seed
+  contract, pooling `lin_0` and `lin_1` via PoE inside a bounded 2-way `LogMixture` with `nl` (`linPoE-mix`) restores
+  exact `B2-inter` 100% recall by theorem (post-hoc check on `views3-f0.05`: `0 / 443,092` misses, `perm = 0.929 / 0.824`,
+  `unlearn_fp = 6.54`; at `f = 0.8`: `0 / 430,375`, `1.000`). At `f = 0.8`, every arm's `B2-inter` hits exact
+  ground-truth cardinality on maps (`1.00`), unions (`2.00`), `class` (`512.0`), and `ball` (`33.5`).
 - **Algebraic note (`peer-mean ≡ peer-PoE` for 2 equal-weight binary peers) [derived]:** For two equal-weight
   sigmoids, $\frac{1}{2}(\sigma(\ell_0) + \sigma(\ell_1)) > \frac{1}{2} \iff \sigma(\ell_0) > \sigma(-\ell_1) \iff
   \ell_0 + \ell_1 > 0$, so `peer-mean` and `peer-PoE` give identical thresholded predictions in `dual-kcode` and
