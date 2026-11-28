@@ -1,0 +1,44 @@
+{
+ "command": "/home/debjit/code/sri/experiments/memory_interface_v6_interface_contract.py",
+ "device": "cuda",
+ "device_name": "NVIDIA GeForce GTX 1650",
+ "dirty_including_untracked": true,
+ "dtype": "float32",
+ "pilot_runner_sha256": "04d706a4156f177b619e2d225c449a3403931acd3c4e2c2ca5b3096612a4731d",
+ "platform": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+ "python": "3.12.3",
+ "revision": "867adf0f4668a9075f62c6be7f14ccd164c68d90",
+ "runner_sha256": "6f04f0ead1a734e560f00f24c5ae93a5d23fe3736a493e2574a7c5eb8bae24b8",
+ "scope": "nondeterministic timing",
+ "seed_policy": "seeds 551-555; world seed*10+n; s = seed+1000: views s(+100j), batches s+7, snap init s+2000(+100j), snap noise generator s+3000(+100j), heads noise generator s+4000(+100j)",
+ "tasks": {
+  "f0.05-s551": {
+   "chains_cpu_seconds": 6.860000006270184e-06,
+   "chains_wall_seconds": 8.570030331611633e-06,
+   "heads_and_snaps_cpu_seconds": 45.381416501,
+   "heads_and_snaps_wall_seconds": 44.847581828944385,
+   "peak_cuda_bytes": 325546496,
+   "peak_rss_kib": 1322476,
+   "process_cpu_seconds": 57.357757525,
+   "single_hop_reads_cpu_seconds": 11.951935499999998,
+   "single_hop_reads_wall_seconds": 11.949450043030083,
+   "updates": 200
+  },
+  "f0.8-s551": {
+   "chains_cpu_seconds": 1773.0704755230001,
+   "chains_wall_seconds": 1772.535263255937,
+   "heads_and_snaps_cpu_seconds": 108.584903858,
+   "heads_and_snaps_wall_seconds": 108.02219014009461,
+   "peak_cuda_bytes": 435856384,
+   "peak_rss_kib": 3153428,
+   "process_cpu_seconds": 1892.794169807,
+   "single_hop_reads_cpu_seconds": 11.121685106000001,
+   "single_hop_reads_wall_seconds": 11.120194844901562,
+   "updates": 200
+  }
+ },
+ "torch": "2.14.1+cu130",
+ "wall_seconds": 1892.272165866103,
+ "worker_cpu_seconds_total": 1950.1519273319998,
+ "workers": 2
+}

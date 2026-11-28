@@ -2821,3 +2821,19 @@ before a contract rests on them.
   (Borkar 1997). It converges when the slower process settles; the cost is fitting early, transient codes.
 - **Implication [hypothesis].** In this program, `-co` keeps the snap's weights honest at 51 rows at little cost,
   since the codes settle well before the cosine schedule ends. The pilot measures both halves.
+
+## Non-inferiority readings for a proposer plus verifier (2026-11-28)
+
+For the [interface and chains contract](memory-interface-v6-interface-contract.md). No new web search; familiar sources.
+
+- **[familiar]** Non-inferiority designs (CONSORT extension, Piaggio et al. 2006/2012) fix a margin before the run
+  and ask whether the new procedure is worse than the reference by less than the margin, not whether it is better.
+  The contract's single-hop reading is of this form: fused reads against the heads alone, margin 0.02 on the paired
+  mean. With 5 seeds there is no test statistic; the margin is a decision threshold, not a confidence bound.
+- **[familiar]** Retrieve-and-rerank (a cheap first-stage retriever, then an expensive cross-encoder on its top-k)
+  and propose-then-verify (Cobbe et al. 2021) trade recall of the first stage for cost. Their known failure is
+  answers the first stage never proposes, which no verifier can recover. In the snap pilot that failure did not show:
+  the snap ranked every answer first on seed 520, and its errors were extra answers that the heads removed.
+- **[derived, from the snap pilot]** With the heads as verifier, the snap's threshold errors cost pair checks, not
+  accuracy, as long as the answer is among the snap's positives plus the retries. Correlated errors (both read the
+  same codes) would show as critic false accepts; the pilot had none.
