@@ -1,4 +1,4 @@
-# Memory interface v6: interface and chains contract (frozen)
+# Memory interface v6: interface and chains contract (frozen; results below)
 
 2026-11-28. After the [snap and chains pilot](memory-interface-v6-snap-pilot.md), the user chose option (a): the
 snaps are trained alongside the heads on E_v.detach(), and `-after` is dropped. The user's reasons:
@@ -136,3 +136,106 @@ here.
 - **Selection cost behind this contract:**
   - the snap pilot: 8,587 s wall, 16,195 worker CPU s;
   - the heads contract and the work before it, counted there.
+
+## Results (ran 2026-11-28)
+
+10 fits, 26,570 s wall (7.4 h) with 2 workers, at revision 081aff7. Results are in
+`reports/memory-interface-v6-interface-contract.json.gz` (gzip -n -9; the uncompressed SHA-256 is
+`df4feb24c39ae1b4be3ab55576f9ff86d2653c52c5f2ac4e7c6e56579efcde85`). Timing is in `-runtime.json`.
+
+**Decision: `plain-co` (rule 2, the only arm that passes).** `noisy-co` fails single-hop non-inferiority on `veto` at
+51 rows.
+
+**Readings:**
+
+| reading | `plain-co` | `noisy-co` |
+|---|---|---|
+| heads replicate (`general`, shared heads) | 5 of 5 | 5 of 5 |
+| chains pass | 5 of 5 | 5 of 5 |
+| single-hop non-inferior | yes | **no** (`veto` perm maps at 51: mean −0.040, min −0.083) |
+| interface passes | **yes** | no |
+| fallback perm at 51 (mean of map and set exact) | 0.745 | 0.769 |
+| snap-critic pair checks per row (d1) | 3.79 | 3.63 |
+
+`noisy-co` leads the tie-break by 0.024, which is more than 0.02. Had it passed reading 3, rule 1 would have chosen it.
+
+**Heads (untold, mean [min–max] over seeds 551–555):**
+
+| f | perm map | perm set | parity map | parity set | cond map | cond set | class | ball | order |
+|---|---|---|---|---|---|---|---|---|---|
+| 51 | 0.868 [0.74–0.98] | 0.531 [0.38–0.75] | 0.029 | 0.000 | 0.190 | 0.003 | 1.000 | 1.000 | 0.991 |
+| 819 | 1.000 | 1.000 | 1.000 | 0.993 [0.97–1.00] | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
+
+- `general` holds on all 5 seeds. Unions: 8 of 8 on four seeds, 7 of 8 on seed 554 (relation 18, a parity union,
+  0.907).
+- These are within the heads contract's `noise` range (51: perm map 0.921, perm set 0.599). Because every
+  generator is now seeded, they repeat bit for bit. The heads contract's reproducibility gap is closed for these
+  seeds.
+- `nl` weight on perm relations at 51 rows: 0.05–0.20.
+
+**Combined reads (untold, mean over seeds):**
+
+| arm, rule | f | perm map | perm set | parity map | parity set | cond map | cond set | class | ball | order |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `plain-co`, veto | 51 | 0.899 | 0.576 | 0.045 | 0.000 | 0.241 | 0.007 | 1.000 | 1.000 | 0.980 |
+| `plain-co`, fallback | 51 | 0.913 | 0.577 | 0.054 | 0.000 | 0.270 | 0.007 | 1.000 | 1.000 | 0.980 |
+| `noisy-co`, veto | 51 | 0.829 | 0.629 | 0.051 | 0.000 | 0.235 | 0.003 | 1.000 | 1.000 | 0.978 |
+| `noisy-co`, fallback | 51 | 0.908 | 0.629 | 0.065 | 0.000 | 0.281 | 0.004 | 1.000 | 1.000 | 0.978 |
+| both arms, both rules | 819 | 1.000 | 1.000 | 1.000 | 0.995–0.996 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
+
+- **Gains and losses against the heads alone, 51 rows:**
+  - `plain-co`: +0.03 to +0.05 on perm, under both rules.
+  - `noisy-co` with `fallback`: +0.040 on perm maps and +0.098 on perm sets.
+  - `noisy-co` with `veto`: loses on perm maps. Its snap misses answers the heads have (snap alone 0.37), and `veto`
+    keeps only answers both accept.
+- **At 819:** every fused cell is ≥ the heads alone, the largest gain +0.003 on parity sets.
+
+**Chains (f = 0.8), every seed and both arms:**
+- **`snap-critic`:**
+  - depth-8 map exact 1.000;
+  - depth-3 set F1 0.999–1.000, the same as `heads-all` (0.998–1.000);
+  - critic false accepts and false rejects 0.000;
+  - pair checks 0.29–0.48% of `heads-all`'s.
+- **`shortlist-query`:** also exact (sets 0.997–1.000).
+- **Snap alone:** depth-8 maps 0.00–0.22, depth-3 sets 0.21–0.64.
+
+**Snap alone (diagnostic):**
+- **Parity is a threshold failure:**
+  - untold exact at 819: 0.142 (`plain-co`) and 0.164 (`noisy-co`) on maps; 0.03 and 0.07 on sets;
+  - extra answers per row on parity maps: 2.8 and 2.2;
+  - top-1 on parity maps is 0.75–1.00, below seed 520's 1.000 on two of five seeds for `plain-co`.
+
+  The heads remove the extras in every fused read and chain.
+- **Unions:** the three parity unions (13, 15, 18) fail in every snap on every seed (≤ 0.43). The cond union 14 fails
+  for `plain-co` on seeds 552 and 553 (0.07, 0.18) and passes for `noisy-co` on all five. Cond sets at 819: 0.822
+  (`plain-co`) against 0.999 (`noisy-co`). Both read 1.000 once the heads verify.
+- **Told rows read worse than untold at 51 rows,** as on seed 520: perm map exact told 0.17–0.42 against untold
+  0.54–0.64 (`plain-co`). The new told-row extras are consistent with that. The snap gives more extra answers on told
+  sources than on untold ones at 51 (perm maps 2.22 against 1.29, cond maps 6.0 against 2.4), and the two are equal at
+  819. A likely cause [hypothesis] is the snap's balanced BCE on 51 rows widening the positive region around told
+  sources.
+
+**Prediction check:**
+- Heads replicate on 5 of 5: held.
+- `snap-critic` passes on every seed for both arms, and parity's extras recur and are removed: held.
+- Both arms non-inferior: **failed** for `noisy-co` (`veto` at 51). `fallback` gains at 51: held.
+- The decision goes to `plain-co`: held, but by rule 2, not rule 1. On the tie-break `noisy-co` was ahead.
+
+**Limits:**
+- Parity and cond rules are still not learned at 51 rows, by the heads or the interface (≤ 0.28 exact).
+- The chains are v3's draws over v5's relations at 819 only. Chains at 51 rows were not run.
+- One world family, n = 1,024, d = 64. The snap read is O(n) per source, and no index was tested.
+
+**Computation** (runtime JSON; nondeterministic timing):
+
+| phase | f = 0.05 | f = 0.8 |
+|---|---|---|
+| heads with both snaps (48,000 updates) | 3,987–4,767 s | 2,645–5,846 s |
+| single-hop reads | 11–60 s | 11–67 s |
+| chains | (not run) | 90–1,301 s |
+
+- 51,262 worker CPU s in total; peak CUDA 0.33 GB per fit.
+- 7.4 h wall against the 8–8.5 h estimate. The last fit (seed 555 at 819) ran alone: 2,645 s of training and 90 s of
+  chains. That gives the cost of a fit without GPU sharing.
+- Chain times on shared fits (727–1,301 s) are well above the pilot's 76 s and seed 555's 90 s alone. GPU contention
+  with a training fit is the likely cause; this was not measured separately.
