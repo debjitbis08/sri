@@ -2889,3 +2889,34 @@ For the [Step 2 checkpoint diagnostics design](memory-interface-v6-checkpoint-di
     set independently of the accumulated set $S_t$, frontier BFS $\Delta_{t+1} = \operatorname{Hop}_r(\Delta_t)
     \setminus S_t$ is algebraically identical to $S_{t+1} = S_t \cup \operatorname{Hop}_r(S_t)$ and terminates in at
     most $n - |S_0|$ strict expansions plus one certifying step.
+
+## Principled peer disagreement: PoE, bagging, and unlabelled diversity (2026-11-28)
+
+For the [built-in peer disagreement pilot](memory-interface-v6-disagreement-pilot.md). Search date 2026-11-28.
+
+- **Products of Experts (PoE).**
+  - **[search summary]** Hinton (2002), "Training Products of Experts by Minimizing Contrastive Divergence" (*Neural
+    Computation*; search query `"Training Products of Experts by Minimizing Contrastive Divergence" Hinton 2002 veto
+    false positives`). Combining experts multiplicatively (summing logits / log-linear pooling) gives every expert veto
+    power to suppress false positives, unlike additive mixtures where one expert can pass a false positive. Known
+    failure mode: an overconfident expert causes false negatives (directly matching `noisy-co`'s 51-row `veto` failure).
+- **Deep Ensembles & Bagging / Query-by-Committee (QBC).**
+  - **[familiar]** Deep Ensembles (Lakshminarayanan, Pritzel and Blundell 2017) use independent initialisation and
+    training stochasticity for both accuracy and epistemic uncertainty; shared-encoder ensembles are a known failure
+    mode (correlated errors across heads), motivating independent encoders per peer. Bagging (Breiman 1996) and
+    Bootstrapped DQN (Osband et al. 2016) subsample data per member to decorrelate finite-sample errors.
+  - **[search summary]** Seung, Opper and Sompolinsky (1992), "Query by Committee" (COLT 1992; search query `"Query by
+    Committee" Seung Opper Sompolinsky 1992 version space disagreement`). Connects committee disagreement on unlabelled
+    inputs directly to the geometry of the version space consistent with the labelled examples.
+- **Active disagreement on unlabelled inputs (context; not used in rev 2 of the pilot).**
+  - **[search summary]** Lee, Yao and Finn (2023), "Diversify and Disambiguate: Out-of-Distribution Robustness via
+    Disagreement" (DivDis, ICLR 2023; search query `"Diversify and Disambiguate" Lee 2023 ICLR disagreement unlabelled
+    data`) minimises mutual information between heads' predictions on a separate unlabelled target pool (distinct from
+    co-positivity penalties, which also suppress true positives on sparse 1-answer relations and introduce transductive
+    leakage if run on evaluation rows). Negative Correlation Learning (Liu and Yao 1999) and Deep Mutual Learning
+    (Zhang et al. 2018) manage inter-peer correlation during training.
+- **Cheaper single-head baselines.**
+  - Post-hoc threshold calibration (`threshold calibration v1`; checked in `memory_interface_v6_51row_decomp.py` on
+    seeds 551–555: LOSO and per-seed oracle scalar thresholds still fall well short of peer veto on 51-row `perm/set`
+    and `cond/map`), view-level `PoE` (`w_lin l_lin + w_nl l_nl`), and training-time positive-weight adjustment on
+    balanced BCE (`base-prec`).
