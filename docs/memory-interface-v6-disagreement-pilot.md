@@ -201,5 +201,8 @@ are written separately:
   - Peer 0 (all arms) & `lin_0`/`nl` of `views3`: exact snap-pilot seeds (views $s' + 100j$, batches $s' + 7$, stream
     seed $s'$, heads noise $s' + 4000 + 100j$);
   - Peer 1 (`dual-kcode`, `peer-ind`) & `lin_1` (`views3`): independent init $s' + 5000 + 100j$, independent branch
-    noise $s' + 9000 + 100j$, **independent batch order** $s' + 5007$, and **independent reveal-stream order**
-    $s' + 5000$ (preserving 100% of the 51 told rows while decorrelating SGD and prequential trajectories).
+    noise $s' + 9000 + 100j$, and **independent batch order** $s' + 5007$. For `peer-ind` (where Peer 1 shares no
+    parameters or Fixed Share weights with Peer 0), Peer 1 also uses an **independent reveal-stream order** $s' + 5000$.
+    For `dual-kcode` (Peer 1 reads `(E_v.detach(), B_v.detach())`) and `views3` (`lin_1` shares 3-way Fixed Share `w`),
+    the reveal schedule is shared ($s'$) so every arriving row is strictly unseen by all shared parameters/views when
+    scored prequentially (zero prequential leakage).
