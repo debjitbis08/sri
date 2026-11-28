@@ -1,6 +1,6 @@
 # Memory interface v6: zero-training checkpoint diagnostics (Step 2 design)
 
-Status: **Frozen (2026-11-28, user confirmed sequence, external-diagnostic scope for C2/D, and Block E). Not yet run.**
+Status: **Frozen and run (2026-11-28; results below).**
 
 Follows Step 2 of [architecture and next directions §5](architecture-and-next-directions.md#5-practical-sequence-once-interface-contract-finishes)
 (adopted by the user as the post-`v6` diagnostic sequence)
@@ -417,3 +417,140 @@ separate files:
   10-checkpoint run).
 - Reports: `reports/memory-interface-v6-checkpoint-diagnostics.json.gz` and
   `reports/memory-interface-v6-checkpoint-diagnostics-runtime.json`.
+
+---
+
+## Results (ran 2026-11-28)
+
+All 10 frozen checkpoints (`f0.05` and `f0.8`, seeds 551–555; every checkpoint SHA-256 verified against the interface
+contract report; `CompiledView` matched `SP.View` to `0.0e+00` on all 10 checkpoints). Ran on CPU (`torch 2.14.1+cpu`,
+1 thread) in **667.5 s wall** (**676.2 s CPU**, peak RSS `1,832 MiB`) at revision `c5e8ffd` (dirty: untracked smoke
+reports and new runner).
+- Scientific JSON: `reports/memory-interface-v6-checkpoint-diagnostics.json.gz` (uncompressed SHA-256:
+  `9785b8eed8f52558d1f6bdcdfaba16c613edb92300f6a10d6b13d43610fbf5a9`).
+- Runtime JSON: `reports/memory-interface-v6-checkpoint-diagnostics-runtime.json`.
+
+### Block A — Head-query threshold proposers (`B2`) vs. `Snap`
+
+- **Sanity checks (fixed by construction):** Across all 10 checkpoints and all 26 relations, **`0` missed `heads-all`
+  positives** for `B2-union`, `B2-major`, and `B2-inter` — even at **$\varepsilon = 0$** (identical results at
+  $\varepsilon = 10^{-4}$; zero float32 rounding misses). Verified single-hop accuracy and `f = 0.8` chain accuracy
+  matched `heads-all` with `0.0` discrepancy.
+- **Single-hop candidate counts $|C(i)|$ (untold rows, 5-seed mean):**
+
+| family | f=0.05 `B2-union` | `B2-major` | `B2-inter` | `plain-co/crit` | `noisy-co/crit` | f=0.8 `B2-union` | `B2-major` | `B2-inter` | `plain-co/crit` | `noisy-co/crit` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `perm/map` | 2.19 | 1.68 | **1.57** | 4.27 | 4.73 | 1.00 | 9.74 | **1.00** | 3.00 | 3.00 |
+| `perm/set` | 8.66 | 3.35 | **3.21** | 7.61 | 5.30 | 2.00 | 15.08 | **2.00** | 4.00 | 4.00 |
+| `parity/map` | 7.69 | 7.36 | 5.33 | 6.90 | 5.29 | 4.44 | 1.50 | **1.00** | 5.80 | 5.21 |
+| `parity/set` | 39.81 | 23.08 | 19.28 | 11.11 | 13.34 | 16.40 | 2.02 | **2.02** | 9.62 | 8.86 |
+| `cond/map` | 5.13 | 4.67 | **4.00** | 5.10 | 5.07 | 1.00 | 9.88 | **1.00** | 3.01 | 3.01 |
+| `cond/set` | 30.48 | 18.89 | 14.38 | 12.07 | 11.48 | 2.76 | 10.88 | **2.00** | 5.92 | 4.00 |
+| `class/set` | 524.03 | 512.22 | **512.11** | 513.97 | 514.00 | 512.00 | 512.05 | **512.00** | 514.00 | 514.00 |
+| `ball/set` | 38.29 | 33.50 | **33.50** | 35.56 | 35.53 | 33.50 | 42.19 | **33.50** | 35.50 | 35.50 |
+| `order/set` | 528.86 | 530.75 | 522.07 | 508.20 | 506.38 | 515.18 | 515.29 | **514.14** | 515.46 | 515.49 |
+| **overall** | 95.02 | 90.02 | **87.94** | 87.13 | 86.82 | 84.95 | 88.17 | **82.59** | 85.84 | 85.44 |
+| **recall vs heads** | 1.0000 | 1.0000 | **1.0000** | 0.9627 | 0.9603 | 1.0000 | 1.0000 | **1.0000** | 1.0000 (37 miss) | 1.0000 (26 miss) |
+
+- **Why `B2-inter` hits exact ground-truth cardinality at `f = 0.8`:** `B2-union` is exact (`1.00 / 2.00`) on `perm`,
+  `cond`, `class`, and `ball`, leaking only on `parity` (`4.44` maps / `16.40` sets) via the inactive `lin` view
+  ($w_{\text{lin}} \approx 0.01$). `B2-major` suppresses the inactive `lin` view on `parity` (`1.50` / `2.02`), and
+  loosens only on `perm`/`cond` (`9.74–15.08`) where both views succeed so $w_{\text{maj}} \approx 0.5\text{–}0.6$
+  makes $\log(2 w_{\text{maj}} - 1)$ deeply negative. Their intersection **`B2-inter`** achieves `1.00 / 2.00 / 1.00 /
+  2.02 / 1.00 / 2.00 / 512.00 / 33.50` with **100% recall**, zero extra parameters, and zero extra training.
+- **Forward chains at `f = 0.8` (5-seed mean [min–max]):**
+
+| arm | map d8 exact | set d3 F1 | map d1 checks/row | set d1 checks/row |
+|---|---:|---:|---:|---:|
+| `heads-all` | 1.0000 | 0.9995 | 1024.00 | 1024.00 |
+| `b2-union` | 1.0000 | 0.9995 | **1.98** [1.00–3.71] | 7.37 [4.49–11.26] |
+| `b2-major` | 1.0000 | 0.9995 | 7.33 [5.25–9.81] | 9.32 [4.52–14.55] |
+| `snap-critic/plain-co` | 1.0000 | 0.9997 | 3.79 [3.01–4.92] | 6.46 [4.34–9.32] |
+| `snap-critic/noisy-co` | 1.0000 | 0.9997 | 3.63 [3.01–4.78] | **5.78** [4.40–7.74] |
+
+  *(Note: `b2-inter` was not wired as a separate chain arm; based on single-hop counts, its parity set count is `2.02`
+  vs. `b2-union`'s `16.40` and `snap-critic`'s `8.86–9.62`.)*
+- **Measured single-hop CPU latency (`f0.8-s551`, 128 untold sources × 26 rels, 1 warmup + 5 repeats, 1 thread):**
+  one-time `compile_M` = **`6.2 ms`**; `b2-major` scan+verify **`0.273 s`** (`[0.258–0.276]`), `b2-union` scan+verify
+  **`0.323 s`** (`[0.322–0.325]`), `heads-all_compiled` **`0.389 s`** (`[0.387–0.396]`), `snap-critic/plain-co`
+  scan+verify **`0.532 s`** (`[0.505–0.548]`).
+
+### Block B — Code ranks, told-source nullspaces, and operator spectra (5-seed means)
+
+- **Pre-run B1 prediction confirmed:**
+  - `lin`: `rank_1e5 = 11` on all 10 checkpoints (`erank = 10.90` at 51, `10.83` at 819). Told-source nullspace gap is
+    **`0.00` (max `0`)** at both 51 and 819 rows (`untold_orth_energy = 0.0000`).
+  - `nl`: `rank_1e5 = 64` on all 10 checkpoints (`erank = 39.95` at 51, `36.76` at 819). At 51 rows, told-source
+    nullspace gap is exactly **`13.00` (`64 − 51`, max `13`)** on every relation and seed (and `0.00` at 819); untold
+    code energy outside the 51 told rows is small (`0.83%`), and operators place only `0.8–1.2%` (source) / `0.4–0.7%`
+    (target) of Frobenius energy on that complement.
+- **Unreachable entity directions (`lin`, 53 of 64 dims):** Weight decay suppresses them on both source and target
+  sides — heads keep only `0.2–0.3%` energy outside the 11-dim span (`Snap`: `1.1–4.5%`).
+- **Operator spectra & basis alignment (`f = 0.8`, 5-seed means; restricted $\tilde{A} = U_v^\top A U_v$):**
+  - `lin` (restricted `11 × 11`, chance baseline `119/121 = 98.35%`; raw chance `128/4096 = 3.12%`):
+    - heads: `op_res` (`erank = 6.11`, `srank = 1.51`, `fro = 284.9`), `stacked_res` (`erank = 42.4`);
+    - `plain-co` / `noisy-co`: `op_res` (`erank = 5.25 / 5.58`, `srank = 3.80 / 3.67`, `fro = 83.3 / 93.1`),
+      `stacked_res` (`erank = 48.9 / 51.7`); basis alignment `95.9–96.3%` raw / `99.8–99.9%` restricted (trivial in
+      restricted space given the `98.35%` chance baseline).
+  - `nl` (full `64 × 64`, chance baseline **`128/4096 = 3.12%`** in both raw and restricted):
+    - heads: `op_res` (`erank = 18.96`, `srank = 1.85`, `fro = 445.2`), `stacked_res` (`erank = 42.2`);
+    - `plain-co` / `noisy-co`: `op_res` (`erank = 14.14 / 14.60`, `srank = 4.27 / 4.47`, `fro = 95.9 / 101.7`),
+      `stacked_res` (`erank = 52.8 / 55.4`); **basis alignment `85.5%` / `85.9%` at `f = 0.8`** (`54.0%` / `50.7%` at
+      `f = 0.05`) — **~27× above the `3.12%` random baseline**.
+
+### Block C — Column reads (`Mᵀ` / `Qᵀ`), reversed chains, and combinator cost
+
+- **Sanity checks:** `kcode` swap matches $M^\top$ to **`0.00e+00`**; $L^{\text{swap}}$ matches $L^\top$ within float32
+  GEMM reassociation (`max = 2.44e-4` heads, `3.43e-5` snaps); exact `float64` zero-ties = **`0`** across all 5 seeds
+  (~136M entries).
+- **Backward proposer counts (`b_-`) and reversed chains at `f = 0.8`:**
+  - Overall `b_-`: `heads-all = 82.38`, `b2-union = 84.76`, `b2-major = 88.02`, `plain-co/crit = 85.70`,
+    `noisy-co/crit = 85.32` (recall `≥ 0.99999`). Strictly-untold-column `perm/map`, `class/par`, and `order/bin` are
+    `1.000` at `f = 0.8`.
+  - **Reversed chains (`f = 0.8`, composed-converse ground truth):** all verified arms hit **`1.0000`** depth-8 map
+    exact and **`0.9995–0.9998`** depth-3 set F1; d1 backward checks/row are **`2.06`** (`b2-union`), **`3.83`**
+    (`plain-co`), **`3.74`** (`noisy-co`), **`6.86`** (`b2-major`) on maps, and `8.93` / `7.85` / `6.36` / `7.79` on
+    sets.
+- **Combinator proposer cost (C2 at `f = 0.8`, `min_card` / `union_cand` / `sort_T`):**
+  - `B2-union` matches `heads-all` (`+0.0000` exact gap on all 18 pairs) at 2–1,000× fewer verifier checks than
+    `heads-all`'s `2,048` checks/row (e.g., `perm_map ∩ ball2`: `2.0` vs. `Snap`'s `6.0`; `cond_u1 ∩ cond_u2`: `4.0`
+    vs. `8.0`; `ball1 ∩ class_lin`: `22.0` vs. `26.0`; `perm ∪ cond` map: `4.0` vs. `12.0`). `Snap` matches `heads-all`
+    on 17/18 pairs, losing `−0.0045` on `order_bin ∩ order_gauss`.
+
+### Block D — Monotone fixed-point closure (`R*`, `f = 0.8`)
+
+- **Ground-truth triviality screen (`|R*| ≥ 0.95 n`):**
+  - Always trivial (5/5 seeds): unions `12, 13, 15, 18`, `class/par` (`21`), `ball` (`22, 23`).
+  - Trivial on 4/5 seeds: unions `14, 16, 17, 19`, `class/lin` (`20`).
+  - **Always informative (0/5 trivial):** all 12 bijective maps (`0–11`; mean cycle depth `16.8` for `perm`, `11.9`
+    for `cond`, **`166.4`** for `parity` with cycles up to `503` steps) and both strict `order` relations (`24, 25`;
+    true depth `1.0`).
+- **Untold-start closure audit (26,650 closures/operator across 5 seeds):**
+  - **100% termination** across all operators; `B2-union` and `B2-major` match `heads-all` `1.0000` identically.
+  - **All 12 bijective maps (`perm`, `parity`, `cond`):** **`1.0000` exact closure vs. ground truth**, **`0.0000`
+    broken cycles**, **`0.0000` cycle merges** across all 5 seeds and all 4 verified operators — even across 166-step
+    mean / 500-step max parity cycles.
+  - **`order/set` (transitive, true depth = 1):** `heads-all`/`B2` gets `0.9902` exact closure (`1.0000` F1), with
+    `0.44%` of starts exceeding depth 1; `snap-critic` drops to `0.9859` (`plain-co`, `0.93%` depth $> 1$, `0.9946` vs.
+    `heads-all`) and `0.9873` (`noisy-co`, `0.88%` depth $> 1$, `0.9956` vs. `heads-all`) from rare missed `order`
+    edges.
+- **Live BFS wall time (`f0.8-s551`, 6 informative rels × 16 starts, 1 warmup + 3 repeats, CPU):** `heads-all` `73.4 ms`
+  per closure, `b2-major` `115.7 ms`, `b2-union` `130.2 ms`, `snap-critic/plain-co` `191.8 ms` (dense `heads-all` avoids
+  per-wave Python candidate-gathering overhead at $n = 1{,}024$).
+
+### Block E — `noisy-co` 51-row branch-spreading check (`f = 0.05`, untold `perm/map`)
+
+Pooled over seeds 551–555 on untold `perm/map` ground-truth answers accepted by the heads:
+
+| group | count [per seed] | winning `lin` branch share | rel live branches | branch entropy | mean snap logit | top-1 | top-8 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `noisy-co` on `noisy-co` veto **misses** | 341 [76, 92, 59, 82, 32] | **0.441** | **3.50** | **1.08** | −1.00 | 0.707 | **0.994** |
+| `noisy-co` on `noisy-co` veto **hits** | 3,499 [605, 717, 697, 738, 742] | 0.600 | 2.96 | 0.86 | +2.43 | 0.964 | 1.000 |
+| `plain-co` on `noisy-co`'s 341 misses | 341 [76, 92, 59, 82, 32] | **0.876** | **1.61** | **0.32** | +2.37 | 0.982 | 1.000 |
+| `plain-co` on `plain-co` veto **misses** | 66 [4, 43, 5, 1, 13] | **0.496** | **2.67** | **0.86** | −0.80 | 0.848 | 1.000 |
+| `plain-co` on `plain-co` veto **hits** | 3,774 [677, 766, 751, 819, 761] | 0.827 | 1.71 | 0.37 | +3.19 | 0.992 | 1.000 |
+
+The branch-spreading hypothesis is directly supported: `noisy-co`'s 341 veto misses occur on fragmented branches
+(`0.441` win share across `3.50` live branches, vs. `plain-co`'s `0.876` share across `1.61` live branches on the exact
+same rows), and even `plain-co`'s own rare 66 misses show the same fragmentation signature (`0.496` across `2.67` live
+branches). `99.4%` of `noisy-co`'s misses remain inside top-8, explaining why `fallback` recovers them.
