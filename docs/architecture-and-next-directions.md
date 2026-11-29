@@ -542,7 +542,10 @@ Following the [mathematical review](architecture-math-review.md) of the initial 
      **adversarial false-shortcut amplification at $L = 16\text{–}20$**: just `2–4` false `f = 0.8` diagonal edges (`0.05%` FP
      at `0.9979` F1) poisoned `13.0%` of uninformed `bidir_pohl` paths and `5.3–8.0%` of guided/hierarchical paths—proving
      margin-weighted step costs are required for long-horizon neural search even at `0.998` single-hop F1 (while `D_512` `IDA*`
-     missed `R1.5`/`R2.2` speedups on `s556`'s `0.9737` `PairNet` even as `WA*1.5` hit `1.000` valid on `5/5` seeds).
+     missed `R1.5`/`R2.2` speedups on `s556`'s `0.9737` `PairNet` even as `WA*1.5` hit `1.000` valid on `5/5` seeds). A targeted
+     zero-retraining [recovery follow-up](memory-interface-v6-track1b-recovery-followup.md) (`32.5 min` CPU) confirmed both fixes:
+     cross-head self-checks rejected `28/30` (`93.3%`) ghost edges (`0` true lost), confidence-priced `WA*` hit `1.000` first-try valid,
+     and online bump-and-replan with persistent nogoods hit `1.000` on both `W1 f = 0.8` (`300/300`) and noisy `D_512 raw` (`250/250`).
    - **Track 1c — Non-search constraint contraction & working-memory saturation (`done`, `PARTIAL` — `26/28` sub-bars passed; `6.64 min` CPU on fresh seeds `556–560`):**
      [pilot](memory-interface-v6-track1c-pilot.md) and [confirmation contract](memory-interface-v6-track1c-contract.md) confirmed
      (i) `f = 0.8` selectivity-ordered AC-3 + pointwise `CompiledView` + MRV split (`mac_selective`): `1.0000` exact across `1,200`
@@ -574,6 +577,19 @@ Following the [mathematical review](architecture-math-review.md) of the initial 
        ternary CSPs using `121` on-demand pair nodes (`8,666×` fewer than $N^2$), while confirming both §4.2 scope boundaries
        (`T4_decomposable`: `1.000` binary F1 with `0` pair nodes; `T5_episodic_random`: `0.001` on-demand unseen vs. `1.000` sparse
        observed-event storage).
-   - **Track 3 — Multi-factor sparse-reader check ([direction review §C1](direction-review.md#c1-settle-whether-the-pressure-survives-more-than-one-factor)):**
-     since $S_d$ symmetry does not rule out spontaneous specialisation (§4.2), run the small 2-factor check before
-     deciding whether `sparse48` belongs at the sensory-to-core boundary.
+   - **Track 3 — Multi-factor sparse-reader check (`done`, `PARTIAL` — `4/8` sub-bars, `R1` PASS `3/3`, `R3.1` PASS; `44.13 min` CPU across `300` fits on fresh seeds `566–570`, `bit_exact = True`):**
+     [pilot](memory-interface-v6-track3-pilot.md) and [confirmation contract](memory-interface-v6-track3-contract.md) tested disrupted
+     sparse readers (`shared_rigl_k1`/`sparse48`, `shared_rigl_k2`, `rigl_k1`, `rewire_k1`), parked dense MLP controls (`dense_frob`,
+     `shared_lowrank_2F`, `group_lasso`, `nuclear_norm`), and `v6`-style bilinear operators (`bilinear_ops`, `_gl`, `_frob`, `_nuc`) across
+     4 unaligned 3-sense worlds (`W1_F1_count`, `W2_F2_ord_ord`, `W3_F2_ord_cat`, `W4_F3_mixed`, $d = 64$). Fresh seeds decisively
+     settled [direction review §C1](direction-review.md#c1-settle-whether-the-pressure-survives-more-than-one-factor) and O3:
+     (i) **`sparse48` is retired from multi-factor sensory boundaries (`R1` `3/3` PASS):** `shared_rigl_k1` hit `1.000` on `5/5` seeds
+     at $F = 1$ (`W1`), but starved the cyclic `kind` factor on **`5/5` fresh seeds** in `W3` and `W4` (`idAw ≈ 0.500`, `exW = 0.162 /
+     0.170`), while `k = 2` restored fit (`1.000`) at the cost of collapsing cross-sense transfer (`exW = 0.021–0.054`);
+     (ii) **raw `bilinear_ops` failed completely (`R3.1` PASS: `exW = 0.000–0.031`, `rC = 29–50`), whereas zero-SVD Frobenius L2
+     regularization on `v6`-style bilinear operators (`bilinear_ops_frob_lam0.005`, Theorem B1 nullspace annihilation) beat both SVD
+     `bilinear_ops_nuc` and axis-aligned `bilinear_ops_gl` on multi-factor worlds** — scoring **`0.915`** (`W2`), **`1.000` on `5/5`
+     fresh seeds (`W3`)**, and **`0.916`** (`W4`, `3/5` perfect `1.000`, `idAw = 1.000` on `20/20` world-seed pairs vs. `≤ 0.170` for
+     every MLP/sparse arm and `0.507` for `fixed_topo_oracle`); only tiny 1-factor $N = 12$ `W1` exposed a $K = 4$ piecewise-curve
+     limit (`exW = 0.320`, causing `R3.2`/`R3.3` to fail). **Architectural outcome:** rotation-invariant L2-regularized bilinear
+     operators over RMS-normalized sensory adapters supersede `sparse48` at the multi-factor sensory-to-core boundary.
