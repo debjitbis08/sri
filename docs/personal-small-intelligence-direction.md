@@ -114,6 +114,22 @@ To keep refining relations rather than freezing into habits, the system must be 
 
 Habit compilation (Gate 1) makes the system fast and compact; non-destructive habit suspension keeps those habits from turning into permanent blind spots.
 
+### 2.6 Practice as learning the generative pattern of valid variations
+
+**[hypothesis]** Practice is not only about executing the same trajectory faster or more accurately; it also teaches the system to **recognize valid variations and invent them on demand**—bridging Gate 1 compilation (§2.4) and habit suspension (§2.5):
+
+1. **Generative pattern, not stored variants:**
+   - Rather than caching a lookup table of fallback paths (which would violate bounded size), practice factorizes a skill into an **invariant core** $C$ (the relational preconditions/postconditions that *must* hold) and a small set of **variation generators / rewrite symmetries** $\mathcal{G}$ (what *can* vary—commutations, algebraic equivalences, valid role or tool substitutions—without breaking $C$).
+   - When the default path $\pi_0$ hits a new obstacle or constraint $B$, the system synthesizes a valid variation $\pi'$ on demand via constrained search over $\mathcal{G}$ satisfying $C \land \neg B$. Storage stays $O(\text{core} + \text{generators})$, not $O(\text{variations})$.
+2. **What "practicing the base a lot" means (four measurable thresholds):**
+   - Raw repetition of an identical trace produces rigidity (local consistency), not improvisation. The ability to invent valid variations emerges only after crossing four conditions:
+     1. **Verifier sharpness (margin/reliability):** the internal validity boundary is sharp enough to separate a valid invention from an error (proxies: `v3_margin_pos`, low `peer_u_max`, near-zero `B2-inter` false accepts).
+     2. **Automaticity / chunking:** compiling the base (Gate 1) reduces its search and working-memory footprint, freeing bounded capacity to hold extra constraints $B$ and search over $\mathcal{G}$.
+     3. **Identifiability:** exposure across slightly varied contexts rules out accidental surface coincidences so the true invariant core $C$ is separated from free degrees of freedom (echoing the `51`-row vs. `819`-row identifiability transition seen in `v6` **[read]**).
+     4. **Compression / representation snap (`[familiar]` grokking):** continued practice under a tight parameter/byte budget compresses episode-specific traces into the minimum-description-length relational generator.
+3. **Failure modes to control:**
+   - *Spurious equivalence* (accepting coincidental shortcuts as valid variations; requires relational verification and near-boundary negative probes), *combinatorial perturbation blowup* (requires factorized, uncertainty-guided single-axis probes), and *unsafe real-world practice* (simulate variations in the internal relational model before taking irreversible external actions).
+
 ---
 
 ## 3. Sequencing Rule: Complete Post-`v6` First
@@ -162,6 +178,7 @@ Each phase should remain small, CPU-friendly, contract-driven, and accompanied b
 - **Goal:** Run multi-session personal streams containing (i) recurring workflows/skills, (ii) one-off noise, and (iii) explicitly taught user facts/preferences.
 - **Test:** Measure:
   - **Skill compilation (Gate 1):** latency/search-step reduction on repeated tasks without Minton-style slowdown on unrelated tasks;
+  - **Variation recognition & on-demand synthesis:** compare repetition-only Gate 1 compilation against variation-aware practice on (a) synthesizing a valid fallback when a primary edge/tool is blocked, (b) boundary calibration on held-out valid vs. subtly invalid variations, and (c) compactness of the compiled skill representation;
   - **Deliberate memorization (Gate 2):** retention of explicitly taught user knowledge across intervening sessions without catastrophic forgetting of base capabilities;
   - **Growth budget:** parameter/memory growth stays tightly bounded relative to stream length (`O(skills + deliberate facts)`, not `O(experience)`).
 
@@ -174,6 +191,7 @@ Per [literature review](literature-review.md), before freezing any Phase A–D c
 2. **Active learning & asking for help** (query-by-committee, expected model change, value of information, selective prediction / abstention, and interactive task learning).
 3. **Tool learning & skill/option discovery** (options framework, macro-operator utility / Minton problem, library learning such as DreamCoder, and tool-use planning).
 4. **Complementary learning systems & bounded continual learning** (fast/slow weights, surprise-gated consolidation, rehearsal vs. parameter isolation / tiny LoRA-like or operator deltas).
+5. **Practice, variation & generalization phase transitions** (Schmidt's recall vs. recognition schema / variability of practice, version spaces & precondition learning, control funnels / quality-diversity, E-graphs / program equivalence, and grokking / MDL compression).
 
 ---
 
