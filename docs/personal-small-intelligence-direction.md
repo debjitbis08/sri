@@ -1,0 +1,159 @@
+# Small, Knowledge-Light Personal Intelligence: North-Star Direction
+
+**Status:** Research direction note, 2026-11-29. **Not a frozen contract or an implemented architecture.**  
+**Scope:** Articulates the long-term target system, how it connects to the nearly-complete post-`v6` relational-core tracks in [architecture and next directions](architecture-and-next-directions.md), and the phased path from static relational worlds to an interactive, tool-using, question-asking, continually consolidating personal model.
+
+Evidence tags follow repository convention ([literature review](literature-review.md)):
+- **[read]**: measured in a linked report or results document in this repository;
+- **[derived]**: follows from definitions, algebra or prior local findings stated here;
+- **[familiar]**: established concept from ML, control, or cognitive literature (to be reviewed from primary sources under `docs/literature-review.md` before freezing any contract that relies on it);
+- **[hypothesis]**: an untested expectation or proposed mechanism.
+
+---
+
+## 1. Core Thesis: Intelligence Without Baking In the World's Knowledge
+
+Frontier models today conflate **intelligence** with **knowledge**: they pour the world's facts into static parameters and treat the resulting scale as intelligence.
+
+This project targets the opposite separation:
+
+- **Small, knowledge-light base = intelligence.** A compact model that knows very little up front, yet is adept at exploring unknown environments, learning and composing tools, reasoning under uncertainty, asking targeted questions, and deciding what is worth remembering.
+- **Tools and environments = external knowledge.** Rather than memorizing encyclopedic facts, the system treats tools, files, APIs, sensors, and human interaction as its primary knowledge and action surface.
+- **Slow, selective growth = personalization.** Every user starts from the same small base model. Over time, it diverges into that user's unique model—not by absorbing everything it encounters, but by **barely growing in size** and committing new long-term structure only when:
+  1. repeated experience reveals a skill or pattern worth internalizing, or
+  2. the system/user puts direct, deliberate effort into memorizing specific knowledge.
+
+This sharpens the original product motivation in [research program §1](research-program.md#1-motivation) into four concrete operational pillars plus an explicit sequencing rule: **finish the post-`v6` relational-core line cleanly first, then bridge into interactive agency.**
+
+---
+
+## 2. Target Capabilities
+
+### 2.1 Using and learning multiple tools
+
+- **[hypothesis]** A tool (a calculator, shell command, database query, API, or physical actuator) is an initially unknown operator with preconditions, effects, costs, and failure modes.
+- Instead of hard-coding tool schemas or baking tool outputs into weights, the model should:
+  1. probe a new tool to infer its input–output relational structure from a small number of interactions;
+  2. compose multiple tools into multi-step plans (reusing relational composition, constraint satisfaction, and guided search);
+  3. offload volatile or bulky knowledge to tools rather than expanding its own parameters.
+
+### 2.2 Navigating unknown environments (virtual and real)
+
+- Everything built through `v6` and Tracks 1–2 operates on static, given synthetic worlds **[read]**.
+- Navigating an unknown environment requires closing the **perception → belief/model → action → observation** loop under partial observability:
+  - taking actions specifically to *discover* how the environment behaves (active exploration), not just to exploit a known transition table;
+  - updating an internal relational world model online as new entities, affordances, and constraints are encountered;
+  - transferring structural patterns across unfamiliar environments via analogy (matching how Track 2a aligns worlds purely from relational structure without shared surface features **[read]**).
+
+### 2.3 Asking questions (beyond internal inconsistency alone)
+
+A small model that knows very little *must* know when and what to ask. Earlier work in this repository explored asking through **internal inconsistency**:
+- [learned consistency critic](learned-consistency-critic-notes.md) and [consistency critic v1](consistency-critic-v1.md) used cross-operator contradictions to flag errors;
+- [conflict loop v1](conflict-loop-v1-results.md) used disagreement between intuition and logic routes to trigger extra thinking or abstention (`U`);
+- [Track 1](memory-interface-v6-track1-contract.md) and [Track 1c](memory-interface-v6-track1c-contract.md) surfaced margin-based abstention (`v3_margin_pos`), peer disagreement (`peer_u_max`), and CSP UNSAT detection **[read]**.
+
+**[derived]** Internal inconsistency is a **strong trigger**, because it catches errors *within* domains the system thinks it understands—and it points to the specific pair or relation in conflict. However, **it is not the only way, and by itself it is insufficient** (as already noted in [learned consistency critic](learned-consistency-critic-notes.md) for untaught scripts like Thai and for "consistent wrong outputs").
+
+A complete question-asking system needs **five distinct triggers** plus a cost-aware decision rule:
+
+| # | Trigger | What it catches | Why inconsistency alone misses it | Local precedent / signal |
+|---|---|---|---|---|
+| 1 | **Internal inconsistency (contradiction)** | Incompatible predictions across operators, routes, or constraints (e.g., `eq(a,b)` with `more(a,b)`, or CSP UNSAT) | *(This is the inconsistency case)* | Consistency critic, dual-route conflict, `B2-inter` / AC-3 UNSAT **[read]** |
+| 2 | **Epistemic unfamiliarity / low support** | Novel entities, unseen tools, or unlearned relations where the model has no reliable basis to predict | An untaught domain produces no contradiction—just flat or low-margin uncertainty | `v3_margin_pos` abstention, `peer_u_max` disagreement, novelty of Thai in [critic notes](learned-consistency-critic-notes.md) **[read/derived]** |
+| 3 | **Decision-relevant ambiguity (Value of Information)** | Multiple hypotheses or plans are *all* internally consistent, yet lead to different actions or goal outcomes | Consistency cannot distinguish two equally coherent world models; only expected impact on the current goal/plan does | **[familiar]** Active learning / POMDP VoI; Track 1c multiple surviving CSP solutions **[hypothesis]** |
+| 4 | **Underspecified user intent / preferences** | World dynamics are known and consistent, but *what the user wants*, accepts, or prioritizes is private to the user | Not a world-model error at all—no amount of internal consistency checking can reveal user preference | **[hypothesis]** New requirement for a personal model |
+| 5 | **Safety / irreversibility gate** | Actions with high or irreversible cost where residual uncertainty is non-zero | Even small uncertainty warrants confirmation before an irreversible step | **[familiar]** Safe exploration / human-in-the-loop control |
+
+**[derived] Asking vs. probing (the epistemic action trade-off):**  
+In an interactive environment with tools, asking the user is only one epistemic action among others. The model should weigh **asking the user** against **probing the environment or calling a tool**:
+- Prefer **self-probing / tool lookup** when it is cheap, reversible, and informative (do not pester the user for things the model can check itself).
+- Prefer **asking the user** when the information is user-private (intent, conventions, names), when probing is risky/irreversible, or when a single clarifying question collapses a large hypothesis space far more cheaply than trial-and-error.
+
+### 2.4 Continuous learning while barely growing in size (Two-Gate Consolidation)
+
+Most daily interaction should remain **transient** in bounded working / active-work memory (extending [continuous sensory memory](continuous-sensory-memory-notes.md) and [surprise lifecycle v1](surprise-lifecycle-v1-contract.md)). Long-term model state should grow slowly and selectively through **two distinct gates**:
+
+1. **Gate 1 — Repetition & utility-driven skill compilation (implicit):**
+   - The system notices that a multi-step reasoning chain, tool sequence, or relational pattern recurs across episodes and genuinely saves search/effort or prevents errors.
+   - Only patterns that pass a **utility / compression bar** are compiled into compact long-term skills or operators; unhelpful shortcuts are pruned or never promoted.
+   - **[read]** Track 1b already gave a concrete empirical warning here: naively adding symbolic macros caused a `5.47×` search blowup (the Minton utility problem), whereas utility pruning kept `0` harmful macros on `5/5` seeds ([Track 1b contract](memory-interface-v6-track1b-contract.md)). Gate 1 must be utility-gated by construction.
+
+2. **Gate 2 — Deliberate memorization / direct effort (explicit):**
+   - Some knowledge does *not* recur often enough for Gate 1, yet matters to the user (e.g., *"remember this convention"*, a personal workflow, a critical domain rule).
+   - When the user explicitly teaches, rehearses, or directs retention—or when the system allocates deliberate consolidation effort—the model commits that item into bounded long-term storage/weights while protecting previously consolidated skills from drift and forgetting.
+
+**[hypothesis] Bounded personalization:**  
+Under this two-gate design, two users who start from the exact same small base model naturally diverge into distinct personal models. Model size stays close to the base size because:
+- raw experience is not dumped into parameters;
+- external facts stay in tools/environments unless deliberately memorized;
+- promoted skills must earn their byte budget through reuse or explicit user priority.
+
+---
+
+## 3. Sequencing Rule: Complete Post-`v6` First
+
+Before starting new interactive-environment contracts, we finish the post-`v6` relational-core work already in flight so none of its findings are left half-verified:
+
+1. **Confirm `v3_margin_pos` ($\tau = 2.71$) + `margin_bidir` on fresh seeds** — currently recorded as an ablative follow-up on seeds `556–560` ([51-row follow-up](memory-interface-v6-track1-f05-margin-followup.md)); needs an independent fresh-seed confirmation if we rely on it as the permanent few-shot abstention gate.
+2. **Complete Track 3 (multi-factor `sparse48` check)** — settle whether disrupted sparse readers survive $F \ge 2$ independent factors at the sensory-to-core boundary ([architecture and next directions §5](architecture-and-next-directions.md#5-practical-sequence-once-interface-contract-finishes), [direction review §C1](direction-review.md#c1-settle-whether-the-pressure-survives-more-than-one-factor)).
+3. **Write a post-`v6` boundary checkpoint** — freeze the relational core's verified capabilities, byte budgets, and known limits as the clean handoff into the interactive-agent phase.
+
+---
+
+## 4. How the Post-`v6` Core Bridges into the North-Star System
+
+The post-`v6` work is not a detour; most of its confirmed pieces map directly onto components of the small personal intelligence:
+
+| Post-`v6` component (`[read]`) | Role in the personal intelligence architecture (`[hypothesis]`) | What must be added |
+|---|---|---|
+| `views3` (`3.40 MB`) + `B2-inter` exact candidate proposer | Compact, knowledge-light relational world/tool model | Online incremental updates as new entities & tools appear without full retraining |
+| Track 1a combinator induction (`mitm_oe` / `mitm_mdl`) | Inducing new tool compositions or environment rules from a few observed examples | Active selection of *which* examples to probe next |
+| Track 1b guided search (`DistanceMLP` + bounded `IDA*-TT` + margin step costs) | Multi-step planning over tools and environment actions under imperfect learned models | Partial observability, replanning on unexpected observations, action costs |
+| Track 1c `mac_selective` + soft BP + working-memory slate | Fast constraint checking, belief narrowing, and bounded active working memory | Using remaining ambiguity in the CSP/belief slate to drive questions or probes |
+| Track 2a feature-free structural alignment (`crst_full` + Sinkhorn/IsoRank) | Zero-anchor analogy when entering an unknown environment with familiar relational structure | Incremental/online partial-graph alignment as an unknown world is explored |
+| Track 2b on-demand `BilinearPairNet` (`1.12 MB`) | Representing multi-argument tool calls `(tool, arg1, arg2) → result` and episodic events without $\Theta(N^2)$ tables | Dynamic event creation during interaction and selective promotion |
+| `v3_margin_pos` / `peer_u_max` / consistency critic / dual-route arbiter | Core uncertainty and contradiction signals for knowing when to abstain, probe, or ask | Decision-relevant Value of Information, user-intent ambiguity, and ask-vs-probe policy |
+
+---
+
+## 5. Phased Roadmap After Post-`v6` Closure
+
+Each phase should remain small, CPU-friendly, contract-driven, and accompanied by measured computation and byte-growth budgets per [computation reporting](computation-reporting.md).
+
+### Phase A — Minimal Unknown Environment & Active Probing
+- **Goal:** Move from passive tables to a small, partially observable interactive environment (e.g., an unknown relational graph / room-and-mechanism world where action effects and entity types are hidden at episode start).
+- **Test:** Can the small core actively choose probes to identify unknown relations/transitions in far fewer steps than random exploration, and reuse structural analogy (Track 2a) across unseen environments?
+
+### Phase B — Tools as Learnable Operators
+- **Goal:** Give the agent a small bank of initially undocumented tools (e.g., query tools, stateful transforms, calculators, external key–value stores) alongside an environment.
+- **Test:** Can the model learn each tool's relational interface from a handful of calls, compose tools with environment actions to solve tasks it *cannot* solve from internal memory alone, and keep its own parameter size flat as external knowledge grows?
+
+### Phase C — Question-Asking & Epistemic Control (Ask vs. Probe)
+- **Goal:** Add an interactive user/oracle channel with an explicit cost per question, alongside reversible and risky environment probes.
+- **Test:** Evaluate all five question triggers (contradiction, unfamiliarity, decision-relevant ambiguity, user-private preference, irreversibility). Measure task success vs. *questions asked* and *unnecessary questions*—verifying that the agent self-probes when cheap and asks specific, high-information questions when needed.
+
+### Phase D — Two-Gate Consolidation & Bounded Personal Growth
+- **Goal:** Run multi-session personal streams containing (i) recurring workflows/skills, (ii) one-off noise, and (iii) explicitly taught user facts/preferences.
+- **Test:** Measure:
+  - **Skill compilation (Gate 1):** latency/search-step reduction on repeated tasks without Minton-style slowdown on unrelated tasks;
+  - **Deliberate memorization (Gate 2):** retention of explicitly taught user knowledge across intervening sessions without catastrophic forgetting of base capabilities;
+  - **Growth budget:** parameter/memory growth stays tightly bounded relative to stream length (`O(skills + deliberate facts)`, not `O(experience)`).
+
+---
+
+## 6. Literature Review Checkpoints Before Freezing New Contracts
+
+Per [literature review](literature-review.md), before freezing any Phase A–D contract we must review primary sources and record shared findings in [prior work](prior-work.md) across:
+1. **Active exploration & POMDP information gain** (Bayes-adaptive MDPs, active inference / expected free energy, curiosity-driven exploration, and cheap heuristics vs. exact VoI).
+2. **Active learning & asking for help** (query-by-committee, expected model change, value of information, selective prediction / abstention, and interactive task learning).
+3. **Tool learning & skill/option discovery** (options framework, macro-operator utility / Minton problem, library learning such as DreamCoder, and tool-use planning).
+4. **Complementary learning systems & bounded continual learning** (fast/slow weights, surprise-gated consolidation, rehearsal vs. parameter isolation / tiny LoRA-like or operator deltas).
+
+---
+
+## 7. Open Design Questions to Settle Before Phase A
+
+1. **Interface modality for Phase A/B:** Stay purely symbolic-vector (entities + actions + tool tokens) for the first interactive contracts, or introduce a minimal sensory/text interface early?
+2. **Representation of a compiled skill (Gate 1):** Should a consolidated skill be a learned composite operator/head in `views3`, a compressed search heuristic/policy prior, or a gated macro with explicit utility tracking?
+3. **Representation of deliberately memorized knowledge (Gate 2):** Should explicit user-taught facts live in a bounded high-plasticity relational slot bank (with consolidation into operators only when generalized), or directly as constrained weight updates?
+4. **Question language:** In Phase C, start with structured relational queries (e.g., *"what is `r(a, ?)`?"*, *"which of `{h1, h2}` do you prefer?"*, *"is action `a` safe?"*) before natural-language phrasing, so question specificity and information gain can be measured cleanly.
