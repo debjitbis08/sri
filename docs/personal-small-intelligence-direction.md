@@ -13,17 +13,31 @@ Evidence tags follow repository convention ([literature review](literature-revie
 
 ## 1. Core Thesis: Intelligence Without Baking In the World's Knowledge
 
+### 1.1 Working definition of intelligence
+
+> **Intelligence is learning and refining relations between entities of a world by digesting input from different perspectives.**
+
+This premise makes a single assumption about the world itself: that any environment worth navigating has **some kind of structure**. If it has structure, then a fundamental **relational base** can work in any new environment by discovering how its entities relate, rather than memorizing surface appearances up front.
+
+Under this definition, the system's capabilities are unified as **different ways of obtaining and digesting perspectives** to sharpen the same relational picture:
+- **Senses and internal views** (e.g., multiple modalities, or `lin` vs. `nl` in `views3`) strip away surface encodings to expose invariant relations.
+- **Tools and actions** generate active perspectives—probing how entities respond when acted upon.
+- **Asking questions** brings in another agent's (the user's) perspective when internal perspectives disagree or leave a relation underdetermined.
+- **Digesting rather than hoarding** keeps the system small: raw perspectives are compressed into sharper relations instead of stored wholesale.
+
+### 1.2 Intelligence vs. knowledge
+
 Frontier models today conflate **intelligence** with **knowledge**: they pour the world's facts into static parameters and treat the resulting scale as intelligence.
 
 This project targets the opposite separation:
 
-- **Small, knowledge-light base = intelligence.** A compact model that knows very little up front, yet is adept at exploring unknown environments, learning and composing tools, reasoning under uncertainty, asking targeted questions, and deciding what is worth remembering.
+- **Small, knowledge-light base = intelligence.** A compact model that knows very little up front, yet is adept at exploring unknown environments, learning and composing tools, reasoning under uncertainty, asking targeted questions, suspending habits to try new perspectives, and deciding what is worth remembering.
 - **Tools and environments = external knowledge.** Rather than memorizing encyclopedic facts, the system treats tools, files, APIs, sensors, and human interaction as its primary knowledge and action surface.
 - **Slow, selective growth = personalization.** Every user starts from the same small base model. Over time, it diverges into that user's unique model—not by absorbing everything it encounters, but by **barely growing in size** and committing new long-term structure only when:
   1. repeated experience reveals a skill or pattern worth internalizing, or
   2. the system/user puts direct, deliberate effort into memorizing specific knowledge.
 
-This sharpens the original product motivation in [research program §1](research-program.md#1-motivation) into four concrete operational pillars plus an explicit sequencing rule: **finish the post-`v6` relational-core line cleanly first, then bridge into interactive agency.**
+This sharpens the original product motivation in [research program §1](research-program.md#1-motivation) into five concrete operational pillars plus an explicit sequencing rule: **finish the post-`v6` relational-core line cleanly first, then bridge into interactive agency.**
 
 ---
 
@@ -88,6 +102,18 @@ Under this two-gate design, two users who start from the exact same small base m
 - external facts stay in tools/environments unless deliberately memorized;
 - promoted skills must earn their byte budget through reuse or explicit user priority.
 
+### 2.5 Suspending learned behavior to try a new perspective (breaking local consistency)
+
+**[derived]** Any system that compiles habits (Gate 1) or relies on internal consistency faces a structural trap: **local consistency**. Once a learned behavior works well enough on a narrow slice of experience, following it keeps generating confirming evidence, hiding blind spots and "consistent wrongness" (already flagged as an open limit in [learned consistency critic](learned-consistency-critic-notes.md)).
+
+To keep refining relations rather than freezing into habits, the system must be able to **deliberately set aside its already-learned behavior for a world, try something different, and combine what it learns with its earlier understanding**:
+
+1. **Non-destructive suspension:** Hold the working behavior/skill aside as a protected baseline rather than overwriting or forgetting it while exploring.
+2. **Structured perspective-switching (not mere random jitter):** Deliberately probe the same entities or task via a different route, tool, or framing to test whether the existing relational picture holds outside the habitual path.
+3. **Reconciliation and synthesis:** Integrate the new observation with the earlier understanding—either widening the confirmed scope of a relation, splitting it by context/precondition (*"the old rule holds under X, the new one under Y"*), or exposing a contradiction that triggers deeper refinement or a user question.
+
+Habit compilation (Gate 1) makes the system fast and compact; non-destructive habit suspension keeps those habits from turning into permanent blind spots.
+
 ---
 
 ## 3. Sequencing Rule: Complete Post-`v6` First
@@ -122,7 +148,7 @@ Each phase should remain small, CPU-friendly, contract-driven, and accompanied b
 
 ### Phase A — Minimal Unknown Environment & Active Probing
 - **Goal:** Move from passive tables to a small, partially observable interactive environment (e.g., an unknown relational graph / room-and-mechanism world where action effects and entity types are hidden at episode start).
-- **Test:** Can the small core actively choose probes to identify unknown relations/transitions in far fewer steps than random exploration, and reuse structural analogy (Track 2a) across unseen environments?
+- **Test:** Can the small core actively choose probes to identify unknown relations/transitions in far fewer steps than random exploration, reuse structural analogy (Track 2a) across unseen environments, and **temporarily set aside a working habit** to probe an alternative path and reconcile a hidden exception or shortcut with its earlier model?
 
 ### Phase B — Tools as Learnable Operators
 - **Goal:** Give the agent a small bank of initially undocumented tools (e.g., query tools, stateful transforms, calculators, external key–value stores) alongside an environment.
