@@ -1,0 +1,96 @@
+{
+  "benchmarks": {
+    "part1_live_compiled_view": {
+      "live_wall_speedup_mac_vs_naive": 4.236606060255758,
+      "mac_selective": {
+        "max_ms_per_query": 22.92364463210106,
+        "mean_checks": 166.25,
+        "median_ms_per_query": 22.618404123932123,
+        "min_ms_per_query": 22.506453504320234,
+        "n_queries": 8,
+        "repeats": 5
+      },
+      "naive_fifo_b2": {
+        "max_ms_per_query": 101.0587208729703,
+        "mean_checks": 11151.625,
+        "median_ms_per_query": 95.82526798476465,
+        "min_ms_per_query": 95.56998100015335,
+        "n_queries": 8,
+        "repeats": 3
+      }
+    },
+    "part3_cpu_squaring": {
+      "m1024": {
+        "m": 1024,
+        "max_ms": 27.69207116216421,
+        "median_ms": 27.49391901306808,
+        "min_ms": 27.47000800445676,
+        "repeats": 3,
+        "steps": 5
+      },
+      "m16": {
+        "m": 16,
+        "max_ms": 0.012691132724285126,
+        "median_ms": 0.007570488378405571,
+        "min_ms": 0.007489928975701332,
+        "repeats": 20,
+        "steps": 1,
+        "wall_speedup_vs_N1024": 3631.7232969398738
+      },
+      "m32": {
+        "m": 32,
+        "max_ms": 0.02587982453405857,
+        "median_ms": 0.016605481505393982,
+        "min_ms": 0.01643993891775608,
+        "repeats": 20,
+        "steps": 2,
+        "wall_speedup_vs_N1024": 1655.7134464385867
+      },
+      "m64": {
+        "m": 64,
+        "max_ms": 0.030589988455176353,
+        "median_ms": 0.027086003683507442,
+        "min_ms": 0.026910100132226944,
+        "repeats": 20,
+        "steps": 2,
+        "wall_speedup_vs_N1024": 1015.0600042120284
+      }
+    }
+  },
+  "command": "/home/debjit/code/sri/experiments/memory_interface_v6_track1c_pilot.py",
+  "dirty_including_untracked": true,
+  "environment": {
+    "cpu_threads": 1,
+    "device": "cpu",
+    "dtype_params": "float32",
+    "dtype_readout": "float64",
+    "numpy": "2.5.4",
+    "platform": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "torch": "2.14.1+cpu"
+  },
+  "git_rev": "ab1dfa43e7d7ec3856f19fa383aa20ad870ab5ae",
+  "scientific_json_sha256": "397b7b795337bfd9b231e613a4f0c1689a696c56211f6340afbccb63bc5666cd",
+  "script_sha256": "a32947854d9470dd1b7d3856e28421f4cbc978d7ad8a6a36182608000933a978",
+  "seed": 520,
+  "smoke": false,
+  "study": "memory-interface-v6-track1c-pilot",
+  "timing": {
+    "load_f0.05_cpu_seconds": 26.158026884,
+    "load_f0.05_wall_seconds": 25.31822610506788,
+    "load_f0.8_cpu_seconds": 23.407471116000004,
+    "load_f0.8_wall_seconds": 22.533937589032575,
+    "part1_cpu_seconds": 4.359868691999999,
+    "part1_wall_seconds": 4.362886470044032,
+    "part2_cpu_seconds": 5.28981065,
+    "part2_wall_seconds": 5.293053069151938,
+    "part3_cpu_seconds": 25.396659944,
+    "part3_wall_seconds": 24.201321618864313,
+    "peak_cuda_bytes": null,
+    "peak_cuda_reason": "CPU-only zero-training evaluation",
+    "peak_rss_kib": 6409320,
+    "peak_rss_mib": 6259.1015625,
+    "total_cpu_seconds": 85.667827065,
+    "total_wall_seconds": 82.46209660894237
+  }
+}

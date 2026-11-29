@@ -1,6 +1,9 @@
 # Architecture status, universal relational operations, and analytical next steps
 
-2026-11-28 (revised 2026-11-28 after [mathematical review](architecture-math-review.md)). Architecture checkpoint and
+2026-11-28 (revised 2026-11-28 after [mathematical review](architecture-math-review.md); updated 2026-11-29 after
+[disagreement confirmation](memory-interface-v6-disagreement-contract.md),
+[Track 1 confirmation](memory-interface-v6-track1-contract.md), and
+[51-row follow-up](memory-interface-v6-track1-f05-margin-followup.md)). Architecture checkpoint and
 research-direction note; no training was run. Updates the picture from
 [research program](research-program.md) (2026-10-23), [architecture audit](architecture-audit.md) (2026-10-29),
 [direction review](direction-review.md) (2026-11-12) and [set-operator checkpoint](set-operator-checkpoint.md)
@@ -193,6 +196,126 @@ goal-driven rule selection without reward-hacked RNN policies **[hypothesis]**:
 - **Few-example program induction** for relational objectives *"understand a new relation $H$ from $m$ example pairs
   $\{(a_i, b_i)\}$"*: search/score short combinator expressions (converses, intersections, 2–3 hop compositions) whose
   induced mapping matches the examples, then store the winning expression as a named macro-relation.
+
+#### Scaling beyond uninformed exponential search: guided backtracking and hierarchies (added 2026-11-29)
+
+Track 1 ([confirmation](memory-interface-v6-track1-contract.md), [51-row follow-up](memory-interface-v6-track1-f05-margin-followup.md))
+confirmed the shallow verified substrate at `f = 0.8` (`5/5` fresh seeds, `1.000` valid proofs up to depth 5,
+`0.992–1.000` combinator induction from 2–5 examples), while an ablative follow-up on the same seeds showed that
+`v3_margin_pos` ($\tau = 2.71$, fresh-seed confirmation still open) + two-queue edge-margin Dijkstra (`margin_bidir`)
+lifts 51-row valid proofs to `0.963` (d3) and `0.869` (d4)—at the cost of `1,331–2,653` pair checks (`5.1–6.5×`
+unweighted `bidir_pohl`) **[read]**. Together, those runs expose two limits of uninformed search **[read, derived]**:
+1. **Exponential time and frontier memory:** even bidirectional $O(b_+^t + b_-^{L-t})$ ($O(b^{L/2})$ when balanced)
+   blows up in both pair checks and frontier RAM once the operator bank grows ($b \gg 10^2$) or derivations deepen
+   ($L \ge 10$).
+2. **Shortest-path shortcut bias under noisy hops:** at `f = 0.05`, any residual false-positive edge creating a
+   $\le 3$-hop bridge preempts true 4-hop paths (`49.1%` false proofs at depth 4 under unweighted `bidir_pohl` even with
+   an exact `26/26` relation gate), and unguided margin-Dijkstra pays `> 5×` extra checks to suppress those shortcuts.
+
+To scale rule selection beyond shallow horizons without reverting to reward-hacked RNN policies, Track 1's verified
+`B2-inter` substrate can be paired with three established mechanisms **[hypothesis]**—self-supervised backward/hindsight
+distance learning (HER, Andrychowicz et al. 2017; DeepCubeA, Agostinelli et al. 2019), linear-space heuristic
+backtracking (IDA*, Korf 1985; RBFS, Korf 1993; depth-first branch-and-bound), and macro-operator / hierarchical
+abstraction planning (Minton 1988; Knoblock 1994; Options, Sutton et al. 1999; DreamCoder, Ellis et al. 2021)
+**[familiar]** (all to be reviewed with primary links and baselines—including bounded-width beam / weighted A* and
+bidirectional heuristic search—under [literature review](literature-review.md) before freezing a contract):
+
+- **Operator-general hindsight guidance + applicability filtering:** learn a lightweight distance/progress estimator
+  $\hat{d}(E_u, E_b)$ (or an operator prior $p(o \mid E_u, E_b, \phi(o))$ conditioned on operator features $\phi(o)$ so
+  newly induced macros and unseen relations can be scored without a fixed-$R$ classifier, avoiding §3.1's binding
+  lock-in) from self-supervised rollouts over trusted operators, gated by `‖M_r x‖` applicability masks.
+  - *Known failure modes to control:* raw random walks overestimate geodesic distance (e.g. `r ; r⁻¹ = id`), requiring
+    loop-erased / shortest-seen or Bellman targets; at `f = 0.05`, rollouts must restrict to high-margin hops to avoid
+    training $\hat{d}$ toward hallucinated shortcuts.
+- **Linear-space backtracking search ($O(L)$ / $O(bL)$ stack memory):** unlike standard best-first / A* (whose open and
+  closed sets still take exponential memory), IDA*, RBFS, and depth-first branch-and-bound keep only the active path
+  (plus per-depth sibling bounds), ordering children by $g + \hat{d}$ and **backtracking** on dead ends, failed
+  `B2-inter` checks, cycle hits on the active path, or cost/depth thresholds.
+  - *Scope & failure modes **[derived, familiar]**:* encoding low hop confidence as a positive additive step cost
+    ($\ge \epsilon > 0$, e.g. `1 + β softplus(-logit)`) preserves **completeness** over all paths within cost budget
+    $C_{\max}$ (whereas hard per-hop confidence pruning only preserves completeness on the pruned subgraph); **cost
+    optimality** is *not* guaranteed when learned $\hat{d}$ is inadmissible unless branch-and-bound exhausts remaining
+    bounds; and on graphs with many reconvergent paths, $O(L)$ path-only cycle checks re-expand **transpositions** unless
+    paired with a fixed-budget transposition cache.
+- **Utility-pruned macro-operators vs. abstract subgoal hierarchies:** separate two distinct mechanisms and their
+  failure modes **[familiar, derived]**:
+  1. *Same-space macro-operators:* promoting induced depth 2–3 combinator programs into single search actions shortens
+     horizon $L$ with every internal step already `B2-inter`-verified, but inflates branching $b \mapsto b + |\mathcal{M}|$
+     (**Minton's utility problem**)—requiring MDL / empirical-compression pruning so $b_{\text{eff}}^{L_{\text{eff}}}$
+     decreases rather than grows.
+  2. *Coarse state abstractions:* planning in a quotient/cluster space $\pi: V \to V_{\text{abs}}$ (e.g. equivalence
+     classes or subgoal landmarks) lacks the **downward refinement property** in general ($[u] \to [v]$ guarantees *some*
+     $u' \in [u]$ reaches $[v]$, not the current entity $u$), so failed low-level `B2-inter` refinements must backtrack
+     to alternative abstract transitions.
+- **Benchmark & structural scope limits [derived]:**
+  1. `v6` ($n = 1{,}024$ with $8\text{–}40$ sparse ops) already has graph diameter $\approx \log_b n \approx 2\text{–}6$,
+     saturating before $L \approx 8\text{–}20$ can be tested (`v5`'s parity maps are invertible $\mathbb{F}_2^P$ affine
+     bijections—not uniform random permutations—but still generate low-diameter expander-like Schreier graphs without
+     smooth Euclidean/Hamming distance gradients on raw codes).
+  2. On expander-like or combinatorially scrambled graphs where entity codes $(E_u, E_b)$ carry negligible mutual
+     information with shortest-path distance $d_G(u, b)$ and subpaths do not recur, no compact state-only heuristic can
+     beat uninformed bidirectional search without $\Omega(n^2)$ pairwise distance storage. Testing guided backtracking
+     and hierarchy therefore requires a **higher-diameter structured benchmark** ($L \approx 8\text{–}20$, e.g.
+     multi-step lattice/grid routing, algebraic/arithmetic term rewriting, or multi-room/taxonomic subgoal worlds).
+
+#### Non-search relational reasoning: contraction, saturation, and global relaxation (added 2026-11-29)
+
+Tree search treats reasoning as finding a path through action sequences. Six qualitatively different modes of relational
+reasoning instead eliminate impossibilities, compute parallel fixed points, transport whole structures, or relax
+globally—plugging directly into the confirmed `views3` + `B2-inter` substrate so branching search becomes a last-resort
+tie-breaker rather than the default engine **[derived, familiar, hypothesis]** (standard methods to be formally reviewed
+under [literature review](literature-review.md) before freezing any contract):
+
+1. **Constraint propagation / domain contraction (Arc & Path Consistency, AC-3; Mackworth 1977 [familiar]):**
+   - Represent unknown entities as candidate domains $D_x \subseteq V$ and iteratively intersect relational constraints
+     forward and backward until fixed point:
+     $$D_y \leftarrow D_y \cap \operatorname{Hop}_r(D_x), \qquad D_x \leftarrow D_x \cap \operatorname{Hop}_{r^{-1}}(D_y).$$
+   - *Fit to `views3` + `B2-inter` **[derived]**:* exact **monotone deflationary** dual to §4.1 B3's inflationary
+     closure—guaranteed to terminate in $\le k n$ domain contractions ($k$ variables, $|V| = n$) with zero learned
+     controller parameters, propagating from the smaller domain side via $M_r$ or $M_r^\top$ (and verifying directly via
+     `CompiledView` once $|D_x| |D_y|$ is small). Solves multi-constraint queries (*"find $x \in \text{ball}_1(a)$ above
+     $b$ in $\text{ord}_0$ linked via $r$ to $y \in \text{class}_0(c)$"*), CSP deduction, and type narrowing without
+     branching.
+   - *Limits & `f = 0.05` caveat **[derived, hypothesis]**:* cannot break symmetric ambiguity alone (falls back to a
+     single MRV split + Track 1b backtracking when contraction stalls at $|D_x| > 1$, i.e. Maintaining Arc Consistency);
+     and under noisy 51-row hops, a single false negative in hard intersection permanently deletes the true entity
+     (spurious `UNSAT`), motivating **soft max-product / log-odds propagation** over `B2-inter` candidate domains or
+     margin-guided relaxation (#4).
+2. **Attentional working-memory saturation ($O(\log L)$ parallel squaring / triangular updates):**
+   - Pull a task-relevant working-memory slate of $m \ll n$ entities ($m \approx 16\text{–}64$; seeded by query entities
+     plus 1–2 hop sparse `B2-inter` neighborhoods or PPR #5), populate the induced $m \times m$ subgraph once, and run
+     parallel Boolean/tropical matrix squaring ($R^{(t+1)} = R^{(t)} \lor (R^{(t)} ; R^{(t)})$) or Horn-axiom
+     triangular saturation ($R_k \leftarrow R_k \lor (R_i ; R_j)$; [prior work](prior-work.md#L180-L186)) **[derived,
+     familiar]**.
+   - *Fit & limit:* $k = 4$ squaring steps cover depth $2^4 = 16$ at $m^3 \approx 3 \times 10^4$ bit ops, yielding
+     simultaneous consistency checking, ordering/equivalence completion, and unasked-for consequences—but works only if
+     the relevant bridge entities enter the $m$-entity slate (motivating demand-driven slate expansion on open
+     constraint boundaries).
+3. **Analogical structure transport (1-shot relational projection; §3.2–3.3):**
+   - Match a target domain's local relational neighborhood to a solved source schema via iterative signature/role
+     alignment (WL / Sinkhorn / belief propagation over `‖M_r x‖` profiles and composition containment $C_{rst}$),
+     transport the solution in $O(\text{passes})$ regardless of derivation depth $L$, and verify with `B2-inter`.
+     Bounded by $\operatorname{Aut}$ orbits and vulnerable to structural exceptions in the target domain.
+4. **Abductive tension repair & counterfactual delta-propagation ([prior work](prior-work.md#L201-L210)):**
+   - Monitor induced algebraic/Horn invariants (e.g. $R_1 ; R_2 \subseteq R_3$, transitivity, symmetry, functionality)
+     for violations: *abduction* searches for minimal missing/corrupted edges resolving downstream surprises (revising
+     low-margin `views3` beliefs before high-margin told facts); *counterfactuals* clamp or delete an edge and run
+     semi-naive delta propagation ($\Delta_{t+1}$) to read off downstream flips. Requires an explicit constraint bank.
+5. **Spectral / algebraic operator calculus (global graded geometry):**
+   - Run sparse power iteration (~10–20 matvecs over `B2-inter` edges) for personalized PageRank / heat diffusion
+     $(I - \alpha D^{-1} A)^{-1} e_a$ (hub-discounted relational proximity and slate seeding) and operator commutators
+     $\|A_r A_s - A_s A_r\|_F$ (detecting independent/commuting factors without search). Because real matrix products
+     sum path weights rather than computing Boolean $\exists$ ([math review](architecture-math-review.md)), spectral
+     scores supply graded intuition/ranking that still requires discrete `B2-inter` verification.
+6. **Quotienting / problem reduction ($V / \sim$):**
+   - Before searching, collapse learned equivalence relations (`class`, mutual reachability $R^* \cap (R^{-1})^*$, or
+     identical operator-response signatures) into a small quotient graph $V / \sim$ (often $2\text{–}16$ states from
+     $n = 1{,}024$), solve on the quotient, and lift back—connecting directly to Track 1b's coarse abstractions (with
+     the same downward-refinement caveat).
+
+*Immediate practical complement:* **#1 (arc/path-consistent domain contraction)** and **#2 (working-memory slate
+saturation)** are 100% training-free, deterministic, and directly testable on the already-saved `views3` + `B2-inter`
+checkpoints (`f = 0.8` and `f = 0.05`) without waiting for a new high-diameter world.
 
 ### 3.2 Understanding new entity relations by analogy
 
@@ -393,19 +516,37 @@ Following the [mathematical review](architecture-math-review.md) of the initial 
 
 ## 5. Practical sequence once `interface-contract` finishes
 
-1. **Finish and record `memory-interface-v6-interface-contract`** (seeds 551–555) to close the `v1–v6` single-world
-   memory-interface line, reporting measured wall/CPU costs under [computation reporting](computation-reporting.md).
-2. **Run cheap checkpoint diagnostics on the saved `v6` `.pt` states (no new training, reporting measured runtime):**
-   - **Head-query proposer baseline (§4.1, B2):** measure exact recall (`1.000` by B2), mean candidate count $|C(i)|$,
-     and wall time of $\langle M_{v,r,k} E_{v,i}, E_{v,j}\rangle > -b_{v,r,k} - \log K$ against `Snap` (`plain-co`,
-     `noisy-co`), plus singular spectra of $M_{v,r,k}$, $Q_{v,r,k}$, and $\operatorname{rank}(E_{\text{nl}})$ (B1, B4).
-   - **Zero-training combinator & closure audit (§4.1, B3):** measure swapped-`kcode` converse (`cf ↔ cb`), readout
-     intersection/union/complement ($\min$, $\max$, $\ell \le 0$), and monotone fixed-point closure
-     $S_{t+1} = S_t \cup \operatorname{Hop}_r(S_t)$ across the 26 relations.
-3. **Choose the next experimental track informed by those measurements:**
-   - **Track 1 — Goal-directed program induction & combinators:** bidirectional forward/converse search (accounting for
-     both $b_+$ and $b_-$ branching and memory) and few-example induction over $\{\text{id}, \cdot^{-1}, ;, \cup, \cap,
-     \neg_T, (\cdot)^*\}$.
+1. **Finish and record `memory-interface-v6-interface-contract`** (seeds 551–555) — **done**
+   ([interface contract](memory-interface-v6-interface-contract.md), `7.4 h` GPU).
+2. **Run cheap checkpoint diagnostics on the saved `v6` `.pt` states** — **done**
+   ([checkpoint diagnostics](memory-interface-v6-checkpoint-diagnostics.md), `667.5 s` CPU), followed by the
+   `views3` (`linPoE-mix`, `3.40 MB`) + `B2-inter` core upgrade retiring `Snap`
+   ([disagreement confirmation](memory-interface-v6-disagreement-contract.md), seeds 556–560, `6.54 h` GPU).
+3. **Step 3 experimental tracks on top of the confirmed `views3` + `B2-inter` core:**
+   - **Track 1a — Shallow verified combinators, gating & bidirectional search (`done`, `PARTIAL_F08_CONFIRMED`):**
+     confirmed at `f = 0.8` on `5/5` fresh seeds (`556–560`, `10.46 min` CPU; [Track 1 contract](memory-interface-v6-track1-contract.md))
+     for bidirectional forward/converse search (`B2-inter`), op-lazy mixed sparse+dense search, and few-example
+     combinator induction over $\{\text{id}, \cdot^{-1}, ;, \cup, \cap, \setminus, (\cdot)^*\}$; targeted 51-row
+     `v3_margin_pos` + `margin_bidir` follow-up recorded in [51-row follow-up](memory-interface-v6-track1-f05-margin-followup.md)
+     (`2.92 min` CPU; fresh-seed confirmation of $\tau = 2.71$ remains open).
+   - **Track 1b — Guided backtracking & hierarchical search at scale (next scaling step for search; §3.1):**
+     move beyond uninformed $O(b^{L/2})$ BFS on a **higher-diameter structured world** ($L \approx 8\text{–}20$) by
+     combining (i) operator-general hindsight distance/progress guidance $\hat{d}(E_u, E_b)$ and `‖M_r x‖` applicability
+     filtering, (ii) linear-space heuristic backtracking (IDA* / RBFS / DFBnB, compared against bounded-width beam /
+     weighted A* and bidirectional heuristic baselines, accounting for graph transpositions), and (iii) utility-pruned
+     macro-operators plus coarse state abstractions with top-down `B2-inter` refinement and backtracking.
+   - **Track 1c — Non-search constraint contraction & working-memory saturation (`done`, `PARTIAL` — `26/28` sub-bars passed; `6.64 min` CPU on fresh seeds `556–560`):**
+     [pilot](memory-interface-v6-track1c-pilot.md) and [confirmation contract](memory-interface-v6-track1c-contract.md) confirmed
+     (i) `f = 0.8` selectivity-ordered AC-3 + pointwise `CompiledView` + MRV split (`mac_selective`): `1.0000` exact across `1,200`
+     2–4 variable conjunctive/cyclic queries on `5/5` seeds, `0.0000` UNSAT false-SAT, `0.00` dense `B2-inter` materializations,
+     `58.7×` fewer pair checks than FIFO `B2-inter` (`2.29×` eager-PyTorch live wall speedup on `s556`, missing `3.0×` due to
+     unindexed sparse `B2-inter` scan overhead at $N = 1{,}024$);
+     (ii) `f = 0.05` soft min-sum log-odds BP over `B2-inter` pools (`11/11` bars PASS, conditioned on `v3_margin_pos` $\tau = 2.71$):
+     slashes hard AC-3/MAC's `11.98%` spurious-UNSAT rate by `91.3%` (`0.8802 → 0.9865` valid, `0.9979` SAT-vs-UNSAT AUROC, beating
+     scalar threshold relaxation `0.9313`), while 2-stage `hard_then_soft_bp` reaches `0.9917` valid at `82.1` checks (`5.5×` cheaper);
+     (iii) working-memory slate saturation ($m \in \{16, 32, 64\}$): `0.9974` S1 orbit recall at `78,167×` fewer bit ops / `961×` CPU wall
+     speedup vs. $N = 1{,}024$ (`0.8313` exact where `parity` orbits hit length `65 > 64`), `1.000` vs. `0.048`/`0.000` bidirectional
+     vs. one-sided seeding at d6/d8 on `r12/r17`, and `1.0000` Horn precision with `≤ 0.00004` order transitivity violations on `r24/r25`.
    - **Track 2 — Event/pair reification & cross-domain analogy:** test sparse/on-demand vs. full sort-product pair nodes
      (accounting for the $\Theta(N^2)$ cost vs. missing-witness trade-off in §4.2) for non-decomposable higher-arity
      relations, and cross-domain relation matching with explicit $\operatorname{Aut}$ orbit ceilings and thresholded

@@ -1,0 +1,145 @@
+{
+  "benchmarks": {
+    "part1_live_compiled_view_s556": {
+      "live_wall_speedup_mac_vs_naive": 2.2897609287630583,
+      "mac_selective": {
+        "max_ms_per_query": 17.761488998075947,
+        "mean_checks": 133.0,
+        "median_ms_per_query": 17.721493262797594,
+        "min_ms_per_query": 17.676688614301383,
+        "n_queries": 8,
+        "repeats": 5
+      },
+      "naive_fifo_b2": {
+        "max_ms_per_query": 40.6547978927847,
+        "mean_checks": 6647.0,
+        "median_ms_per_query": 40.5779828724917,
+        "min_ms_per_query": 40.5735878739506,
+        "n_queries": 8,
+        "repeats": 3
+      }
+    },
+    "part3_cpu_squaring_s556": {
+      "m1024": {
+        "m": 1024,
+        "max_ms": 27.02085697092116,
+        "median_ms": 26.571599068120122,
+        "min_ms": 26.499778032302856,
+        "repeats": 3,
+        "steps": 5
+      },
+      "m16": {
+        "m": 16,
+        "max_ms": 0.012109987437725067,
+        "median_ms": 0.00761495903134346,
+        "min_ms": 0.007489928975701332,
+        "repeats": 20,
+        "steps": 1,
+        "wall_speedup_vs_N1024": 3489.3948816730876
+      },
+      "m32": {
+        "m": 32,
+        "max_ms": 0.023270025849342346,
+        "median_ms": 0.016910023987293243,
+        "min_ms": 0.016669975593686104,
+        "repeats": 20,
+        "steps": 2,
+        "wall_speedup_vs_N1024": 1571.3519441537699
+      },
+      "m64": {
+        "m": 64,
+        "max_ms": 0.028801150619983673,
+        "median_ms": 0.02764095552265644,
+        "min_ms": 0.027450034394860268,
+        "repeats": 20,
+        "steps": 2,
+        "wall_speedup_vs_N1024": 961.3126089776528
+      }
+    }
+  },
+  "command": "/home/debjit/code/sri/experiments/memory_interface_v6_track1c_contract.py",
+  "contract_sha256": "e67f61d24609572760507f192c4256692ae70973ab914952c8d08433e27ca911",
+  "dirty_including_untracked": true,
+  "environment": {
+    "cpu_threads": 1,
+    "device": "cpu",
+    "dtype_params": "float32",
+    "dtype_readout": "float64",
+    "numpy": "2.5.4",
+    "platform": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "torch": "2.14.1+cpu"
+  },
+  "git_rev": "ab1dfa43e7d7ec3856f19fa383aa20ad870ab5ae",
+  "scientific_json_sha256": "7301c557e3c086091f5b9bad82117406426d726754adf5a105b272c9b9cf523c",
+  "script_sha256": "5d6226ccee621d74def107a59050af19d1bf0a5a3dfe164166ccb54e33aa985e",
+  "seeds": [
+    556,
+    557,
+    558,
+    559,
+    560
+  ],
+  "smoke": false,
+  "study": "memory-interface-v6-track1c-contract",
+  "timing": {
+    "peak_cuda_bytes": null,
+    "peak_cuda_reason": "CPU-only zero-training evaluation",
+    "peak_rss_kib": 6617556,
+    "peak_rss_mib": 6462.45703125,
+    "per_seed": {
+      "s556": {
+        "load_f0.05_wall": 23.96888104104437,
+        "load_f0.8_wall": 21.40377822285518,
+        "p256_probe_wall": 1.630392296006903,
+        "part1_wall": 2.7059340470004827,
+        "part2_wall": 6.704316936898977,
+        "part3_wall": 25.744221149012446,
+        "seed_total_cpu": 84.242568011,
+        "seed_total_wall": 81.23697821516544
+      },
+      "s557": {
+        "load_f0.05_wall": 24.495011147111654,
+        "load_f0.8_wall": 21.588573365006596,
+        "p256_probe_wall": 1.6887603281065822,
+        "part1_wall": 0.8501860380638391,
+        "part2_wall": 6.767724379897118,
+        "part3_wall": 23.813220874173567,
+        "seed_total_cpu": 79.980260278,
+        "seed_total_wall": 78.24960949411616
+      },
+      "s558": {
+        "load_f0.05_wall": 24.33195843710564,
+        "load_f0.8_wall": 21.35985063109547,
+        "p256_probe_wall": 1.806702844100073,
+        "part1_wall": 0.8075527788605541,
+        "part2_wall": 6.756024648901075,
+        "part3_wall": 24.801796837942675,
+        "seed_total_cpu": 80.51541140199998,
+        "seed_total_wall": 78.76197837316431
+      },
+      "s559": {
+        "load_f0.05_wall": 24.403669910039753,
+        "load_f0.8_wall": 20.929916439810768,
+        "p256_probe_wall": 1.7174719548784196,
+        "part1_wall": 0.7984520960599184,
+        "part2_wall": 6.628187143942341,
+        "part3_wall": 25.642604796914384,
+        "seed_total_cpu": 80.88581299900002,
+        "seed_total_wall": 79.12809656304307
+      },
+      "s560": {
+        "load_f0.05_wall": 24.378641268005595,
+        "load_f0.8_wall": 21.7373138461262,
+        "p256_probe_wall": 1.7274844660423696,
+        "part1_wall": 0.8101650180760771,
+        "part2_wall": 6.563768153078854,
+        "part3_wall": 23.901661918964237,
+        "seed_total_cpu": 79.86032451600005,
+        "seed_total_wall": 78.09726079716347
+      }
+    },
+    "total_cpu_seconds": 409.21105338,
+    "total_wall_seconds": 398.4712436629925
+  }
+}
