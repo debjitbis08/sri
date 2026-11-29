@@ -528,7 +528,14 @@ Following the [mathematical review](architecture-math-review.md) of the initial 
      for bidirectional forward/converse search (`B2-inter`), op-lazy mixed sparse+dense search, and few-example
      combinator induction over $\{\text{id}, \cdot^{-1}, ;, \cup, \cap, \setminus, (\cdot)^*\}$; targeted 51-row
      `v3_margin_pos` + `margin_bidir` follow-up recorded in [51-row follow-up](memory-interface-v6-track1-f05-margin-followup.md)
-     (`2.92 min` CPU; fresh-seed confirmation of $\tau = 2.71$ remains open).
+     (`2.92 min` CPU); independent fresh-seed confirmation on `576–580` (`f = 0.05`, `1.92 h` GPU + `3.98 min` CPU;
+     [f05 margin contract](memory-interface-v6-f05-margin-contract.md)) returned `REJECTED` (`9/18`) under family-label
+     bars because `views3` failed to learn `3/10` 51-row `perm/set` relations (`s576 r12`, `s578 r17`, `s580 r12`; `views3`
+     still beat `base` `5/5`: `0.812` vs. `0.675`), while **`v3_margin_pos` ($\tau = 2.71$, live `m_probe = 256`)** passed
+     R1.1/R1.2/R1.4/R1.5 (`0.969` family acc vs. `0.862` `base_margin_pos` / `0.892` `rel_piou_top2`), hit **`1.0000`
+     empirical AUROC (`129/130`, `57/57` recall)** by catching all `3/3` unlearned `perm/set` relations (`1/73` genuine FP),
+     and confirmed `d4` `margin_bidir` (`0.806` valid, `−0.291` fp), `mitm_mdl` (`0.852` F1), and `mitm_oe_tol80` (`0.854`
+     F1 at $m=5$, `0.000` FA).
    - **Track 1b — Guided backtracking, zero-shot operators, macros & hierarchies at $L = 8\text{–}20$ (`done`, `REJECTED` — `9/14` sub-bars passed; `1.73 h` GPU + `61.8 min` CPU across fresh `W1 561–565` & `W2a/W2b 556–560`):**
      [pilot](memory-interface-v6-track1b-pilot.md) and [confirmation contract](memory-interface-v6-track1b-contract.md) evaluated
      state-only bilinear `DistanceMLP` (`0.662 MB`, pure symmetric 28-round DeepCubeA DAVI, raw rollout buffer discarded)

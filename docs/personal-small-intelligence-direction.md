@@ -1,6 +1,6 @@
 # Small, Knowledge-Light Personal Intelligence: North-Star Direction
 
-**Status:** Research direction note, 2026-11-29. **Not a frozen contract or an implemented architecture.**  
+**Status:** Research direction note, 2026-11-29 (updated 2026-11-30 with §2.8 expansion: [continuous, hybrid, and functional entities](continuous-hybrid-and-functional-entities-notes.md), §2.9 provenance/source trust, and §8 uncommitted candidate suggestions from sibling repo `../relweblearner`). **Not a frozen contract or an implemented architecture.**  
 **Scope:** Articulates the long-term target system, how it connects to the nearly-complete post-`v6` relational-core tracks in [architecture and next directions](architecture-and-next-directions.md), and the phased path from static relational worlds to an interactive, tool-using, question-asking, continually consolidating personal model.
 
 Evidence tags follow repository convention ([literature review](literature-review.md)):
@@ -23,6 +23,7 @@ Under this definition, the system's capabilities are unified as **different ways
 - **Senses and internal views** (e.g., multiple modalities, or `lin` vs. `nl` in `views3`) strip away surface encodings to expose invariant relations.
 - **Tools and actions** generate active perspectives—probing how entities respond when acted upon.
 - **Asking questions** brings in another agent's (the user's) perspective when internal perspectives disagree or leave a relation underdetermined.
+- **Provenance and epistemic vigilance** keep perspectives attributed to their sources rather than blindly merged—learning which sources to trust (and where), checking independence, and reconciling conflicting claims before committing beliefs (§2.9).
 - **Digesting rather than hoarding** keeps the system small: raw perspectives are compressed into sharper relations instead of stored wholesale.
 
 ### 1.2 Intelligence vs. knowledge
@@ -45,7 +46,7 @@ This sharpens the original product motivation in [research program §1](research
 
 ### 2.1 Using and learning multiple tools
 
-- **[hypothesis]** A tool (a calculator, shell command, database query, API, or physical actuator) is an initially unknown operator with preconditions, effects, costs, and failure modes.
+- **[hypothesis]** A tool (a calculator, shell command, database query, API, or physical actuator) is an initially unknown operator with preconditions, effects, costs, and failure modes—unified in §2.8 with physical mechanisms, jigs, and reference frames as an **entity with a gated operator readout** ($Op(a)$) rather than a separate module type ([continuous, hybrid, and functional entities §2](continuous-hybrid-and-functional-entities-notes.md#2-entities-as-functions-and-gated-operators)).
 - Instead of hard-coding tool schemas or baking tool outputs into weights, the model should:
   1. probe a new tool to infer its input–output relational structure from a small number of interactions;
   2. compose multiple tools into multi-step plans (reusing relational composition, constraint satisfaction, and guided search);
@@ -72,7 +73,7 @@ A complete question-asking system needs **five distinct triggers** plus a cost-a
 
 | # | Trigger | What it catches | Why inconsistency alone misses it | Local precedent / signal |
 |---|---|---|---|---|
-| 1 | **Internal inconsistency (contradiction)** | Incompatible predictions across operators, routes, or constraints (e.g., `eq(a,b)` with `more(a,b)`, or CSP UNSAT) | *(This is the inconsistency case)* | Consistency critic, dual-route conflict, `B2-inter` / AC-3 UNSAT **[read]** |
+| 1 | **Internal inconsistency / source conflict** | Incompatible predictions across operators, routes, constraints, or competing sources (`disputed` claim under §2.9) | *(This is the inconsistency/conflict case; note that clear source-trust asymmetry can resolve external conflicts without asking—see §2.9)* | Consistency critic, dual-route conflict, `B2-inter` / AC-3 UNSAT **[read]**; `disputed` deferred from [taught truth v1](taught-truth-v1.md) |
 | 2 | **Epistemic unfamiliarity / low support** | Novel entities, unseen tools, or unlearned relations where the model has no reliable basis to predict | An untaught domain produces no contradiction—just flat or low-margin uncertainty | `v3_margin_pos` abstention, `peer_u_max` disagreement, novelty of Thai in [critic notes](learned-consistency-critic-notes.md) **[read/derived]** |
 | 3 | **Decision-relevant ambiguity (Value of Information)** | Multiple hypotheses or plans are *all* internally consistent, yet lead to different actions or goal outcomes | Consistency cannot distinguish two equally coherent world models; only expected impact on the current goal/plan does | **[familiar]** Active learning / POMDP VoI; Track 1c multiple surviving CSP solutions **[hypothesis]** |
 | 4 | **Underspecified user intent / preferences** | World dynamics are known and consistent, but *what the user wants*, accepts, or prioritizes is private to the user | Not a world-model error at all—no amount of internal consistency checking can reveal user preference | **[hypothesis]** New requirement for a personal model |
@@ -95,6 +96,7 @@ Most daily interaction should remain **transient** in bounded working / active-w
 2. **Gate 2 — Deliberate memorization / direct effort (explicit):**
    - Some knowledge does *not* recur often enough for Gate 1, yet matters to the user (e.g., *"remember this convention"*, a personal workflow, a critical domain rule).
    - When the user explicitly teaches, rehearses, or directs retention—or when the system allocates deliberate consolidation effort—the model commits that item into bounded long-term storage/weights while protecting previously consolidated skills from drift and forgetting.
+   - **Provenance-gated:** Gate 2 writes must preserve compact provenance metadata (source, warrant type, conditions) and enforce a privilege boundary so untrusted external text read from files, web pages, or third-party tools cannot self-promote into long-term personal knowledge or impersonate explicit user instruction (§2.9).
 
 **[hypothesis] Bounded personalization:**  
 Under this two-gate design, two users who start from the exact same small base model naturally diverge into distinct personal models. Model size stays close to the base size because:
@@ -130,15 +132,77 @@ Habit compilation (Gate 1) makes the system fast and compact; non-destructive ha
 3. **Failure modes to control:**
    - *Spurious equivalence* (accepting coincidental shortcuts as valid variations; requires relational verification and near-boundary negative probes), *combinatorial perturbation blowup* (requires factorized, uncertainty-guided single-axis probes), and *unsafe real-world practice* (simulate variations in the internal relational model before taking irreversible external actions).
 
+### 2.7 Upgradable intelligence core without losing personal knowledge
+
+**[hypothesis]** Because intelligence and knowledge are separated (§1.2), upgrading the base intelligence core (`Core v1` → `Core v2`) should **not** force the user to discard their personal knowledge or re-teach the system from scratch. To make core upgrades clean without dragging `Core v1`'s latent quirks or workaround blind spots (§2.5) into `Core v2`, personal state is split into two explicit tiers:
+
+1. **Portable Personal State (the core-agnostic "source"):**
+   - External tools, files, and environment interfaces (§2.1);
+   - **Gate 2 knowledge & provenance** stored in a core-independent relational representation (explicit facts, conventions, preferences, and rules with stable entity/relation identifiers and compact provenance/ground tags rather than raw core-specific weight deltas), plus compact learned **source-reliability profiles** (§2.9);
+   - **Gate 1 declarative skill specs** — each compiled skill retains a compact, core-independent specification of its invariant core $C$, variation generators $\mathcal{G}$ (§2.6), and a small set of canonical/boundary examples.
+2. **Core-Specific Compiled Cache (the rebuildable "binary"):**
+   - Fast-path weights, learned search heuristics (e.g., `DistanceMLP`), latent embeddings, and intuition routes tied to a specific core's internal geometry.
+   - Treated strictly as an ephemeral acceleration layer, never as the sole copy of user-taught knowledge.
+
+Under this split, upgrading `Core v1` → `Core v2` works like **recompiling the same source with a better compiler** rather than a painful human-style handoff:
+- `Core v2` mounts external tools and Gate 2 relational knowledge immediately with zero loss.
+- `Core v2` ingests the compact Gate 1 skill specs $(C, \mathcal{G})$ and boundary examples to compile its *own* native fast paths—avoiding both full re-experience and inheriting `Core v1`'s suboptimal workarounds.
+- If any tacit edge cases remain where `Core v1` still outperforms `Core v2` during transition, `Core v1` can act briefly as an onboarding teacher while `Core v2` audits old habits via habit suspension (§2.5).
+
+### 2.8 Continuous and hybrid relations, and entities as functions/operators
+
+> Full design note: [Continuous & hybrid relations and entities as functions/operators](continuous-hybrid-and-functional-entities-notes.md).
+
+**[read, derived]** Everything in the post-`v6` core models discrete relations over static point-entities ($E_a \in \mathbb{R}^d$) and discrete transition steps. Extending to physical space, continuous time, and interactive mechanisms exposes a dual bottleneck: grid discretization blows up storage as $\Theta(\epsilon^{-D})$, whereas unconstrained continuous rollouts drift off-manifold ([set stability v1](set-stability-v1-results.md) **[read]**) and fixed-$\delta t$ search inflates horizon $L = T/\delta t$ ([Track 1b](memory-interface-v6-track1b-contract.md) **[read]**). Moreover, physical objects and tools are not dimensionless points—they have extended geometry, temporal trajectories, operator effects, and partially unprobed regions.
+
+1. **Entities as probeable functions and gated operators (`[derived, hypothesis]`, dual to [relations as objects](relations-as-objects-notes.md)):**
+   - Every entity retains an $O(d)$ handle $E_a$ as a passive argument while supporting **gated operator action** $Op(a, u) = \sum_h \alpha_h(E_a, u) B_h$ (currying Track 2b's `BilinearPairNet` over shared basis banks at $O(d)$ per-entity storage, guarded by [types from geometry](set-types-geometry-v1-results.md) applicability masks so argument and operator slots are never naively flattened). Tools (§2.1), reference frames ($F_a \in \text{SE}(2)/\text{SE}(3)$), levers, and mechanical stops/jigs (idempotent projections $Op(a)^2 = Op(a)$) all become entities whose operators compose and invert algebraically.
+   - Extended objects and processes also act as **conditioned probe-response functions** $f_a: \mathcal{Q} \to \mathcal{Y}$ with local uncertainty $\sigma_a(q)$—representing 2D/3D shapes via compact $K$-branch piecewise-linear signed distance/support functions (`views3` soft-OR in continuous space), ongoing trajectories $a(t)$, and *partial knowledge of a single entity* (knowing one probed face of a block or input range of a tool while flagging unprobed regions $\sigma_a(q') \gg 0$ for §2.2/§2.5).
+2. **Stratified `(mode, fiber)` relations and Lie/event-driven operators `[derived, familiar, hypothesis]`:**
+   - Factor spatial/temporal relations into a **discrete topological/contact mode** $m \in \mathcal{M}$ (`disjoint`, `point_contact`, `line_sticking`, `sliding`, `simultaneous`—handled natively by `views3` + AC-3 + `IDA*-TT`) and a **mode-conditioned continuous fiber** $\theta_m \in \Theta_m$ whose DoF *shrinks* as constraints tighten ($3 \to 2 \to 1 \to 0$).
+   - Parameterize continuous transforms via $O(d)$ block/Lie generators $G(\theta) = \exp(\sum_k \theta_k A_k)$ (giving exact continuous converse $G(-\theta)$) and ordered non-abelian pose composition ($g_{AC} = g_{AB} \circ g_{BC}$, echoing Track 2b's $D_{512}$ result **[read]**), while treating duration $\Delta t$ as a semi-Markov fiber on mode transitions $(m_k, u_k, \Delta t_k) \to m_{k+1}$ so multi-second tasks (e.g., Push-T) remain $L = 4\text{–}8$ mode hops.
+3. **Manifold/funnel snapping and separated margins `[familiar, derived, hypothesis]`:**
+   - Replace finite-table `snap` with **working-memory loop closure** ($g_{AB} \circ g_{BC} \circ g_{CA} = \text{id}$), **Simple Temporal Network (STN)** interval contraction (the continuous counterpart of Track 1c `mac_selective`), and **guarded control funnels** (e.g., pushing against a wall/jig to mechanically collapse continuous variance).
+   - Separate **signed geometric guard distance** $\phi_m(\theta)$ (physical proximity to slip/contact switch) from **epistemic latent uncertainty** $\Sigma_\psi$ (unknown center of mass, friction $\mu$, tool lag) so 1–2 gentle tap probes identify hidden physics (§2.2), continuous group symmetries $\mathcal{G} = \text{SE}(2) \rtimes \mathbb{Z}_2 \times \mathbb{R}_+$ drive zero-storage variations (§2.6), contact-face/homotopy switching breaks habitual lock-in (§2.5), and portable funnel specs stay `O(KB)` (§2.4, §2.7). Pre-registered failure modes (Zeno chatter, Minton mode over-segmentation, funnel downward-refinement misses) are detailed in [continuous, hybrid, and functional entities §4](continuous-hybrid-and-functional-entities-notes.md#4-failure-modes-and-honest-scope-boundaries).
+
+### 2.9 Provenance, source trust, and conflict resolution
+
+A small, knowledge-light system relies heavily on external reading, tools, sensors, and human interaction (§1.2). It therefore **cannot believe everything it is told or reads**. Before integrating a claim, it must know *where the information came from*, learn *how much to trust or distrust each source (and in which domain)*, and decide *which claim to trust more*—or when to verify—under conflict.
+
+This builds directly on the repository's earlier epistemic framing in [shared-output brief](shared-output-brief.md) (*J supports p under C*, selective revision, and Mīmāṃsā *pramāṇas*) and [taught truth v1](taught-truth-v1.md) (which explicitly deferred the fourth Belnap truth value, **disputed**, alongside provenance).
+
+1. **What is fundamental vs. what is derived (`[derived]`):**
+   - **Fundamental (irreducible structural prerequisites):**
+     1. *Non-erasure of provenance at ingestion:* Perspectives cannot be flattened immediately into bare facts `R(a, b)`. As shown by the selective-revision argument in [shared-output brief](shared-output-brief.md#continual-learning-as-selective-revision), if two histories collapse into identical internal state (e.g., direct observation vs. hearsay, or two independent sources vs. one source repeated), no downstream intelligence can selectively revise beliefs when a source is later discredited.
+     2. *Claim-vs.-fact separation (and 4-valued truth):* Holding an *asserted claim* (`asserted(s, p, C)`) distinct from an *accepted belief* (`p`), with separate positive and negative support yielding **supported, opposed, unknown, disputed** (`[familiar]` Belnap B4), so merely reading a claim does not overwrite belief.
+     3. *Channel / authority boundary:* A structural distinction between untrusted external data (files, web pages, third-party outputs), direct empirical probes, and explicit user teaching—preventing untrusted text from silently injecting Gate 2 knowledge or impersonating user intent (§2.4).
+   - **Derived (learned by the same relational core once provenance is preserved):**
+     1. *Who/what to trust and where:* Once each source $s$ (a user, sensor, tool, document, API, or agent) is itself represented as an **entity** (with handle $E_s$ and channel/operator behavior $Op(s)$ under §2.8), **source reliability is a learned relational pattern**—not a hard-coded trust table.
+     2. *Conflict weighting and calibration:* Learning which source outranks another in a given domain, detecting echoed/dependent sources, and revising beliefs when a ground fails all emerge from relational reasoning over `(source, claim, condition, outcome)` episodes.
+
+2. **Learning to trust and distrust sources (`[hypothesis, familiar]`):**
+   - **Domain- and condition-conditioned reliability:** Trust is rarely global. The system learns how accurate source $s$ is *by domain and validity condition $C$* (e.g., a sensor is accurate in daylight and noisy in fog; a local cache is reliable for historical records and stale for live state; a colleague is authoritative on one codebase and unreliable on another) by cross-checking $s$'s past claims against direct environment probes, trusted tools, and user corrections.
+   - **Four distinct failure dimensions of a source:**
+     - *Competence / noise / scope:* honest but noisy, approximate, or speaking outside its domain.
+     - *Staleness / drift:* accurate at time $t_0$ under condition $C_0$, invalid after state change (links to temporal intervals in §2.8).
+     - *Lack of independence (echoing):* multiple sources `derived_from` the same upstream origin $s_0$ must not be counted as independent corroboration (`[familiar]` source-dependence / copying detection).
+     - *Misalignment / adversariality:* sources that systematically bias, mislead, or attempt data-to-instruction injection (`[familiar]` epistemic vigilance: competence vs. benevolence).
+
+3. **Resolving conflicting information & selective revision (`[derived, hypothesis]`):**
+   - When claims conflict (`disputed`), the model weighs competing grounds by: (i) **warrant type** (direct verified probe / proof vs. user instruction vs. hearsay/unverified read), (ii) **learned domain-specific credibility** and validity conditions $C$ of each source, and (iii) **count of independent corroborating chains** (discounting shared ancestors in `derived_from`).
+   - **Escalation to §2.3:** When one ground clearly dominates, conflict resolves internally without bothering the user; when competing sources have comparable or unknown reliability—or when a newly read/low-trust source contradicts a high-stakes belief—the system keeps the claim `disputed` and chooses the cheapest epistemic action (self-probe/tool verification first, or a targeted user question).
+   - **Selective belief revision & trust auditing:** Retracting or downgrading a discredited source revises claims grounded solely in that source while preserving claims with independent grounds ([shared-output brief](shared-output-brief.md) Stage 3). Applying habit suspension (§2.5) to trust itself—occasionally spot-checking even high-trust sources against ground truth—prevents trust lock-in when a previously reliable source drifts or becomes stale.
+   - **Bounded storage (§2.4, §2.7):** Raw claim-source traces remain transient in working memory; long-term Portable Personal State stores only compact per-source reliability profiles ($O(1)$ per known source entity, not $O(\text{messages})$) and compact provenance/ground tags on promoted Gate 2 facts.
+
 ---
 
-## 3. Sequencing Rule: Complete Post-`v6` First
+## 3. Sequencing Rule: Complete Post-`v6` First *(Done — 2026-11-30)*
 
-Before starting new interactive-environment contracts, we finish the post-`v6` relational-core work already in flight so none of its findings are left half-verified:
+All three post-`v6` relational-core closure items are now complete, providing a clean verified handoff into Phase A:
 
-1. **Confirm `v3_margin_pos` ($\tau = 2.71$) + `margin_bidir` on fresh seeds** — currently recorded as an ablative follow-up on seeds `556–560` ([51-row follow-up](memory-interface-v6-track1-f05-margin-followup.md)); needs an independent fresh-seed confirmation if we rely on it as the permanent few-shot abstention gate.
-2. **Complete Track 3 (multi-factor `sparse48` check)** — settle whether disrupted sparse readers survive $F \ge 2$ independent factors at the sensory-to-core boundary ([architecture and next directions §5](architecture-and-next-directions.md#5-practical-sequence-once-interface-contract-finishes), [direction review §C1](direction-review.md#c1-settle-whether-the-pressure-survives-more-than-one-factor)).
-3. **Write a post-`v6` boundary checkpoint** — freeze the relational core's verified capabilities, byte budgets, and known limits as the clean handoff into the interactive-agent phase.
+1. **Confirm `v3_margin_pos` ($\tau = 2.71$) + `margin_bidir` on fresh seeds — done** (`576–580`, `1.92 h` GPU + `3.98 min` CPU; [f05 margin contract](memory-interface-v6-f05-margin-contract.md): `REJECTED` `9/18` under family-proxy bars due to `3/10` unlearned `views3` `perm/set` relations, while certifying `v3_margin_pos` at **`1.0000` empirical AUROC (`129/130`, `57/57` recall, `0` truly unlearned leaks)** alongside `d4` `margin_bidir`, `mitm_mdl`, `mitm_oe_tol80`, and `hard_then_soft_bp`).
+2. **Complete Track 3 (multi-factor `sparse48` check) — done** (`566–570` confirmation + `571–575` frozen-core docking follow-up; [Track 3 contract](memory-interface-v6-track3-contract.md), [docking follow-up](memory-interface-v6-track3-docking-followup.md): retired `sparse48` from multi-factor boundaries and validated zero-SVD Frobenius L2 bilinear operators + zero-drift frozen docking).
+3. **Write a post-`v6` boundary checkpoint — done** ([post-`v6` boundary checkpoint](post-v6-boundary-checkpoint.md): freezes the `3.40–5.18 MB` relational core, verified capabilities, retired mechanisms, and honest scope limits for the handoff into Phase A).
 
 ---
 
@@ -151,10 +215,10 @@ The post-`v6` work is not a detour; most of its confirmed pieces map directly on
 | `views3` (`3.40 MB`) + `B2-inter` exact candidate proposer | Compact, knowledge-light relational world/tool model | Online incremental updates as new entities & tools appear without full retraining |
 | Track 1a combinator induction (`mitm_oe` / `mitm_mdl`) | Inducing new tool compositions or environment rules from a few observed examples | Active selection of *which* examples to probe next |
 | Track 1b guided search (`DistanceMLP` + bounded `IDA*-TT` + margin step costs) | Multi-step planning over tools and environment actions under imperfect learned models | Partial observability, replanning on unexpected observations, action costs |
-| Track 1c `mac_selective` + soft BP + working-memory slate | Fast constraint checking, belief narrowing, and bounded active working memory | Using remaining ambiguity in the CSP/belief slate to drive questions or probes |
+| Track 1c `mac_selective` + soft BP + working-memory slate | Fast constraint checking, belief narrowing, and bounded active working memory | Using remaining ambiguity in the CSP/belief slate to drive questions or probes; continuous STN/loop-closure relaxation (§2.8) |
 | Track 2a feature-free structural alignment (`crst_full` + Sinkhorn/IsoRank) | Zero-anchor analogy when entering an unknown environment with familiar relational structure | Incremental/online partial-graph alignment as an unknown world is explored |
-| Track 2b on-demand `BilinearPairNet` (`1.12 MB`) | Representing multi-argument tool calls `(tool, arg1, arg2) → result` and episodic events without $\Theta(N^2)$ tables | Dynamic event creation during interaction and selective promotion |
-| `v3_margin_pos` / `peer_u_max` / consistency critic / dual-route arbiter | Core uncertainty and contradiction signals for knowing when to abstain, probe, or ask | Decision-relevant Value of Information, user-intent ambiguity, and ask-vs-probe policy |
+| Track 2b on-demand `BilinearPairNet` (`1.12 MB`) | Multi-argument tool calls `(tool, arg1, arg2) → result`, episodic events, provenance-tagged claims `(source, claim, condition)`, and curried **entities-as-operators / implicit functions** ($Op(a, u)$, $f_a(q)$) without $\Theta(N^2)$ tables | Dynamic event creation, applicability-gated entity operators, source-entity channel modeling (§2.9), and non-abelian $\text{SE}(2)/\text{SE}(3)$ frame composition (§2.8) |
+| `v3_margin_pos` / `peer_u_max` / consistency critic / dual-route arbiter | Core uncertainty and contradiction signals for knowing when to abstain, probe, or ask | Decision-relevant Value of Information, user-intent ambiguity, ask-vs-probe policy, 4-valued `disputed` conflict resolution with learned source trust (§2.9), and separating geometric guard distance $\phi_m$ from epistemic $\Sigma_\psi$ (§2.8) |
 
 ---
 
@@ -167,37 +231,86 @@ Each phase should remain small, CPU-friendly, contract-driven, and accompanied b
 - **Test:** Can the small core actively choose probes to identify unknown relations/transitions in far fewer steps than random exploration, reuse structural analogy (Track 2a) across unseen environments, and **temporarily set aside a working habit** to probe an alternative path and reconcile a hidden exception or shortcut with its earlier model?
 
 ### Phase B — Tools as Learnable Operators
-- **Goal:** Give the agent a small bank of initially undocumented tools (e.g., query tools, stateful transforms, calculators, external key–value stores) alongside an environment.
-- **Test:** Can the model learn each tool's relational interface from a handful of calls, compose tools with environment actions to solve tasks it *cannot* solve from internal memory alone, and keep its own parameter size flat as external knowledge grows?
+- **Goal:** Give the agent a small bank of initially undocumented tools (e.g., query tools, stateful transforms, calculators, external key–value stores—including noisy, domain-limited, or stale ones) alongside an environment.
+- **Test:** Can the model learn each tool's relational interface and domain-specific reliability (§2.9) from a handful of calls, compose tools with environment actions to solve tasks it *cannot* solve from internal memory alone, and keep its own parameter size flat as external knowledge grows?
 
-### Phase C — Question-Asking & Epistemic Control (Ask vs. Probe)
-- **Goal:** Add an interactive user/oracle channel with an explicit cost per question, alongside reversible and risky environment probes.
-- **Test:** Evaluate all five question triggers (contradiction, unfamiliarity, decision-relevant ambiguity, user-private preference, irreversibility). Measure task success vs. *questions asked* and *unnecessary questions*—verifying that the agent self-probes when cheap and asks specific, high-information questions when needed.
+### Phase C — Question-Asking, Provenance & Epistemic Control (Ask vs. Probe)
+- **Goal:** Add an interactive user/oracle channel with an explicit cost per question, alongside reversible/risky environment probes and multiple external information sources of varying reliability, domain expertise, independence (echoed vs. independent), and trustworthiness (§2.9).
+- **Test:**
+  - Evaluate all five question triggers (contradiction/source conflict, unfamiliarity, decision-relevant ambiguity, user-private preference, irreversibility). Measure task success vs. *questions asked* and *unnecessary questions*—verifying that the agent self-probes when cheap and asks specific, high-information questions when needed.
+  - Evaluate **provenance & conflict resolution**: can the agent learn which sources to trust or distrust per domain, detect echoed copies of a single upstream source, resolve conflicts in favor of the better-grounded source without over-querying, and mark unresolved conflicts `disputed` for probing or user clarification?
 
 ### Phase D — Two-Gate Consolidation & Bounded Personal Growth
-- **Goal:** Run multi-session personal streams containing (i) recurring workflows/skills, (ii) one-off noise, and (iii) explicitly taught user facts/preferences.
+- **Goal:** Run multi-session personal streams containing (i) recurring workflows/skills, (ii) one-off noise, (iii) explicitly taught user facts/preferences, and (iv) untrusted external reads plus occasional source retractions/drift.
 - **Test:** Measure:
   - **Skill compilation (Gate 1):** latency/search-step reduction on repeated tasks without Minton-style slowdown on unrelated tasks;
   - **Variation recognition & on-demand synthesis:** compare repetition-only Gate 1 compilation against variation-aware practice on (a) synthesizing a valid fallback when a primary edge/tool is blocked, (b) boundary calibration on held-out valid vs. subtly invalid variations, and (c) compactness of the compiled skill representation;
-  - **Deliberate memorization (Gate 2):** retention of explicitly taught user knowledge across intervening sessions without catastrophic forgetting of base capabilities;
-  - **Growth budget:** parameter/memory growth stays tightly bounded relative to stream length (`O(skills + deliberate facts)`, not `O(experience)`).
+  - **Deliberate memorization (Gate 2) & provenance hygiene:** retention of explicitly taught user knowledge across intervening sessions without catastrophic forgetting, rejection of untrusted/adversarial read-only text attempting to overwrite Gate 2 beliefs, and **selective belief revision** (retracting a discredited source removes beliefs grounded solely in it while preserving independently supported beliefs, per [shared-output brief](shared-output-brief.md) Stage 3);
+  - **Growth budget:** parameter/memory growth stays tightly bounded relative to stream length (`O(skills + deliberate facts + known sources)`, not `O(experience)`);
+  - **Core upgradability:** mounting the exported Portable Personal State (Gate 2 relational store with compact provenance tags + source-reliability profiles + Gate 1 declarative specs) onto a fresh or upgraded intelligence core preserves Gate 2 knowledge and trust calibration with zero loss and recompiles Gate 1 skills in a small fraction of the original interaction cost.
+
+### Phase E — Continuous/Hybrid Relations & Functional Entities (Space, Time, and Contact)
+- **Goal:** Extend the interactive relational core from discrete entities/steps to continuous space, event-driven continuous time, extended shapes $f_a(q)$, and physical/tool entities acting as gated operators $Op(a, u)$ ([continuous, hybrid, and functional entities §5](continuous-hybrid-and-functional-entities-notes.md#5-complexity-targets--candidate-cpu-native-progression-post-phase-d--phase-e)).
+- **Test (3-rung CPU-native ladder):**
+  1. **Rung E1 (Lie, shape & metric-temporal algebra):** exact continuous converse $G(-\theta)$, non-abelian $\text{SE}(2)$ composition, $K$-branch implicit shapes, and STN/loop-closure contraction vs. grid discretization;
+  2. **Rung E2 (1D/2D unknown-parameter hybrid mechanisms):** event-driven mode discovery vs. fixed-$\delta t$ rollout drift, 1–2 touch active sys-id of hidden parameters $\psi$, and idempotent stop/jig entities used as mechanical `snaps`;
+  3. **Rung E3 (Unknown-Physics Relational Push-T & assembly):** `< 5 MB` hybrid core vs. parameter-matched trajectory-cloning baselines across unseen off-center CoM/friction shifts, moving relational goals, obstacle-induced contact-face switching (§2.5/§2.6), and swapped pusher tools (§2.1).
 
 ---
 
 ## 6. Literature Review Checkpoints Before Freezing New Contracts
 
-Per [literature review](literature-review.md), before freezing any Phase A–D contract we must review primary sources and record shared findings in [prior work](prior-work.md) across:
+Per [literature review](literature-review.md), before freezing any Phase A–E contract we must review primary sources and record shared findings in [prior work](prior-work.md) across:
 1. **Active exploration & POMDP information gain** (Bayes-adaptive MDPs, active inference / expected free energy, curiosity-driven exploration, and cheap heuristics vs. exact VoI).
 2. **Active learning & asking for help** (query-by-committee, expected model change, value of information, selective prediction / abstention, and interactive task learning).
 3. **Tool learning & skill/option discovery** (options framework, macro-operator utility / Minton problem, library learning such as DreamCoder, and tool-use planning).
 4. **Complementary learning systems & bounded continual learning** (fast/slow weights, surprise-gated consolidation, rehearsal vs. parameter isolation / tiny LoRA-like or operator deltas).
 5. **Practice, variation & generalization phase transitions** (Schmidt's recall vs. recognition schema / variability of practice, version spaces & precondition learning, control funnels / quality-diversity, E-graphs / program equivalence, and grokking / MDL compression).
+6. **Hybrid systems, manipulation funnels, temporal networks & functional entity models** (Mason pushing mechanics, preimage backchaining & sequential funnels; Henzinger hybrid automata & TAMP; Allen interval algebra & Dechter–Meiri–Pearl Simple Temporal Networks; steerable/Lie-group operators & conditioned implicit SDFs; Yoneda/observable-algebra and active system-identification baselines; see [continuous, hybrid, and functional entities §6](continuous-hybrid-and-functional-entities-notes.md#6-primary-source-literature-checkpoints-before-any-phase-e-contract)).
+7. **Provenance, belief revision, multi-source truth discovery & epistemic vigilance** (Doyle TMS & de Kleer ATMS; Belnap 4-valued logic `B4`; AGM belief revision; Dawid–Skene & multi-source truth discovery with source-dependence/copying detection such as TruthFinder and Dong et al.; Jøsang Subjective Logic; semiring data provenance / W3C PROV; Sperber et al. epistemic vigilance; and data-vs.-instruction privilege separation / indirect prompt-injection defenses).
 
 ---
 
 ## 7. Open Design Questions to Settle Before Phase A
 
 1. **Interface modality for Phase A/B:** Stay purely symbolic-vector (entities + actions + tool tokens) for the first interactive contracts, or introduce a minimal sensory/text interface early?
-2. **Representation of a compiled skill (Gate 1):** Should a consolidated skill be a learned composite operator/head in `views3`, a compressed search heuristic/policy prior, or a gated macro with explicit utility tracking?
-3. **Representation of deliberately memorized knowledge (Gate 2):** Should explicit user-taught facts live in a bounded high-plasticity relational slot bank (with consolidation into operators only when generalized), or directly as constrained weight updates?
+2. **Representation of a compiled skill (Gate 1):** Given the core-upgradability requirement (§2.7), every promoted skill must maintain a core-agnostic declarative spec $(C, \mathcal{G}, \text{boundary examples})$ as its source of truth; the remaining design choice is how the rebuildable core-specific cache is realized (a composite operator/head in `views3`, a compressed search heuristic/policy prior, or a gated macro with explicit utility tracking).
+3. **Representation of deliberately memorized knowledge (Gate 2):** Given the core-upgradability requirement (§2.7), explicit user-taught facts should live in a bounded, core-agnostic relational slot bank as the source of truth rather than direct core-specific weight updates—leaving open how the core indexes and queries that bank at low latency.
 4. **Question language:** In Phase C, start with structured relational queries (e.g., *"what is `r(a, ?)`?"*, *"which of `{h1, h2}` do you prefer?"*, *"is action `a` safe?"*) before natural-language phrasing, so question specificity and information gain can be measured cleanly.
+5. **Provenance granularity under bounded storage:** How many independent grounds per Gate 2 fact (e.g., top-$k$ independent ground tags vs. a compressed ATMS-style minimal-support summary) suffice to support selective revision when a source is discredited without growing memory linearly in stream length?
+
+---
+
+## 8. Candidate Mechanisms Suggested from `../relweblearner` (Suggestions Only)
+
+> **[hypothesis / uncommitted]** The items below are **candidate suggestions** drawn from sibling project `../relweblearner` (a non-neural, fixed-algebra, event-sourced relational learner with pre-registered tests) to evaluate when designing Phase A–D contracts. They are recorded as options to test or adapt, **not** as committed architecture choices.
+
+### 8.1 Suggestions for provenance, trust, and conflict resolution (§2.9)
+
+- **Per-domain asymmetric trust weight + authority cliff** (`../relweblearner/src/relweblearner/trust.py`, `docs/theory.md §6`):
+  - Track `(good, bad)` per `(source, relation class)` rather than as a global scalar, with witness weight $w = \frac{1 + \text{good}}{1 + \text{good} + p \cdot \text{bad}}$ ($p > 1$, e.g. `3.0`): fresh sources start at `1.0`, lies cost $p\times$ what truths earn (fast distrust, slow recovery).
+  - Optional **earned authority with a hard cliff**: after `authority_k` clean corroborated facts (`bad == 0`) in one domain, a source earns sole-witness weight (`commit_k`) *in that domain only*—and a single caught lie forfeits authority outright.
+  - **Protected fiat namespaces** (`act:*` for the learner's own committed acts, `correction*` for deliberate user corrections) sit outside reputation and cannot be spoofed by external reads.
+- **Provisional vs. committed gate + "testimony never erases testimony"** (`../relweblearner/docs/theory.md §7`):
+  - Single-source claims stay **provisional**; committing requires trust-weighted support $\ge \text{commit\_k}$ from independent sources (one source repeating a claim $1000\times$ counts once).
+  - *Empirical scar to heed ("hen→bird"):* a majority-outvotes-minority rule deleted true multi-valued facts (`hen → bird` vs. `hen → female`). Consider letting only direct probes or user decrees retract testimony, keeping corroborated dissent visible as `disputed`, and judging whether a relation is single-valued on **raw testimony** rather than sparse committed facts.
+- **Immutable origin sets & per-owner Sybil boundary** (`../relweblearner/docs/spec-society.md §4`):
+  - Tag claims with an origin set keyed by *owner/origin* rather than relay/channel, left unchanged on retelling so echoed rumors accumulate zero extra citations (10 channels under one owner = 1 origin).
+- **Name epistemic policies explicitly vs. internal contradiction** (`../relweblearner/docs/design-problem.md §2`):
+  - Separate *coherent fresh-entity forgeries* (zero internal contradiction; rejected only by an explicit cross-source corroboration policy `P1`) from *overlap forgeries* (contradicting co-witnessed entities, which yield a genuine incompatibility residual), and name *absence-as-refutation* (`P2`) explicitly rather than smuggling it into geometry.
+- **Separable per-source support maps (CRDT-style retraction)** (`../relweblearner/docs/theory.md §5`):
+  - Store per-claim support as a separable `source → weight/count` map so a discredited source can be retracted by decrement without requiring an unbounded replay log.
+
+### 8.2 Suggestions for curiosity, ambiguity, simulation, and upgrades (§2.3, §2.5–§2.7)
+
+- **Wonder Ledger & curiosity as a policy layer (§2.3)** (`../relweblearner/docs/spec-curiosity.md`):
+  - Rank open epistemic gaps as **`arbitrate`** (live conflicts) > **`confirm`** (provisional claims one witness short) > **`unknown`** (unanswerable parsed queries / failed tests).
+  - Enforce hard caps (`wonder_cap`, `max_attempts` → **park** rather than loop), and route curiosity-fetched tool/oracle outputs through the exact same untrusted-testimony gate (1 oracle $\to$ `provisional` + spawns a `confirm` wonder).
+- **Conditional commitments instead of averaging over ambiguity (§2.3, §2.5, §2.8)** (`../relweblearner/docs/g7-conditional-commitment-plan.md`):
+  - When multiple consistent solutions survive (`|S| > 1`), avoid letting a continuous relaxation average/hedge between them; instead reify a minimal, hard-capped, scope-local **pivot condition** $C$ and emit conditional beliefs (`A if C, B if ¬C`), which also pinpoints the minimal bit to probe or ask.
+- **Counterfactual simulation with `cf`-tagged provenance (§2.5, §2.6)** (`../relweblearner/src/relweblearner/simulate.py`):
+  - Route consequential moves through *fork → simulate → score → commit or rehearsal-refuse*, stamping simulated traces `cf` so imagination stays auditable yet provably cannot leak into committed belief (`committed_has_no_cf`).
+- **Error vs. content defects (§2.5)** (`../relweblearner/docs/spec-society.md §7`, `docs/theory.md §8`):
+  - Distinguish a persistent structural mismatch that **violates observations** (error to localize/retract) from one that **contradicts zero observations** (e.g., $\mathbb{Z}/12\mathbb{Z}$ wrap-around—new structural content to bank/reify).
+- **Belief-set diffs, bounded reflection, and one-way language skin (§2.7)** (`../relweblearner/README.md`, `src/relweblearner/reflection.py`, `docs/theory.md §11`):
+  - Audit `Core v1` → `Core v2` upgrades via **belief-set diffs** (what was learned/unlearned) rather than raw weight diffs; bound self-monitoring via capped attention consumption; keep language as a deletable one-way skin over the relational core with `read(write(f)) == f` verification.
