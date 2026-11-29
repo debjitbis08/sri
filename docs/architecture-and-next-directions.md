@@ -592,4 +592,9 @@ Following the [mathematical review](architecture-math-review.md) of the initial 
      fresh seeds (`W3`)**, and **`0.916`** (`W4`, `3/5` perfect `1.000`, `idAw = 1.000` on `20/20` world-seed pairs vs. `≤ 0.170` for
      every MLP/sparse arm and `0.507` for `fixed_topo_oracle`); only tiny 1-factor $N = 12$ `W1` exposed a $K = 4$ piecewise-curve
      limit (`exW = 0.320`, causing `R3.2`/`R3.3` to fail). **Architectural outcome:** rotation-invariant L2-regularized bilinear
-     operators over RMS-normalized sensory adapters supersede `sparse48` at the multi-factor sensory-to-core boundary.
+     operators over RMS-normalized sensory adapters supersede `sparse48` at the multi-factor sensory-to-core boundary. A 5-fresh-seed
+     (`571–575`, `16.07 min` CPU) [docking follow-up](memory-interface-v6-track3-docking-followup.md) further showed that freezing the
+     L2-regularized Phase-1 core during Phase 2 (`0.000` drift, zero replay, `3.4×–6.6×` faster Phase 2) closes `W1` (`0.240 → 1.000`
+     on `5/5` seeds, `rC = 3.4`), `v6`-faithful factorized `(B, cf, cb)` L2 + annealed branch noise matches replay on `W3` (`0.931`),
+     and remaining `W2`/`W4` frozen-docking drops (`0.73–0.75` vs. `0.93` replay) are purely Phase-2 `E_C` local minima (`Canc = 0.85–0.90`,
+     `rA ≈ rC`) rather than nullspace leakage.
