@@ -95,7 +95,9 @@ Following the [zero-training checkpoint diagnostics](memory-interface-v6-checkpo
   - 51-row `perm` mean lifted **`0.7709 → 0.9204`** (`+0.1495`, winning **`5/5`** seeds; `perm/map 0.943`, `perm/set
     0.898`), eliminating the `lin → nl` routing collapse (`w_nl ≤ 0.047` on `10/10` `perm/set` pairs);
   - 51-row ungated pure-`perm` chains lifted **`0.561 → 0.785`** (map d4 exact) and **`0.700 → 0.929`** (set d2 F1).
-- **Open for Step 3:** relation-level (rather than per-row) candidate-IoU abstention for mixed 51-row chains
-  (relation-level IoU cleanly separates learned `0.56–1.00` from unlearned `0.13–0.24`, AUROC `0.929`, whereas naive
-  per-row hop gating at $\tau = 0.35$ cut mixed FPs `94.0%` at the cost of `47.2%` pure-`perm` multi-hop retention),
-  plus the three Step 3 tracks in [architecture and next directions §5](architecture-and-next-directions.md).
+- **Open for Step 3:** 51-row mixed-chain abstention remains unsolved (per-row IoU gating at $\tau = 0.35$ cut mixed
+  FPs `94.0%` at the cost of `47.2%` pure-`perm` multi-hop retention; family-mean candidate IoU is separated
+  `0.56–1.00` vs. `0.13–0.24` with per-seed `perm/set` down to `0.364` and `cond/map` up to `0.310`, and row-level
+  probability-disagreement `peer_u_max` AUROC is `0.929` — relation-level gating is an untested hypothesis requiring
+  per-relation overlap and gated-chain checks), plus the three Step 3 tracks in
+  [architecture and next directions §5](architecture-and-next-directions.md).

@@ -187,11 +187,15 @@ scale with candidate count $|C(i)|$ rather than $n$ when paired with an index at
 - **Run:** `NFI_DEVICE=cuda EV_WORKERS=2 /data/venvs/sri-cuda/bin/python -m experiments.memory_interface_v6_disagreement_contract`
 - **Hardware & timing:** NVIDIA GeForce GTX 1650 (4 GB), 2 workers, **`23,526.6 s` wall (`6.54 h`)**, `45,203.9` worker
   CPU s (`304–306 MiB` peak CUDA memory per worker, `4.25–4.28 GiB` peak RSS).
-- **Provenance:** revision `6e4c8c2846ae49c466f3f802bb34c808b9c771f4` (`runner_sha256` and `contract_sha256` match HEAD
-  exactly; `dirty_including_untracked` recorded `true` in `-runtime.json` solely because the script writes
-  `reports/memory-interface-v6-disagreement-contract.json.gz` immediately before invoking `git status --porcelain`).
-  Uncompressed scientific JSON SHA-256: `8b4c920400d567c8546953ba511cbb7aa51f310d2023a3cabc492791432b207a`. All 10/10
-  checkpoints in `runs/memory-interface-v6-disagreement-contract/states/` verified against their recorded SHA-256s.
+- **Provenance:** executed on frozen revision `6e4c8c2846ae49c466f3f802bb34c808b9c771f4`. `runner_sha256` matches
+  `experiments/memory_interface_v6_disagreement_contract.py` at `6e4c8c2`, and `contract_sha256` matches the frozen
+  pre-run `docs/memory-interface-v6-disagreement-contract.md` at `6e4c8c2` (appending this `## Results` section in
+  subsequent commits changes the document's hash relative to `6e4c8c2`). Note on `dirty_including_untracked: true`
+  in `-runtime.json`: the runner writes `reports/memory-interface-v6-disagreement-contract.json.gz` before invoking
+  `git status --porcelain`, which guarantees `true` even on a clean checkout; however, the recorded boolean alone
+  cannot retrospectively prove that no other untracked or modified files were present during the run. Uncompressed
+  scientific JSON SHA-256: `8b4c920400d567c8546953ba511cbb7aa51f310d2023a3cabc492791432b207a`. All 10/10 checkpoints
+  in `runs/memory-interface-v6-disagreement-contract/states/` verified against their recorded SHA-256s.
 - **Reports:** [scientific JSON](../reports/memory-interface-v6-disagreement-contract.json.gz),
   [runtime JSON](../reports/memory-interface-v6-disagreement-contract-runtime.json).
 
@@ -204,8 +208,7 @@ and depth-3 set `B2-inter` chains with `0` misses across all `4.39M` positives, 
 `base` on 51-row `perm` (`0.7709 → 0.9204`), winning **`5/5` fresh seeds** (`+0.056` to `+0.244`). `peer-ind`
 (`peer-PoE`, `4.59 MB`) passes Reading 1 cleanly (`5/5` `general`, `40/40` unions, `0` false abstentions at `f = 0.8`)
 but **fails Reading 2** (`+0.0246` paired mean gain `< +0.03`, winning only `3/5` seeds). Neither arm passes Reading 3
-because per-row IoU gating ($\tau_{\text{IoU}} = 0.35$) over-abstains across multi-hop `perm` chains even though
-relation-level IoU cleanly separates learned from unlearned families.
+because per-row IoU gating ($\tau_{\text{IoU}} = 0.35$) over-abstains across multi-hop `perm` chains.
 
 `views3` (`lin_0, nl, lin_1` with 3-way Fixed Share and exact-`B2-inter` `linPoE-mix` readout, `3.40 MB`, zero `Snap`)
 becomes the permanent Step 3 core.
@@ -303,19 +306,26 @@ Two clear findings for Step 3:
 1. **Huge ungated 51-row multi-hop gain for `views3`:** without any gating, `views3` lifts 51-row pure-`perm` chains
    from `0.561 → 0.785` (`+0.224`, map depth 4) and `0.700 → 0.929` (`+0.229`, set depth 2 F1), cutting pure-`perm`
    chain FPs `3.3×` (`0.82 → 0.25`) and `6.1×` (`2.95 → 0.48`).
-2. **Why Reading 3 failed (per-row vs. per-relation gating):** Per-row IoU gating at $\tau = 0.35$ slashed mixed
-   51-row chain FPs by **`94.0%`** (`views3`) and **`99.2%`** (`peer-ind`), passing the `≥ 70%` FP bar easily.
-   However, per-row candidate IoU abstained on `26–37%` of individual learned `perm` hops (`views3`), and compounding
+2. **Why Reading 3 failed (per-row hop compounding):** Per-row IoU gating at $\tau = 0.35$ slashed mixed 51-row chain
+   FPs by **`94.0%`** (`views3`) and **`99.2%`** (`peer-ind`), passing the `≥ 70%` FP bar easily. However, per-row
+   candidate IoU abstained on `26–37%` of individual learned `perm` hops (`views3`), and compounding
    `(1 − 0.26)^4 ≈ 0.30` across 4 hops reduced pure-`perm` retention to `47.2%` (`peer-ind`: `40.3%`, bar `≥ 85%`).
-   Yet **relation-level mean candidate IoU** at 51 rows cleanly separates every learned family from every unlearned
-   family with zero supervision:
-   - `views3` 5-seed mean `candidate_iou_lin`: learned **`perm/map = 0.693, perm/set = 0.561, class = 0.981, ball = 1.000, order = 0.957`**
-     vs. unlearned **`parity/map = 0.146, parity/set = 0.133, cond/map = 0.240, cond/set = 0.128`**; `unlearned_vs_learned`
-     AUROC (`peer_u_max`) **`0.929`** (vs. `0.871` single-head negative margin; `peer-ind`: `0.845` vs. `0.819`).
-   - Within-`perm` row-level error-detection AUROC (`peer_u_max` vs. single-head negative margin): `views3` `0.810 / 0.779`
-     (margin `0.805 / 0.893`); `peer-ind` `0.898 / 0.811` (margin `0.525 / 0.547`).
-   - Implication for Step 3: epistemic abstention on 51-row chains should gate **per-relation** (e.g., running mean
-     candidate IoU of relation $r$, or relation-level `U_max`) rather than raw per-row hop IoU.
+   - **Family-averaged candidate IoU (`views3` `candidate_iou_lin`, 5-seed mean `[per-seed min, max]`):** learned
+     families `perm/map = 0.693 [0.648, 0.768]`, `perm/set = 0.561 [0.364, 0.759]`, `class = 0.981 [0.922, 1.000]`,
+     `ball = 1.000 [1.000, 1.000]`, `order = 0.957 [0.937, 0.968]` vs. unlearned families `parity/map = 0.146
+     [0.105, 0.184]`, `parity/set = 0.133 [0.123, 0.140]`, `cond/map = 0.240 [0.176, 0.310]`, `cond/set = 0.128
+     [0.101, 0.153]`. Note that these are **family averages**, not per-relation values: `perm/set` dips to `0.364` on
+     `s556` while `cond/map` reaches `0.310` on `s559`, so individual relations can overlap even though family means
+     are separated.
+   - **Row-level probability disagreement AUROC (`peer_u_max` vs. single-head negative margin, 5-seed mean):**
+     separating unlearned vs. learned rows (`unlearned_vs_learned_auroc_diagnostic`, row-level probability
+     disagreement — *not* relation-level candidate IoU) reaches **`0.929`** on `views3` (vs. `0.871` single-head
+     negative margin; `peer-ind`: `0.845` vs. `0.819`). Within-`perm` row-level error-detection AUROC: `views3`
+     `0.810 / 0.779` (margin `0.805 / 0.893`); `peer-ind` `0.898 / 0.811` (margin `0.525 / 0.547`).
+   - **[hypothesis] Untested Step 3 follow-up:** aggregating disagreement at the **relation level** (e.g., per-relation
+     mean candidate IoU or mean `U_max`) might avoid multi-hop compounding while preserving FP suppression, but this is
+     **untested**: per-relation overlap across seeds and gated-chain accuracy/retention would need to be evaluated
+     explicitly before adopting relation-level gating as a remedy.
 
 ### Prediction check vs. frozen hypotheses
 
@@ -331,12 +341,21 @@ Two clear findings for Step 3:
 
 10 coupled GPU jobs on NVIDIA GeForce GTX 1650 (2 workers, `48,000` updates per subfit):
 
-| Fraction | `views3` stage (`base + lin1`) wall | `peer1` stage (`= base` cost) wall | `eval` wall | Coupled job total wall |
+| Fraction | `views3` stage (`base + lin1`, combined) wall | `peer1` stage (standalone 2-view fit) wall | `eval` wall | Coupled job total wall |
 |---|---:|---:|---:|---:|
 | `f = 0.05` (5 seeds) | `2,474 s` (`2,324–2,651 s`) | `1,633 s` (`1,490–1,706 s`) | `11.2 s` | `4,118 s` (`4,042–4,274 s`) |
 | `f = 0.8` (5 seeds) | `3,124 s` (`2,027–3,417 s`*) | `1,783 s` (`894–2,111 s`*) | `11.3 s` | `4,919 s` (`2,931–5,532 s`*) |
 
 \*Seed `560` at `f = 0.8` ran unshared at the tail of the 2-worker queue (`2,027 s` `views3`, `894 s` `peer1`, `2,931 s`
-total). Total wall: **`23,526.6 s` (`6.54 h`)**, matching the `6.5–7.0 h` pre-run estimate. `views3` training time is
-`~1.5–1.7×` `base` (`3.40 MB` vs. `2.30 MB`, smaller than `base + 1 Snap` at `5.75 MB`) and saves `~1.0–1.5 h` per
-5-seed run relative to `peer-ind` (`~2.0×` `base`, `4.59 MB`).
+total). **Measured confirmation cost:** total wall **`23,526.6 s` (`6.54 h`)**, `45,203.9` worker CPU s, matching the
+`6.5–7.0 h` pre-run estimate.
+
+**Comparative arm-cost estimates (not directly measured as standalone runs here):** This confirmation run timed the
+combined `views3` stage (`base + lin1`) and a separate 2-view `peer1` stage under varying 2-worker GPU contention; it
+did not time `base` separately inside `views3_stage` or run standalone uncoupled `views3` / `peer-ind` arms. Treating
+`peer1_stage` as a proxy for standalone `base` (assuming equal GPU contention across stages, which does not hold
+strictly on the tail job `s560 f = 0.8`) gives stage ratios of `1.51×` (`f = 0.05`) and `1.75×` (`f = 0.8`; `1.69×` on
+the four shared `f = 0.8` seeds `556–559`), consistent with the 1-seed pilot's standalone `views3 / base` ratios
+(`1.63×` / `1.52×`). Under the same equal-contention assumption (`peer-ind ≈ 2 × peer1_stage`), standalone `views3`
+would save an estimated `~1.0–1.5 h` per 5-seed 2-worker run relative to standalone `peer-ind` (state size is exact:
+`views3` `3.40 MB` vs. `base` `2.30 MB`, `peer-ind` `4.59 MB`, and `base + 1 Snap` `5.75 MB`).
