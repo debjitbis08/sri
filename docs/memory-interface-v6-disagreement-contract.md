@@ -1,4 +1,4 @@
-# Memory interface v6: built-in peer disagreement confirmation contract (frozen; not yet run)
+# Memory interface v6: built-in peer disagreement confirmation contract (frozen; results below)
 
 2026-11-29. Follows the [built-in peer disagreement pilot](memory-interface-v6-disagreement-pilot.md) (seed 520,
 where both `views3` and `peer-ind` passed screening at `0.867` 51-row perm mean vs. `0.698` for `base` and `0.774 /
@@ -179,3 +179,164 @@ scale with candidate count $|C(i)|$ rather than $n$ when paired with an index at
 - **Inherited selection cost:** `memory-interface-v6-disagreement-pilot` (`12,880 s` wall, `24,223` worker CPU s),
   `memory-interface-v6-checkpoint-diagnostics` (`668 s` CPU), `memory-interface-v6-51row-decomp` (`9.6 s` CPU), plus
   earlier `v1–v6` costs recorded in their reports.
+
+---
+
+## Results (ran 2026-11-29)
+
+- **Run:** `NFI_DEVICE=cuda EV_WORKERS=2 /data/venvs/sri-cuda/bin/python -m experiments.memory_interface_v6_disagreement_contract`
+- **Hardware & timing:** NVIDIA GeForce GTX 1650 (4 GB), 2 workers, **`23,526.6 s` wall (`6.54 h`)**, `45,203.9` worker
+  CPU s (`304–306 MiB` peak CUDA memory per worker, `4.25–4.28 GiB` peak RSS).
+- **Provenance:** revision `6e4c8c2846ae49c466f3f802bb34c808b9c771f4` (`runner_sha256` and `contract_sha256` match HEAD
+  exactly; `dirty_including_untracked` recorded `true` in `-runtime.json` solely because the script writes
+  `reports/memory-interface-v6-disagreement-contract.json.gz` immediately before invoking `git status --porcelain`).
+  Uncompressed scientific JSON SHA-256: `8b4c920400d567c8546953ba511cbb7aa51f310d2023a3cabc492791432b207a`. All 10/10
+  checkpoints in `runs/memory-interface-v6-disagreement-contract/states/` verified against their recorded SHA-256s.
+- **Reports:** [scientific JSON](../reports/memory-interface-v6-disagreement-contract.json.gz),
+  [runtime JSON](../reports/memory-interface-v6-disagreement-contract-runtime.json).
+
+### Decision
+
+**`views3` (`linPoE-mix`, `3.40 MB`) — only arm confirmed** (Decision Rule 2).
+
+`views3` passes Readings 1 and 2 decisively: `5/5` seeds `general`, `40/40` unions at `f = 0.8`, `1.0000` depth-8 map
+and depth-3 set `B2-inter` chains with `0` misses across all `4.39M` positives, and a **`+0.1495`** paired gain over
+`base` on 51-row `perm` (`0.7709 → 0.9204`), winning **`5/5` fresh seeds** (`+0.056` to `+0.244`). `peer-ind`
+(`peer-PoE`, `4.59 MB`) passes Reading 1 cleanly (`5/5` `general`, `40/40` unions, `0` false abstentions at `f = 0.8`)
+but **fails Reading 2** (`+0.0246` paired mean gain `< +0.03`, winning only `3/5` seeds). Neither arm passes Reading 3
+because per-row IoU gating ($\tau_{\text{IoU}} = 0.35$) over-abstains across multi-hop `perm` chains even though
+relation-level IoU cleanly separates learned from unlearned families.
+
+`views3` (`lin_0, nl, lin_1` with 3-way Fixed Share and exact-`B2-inter` `linPoE-mix` readout, `3.40 MB`, zero `Snap`)
+becomes the permanent Step 3 core.
+
+### Frozen readings summary (fresh seeds `556–560`)
+
+| Reading | `base` (`mix`, `2.30 MB`) | **`views3` (`linPoE-mix`, `3.40 MB`)** | `peer-ind` (`peer-PoE`, `4.59 MB`) |
+|---|---:|---:|---:|
+| **R1: `general` seeds** (bar `≥ 4/5`) | `4/5` (`s559` fails: `perm/set` F1 `0.454`) | **`5/5`** | **`5/5`** |
+| **R1: 819 chains pass** (bar `≥ 4/5`) | `5/5` (`1.0000 / 1.0000`) | **`5/5`** (`1.0000 / 1.0000`) | **`5/5`** (`1.0000 / 1.0000`) |
+| **R1: min 819 mean diff vs. `base`** (bar `≥ −0.01`) | `0.0000` | **`−2.5e-8`** (`0.0000`) | **`0.0000`** |
+| **R1: `B2-inter` misses (`f = 0.05 + 0.8`)** (bar `0`) | `0 / 4,387,288` | **`0 / 4,385,858`** | **`0 / 4,360,177`** |
+| **R1: 819 false-abstain rate ($\tau = 0.35$)** (bar `≤ 0.02`) | `0.0000` | **`0.0128`** (`0.0000` on `4/5` seeds) | **`0.0000`** |
+| **R1 pass** | yes | **yes** | **yes** |
+| **R2: 51-row `perm` mean** | `0.7709` | **`0.9204`** | `0.7955` |
+| **R2: per-seed `556–560`** | `0.645, 0.880, 0.829, 0.670, 0.830` | **`0.879, 0.936, 0.960, 0.914, 0.913`** | `0.812, 0.910, 0.908, 0.548, 0.799` |
+| **R2: gain vs. `base` (wins/5)** (bar `≥ +0.03`, `≥ 4/5`) | `0.0000` (`0/5`) | **`+0.1495`** (`5/5`: `+0.234, +0.056, +0.130, +0.244, +0.083`) | `+0.0246` (`3/5`: `+0.167, +0.030, +0.079, −0.122, −0.031`) |
+| **R2 pass** | — | **yes** | **no** |
+| **Confirmed (R1 ∧ R2)** | — | **YES** | **no** |
+| **R3: mixed 51-row chain FP reduction** (bar `≥ 70%`) | — | **`94.0%`** (pass) | **`99.2%`** (pass) |
+| **R3: pure-`perm` 51-row chain retention** (bar `≥ 85%`) | — | `47.2%` (fail) | `40.3%` (fail) |
+| **R3 pass** | — | **no** | **no** |
+| **Ungated unlearned 51-row fp/row** | `4.75` | `4.61` (`linPoE-mix`) / `2.51` (`poe3`) | `1.48` (`peer-PoE`) / `0.63` (`peer-veto`) |
+
+### Per-family 5-seed means (untold rows)
+
+At **`f = 0.05` (51 told rows)**:
+
+| Arm / readout | `perm/m` | `perm/s` | `perm` mean | `par/m` | `par/s` | `cond/m` | `cond/s` | `class` | `ball` | `order` | unl fp/row |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `base` / `mix` *(primary)* | `0.861` | `0.680` | `0.7709` | `0.017` | `0.000` | `0.168` | `0.003` | `0.989` | `1.000` | `0.991` | `4.75` |
+| `base` / `poe_views` *(diag)* | `0.874` | `0.689` | `0.7813` | `0.022` | `0.001` | `0.177` | `0.004` | `0.990` | `1.000` | `0.992` | `1.91` |
+| **`views3` / `linPoE-mix`** *(primary)* | **`0.943`** | **`0.898`** | **`0.9204`** | `0.025` | `0.000` | **`0.266`** | `0.006` | `0.989` | `1.000` | `0.994` | `4.61` |
+| `views3` / `mix3` *(diag)* | `0.938` | `0.899` | `0.9182` | `0.023` | `0.000` | `0.258` | `0.006` | `0.989` | `1.000` | `0.993` | `4.98` |
+| `views3` / `poe3` *(diag)* | `0.946` | `0.911` | `0.9284` | `0.030` | `0.001` | `0.268` | `0.007` | `0.989` | `1.000` | `0.993` | `2.51` |
+| `peer-ind` / `peer-PoE` *(primary)* | `0.955` | `0.636` | `0.7955` | `0.028` | `0.001` | `0.234` | `0.003` | `1.000` | `1.000` | `0.994` | `1.48` |
+| `peer-ind` / `peer-fallback` *(diag)* | `0.971` | `0.560` | `0.7652` | `0.038` | `0.001` | `0.292` | `0.004` | `0.990` | `1.000` | `0.989` | `0.96` |
+| `peer-ind` / `peer-veto` *(diag)* | `0.917` | `0.530` | `0.7234` | `0.022` | `0.001` | `0.205` | `0.004` | `0.990` | `1.000` | `0.989` | `0.63` |
+| `peer-ind` / `peer1` *(diag, alone)* | `0.910` | `0.457` | `0.6832` | `0.018` | `0.000` | `0.206` | `0.002` | `1.000` | `1.000` | `0.990` | `6.29` |
+
+At **`f = 0.8` (819 told rows)**: every arm reads `1.000` across all 9 families except `parity/set` `0.999` on `base`
+and `views3` (`1.000` on `peer-ind`); all three arms pass **`40/40` unions** (`≥ 0.95`, minimum union exact `0.990` on
+`s558 rel 15` for `base`/`views3`, `1.000` for `peer-ind`).
+
+### Why `views3` won all 5 seeds while `peer-ind` failed Reading 2
+
+The mechanism is visible in the per-seed `perm/set` (`rels 12, 17`) routing weights at 51 rows:
+
+| Seed | `base` `perm/m / perm/s` | `base` `w_nl[12, 17]` | `views3` `linPoE-mix` | `views3` `w_nl[12, 17]` | `peer-ind` `peer-PoE` | `peer1` alone (`p1 w_nl[12, 17]`) |
+|---|---|---|---|---|---|---|
+| `556` | `0.812 / 0.478` | `0.932, 0.056` | **`0.932 / 0.827`** | `0.027, 0.047` | `0.929 / 0.695` | `0.893 / 0.698` (`0.012, 0.022`) |
+| `557` | `0.940 / 0.820` | `0.040, 0.013` | **`0.948 / 0.924`** | `0.027, 0.009` | `0.987 / 0.834` | `0.976 / 0.502` (`0.243, 0.030`) |
+| `558` | `0.795 / 0.863` | `0.024, 0.022` | **`0.959 / 0.961`** | `0.016, 0.015` | `0.928 / 0.888` | `0.824 / 0.559` (`0.025, 0.112`) |
+| `559` | `0.874 / 0.466` *(F1 `0.454`)* | `0.053, 0.310` | **`0.899 / 0.929`** | `0.036, 0.013` | `0.957 / 0.139` | `0.911 / 0.088` (`0.972, 0.032`) |
+| `560` | `0.884 / 0.776` | `0.049, 0.028` | **`0.977 / 0.849`** | `0.011, 0.020` | `0.973 / 0.624` | `0.945 / 0.437` (`0.035, 0.062`) |
+
+1. **`views3` eliminates the `lin → nl` routing collapse completely:** across all `10/10` `(seed, perm/set)` pairs,
+   `views3` held `w_nl ≤ 0.047` (vs. `base` collapsing to `w_nl = 0.932` on `s556 rel 12` and `0.310` on `s559 rel 17`).
+   Because two independent linear views (`lin_0, lin_1`) compete alongside `nl` inside a **single 3-way prequential
+   Fixed Share router**, whenever one linear view stumbles early on a 2-branch `perm/set`, Fixed Share shifts weight to
+   the *other* linear view rather than panicking into `nl`. Even on seeds where `base` did *not* collapse (`557, 558,
+   560`), `views3` gained `+0.056` to `+0.130` by combining the two linear views in logit space.
+2. **Equal-weight `peer-PoE` is vulnerable to a collapsed peer:** `peer-ind` combines Peer 0 and Peer 1 with fixed
+   `0.5 / 0.5` weights. When Peer 1 collapsed onto `nl` on `s559` (`p1 w_nl[12] = 0.972`, `perm/set = 0.088`) or
+   stumbled on `s560` (`perm/set = 0.437`), fixed 50/50 averaging let Peer 1 veto Peer 0's true positives (`s559`
+   `perm/set` dropped from `0.466` to `0.139`, pulling `peer-ind` `−0.122` below `base`). On `perm/map` alone — where
+   neither peer collapsed — `peer-ind` actually edged out `views3` (`0.955` vs. `0.943`).
+
+### Multi-hop chains, `B2-inter`, and Reading 3 diagnosis
+
+**819-row chains (`f = 0.8`, 5-seed mean, zero retries, no `Snap`):**
+
+| Arm (`B2-inter` readout) | map d8 exact | set d3 F1 | d1 checks (map / set) | `B2` `parity` cand (map / set) | 819 IoU-gated abstain |
+|---|---:|---:|---:|---:|---:|
+| `base` (`mix`) | `1.0000` | `1.0000` | `1.00 / 2.00` | `1.00 / 2.00` | — |
+| **`views3` (`linPoE-mix`)** | **`1.0000`** | **`1.0000`** | **`1.02 / 2.12`** | **`1.08 / 2.00`** | `0.0128` (`0.0000` on `4/5` seeds) |
+| `peer-ind` (`peer-PoE`) | `1.0000` | `1.0000` | `1.00 / 2.00` | `1.00 / 2.01` | `0.0000` |
+
+Note on `views3`'s `0.0128` 819-row false abstention: `4/5` seeds had `0.0000`; all false abstentions occurred on
+`s557` (`0.051` map / `0.077` set), specifically on `r5` (`w = [0.490, 0.451, 0.059]`) and `r14`
+(`w = [0.875, 0.115, 0.010]`), where `lin_0` solved the relation while `lin_1` had near-zero Fixed Share weight yet
+still participated unweighted in `IoU(C_{lin0}, C_{lin1})`.
+
+**51-row chains (`f = 0.05`, 5-seed mean):**
+
+| Arm & mode | pure-`perm` map d4 exact (fp) | pure-`perm` set d2 F1 (fp) | mixed map d4 fp (ab_l / ab_u) | mixed set d2 fp (ab_l / ab_u) |
+|---|---:|---:|---:|---:|
+| `base` ungated | `0.561` (`0.82`) | `0.700` (`2.95`) | `5.05` (`0.00 / 0.00`) | `18.88` (`0.00 / 0.00`) |
+| **`views3` ungated** | **`0.785`** (`0.25`) | **`0.929`** (`0.48`) | `3.98` (`0.00 / 0.00`) | `19.98` (`0.00 / 0.00`) |
+| `views3` IoU-gated ($\tau=0.35$) | `0.283` (`0.05`) | `0.554` (`0.09`) | **`0.06`** (`0.27 / 0.75`) | **`1.10`** (`0.29 / 0.72`) |
+| `peer-ind` ungated | `0.819` (`0.13`) | `0.713` (`1.11`) | `0.75` (`0.00 / 0.00`) | `4.88` (`0.00 / 0.00`) |
+| `peer-ind` IoU-gated ($\tau=0.35$) | `0.302` (`0.04`) | `0.371` (`0.11`) | **`0.05`** (`0.25 / 0.75`) | **`0.04`** (`0.55 / 0.95`) |
+
+Two clear findings for Step 3:
+1. **Huge ungated 51-row multi-hop gain for `views3`:** without any gating, `views3` lifts 51-row pure-`perm` chains
+   from `0.561 → 0.785` (`+0.224`, map depth 4) and `0.700 → 0.929` (`+0.229`, set depth 2 F1), cutting pure-`perm`
+   chain FPs `3.3×` (`0.82 → 0.25`) and `6.1×` (`2.95 → 0.48`).
+2. **Why Reading 3 failed (per-row vs. per-relation gating):** Per-row IoU gating at $\tau = 0.35$ slashed mixed
+   51-row chain FPs by **`94.0%`** (`views3`) and **`99.2%`** (`peer-ind`), passing the `≥ 70%` FP bar easily.
+   However, per-row candidate IoU abstained on `26–37%` of individual learned `perm` hops (`views3`), and compounding
+   `(1 − 0.26)^4 ≈ 0.30` across 4 hops reduced pure-`perm` retention to `47.2%` (`peer-ind`: `40.3%`, bar `≥ 85%`).
+   Yet **relation-level mean candidate IoU** at 51 rows cleanly separates every learned family from every unlearned
+   family with zero supervision:
+   - `views3` 5-seed mean `candidate_iou_lin`: learned **`perm/map = 0.693, perm/set = 0.561, class = 0.981, ball = 1.000, order = 0.957`**
+     vs. unlearned **`parity/map = 0.146, parity/set = 0.133, cond/map = 0.240, cond/set = 0.128`**; `unlearned_vs_learned`
+     AUROC (`peer_u_max`) **`0.929`** (vs. `0.871` single-head negative margin; `peer-ind`: `0.845` vs. `0.819`).
+   - Within-`perm` row-level error-detection AUROC (`peer_u_max` vs. single-head negative margin): `views3` `0.810 / 0.779`
+     (margin `0.805 / 0.893`); `peer-ind` `0.898 / 0.811` (margin `0.525 / 0.547`).
+   - Implication for Step 3: epistemic abstention on 51-row chains should gate **per-relation** (e.g., running mean
+     candidate IoU of relation $r$, or relation-level `U_max`) rather than raw per-row hop IoU.
+
+### Prediction check vs. frozen hypotheses
+
+- **Reading 1 (`5/5` seeds, `0` `B2-inter` misses, `1.000` 819-row chains):** confirmed for `views3` and `peer-ind`
+  (`base` unexpectedly missed `general` on `s559` with `perm/set` F1 `0.454`, scoring `4/5` rather than `5/5`).
+- **Reading 2:** `views3` **exceeded** the predicted `+0.05` to `+0.12` band (`+0.1495`, `5/5` wins). `peer-ind`
+  **refuted** the hypothesis that equal-weight `peer-PoE` would confirm reliably (`+0.0246`, `3/5` wins) because a
+  single collapsed peer vetoes the good peer under fixed 50/50 averaging.
+- **Reading 3:** the FP-reduction prediction held (`94.0%` / `99.2%`), while per-row hop retention failed (`47.2%` /
+  `40.3%` vs. `≥ 85%`) due to multi-hop compounding of per-row abstentions.
+
+### Measured computation breakdown
+
+10 coupled GPU jobs on NVIDIA GeForce GTX 1650 (2 workers, `48,000` updates per subfit):
+
+| Fraction | `views3` stage (`base + lin1`) wall | `peer1` stage (`= base` cost) wall | `eval` wall | Coupled job total wall |
+|---|---:|---:|---:|---:|
+| `f = 0.05` (5 seeds) | `2,474 s` (`2,324–2,651 s`) | `1,633 s` (`1,490–1,706 s`) | `11.2 s` | `4,118 s` (`4,042–4,274 s`) |
+| `f = 0.8` (5 seeds) | `3,124 s` (`2,027–3,417 s`*) | `1,783 s` (`894–2,111 s`*) | `11.3 s` | `4,919 s` (`2,931–5,532 s`*) |
+
+\*Seed `560` at `f = 0.8` ran unshared at the tail of the 2-worker queue (`2,027 s` `views3`, `894 s` `peer1`, `2,931 s`
+total). Total wall: **`23,526.6 s` (`6.54 h`)**, matching the `6.5–7.0 h` pre-run estimate. `views3` training time is
+`~1.5–1.7×` `base` (`3.40 MB` vs. `2.30 MB`, smaller than `base + 1 Snap` at `5.75 MB`) and saves `~1.0–1.5 h` per
+5-seed run relative to `peer-ind` (`~2.0×` `base`, `4.59 MB`).

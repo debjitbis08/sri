@@ -74,3 +74,28 @@ The next research line is the user's choice. Open directions this line leaves be
 - chains at small told counts;
 - an index for the snap read at larger n;
 - connecting the interface to the relational testbed or to the consolidation work.
+
+---
+
+## Addendum — post-v6 architecture upgrade (2026-11-29)
+
+Following the [zero-training checkpoint diagnostics](memory-interface-v6-checkpoint-diagnostics.md), the
+[built-in peer disagreement pilot](memory-interface-v6-disagreement-pilot.md), and the 5-seed
+[built-in peer disagreement confirmation contract](memory-interface-v6-disagreement-contract.md) (fresh seeds
+`556–560`, `6.54 h` GPU), the core memory-interface architecture is upgraded and simplified before Step 3:
+
+- **Co-trained `Snap` retired; `CompiledView` + `B2-inter` adopted.** Every head already exposes its own exact
+  candidate proposer via `CompiledView` (`B2-inter`), achieving **`0` misses** across all `4.39M` positives on seeds
+  `556–560`, `1.0000` depth-8 map and depth-3 set chains at `f = 0.8`, and `1.02 / 2.12` d1 pair checks/row with zero
+  retries and no separate proposer network.
+- **`views3` (`lin_0, nl, lin_1` with 3-way Fixed Share and exact-`B2-inter` `linPoE-mix`, `3.40 MB`) confirmed as the
+  permanent core** (smaller than `base + 1 Snap` at `5.75 MB`, cheaper than `peer-ind` at `4.59 MB`). On fresh seeds
+  `556–560`:
+  - `5/5` `general` (vs. `base` `4/5`), `40/40` unions at `f = 0.8`, `0.0000` regression at `f = 0.8`;
+  - 51-row `perm` mean lifted **`0.7709 → 0.9204`** (`+0.1495`, winning **`5/5`** seeds; `perm/map 0.943`, `perm/set
+    0.898`), eliminating the `lin → nl` routing collapse (`w_nl ≤ 0.047` on `10/10` `perm/set` pairs);
+  - 51-row ungated pure-`perm` chains lifted **`0.561 → 0.785`** (map d4 exact) and **`0.700 → 0.929`** (set d2 F1).
+- **Open for Step 3:** relation-level (rather than per-row) candidate-IoU abstention for mixed 51-row chains
+  (relation-level IoU cleanly separates learned `0.56–1.00` from unlearned `0.13–0.24`, AUROC `0.929`, whereas naive
+  per-row hop gating at $\tau = 0.35$ cut mixed FPs `94.0%` at the cost of `47.2%` pure-`perm` multi-hop retention),
+  plus the three Step 3 tracks in [architecture and next directions §5](architecture-and-next-directions.md).
