@@ -1,0 +1,115 @@
+{
+  "command": "/home/debjit/code/sri/experiments/memory_interface_v6_track2a_contract.py",
+  "contract_sha256": "a289d2118901e4d2d439adf774fb50053c2f079faf8ad4f3dea6214fe748aacf",
+  "dirty_including_untracked": true,
+  "environment": {
+    "blas_note": "NumPy/OpenBLAS default multi-threading enabled for matmuls (reflected in process CPU > wall)",
+    "device": "cpu",
+    "dtype_params": "float32",
+    "dtype_readout": "float64",
+    "numpy": "2.5.4",
+    "platform": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "torch": "2.14.1+cpu",
+    "torch_cpu_threads": 1
+  },
+  "git_rev": "c367ba2f3c9b626b38c708d47f78cb880e319f07",
+  "scientific_json_sha256": "9a3376f5b20a8354edb7eebec20c23da01132a2ac030c1e4c0a519cb26519d57",
+  "script_sha256": "9c9ebb81f4482c0285647d60d383d04850077a337c5ed2578490dc3a54aae5ff",
+  "seeds": [
+    556,
+    557,
+    558,
+    559,
+    560
+  ],
+  "smoke": false,
+  "study": "memory-interface-v6-track2a-contract",
+  "timing": {
+    "noniso_wall_seconds": [
+      20.35291841207072,
+      19.980328528909013,
+      20.474460717989132,
+      20.248483084142208,
+      20.300860620103776
+    ],
+    "peak_cuda_bytes": null,
+    "peak_cuda_reason": "CPU-only zero-training evaluation",
+    "peak_rss_kib": 2883300,
+    "peak_rss_mib": 2815.72265625,
+    "per_seed": {
+      "s556": {
+        "load_f0.05_wall": 12.93891926901415,
+        "load_f0.8_wall": 14.03951982408762,
+        "regimes_wall": {
+          "f05_learnable12": 41.79378239507787,
+          "f05_no_order10": 35.98430096497759,
+          "f08_all26": 24.587444197852165,
+          "f08_ball1_sym": 1.4748418920207769,
+          "f08_no_order": 12.091779116075486,
+          "f08_perm_only": 3.083397385198623
+        },
+        "seed_total_cpu": 1132.169042572,
+        "seed_total_wall": 146.31552605889738
+      },
+      "s557": {
+        "load_f0.05_wall": 12.99210097687319,
+        "load_f0.8_wall": 13.806999139953405,
+        "regimes_wall": {
+          "f05_learnable12": 39.8738717099186,
+          "f05_no_order10": 35.383646328002214,
+          "f08_all26": 24.92728998302482,
+          "f08_ball1_sym": 1.3932908619754016,
+          "f08_no_order": 12.2806616560556,
+          "f08_perm_only": 3.1329412481281906
+        },
+        "seed_total_cpu": 1107.346582875,
+        "seed_total_wall": 144.1187378480099
+      },
+      "s558": {
+        "load_f0.05_wall": 12.66959364595823,
+        "load_f0.8_wall": 13.769624493084848,
+        "regimes_wall": {
+          "f05_learnable12": 39.40954217384569,
+          "f05_no_order10": 34.72062353184447,
+          "f08_all26": 24.15344927390106,
+          "f08_ball1_sym": 1.4799745590426028,
+          "f08_no_order": 11.667666321154684,
+          "f08_perm_only": 3.0189764460083097
+        },
+        "seed_total_cpu": 1086.8895822480004,
+        "seed_total_wall": 141.20696983090602
+      },
+      "s559": {
+        "load_f0.05_wall": 13.105017472989857,
+        "load_f0.8_wall": 14.134885423118249,
+        "regimes_wall": {
+          "f05_learnable12": 39.279247094877064,
+          "f05_no_order10": 34.63098417012952,
+          "f08_all26": 24.24641541694291,
+          "f08_ball1_sym": 1.443222712026909,
+          "f08_no_order": 11.877437517978251,
+          "f08_perm_only": 3.0116573749110103
+        },
+        "seed_total_cpu": 1085.243536514,
+        "seed_total_wall": 142.07127274503
+      },
+      "s560": {
+        "load_f0.05_wall": 12.993551059160382,
+        "load_f0.8_wall": 13.698850586079061,
+        "regimes_wall": {
+          "f05_learnable12": 40.26333692902699,
+          "f05_no_order10": 36.07554095215164,
+          "f08_all26": 24.299623244907707,
+          "f08_ball1_sym": 1.5241416208446026,
+          "f08_no_order": 12.343946767039597,
+          "f08_perm_only": 3.14258742518723
+        },
+        "seed_total_cpu": 1109.083463557,
+        "seed_total_wall": 144.66992752393708
+      }
+    },
+    "total_cpu_seconds": 6563.813501782,
+    "total_wall_seconds": 820.3789970318321
+  }
+}

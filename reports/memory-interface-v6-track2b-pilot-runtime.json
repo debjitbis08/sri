@@ -1,0 +1,46 @@
+{
+  "command": "/home/debjit/code/sri/experiments/memory_interface_v6_track2b_pilot.py",
+  "dirty_including_untracked": true,
+  "environment": {
+    "cpu_threads": 4,
+    "device": "cpu",
+    "dtype_params": "float32",
+    "numpy": "2.5.4",
+    "platform": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "torch": "2.14.1+cpu"
+  },
+  "git_rev": "c367ba2f3c9b626b38c708d47f78cb880e319f07",
+  "scientific_json_sha256": "b3b099cfae3f0406d8352616e09f1a5623e90a479925e0f739261762322c2838",
+  "script_sha256": "cad72cc779ce229f9ff3418a966561e219ba979469d5e8a8c1667767326d9801",
+  "seed": 520,
+  "smoke": false,
+  "study": "memory-interface-v6-track2b-pilot",
+  "timing": {
+    "load_f0.8_wall": 10.816738368943334,
+    "peak_cuda_bytes": null,
+    "peak_cuda_reason": "CPU-only compact pair-encoder study",
+    "peak_rss_kib": 3298124,
+    "peak_rss_mib": 3220.82421875,
+    "total_cpu_seconds": 330.26200766000005,
+    "total_wall_seconds": 82.86549709783867,
+    "train_wall_by_regime": {
+      "T1_xor": {
+        "on_demand_pair_net": 9.47280469792895,
+        "sym_sum_pair": 8.877572173019871
+      },
+      "T2_mod_add": {
+        "on_demand_pair_net": 9.771996584022418,
+        "sym_sum_pair": 9.157935823081061
+      },
+      "T3_dihedral": {
+        "on_demand_pair_net": 9.792285842821002,
+        "sym_sum_pair": 9.239830868085846
+      },
+      "T4_decomposable": {},
+      "T5_episodic_random": {
+        "on_demand_pair_net": 9.768484241096303
+      }
+    }
+  }
+}

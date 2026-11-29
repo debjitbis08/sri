@@ -547,10 +547,25 @@ Following the [mathematical review](architecture-math-review.md) of the initial 
      (iii) working-memory slate saturation ($m \in \{16, 32, 64\}$): `0.9974` S1 orbit recall at `78,167×` fewer bit ops / `961×` CPU wall
      speedup vs. $N = 1{,}024$ (`0.8313` exact where `parity` orbits hit length `65 > 64`), `1.000` vs. `0.048`/`0.000` bidirectional
      vs. one-sided seeding at d6/d8 on `r12/r17`, and `1.0000` Horn precision with `≤ 0.00004` order transitivity violations on `r24/r25`.
-   - **Track 2 — Event/pair reification & cross-domain analogy:** test sparse/on-demand vs. full sort-product pair nodes
-     (accounting for the $\Theta(N^2)$ cost vs. missing-witness trade-off in §4.2) for non-decomposable higher-arity
-     relations, and cross-domain relation matching with explicit $\operatorname{Aut}$ orbit ceilings and thresholded
-     graph containment baselines ($C_{rst}$).
+   - **Track 2 — Event/pair reification & cross-domain analogy:**
+     - **Track 2a (`done`, `REJECTED` on pilot-frozen `‖M_r x‖`/WL bars — `crst_full` + `soft_align_graph_only` wins `5/5`; `13.67 min` CPU on `556–560`):**
+       [pilot](memory-interface-v6-track2a-pilot.md) and [confirmation contract](memory-interface-v6-track2a-contract.md) tested
+       unlabelled relation + entity alignment across independently trained, secretly permuted `views3` vs. `views1` worlds
+       (`|cos(E^A, E^B)| ≈ 0.08`). Fresh seeds refuted adding `‖M_r x‖` profiles (which drifted across seeds and hurt relation
+       matching `0.900 → 0.867` / `0.920 → 0.760`) and brittle discrete WL (shattered on a single `s558` `f = 0.8` edge flip),
+       while showing **100% feature-free `crst_full` + `soft_align_graph_only` (Sinkhorn/IsoRank)** achieves `1.000` relation
+       matching at `f = 0.8` (`0.900–0.920` at `f = 0.05`), **`1.0000` zero-anchor entity alignment on `5/5` seeds** across both
+       `f = 0.8` and noisy order-free `f = 0.05`, `100%` of exact `Aut`-orbit ceilings on symmetric `perm_only` (`0.500 → 1.000`
+       from 1 anchor) and `ball1`, and **`5/5` non-isomorphic world rejection (`AUROC = 1.0000`)**.
+     - **Track 2b (`done`, `CONFIRMED` — `17/17` bars PASS on `5/5` fresh seeds `556–560`; `6.15 min` CPU):**
+       [pilot](memory-interface-v6-track2b-pilot.md) and [confirmation contract](memory-interface-v6-track2b-contract.md) confirmed
+       ordered multiplicative pair binding (`BilinearPairNet`, `1.12 MB` = `480×` smaller than `536.9 MB` $\Theta(N^2)$ pair table)
+       over frozen `views3` entity codes trained on `0.78%` of $N^2$: `1.000 / 1.000` $\pi_1 / \pi_2$ projection recovery,
+       `1.0000` (`XOR`), `0.9981` (`mod-1024 add`), `0.9815` (non-abelian $D_{512}$, beating orderless `sym_sum_pair` `0.3408`),
+       `0.965–1.000` 2-step unobserved composition, `0.854–1.000` inverse queries, and `0.998–1.000` Track 1c+2b conjunctive
+       ternary CSPs using `121` on-demand pair nodes (`8,666×` fewer than $N^2$), while confirming both §4.2 scope boundaries
+       (`T4_decomposable`: `1.000` binary F1 with `0` pair nodes; `T5_episodic_random`: `0.001` on-demand unseen vs. `1.000` sparse
+       observed-event storage).
    - **Track 3 — Multi-factor sparse-reader check ([direction review §C1](direction-review.md#c1-settle-whether-the-pressure-survives-more-than-one-factor)):**
      since $S_d$ symmetry does not rule out spontaneous specialisation (§4.2), run the small 2-factor check before
      deciding whether `sparse48` belongs at the sensory-to-core boundary.

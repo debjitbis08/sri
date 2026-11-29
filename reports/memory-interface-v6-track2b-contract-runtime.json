@@ -1,0 +1,61 @@
+{
+  "command": "/home/debjit/code/sri/experiments/memory_interface_v6_track2b_contract.py",
+  "contract_sha256": "9b62d9bca708f9355672bcc9c951e749dcd7e2d3ac39f76f8b2c12d6f0e62958",
+  "dirty_including_untracked": true,
+  "environment": {
+    "cpu_threads": 4,
+    "device": "cpu",
+    "dtype_params": "float32",
+    "numpy": "2.5.4",
+    "platform": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "torch": "2.14.1+cpu"
+  },
+  "git_rev": "c367ba2f3c9b626b38c708d47f78cb880e319f07",
+  "scientific_json_sha256": "e41f955c404db471b0b3dfbc7a9950187d2d42e2022c6f2a0faafca30d4262a5",
+  "script_sha256": "000300df1a70131e61b36357fb000a2c9452c2f129c2bb28cde6e86617ba1954",
+  "seeds": [
+    556,
+    557,
+    558,
+    559,
+    560
+  ],
+  "smoke": false,
+  "study": "memory-interface-v6-track2b-contract",
+  "timing": {
+    "peak_cuda_bytes": null,
+    "peak_cuda_reason": "CPU-only compact pair-encoder confirmation",
+    "peak_rss_kib": 1915796,
+    "peak_rss_mib": 1870.89453125,
+    "per_seed": {
+      "s556": {
+        "load_wall": 4.602562919957563,
+        "seed_total_cpu": 295.798495836,
+        "seed_total_wall": 74.21448840899393
+      },
+      "s557": {
+        "load_wall": 4.391055528074503,
+        "seed_total_cpu": 304.08789334100004,
+        "seed_total_wall": 76.24822011007927
+      },
+      "s558": {
+        "load_wall": 4.280888319015503,
+        "seed_total_cpu": 289.012218201,
+        "seed_total_wall": 72.49211903405376
+      },
+      "s559": {
+        "load_wall": 4.439764200011268,
+        "seed_total_cpu": 290.3151795780001,
+        "seed_total_wall": 72.81664065411314
+      },
+      "s560": {
+        "load_wall": 4.293114572064951,
+        "seed_total_cpu": 288.5541892829999,
+        "seed_total_wall": 72.37123167701066
+      }
+    },
+    "total_cpu_seconds": 1468.46944016,
+    "total_wall_seconds": 368.79116954794154
+  }
+}
