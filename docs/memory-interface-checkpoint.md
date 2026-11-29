@@ -101,3 +101,24 @@ Following the [zero-training checkpoint diagnostics](memory-interface-v6-checkpo
   probability-disagreement `peer_u_max` AUROC is `0.929` — relation-level gating is an untested hypothesis requiring
   per-relation overlap and gated-chain checks), plus the three Step 3 tracks in
   [architecture and next directions §5](architecture-and-next-directions.md).
+- **Step 3 / Track 1 confirmation update (2026-11-29):** Zero-training confirmation on the 5 fresh `views3` + `B2-inter`
+  seeds `556–560` ([pilot](memory-interface-v6-track1-pilot.md), [contract and results](memory-interface-v6-track1-contract.md),
+  `10.46 min` CPU) returned **`PARTIAL_F08_CONFIRMED`**:
+  - **`f = 0.8` Track 1 engine confirmed on `5/5` seeds (`0` `B2-inter` forward/converse misses):** Pohl bidirectional
+    search (`1.0000` valid / `0.0000` false proofs, `13×–31×` fewer checks than forward BFS), op-lazy cost-ordered
+    search on all 26 relations (`1.0000` valid, `0.0000` dense-rel shortcuts, `60.8` pair checks, `27.8 ms/query` live
+    CPU), and `mitm_oe` / `mitm_mdl` combinator induction (`1.000` F1 across all 6 combinator classes at $m \ge 2$ told
+    rows and `0.992` at $m = 5$ positive-only pairs, `0.000` unrepresentable false accepts, `61×` fewer candidates than
+    naive enumeration).
+  - **`f = 0.05` gating finding & follow-up:** the frozen primary gate `rel_piou_top2` failed R1/R3/R4-`f0.05` (its `w_nl ≥ 0.75`
+    bypass leaked 1–2 unlearned relations/seed while unweighted IoU rejected `perm/set` relations rescued by one linear
+    view on `s556`/`s559`), whereas pre-registered comparator **`v3_margin_pos`** (`linPoE-mix` mean positive logit
+    $\ge 2.71$, frozen from seed `520`) passed **all R1 bars on `5/5` seeds (`260/260` = `100.0%` separation across
+    `f = 0.05` and `f = 0.8`, `99.87%` mixed FP reduction, `100.0%` pure-`perm` retention, `0.0000` 819-row false
+    abstention)** while 2-view `base_margin_pos` failed (`0.862` acc). In a targeted ablative follow-up on `556–560`
+    ([51-row follow-up](memory-interface-v6-track1-f05-margin-followup.md), `2.92 min` CPU; not an independent
+    fresh-seed confirmation of $\tau = 2.71$), wiring `B4`/`C5` to `v3_margin_pos` (`129/130` at `f = 0.05`, `130/130`
+    at `f = 0.8` via `1.73 s` live `m_probe = 256` probe) closed R3 on `5/5` seeds — reaching **`0.963` valid / `0.028`
+    fp at d3** and **`0.869` valid / `0.131` fp at d4** with exact two-queue `margin_bidir` ($\beta = 4.0$) — and lifted
+    C5 to **`0.903` F1** ($m = 5$ pair MDL) and `0.859 / 0.852` ($m = 3 / 10$ told rows, `0.826` at $m = 5$ due to
+    `4/5 = 0.80` quantization abstention, `0.000` unrepresentable false accepts).
