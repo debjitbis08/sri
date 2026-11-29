@@ -1,0 +1,42 @@
+{
+  "command": "/home/debjit/code/sri/experiments/memory_interface_v6_track1b_contract.py --part combine",
+  "dirty_including_untracked": true,
+  "environment": {
+    "cpu_threads": 4,
+    "device": "cpu (eval) + NVIDIA GeForce GTX 1650 (W1 views3 training)",
+    "dtype_params": "float32",
+    "numpy": "2.5.4",
+    "platform": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "torch": "2.14.1+cpu"
+  },
+  "git_rev": "23c7e1bfb5f821805b6d7eab67ae9391f3ed751b",
+  "max_rss_kb": 341784,
+  "scientific_json_sha256": "488c24b921c5edc6f2bb938e7d995060e442325c9c6ff8e81e8784ee3c1d1eee",
+  "script_sha256": "73b4e2aa54474c66be73931fbd38ffb5acd5c1f8f78e82a23191a61478575133",
+  "study": "memory-interface-v6-track1b-contract",
+  "timing": {
+    "w1_eval_cpu_seconds": 5905.024869196,
+    "w1_eval_wall_seconds": 1547.5492411248852,
+    "w1_gpu_f0.20_wall_seconds": {
+      "s561": 769.5584995250683,
+      "s562": 769.7773326111492,
+      "s563": 769.7424758889247
+    },
+    "w1_gpu_f0.8_wall_seconds": {
+      "s561": 791.49993889709,
+      "s562": 793.3843429679982,
+      "s563": 790.2092741709203,
+      "s564": 779.7054213040974,
+      "s565": 779.6635339430068
+    },
+    "w1_gpu_total_wall_seconds": 6243.540819308255,
+    "w1_s561_live_latency": {
+      "live_vs_cached_discrepancy": 0,
+      "ms_per_live_b2_node_expand": 3.735208692960441,
+      "ms_per_live_dhat_batch8": 0.17670324615513286
+    },
+    "w2_eval_cpu_seconds": 8198.937455782001,
+    "w2_eval_wall_seconds": 2160.446861395845
+  }
+}

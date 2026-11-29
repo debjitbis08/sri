@@ -1,0 +1,29 @@
+{
+  "command": "/home/debjit/code/sri/experiments/memory_interface_v6_track1b_pilot.py --part all",
+  "dirty_including_untracked": true,
+  "environment": {
+    "cpu_threads": 4,
+    "device": "cpu",
+    "dtype_params": "float32",
+    "numpy": "2.5.4",
+    "platform": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "torch": "2.14.1+cpu"
+  },
+  "git_rev": "23c7e1bfb5f821805b6d7eab67ae9391f3ed751b",
+  "max_rss_kb": 5670024,
+  "scientific_json_sha256": "408bb6d35d56983b0d0b444f922066f1ce5798196db4a2285035dc24bc515ea2",
+  "script_sha256": "7bfb4aff924bb72d2879bef3554ec7639f9de26e19ca64305a216973b85bea12",
+  "seed": 520,
+  "study": "memory-interface-v6-track1b-pilot",
+  "timing": {
+    "total_cpu_seconds": 3836.6022811430003,
+    "total_wall_seconds": 1001.101486917818,
+    "w1_live_latency": {
+      "live_vs_cached_discrepancy": 0,
+      "ms_per_live_b2_node_expand": 3.71667232674857,
+      "ms_per_live_dhat_batch8": 0.18901817655811706
+    },
+    "w1_views3_train_gpu_wall": 782.7301872579847
+  }
+}

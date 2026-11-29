@@ -529,12 +529,20 @@ Following the [mathematical review](architecture-math-review.md) of the initial 
      combinator induction over $\{\text{id}, \cdot^{-1}, ;, \cup, \cap, \setminus, (\cdot)^*\}$; targeted 51-row
      `v3_margin_pos` + `margin_bidir` follow-up recorded in [51-row follow-up](memory-interface-v6-track1-f05-margin-followup.md)
      (`2.92 min` CPU; fresh-seed confirmation of $\tau = 2.71$ remains open).
-   - **Track 1b — Guided backtracking & hierarchical search at scale (next scaling step for search; §3.1):**
-     move beyond uninformed $O(b^{L/2})$ BFS on a **higher-diameter structured world** ($L \approx 8\text{–}20$) by
-     combining (i) operator-general hindsight distance/progress guidance $\hat{d}(E_u, E_b)$ and `‖M_r x‖` applicability
-     filtering, (ii) linear-space heuristic backtracking (IDA* / RBFS / DFBnB, compared against bounded-width beam /
-     weighted A* and bidirectional heuristic baselines, accounting for graph transpositions), and (iii) utility-pruned
-     macro-operators plus coarse state abstractions with top-down `B2-inter` refinement and backtracking.
+   - **Track 1b — Guided backtracking, zero-shot operators, macros & hierarchies at $L = 8\text{–}20$ (`done`, `REJECTED` — `9/14` sub-bars passed; `1.73 h` GPU + `61.8 min` CPU across fresh `W1 561–565` & `W2a/W2b 556–560`):**
+     [pilot](memory-interface-v6-track1b-pilot.md) and [confirmation contract](memory-interface-v6-track1b-contract.md) evaluated
+     state-only bilinear `DistanceMLP` (`0.662 MB`, pure symmetric 28-round DeepCubeA DAVI, raw rollout buffer discarded)
+     paired with bounded-memory `IDA*-TT` (`C_TT ∈ {32, 64, 128}`), `WA*`, `RBFS`, `DFBnB`, symbolic macros, auto-discovered
+     quotients, and Track 1c+1b intensional goals. Confirmed (`9/14`): `−65%` to `−89%` DAVI MAE reduction vs. HER; `Z_1024`
+     `ida_tt64_w1.5` (`0.996` valid, `0.000` inv, `11.7×` speedup & `15.3×` less RAM vs. `bidir_pohl`, `3.49×` less RAM than
+     `WA*`); zero-shot held-out shortcut transfer (`W1` `1.76×`/`7.89×`; `Z_1024` `WA*` `16.2×`); Minton macro blowup (`5.47×`)
+     and utility pruning (`0` macros kept on `5/5` seeds); `5/5` auto-discovered `same_room (16)` quotient; `−92.7%` false proofs
+     on noisy `D_512` raw (`valid 0.012 → 0.912`) and `−95.1%` on `W1 f = 0.20` via margin step costs `1 + β softplus(τ − m)`;
+     and `0.33×` expander negative control (`W2b`). Crucially, the 3 W1 validity misses (`R1.6`, `R2.4`, `R3.1`) revealed
+     **adversarial false-shortcut amplification at $L = 16\text{–}20$**: just `2–4` false `f = 0.8` diagonal edges (`0.05%` FP
+     at `0.9979` F1) poisoned `13.0%` of uninformed `bidir_pohl` paths and `5.3–8.0%` of guided/hierarchical paths—proving
+     margin-weighted step costs are required for long-horizon neural search even at `0.998` single-hop F1 (while `D_512` `IDA*`
+     missed `R1.5`/`R2.2` speedups on `s556`'s `0.9737` `PairNet` even as `WA*1.5` hit `1.000` valid on `5/5` seeds).
    - **Track 1c — Non-search constraint contraction & working-memory saturation (`done`, `PARTIAL` — `26/28` sub-bars passed; `6.64 min` CPU on fresh seeds `556–560`):**
      [pilot](memory-interface-v6-track1c-pilot.md) and [confirmation contract](memory-interface-v6-track1c-contract.md) confirmed
      (i) `f = 0.8` selectivity-ordered AC-3 + pointwise `CompiledView` + MRV split (`mac_selective`): `1.0000` exact across `1,200`
