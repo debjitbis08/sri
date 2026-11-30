@@ -1,0 +1,43 @@
+{
+  "bit_exact": true,
+  "command": "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 PYTHONPATH=. .venv/bin/python experiments/phase_f_pilot.py",
+  "environment": {
+    "env_threads": {
+      "MKL_NUM_THREADS": "1",
+      "NUMEXPR_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1"
+    },
+    "numpy": "2.5.4",
+    "os": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+    "peak_cuda_bytes": null,
+    "peak_cuda_reason": "CPU-only execution",
+    "python": "3.12.3",
+    "torch": "2.14.1+cpu",
+    "torch_num_threads": 1
+  },
+  "git": {
+    "dirty": true,
+    "revision": "2f6289d3a9a1b7477eff9cdbfafb1f7a51fd7137"
+  },
+  "peak_rss_convention": "Linux ru_maxrss (KiB -> MiB), single process",
+  "peak_rss_mib": 327.6,
+  "phase_wall_seconds": {
+    "F1_wall_s": 2.9564,
+    "F2_wall_s": 0.8284,
+    "F3_wall_s": 0.2782,
+    "F4_wall_s": 0.1033,
+    "det_replay_wall_s": 3.7014
+  },
+  "process_cpu_seconds_total": 7.7966,
+  "schema_version": "phase_f_pilot_runtime_v1",
+  "scientific_report": "reports/phase-f-pilot.json.gz",
+  "scientific_report_sha256": "9f5fa70690e7220d6e51d9075abd75a963a0e6950cad48a7c9baa1b51919b3b1",
+  "source_hashes": {
+    "phase-f-precontract-design.md": "22d4df200c206f266757dd155fe097c0eff117df0d40b81d6b4d0b78f2b0e5be",
+    "phase_f_core.py": "2b67f43e4f200be59f8146318be1a031f541babd1123273e66f5f291a3b536e7",
+    "phase_f_pilot.py": "437961fb0bf14f8375b4f5bd6852ac8b0811596e897780834a0f1d460aeb0c64",
+    "test_phase_f_core.py": "d7042c397b22b555abd46fab74df2e7cbf3fd75e591f0b863327c2bf079ed1bf"
+  },
+  "wall_seconds_total": 7.8762
+}

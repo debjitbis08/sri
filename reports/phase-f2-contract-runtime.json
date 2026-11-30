@@ -1,0 +1,63 @@
+{
+  "aggregate_worker_cpu_seconds": 10.2545,
+  "bit_exact": true,
+  "command": "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 PYTHONPATH=. .venv/bin/python experiments/phase_f2_contract.py --seeds 661 662 663 664 665 --workers 5",
+  "det_replay_wall_seconds": 1.3448,
+  "environment": {
+    "numpy": "2.5.4",
+    "os": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+    "peak_cuda_bytes": null,
+    "peak_cuda_reason": "CPU-only execution",
+    "python": "3.12.3",
+    "torch": "2.14.1+cpu",
+    "torch_num_threads": 1,
+    "workers": 5
+  },
+  "git": {
+    "dirty": true,
+    "revision": "2f6289d3a9a1b7477eff9cdbfafb1f7a51fd7137"
+  },
+  "max_worker_peak_rss_mib": 320.69,
+  "per_worker_timing": [
+    {
+      "cpu_s": 1.8297,
+      "peak_rss_mib": 272.11,
+      "seed": 661,
+      "wall_s": 1.965
+    },
+    {
+      "cpu_s": 1.782,
+      "peak_rss_mib": 272.59,
+      "seed": 662,
+      "wall_s": 1.9186
+    },
+    {
+      "cpu_s": 1.7767,
+      "peak_rss_mib": 273.46,
+      "seed": 663,
+      "wall_s": 1.9116
+    },
+    {
+      "cpu_s": 1.7742,
+      "peak_rss_mib": 272.03,
+      "seed": 664,
+      "wall_s": 1.9092
+    },
+    {
+      "cpu_s": 1.8289,
+      "peak_rss_mib": 273.18,
+      "seed": 665,
+      "wall_s": 1.9571
+    }
+  ],
+  "schema_version": "phase_f2_contract_runtime_v1",
+  "scientific_report": "reports/phase-f2-contract.json.gz",
+  "scientific_report_sha256": "8a97a7b68b943ae19a264b954097bad322f58f16b6d07ab75f12d2e01ce17a60",
+  "source_hashes": {
+    "phase-f2-contract.md": "4bb6cdd8a035fa314739368217a45557e323805b12f944fa657f2f8e9f4afd87",
+    "phase_f2_contract.py": "1f06b117ef3137e5a07190cf8e9e137903539ea2a3e31dc0898d8b34cbbb30d0",
+    "phase_f_core.py": "2b67f43e4f200be59f8146318be1a031f541babd1123273e66f5f291a3b536e7",
+    "phase_f_datasets.py": "0f418f4514ef453f9a0ec0ae402ad3510b1808fbced208e21f597dde9a30c32e"
+  },
+  "wall_seconds_total": 3.4063
+}

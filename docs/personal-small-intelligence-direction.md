@@ -1,6 +1,6 @@
 # Small, Knowledge-Light Personal Intelligence: North-Star Direction
 
-**Status:** Research direction note, 2026-11-29 (updated 2026-11-30 with §2.8 expansion: [continuous, hybrid, and functional entities](continuous-hybrid-and-functional-entities-notes.md), §2.9 provenance/source trust, §8 uncommitted candidate suggestions from sibling repo `../relweblearner`, Phases A–E synthetic closures, and §5.1 / Phase F sequencing decision: `D → E → Real Child World`, now ready for **Phase F**). **Not a frozen contract or an implemented architecture.**  
+**Status:** Research direction note, 2026-11-29 (updated 2026-11-30 with §2.8 expansion: [continuous, hybrid, and functional entities](continuous-hybrid-and-functional-entities-notes.md), §2.9 provenance/source trust, §8 uncommitted candidate suggestions from sibling repo `../relweblearner`, Phases A–E synthetic closures, §5.1 / Phase F sequencing decision: `D → E → Real Child World`, and [Phase F real-world integration & benchmark direction](phase-f-real-world-integration-direction.md)). **Not a frozen contract or an implemented architecture.**  
 **Scope:** Articulates the long-term target system, how it connects to the post-`v6` relational-core tracks in [architecture and next directions](architecture-and-next-directions.md), the controlled synthetic specification phases (`A–E`), and the subsequent transition into developmental, child-scale real-world grounding (`Phase F`).
 
 Evidence tags follow repository convention ([literature review](literature-review.md)):
@@ -271,6 +271,9 @@ Each phase should remain small, CPU-friendly, contract-driven, and accompanied b
   3. **Rung E3 (Unknown-Physics Relational Push-T & assembly):** `< 5 MB` hybrid core vs. parameter-matched trajectory-cloning baselines across unseen off-center CoM/friction shifts, moving relational goals, obstacle-induced contact-face switching (§2.5/§2.6), and swapped pusher tools (§2.1).
 
 ### Phase F — Developmental Real-World ("Child World") Grounding *(Post-Phase E)*
+
+> Full integration, anti-smuggling ingestion & benchmark note: [Phase F real-world integration & benchmark direction](phase-f-real-world-integration-direction.md).
+
 - **Why child-scale real-world data first (`[derived, hypothesis]`):** Rather than jumping directly to adult enterprise APIs or encyclopedic web dumps—which conflate surface string conventions and encyclopedic scale with intelligence (§1.2)—real-world validation starts with **learning like a child**. A child's world stays small (`~300–1,000` everyday objects, properties, relations, and physical affordances) and CPU-native while breaking every synthetic crutch of Phases A–E:
   1. **Non-bijective hierarchies & asymmetric DAGs:** heavy hub fan-in (`100` objects $\to$ `animal`), taxonomic/part-whole trees (`is_a`, `has_part`), and transitive orders (`bigger_than`, `inside`) instead of balanced permutations or finite groups;
   2. **Pervasive exceptions & overgeneralization recovery:** learning broad defaults (*birds fly*, *four-legged animals are dogs*) and refining exceptions from direct play or caregiver correction (*penguins swim*, *bats are not birds*, *whales are not fish*), testing `A4` context-splitting, `C2` multi-valued testimony, and `D` Gate 2 updates on real categories;
