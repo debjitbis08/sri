@@ -43,7 +43,13 @@ from __future__ import annotations
 
 from collections import deque
 from dataclasses import dataclass, field
+import json
 import math
+import os
+from pathlib import Path
+import platform
+import resource
+import subprocess
 from typing import Any, Literal
 
 import numpy as np
@@ -2305,3 +2311,170 @@ class UnifiedCoreV0:
             + out["phase_e_fibers_and_lie"]
         )
         return out
+
+
+# =============================================================================
+# 11. Shared Exact Bayes Crowd LLR & Computation-Reporting Runtime Helper
+# =============================================================================
+
+
+def score_binary_crowd_bayes_llr(
+    bocpd: PC.BoundedBOCPDTracker,
+    dep: LureAwareSourceDependenceTracker | None,
+    ann_ids: list[int],
+    row_votes: np.ndarray | list[int] | tuple[int, ...],
+    *,
+    copy_weight: float = 1.5,
+    prior_log_odds: float = 0.0,
+) -> tuple[float, int]:
+    """Compute exact Dawid & Skene (1979) Bayes log-likelihood ratio over binary crowd votes.
+
+    Uses BOCPD-tracked class-conditional sensitivity `s1 = P(v=1 | y=1)` (bucket 1) and
+    specificity `s0 = P(v=0 | y=0)` (bucket 0), weighted by `1 / (1 + copy_weight * avg_copy)`
+    from `LureAwareSourceDependenceTracker`. Summing likelihood ratios (instead of posterior
+    log-odds) avoids `A`-fold double-counting of the probed sample's class prior.
+    """
+    n_ann = len(ann_ids)
+    lo_total = float(prior_log_odds)
+    for ai, aid in enumerate(ann_ids):
+        v = int(row_votes[ai])
+        s1 = max(0.05, min(0.95, float(bocpd.p_hat(aid, 1, optimistic=False))))
+        s0 = max(0.05, min(0.95, float(bocpd.p_hat(aid, 0, optimistic=False))))
+        lo = math.log(s1 / (1.0 - s0)) if v == 1 else math.log((1.0 - s1) / s0)
+        if dep is not None and n_ann > 1:
+            peers = [ann_ids[aj] for aj in range(n_ann) if aj != ai and int(row_votes[aj]) == v]
+            avg_copy = sum(dep.copy_prob(aid, pj) for pj in peers) / max(1.0, float(len(peers)))
+            w_eff = 1.0 / (1.0 + float(copy_weight) * avg_copy)
+        else:
+            w_eff = 1.0
+        lo_total += w_eff * lo
+    return lo_total, (1 if lo_total >= 0.0 else 0)
+
+
+def _detect_blas_backend() -> str:
+    try:
+        cfg = np.__config__.show("dicts")  # type: ignore[call-arg]
+        blas_info = cfg.get("Build Dependencies", {}).get("blas", {})
+        name = blas_info.get("name")
+        if name:
+            return str(name)
+    except Exception:
+        pass
+    return "unknown"
+
+
+def _default_git_info() -> dict[str, Any]:
+    try:
+        rev = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+        dirty = bool(subprocess.check_output(["git", "status", "--porcelain"], text=True).strip())
+        return {"revision": rev, "dirty": dirty}
+    except Exception:
+        return {"revision": None, "dirty": None}
+
+
+def write_runtime_report(
+    runtime_path: Path,
+    *,
+    schema_version: str,
+    command: str,
+    seeds: list[int],
+    seed_policy: str,
+    source_hashes: dict[str, str | None],
+    scientific_report: Path | str,
+    scientific_report_sha256: str,
+    bit_exact: bool,
+    wall_seconds_total: float,
+    aggregate_worker_cpu_seconds: float | None,
+    det_replay_wall_seconds: float | None,
+    per_worker_timing: list[dict[str, Any]],
+    workers: int,
+    workload_counters: dict[str, Any] | None = None,
+    numeric_dtype: str = "float32/float64",
+    git_info: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Write a computation-reporting compliant `-runtime.json` per `docs/computation-reporting.md`.
+
+    Always records environment versions, BLAS/PyTorch thread pinning, explicit `peak_cuda_bytes: null`
+    with reason on CPU-only runs, per-worker timing, RSS platform convention distinguishing parent vs.
+    worker peaks, and explicit workload counters (never substituting zero for unavailable fields).
+    """
+    rss_raw = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    # Linux reports ru_maxrss in KiB; macOS reports bytes.
+    is_darwin = platform.system().lower() == "darwin"
+    parent_peak_rss_mib = round(rss_raw / (1024.0 * 1024.0) if is_darwin else rss_raw / 1024.0, 2)
+    rss_convention = (
+        "macOS ru_maxrss in bytes converted to MiB; max_worker_peak_rss_mib is max over individual workers, distinct from parent_peak_rss_mib"
+        if is_darwin
+        else "Linux ru_maxrss in KiB converted to MiB; max_worker_peak_rss_mib is max over individual workers, distinct from parent_peak_rss_mib"
+    )
+    worker_rss_vals = [float(w["peak_rss_mib"]) for w in per_worker_timing if w.get("peak_rss_mib") is not None]
+    max_worker_rss = round(max(worker_rss_vals), 2) if worker_rss_vals else None
+
+    cuda_avail = bool(torch.cuda.is_available())
+    peak_cuda_bytes = int(torch.cuda.max_memory_allocated()) if cuda_avail else None
+    peak_cuda_reason = "CUDA active" if cuda_avail else "CPU-only execution"
+
+    default_counters: dict[str, Any] = {
+        "executed_fits": None,
+        "candidates_scored": None,
+        "independent_examples": None,
+        "optimizer_steps": None,
+        "solver_iterations": None,
+        "convergence_failures": None,
+        "inference_calls": None,
+        "unavailable_reason": "Caller did not instrument this counter; null recorded per computation-reporting.md",
+    }
+    if workload_counters:
+        default_counters.update(workload_counters)
+
+    payload: dict[str, Any] = {
+        "schema_version": schema_version,
+        "command": command,
+        "seeds": list(seeds),
+        "seed_policy": seed_policy,
+        "git": git_info if git_info is not None else _default_git_info(),
+        "source_hashes": dict(source_hashes),
+        "scientific_report": str(scientific_report),
+        "scientific_report_sha256": scientific_report_sha256,
+        "bit_exact": bool(bit_exact),
+        "environment": {
+            "python": platform.python_version(),
+            "numpy": np.__version__,
+            "torch": torch.__version__,
+            "os": platform.platform(),
+            "cpu_machine": platform.machine(),
+            "cpu_count_logical": os.cpu_count(),
+            "numeric_dtype": numeric_dtype,
+            "blas_backend": _detect_blas_backend(),
+            "blas_threads": {
+                "OPENBLAS_NUM_THREADS": os.environ.get("OPENBLAS_NUM_THREADS"),
+                "OMP_NUM_THREADS": os.environ.get("OMP_NUM_THREADS"),
+                "MKL_NUM_THREADS": os.environ.get("MKL_NUM_THREADS"),
+                "NUMEXPR_NUM_THREADS": os.environ.get("NUMEXPR_NUM_THREADS"),
+            },
+            "torch_num_threads": int(torch.get_num_threads()),
+            "workers": int(workers),
+            "peak_cuda_bytes": peak_cuda_bytes,
+            "peak_cuda_reason": peak_cuda_reason,
+        },
+        "wall_seconds_total": round(float(wall_seconds_total), 4),
+        "aggregate_worker_cpu_seconds": (
+            round(float(aggregate_worker_cpu_seconds), 4)
+            if aggregate_worker_cpu_seconds is not None
+            else None
+        ),
+        "det_replay_wall_seconds": (
+            round(float(det_replay_wall_seconds), 4)
+            if det_replay_wall_seconds is not None
+            else None
+        ),
+        "per_worker_timing": list(per_worker_timing),
+        "rss_convention": rss_convention,
+        "parent_peak_rss_mib": parent_peak_rss_mib,
+        "max_worker_peak_rss_mib": max_worker_rss,
+        "workload_counters": default_counters,
+    }
+    runtime_path = Path(runtime_path)
+    runtime_path.parent.mkdir(parents=True, exist_ok=True)
+    runtime_path.write_text(json.dumps(payload, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+    return payload

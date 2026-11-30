@@ -31,6 +31,9 @@ KUPERMAN_CSV = Path("data/phase_f/kuperman-aoa/en.aoa.csv")
 VIRTUAL_TOOLS_ORIG_DIR = Path("data/phase_f/tool-games/environment/Trials/Original")
 VIRTUAL_TOOLS_VAL_DIR = Path("data/phase_f/tool-games/environment/Trials/Validation")
 
+VISUAL_RELATIONS: tuple[str, ...] = ("has_color", "size_shape", "has_part")
+TARGET_PHYSICAL_RELATIONS: tuple[str, ...] = ("made_of", "tactile")
+
 # Exact broad domain groupings for evaluation / refutation ground truth only
 # (NEVER passed to the agent as domain_id or type labels!).
 ANIMAL_SPECIES: dict[str, set[str]] = {
@@ -304,6 +307,152 @@ def load_modality_partitioned_cslb(pz_vis: int = 24) -> dict[str, Any]:
         "z_vis": z_vis_map,
         "pz_vis": pz_eff,
     }
+
+
+def fit_visual_basis(
+    cslb_norms: dict[str, dict[str, dict[str, float]]],
+    seen_concepts: list[str],
+    *,
+    pz_vis: int = 24,
+    min_count: int = 3,
+) -> dict[str, Any]:
+    """Fit a strictly inductive (train-only) visual SVD basis on `seen_concepts` ONLY.
+
+    Zero unseen concepts and zero `made_of` / `tactile` target features ever enter
+    feature selection, `Z_mean`, or `np.linalg.svd`, eliminating even unsupervised
+    transductive PCA exposure on held-out concepts.
+    """
+    seen_sorted = sorted(set(seen_concepts))
+    if len(seen_sorted) < 2:
+        raise ValueError("fit_visual_basis requires at least 2 seen concepts.")
+
+    vis_counts: collections.Counter[tuple[str, str]] = collections.Counter()
+    for c in seen_sorted:
+        for r in VISUAL_RELATIONS:
+            for feat in cslb_norms.get(c, {}).get(r, {}):
+                vis_counts[(r, feat)] += 1
+
+    vis_feats = sorted([rf for rf, cnt in vis_counts.items() if cnt >= int(min_count)])
+    if not vis_feats:
+        vis_feats = sorted(vis_counts.keys())
+    # Hard anti-leakage assertion: strictly disjoint from target physical/material relations
+    assert all(r in VISUAL_RELATIONS for r, _ in vis_feats)
+    assert not any(r in TARGET_PHYSICAL_RELATIONS for r, _ in vis_feats)
+
+    v2col = {rf: i for i, rf in enumerate(vis_feats)}
+    Z_raw = np.zeros((len(seen_sorted), len(vis_feats)), dtype=np.float32)
+    for ci, c in enumerate(seen_sorted):
+        for r in VISUAL_RELATIONS:
+            for feat, pf in cslb_norms.get(c, {}).get(r, {}).items():
+                col = v2col.get((r, feat))
+                if col is not None:
+                    Z_raw[ci, col] = math.log1p(float(pf))
+
+    z_mean = Z_raw.mean(axis=0, keepdims=True).astype(np.float32)
+    Z_c = Z_raw - z_mean
+    _, _, Vt = np.linalg.svd(Z_c, full_matrices=False)
+    pz_eff = min(int(pz_vis), Vt.shape[0])
+    proj_basis = Vt[:pz_eff].T.astype(np.float32)
+    return {
+        "seen_concepts": tuple(seen_sorted),
+        "relations": VISUAL_RELATIONS,
+        "vis_feats": vis_feats,
+        "feat_to_col": v2col,
+        "z_mean": z_mean[0],
+        "proj_basis": proj_basis,
+        "pz_vis": pz_eff,
+    }
+
+
+def project_visual_concepts(
+    cslb_norms: dict[str, dict[str, dict[str, float]]],
+    concepts: list[str],
+    basis: dict[str, Any],
+) -> dict[str, np.ndarray]:
+    """Project any seen or unseen concepts through a frozen train-only `fit_visual_basis`."""
+    v2col: dict[tuple[str, str], int] = basis["feat_to_col"]
+    z_mean: np.ndarray = basis["z_mean"]
+    proj: np.ndarray = basis["proj_basis"]
+    rels: tuple[str, ...] = basis["relations"]
+    assert all(r in VISUAL_RELATIONS for r in rels)
+
+    out: dict[str, np.ndarray] = {}
+    for c in concepts:
+        raw_v = np.zeros(len(v2col), dtype=np.float32)
+        for r in rels:
+            for feat, pf in cslb_norms.get(c, {}).get(r, {}).items():
+                col = v2col.get((r, feat))
+                if col is not None:
+                    raw_v[col] = math.log1p(float(pf))
+        vec = (raw_v - z_mean) @ proj
+        nrm = float(np.linalg.norm(vec))
+        out[c] = (vec / max(nrm, 1e-6)).astype(np.float32)
+    return out
+
+
+def fit_concept_basis(
+    norms: dict[str, dict[str, dict[str, float]]],
+    seen_concepts: list[str],
+    *,
+    pz: int = 32,
+    min_count: int = 3,
+) -> dict[str, Any]:
+    """Fit a strictly inductive (train-only) multi-relation SVD basis on `seen_concepts` ONLY."""
+    seen_sorted = sorted(set(seen_concepts))
+    if len(seen_sorted) < 2:
+        raise ValueError("fit_concept_basis requires at least 2 seen concepts.")
+    feat_counts: collections.Counter[tuple[str, str]] = collections.Counter()
+    for c in seen_sorted:
+        for rname, fdict in norms.get(c, {}).items():
+            for feat in fdict:
+                feat_counts[(rname, feat)] += 1
+    kept_feats = sorted([rf for rf, cnt in feat_counts.items() if cnt >= int(min_count)])
+    if not kept_feats:
+        kept_feats = sorted(feat_counts.keys())
+    feat_to_col = {rf: i for i, rf in enumerate(kept_feats)}
+    Z_raw = np.zeros((len(seen_sorted), len(kept_feats)), dtype=np.float32)
+    for ci, c in enumerate(seen_sorted):
+        for rname, fdict in norms.get(c, {}).items():
+            for feat, pf in fdict.items():
+                col = feat_to_col.get((rname, feat))
+                if col is not None:
+                    Z_raw[ci, col] = math.log1p(float(pf))
+    z_mean = Z_raw.mean(axis=0, keepdims=True).astype(np.float32)
+    Z_c = Z_raw - z_mean
+    _, _, Vt = np.linalg.svd(Z_c, full_matrices=False)
+    pz_eff = min(int(pz), Vt.shape[0])
+    proj_basis = Vt[:pz_eff].T.astype(np.float32)
+    return {
+        "seen_concepts": tuple(seen_sorted),
+        "kept_feats": kept_feats,
+        "feat_to_col": feat_to_col,
+        "z_mean": z_mean[0],
+        "proj_basis": proj_basis,
+        "pz": pz_eff,
+    }
+
+
+def project_concepts(
+    norms: dict[str, dict[str, dict[str, float]]],
+    concepts: list[str],
+    basis: dict[str, Any],
+) -> dict[str, np.ndarray]:
+    """Project concepts through a frozen train-only `fit_concept_basis`."""
+    f2col: dict[tuple[str, str], int] = basis["feat_to_col"]
+    z_mean: np.ndarray = basis["z_mean"]
+    proj: np.ndarray = basis["proj_basis"]
+    out: dict[str, np.ndarray] = {}
+    for c in concepts:
+        raw_v = np.zeros(len(f2col), dtype=np.float32)
+        for rname, fdict in norms.get(c, {}).items():
+            for feat, pf in fdict.items():
+                col = f2col.get((rname, feat))
+                if col is not None:
+                    raw_v[col] = math.log1p(float(pf))
+        vec = (raw_v - z_mean) @ proj
+        nrm = float(np.linalg.norm(vec))
+        out[c] = (vec / max(nrm, 1e-6)).astype(np.float32)
+    return out
 
 
 def load_bluebirds() -> dict[str, Any]:

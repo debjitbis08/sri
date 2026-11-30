@@ -270,7 +270,7 @@ Each phase should remain small, CPU-friendly, contract-driven, and accompanied b
   2. **Rung E2 (1D/2D unknown-parameter hybrid mechanisms):** event-driven mode discovery vs. fixed-$\delta t$ rollout drift, 1–2 touch active sys-id of hidden parameters $\psi$, and idempotent stop/jig entities used as mechanical `snaps`;
   3. **Rung E3 (Unknown-Physics Relational Push-T & assembly):** `< 5 MB` hybrid core vs. parameter-matched trajectory-cloning baselines across unseen off-center CoM/friction shifts, moving relational goals, obstacle-induced contact-face switching (§2.5/§2.6), and swapped pusher tools (§2.1).
 
-### Phase F — Developmental Real-World ("Child World") Grounding *(Post-Phase E)*
+### Phase F — Developmental Real-World ("Child World") Grounding *(Closed on Tier A real-world child-scale benchmarks — 2026-11-30; [checkpoint](phase-f-boundary-checkpoint.md))*
 
 > Full integration, anti-smuggling ingestion & benchmark note: [Phase F real-world integration & benchmark direction](phase-f-real-world-integration-direction.md).
 
