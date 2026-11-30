@@ -1,7 +1,7 @@
 # Small, Knowledge-Light Personal Intelligence: North-Star Direction
 
-**Status:** Research direction note, 2026-11-29 (updated 2026-11-30 with §2.8 expansion: [continuous, hybrid, and functional entities](continuous-hybrid-and-functional-entities-notes.md), §2.9 provenance/source trust, and §8 uncommitted candidate suggestions from sibling repo `../relweblearner`). **Not a frozen contract or an implemented architecture.**  
-**Scope:** Articulates the long-term target system, how it connects to the nearly-complete post-`v6` relational-core tracks in [architecture and next directions](architecture-and-next-directions.md), and the phased path from static relational worlds to an interactive, tool-using, question-asking, continually consolidating personal model.
+**Status:** Research direction note, 2026-11-29 (updated 2026-11-30 with §2.8 expansion: [continuous, hybrid, and functional entities](continuous-hybrid-and-functional-entities-notes.md), §2.9 provenance/source trust, §8 uncommitted candidate suggestions from sibling repo `../relweblearner`, Phases A–C synthetic closures, and §5.1 / Phase F sequencing decision: `D → E → Real Child World`). **Not a frozen contract or an implemented architecture.**  
+**Scope:** Articulates the long-term target system, how it connects to the post-`v6` relational-core tracks in [architecture and next directions](architecture-and-next-directions.md), the controlled synthetic specification phases (`A–E`), and the subsequent transition into developmental, child-scale real-world grounding (`Phase F`).
 
 Evidence tags follow repository convention ([literature review](literature-review.md)):
 - **[read]**: measured in a linked report or results document in this repository;
@@ -226,21 +226,35 @@ The post-`v6` work is not a detour; most of its confirmed pieces map directly on
 
 Each phase should remain small, CPU-friendly, contract-driven, and accompanied by measured computation and byte-growth budgets per [computation reporting](computation-reporting.md).
 
-### Phase A — Minimal Unknown Environment & Active Probing
+### 5.1 Epistemic Scope & Sequencing Decision (`A–E` Synthetic Mechanistic Specs → `Phase F` Real Child World)
+
+**[read, derived]** Phases A–C closed with high solve rates (`0.97–1.00`) on fresh seeds (`581–625`), raising a legitimate generalization concern: **synthetic phases test control and epistemic laws under idealized interfaces, not real-world grounding.** Specifically, the synthetic benchmark harnesses currently absorb five hard real-world translation problems before the core sees an input:
+1. **Pre-packaged EVOI slates:** candidate hypotheses $H$, action utility/irreversibility matrices (`utilities`, `C_irrev`), and observation likelihoods are supplied by the task harness rather than constructed end-to-end from learned uncertainty and risk;
+2. **Cleanly fingerprinted tool boundaries:** opaque tools return distinct status enums over integer handles rather than sparse structured schemas or ambiguous failure outputs;
+3. **Uniform-error Sybil assumptions:** statistical copying detection (`Dong LLR` over $1/(V-1)$ uniform errors) has not yet faced correlated misconceptions among genuinely independent sources or paraphrased copies;
+4. **Pre-labeled `domain_id`s & immediate binary feedback:** reliability trackers (`BOCPD`) receive discrete domain indices and clean boolean outcomes rather than discovering failure subspaces from features and delayed consequences;
+5. **Pre-individuated entities & algebra-friendly graphs:** synthetic worlds favor balanced permutations, finite groups, and clean entity IDs, whereas performance already dipped whenever coverage grew sparse or non-algebraic (`51`-row `perm/set`, `A2` sparse $N = 1{,}024$, `C5` `R_alg = 0.8874`).
+
+**Sequencing rule (`D → E → Real Child World`, recorded 2026-11-30):**
+- **Do not redo Phases A–C piecemeal on real-world datasets.** Synthetic Phases A–E serve as controlled **"wind-tunnel" unit specifications** that isolate control/epistemic bugs and retire flawed mechanisms cleanly without dataset-noise confounds. Moreover, child-like learning across sessions cannot be tested coherently before **Phase D** (Two-Gate Consolidation) and **Phase E** (sensorimotor space, shape, and physical play) exist.
+- **Complete `Phase D → Phase E` on controlled synthetic worlds first**, explicitly labeling all Phase A–E results as mechanistic unit verifications rather than claims of real-world generalization.
+- **Immediately follow Phase E with `Phase F — Developmental Real-World ("Child World") Grounding`**, testing the full integrated `A–E` agent on simple, real-world child-learning data under strict anti-scaffolding rules (zero harness-supplied `belief`, `utilities`, `domain_id`, or custom error enums).
+
+### Phase A — Minimal Unknown Environment & Active Probing *(Closed on synthetic unit benchmarks — 2026-11-30; [checkpoint](phase-a-boundary-checkpoint.md))*
 - **Goal:** Move from passive tables to a small, partially observable interactive environment (e.g., an unknown relational graph / room-and-mechanism world where action effects and entity types are hidden at episode start).
 - **Test:** Can the small core actively choose probes to identify unknown relations/transitions in far fewer steps than random exploration, reuse structural analogy (Track 2a) across unseen environments, and **temporarily set aside a working habit** to probe an alternative path and reconcile a hidden exception or shortcut with its earlier model?
 
-### Phase B — Tools as Learnable Operators
+### Phase B — Tools as Learnable Operators *(Closed on synthetic unit benchmarks — 2026-11-30; [checkpoint](phase-b-boundary-checkpoint.md))*
 - **Goal:** Give the agent a small bank of initially undocumented tools (e.g., query tools, stateful transforms, calculators, external key–value stores—including noisy, domain-limited, or stale ones) alongside an environment.
 - **Test:** Can the model learn each tool's relational interface and domain-specific reliability (§2.9) from a handful of calls, compose tools with environment actions to solve tasks it *cannot* solve from internal memory alone, and keep its own parameter size flat as external knowledge grows?
 
-### Phase C — Question-Asking, Provenance & Epistemic Control (Ask vs. Probe)
+### Phase C — Question-Asking, Provenance & Epistemic Control (Ask vs. Probe) *(Closed on synthetic unit benchmarks — 2026-11-30; [checkpoint](phase-c-boundary-checkpoint.md))*
 - **Goal:** Add an interactive user/oracle channel with an explicit cost per question, alongside reversible/risky environment probes and multiple external information sources of varying reliability, domain expertise, independence (echoed vs. independent), and trustworthiness (§2.9).
 - **Test:**
   - Evaluate all five question triggers (contradiction/source conflict, unfamiliarity, decision-relevant ambiguity, user-private preference, irreversibility). Measure task success vs. *questions asked* and *unnecessary questions*—verifying that the agent self-probes when cheap and asks specific, high-information questions when needed.
   - Evaluate **provenance & conflict resolution**: can the agent learn which sources to trust or distrust per domain, detect echoed copies of a single upstream source, resolve conflicts in favor of the better-grounded source without over-querying, and mark unresolved conflicts `disputed` for probing or user clarification?
 
-### Phase D — Two-Gate Consolidation & Bounded Personal Growth
+### Phase D — Two-Gate Consolidation & Bounded Personal Growth *(Closed on synthetic unit benchmarks — 2026-11-30; [checkpoint](phase-d-boundary-checkpoint.md))*
 - **Goal:** Run multi-session personal streams containing (i) recurring workflows/skills, (ii) one-off noise, (iii) explicitly taught user facts/preferences, and (iv) untrusted external reads plus occasional source retractions/drift.
 - **Test:** Measure:
   - **Skill compilation (Gate 1):** latency/search-step reduction on repeated tasks without Minton-style slowdown on unrelated tasks;
@@ -256,11 +270,22 @@ Each phase should remain small, CPU-friendly, contract-driven, and accompanied b
   2. **Rung E2 (1D/2D unknown-parameter hybrid mechanisms):** event-driven mode discovery vs. fixed-$\delta t$ rollout drift, 1–2 touch active sys-id of hidden parameters $\psi$, and idempotent stop/jig entities used as mechanical `snaps`;
   3. **Rung E3 (Unknown-Physics Relational Push-T & assembly):** `< 5 MB` hybrid core vs. parameter-matched trajectory-cloning baselines across unseen off-center CoM/friction shifts, moving relational goals, obstacle-induced contact-face switching (§2.5/§2.6), and swapped pusher tools (§2.1).
 
+### Phase F — Developmental Real-World ("Child World") Grounding *(Post-Phase E)*
+- **Why child-scale real-world data first (`[derived, hypothesis]`):** Rather than jumping directly to adult enterprise APIs or encyclopedic web dumps—which conflate surface string conventions and encyclopedic scale with intelligence (§1.2)—real-world validation starts with **learning like a child**. A child's world stays small (`~300–1,000` everyday objects, properties, relations, and physical affordances) and CPU-native while breaking every synthetic crutch of Phases A–E:
+  1. **Non-bijective hierarchies & asymmetric DAGs:** heavy hub fan-in (`100` objects $\to$ `animal`), taxonomic/part-whole trees (`is_a`, `has_part`), and transitive orders (`bigger_than`, `inside`) instead of balanced permutations or finite groups;
+  2. **Pervasive exceptions & overgeneralization recovery:** learning broad defaults (*birds fly*, *four-legged animals are dogs*) and refining exceptions from direct play or caregiver correction (*penguins swim*, *bats are not birds*, *whales are not fish*), testing `A4` context-splitting, `C2` multi-valued testimony, and `D` Gate 2 updates on real categories;
+  3. **Real correlated human perceptual/functional norms:** grounding multi-sense docking (`A3`) and `views3` on empirical human-elicited multimodal property norms (e.g., McRae / CSLB visual, tactile, auditory, and functional/action features) and developmental age-of-acquisition / caregiver interaction streams (WordBank / CHILDES) rather than orthogonal synthetic projections;
+  4. **Correlated errors & unlabeled domains:** multi-source testimony where genuinely independent informants share human misconceptions (stress-testing `C2` copying detection beyond uniform $1/(V-1)$ errors) and where domain reliability boundaries must be inferred rather than read from an integer `domain_id` (`B3`/`C3`);
+  5. **Coupled conceptual + physical play:** exercising discrete `A–D` alongside `E` (containers, sorting tools, block shapes, support/containment, and gentle physical probing) in one continuous developmental loop rather than siloed per-phase benchmarks.
+- **Test & strict anti-scaffolding rules (`[derived]`):**
+  - Run a multi-session **developmental curriculum** (`explore / play → use simple tools/containers → ask caregiver vs. test → consolidate across sessions`), never re-siloed into standalone A/B/C tasks.
+  - **Zero harness crutches:** the evaluation harness is forbidden from passing pre-built `belief` distributions, oracle `utilities` / `C_irrev` matrices, ground-truth `domain_id` buckets, or custom role-identifying error enums; the agent must construct candidate hypotheses, confidence margins, risk estimates, domain partitions, and alias/entity resolution strictly from its own learned representations.
+
 ---
 
 ## 6. Literature Review Checkpoints Before Freezing New Contracts
 
-Per [literature review](literature-review.md), before freezing any Phase A–E contract we must review primary sources and record shared findings in [prior work](prior-work.md) across:
+Per [literature review](literature-review.md), before freezing any Phase A–F contract we must review primary sources and record shared findings in [prior work](prior-work.md) across:
 1. **Active exploration & POMDP information gain** (Bayes-adaptive MDPs, active inference / expected free energy, curiosity-driven exploration, and cheap heuristics vs. exact VoI).
 2. **Active learning & asking for help** (query-by-committee, expected model change, value of information, selective prediction / abstention, and interactive task learning).
 3. **Tool learning & skill/option discovery** (options framework, macro-operator utility / Minton problem, library learning such as DreamCoder, and tool-use planning).
@@ -268,6 +293,7 @@ Per [literature review](literature-review.md), before freezing any Phase A–E c
 5. **Practice, variation & generalization phase transitions** (Schmidt's recall vs. recognition schema / variability of practice, version spaces & precondition learning, control funnels / quality-diversity, E-graphs / program equivalence, and grokking / MDL compression).
 6. **Hybrid systems, manipulation funnels, temporal networks & functional entity models** (Mason pushing mechanics, preimage backchaining & sequential funnels; Henzinger hybrid automata & TAMP; Allen interval algebra & Dechter–Meiri–Pearl Simple Temporal Networks; steerable/Lie-group operators & conditioned implicit SDFs; Yoneda/observable-algebra and active system-identification baselines; see [continuous, hybrid, and functional entities §6](continuous-hybrid-and-functional-entities-notes.md#6-primary-source-literature-checkpoints-before-any-phase-e-contract)).
 7. **Provenance, belief revision, multi-source truth discovery & epistemic vigilance** (Doyle TMS & de Kleer ATMS; Belnap 4-valued logic `B4`; AGM belief revision; Dawid–Skene & multi-source truth discovery with source-dependence/copying detection such as TruthFinder and Dong et al.; Jøsang Subjective Logic; semiring data provenance / W3C PROV; Sperber et al. epistemic vigilance; and data-vs.-instruction privilege separation / indirect prompt-injection defenses).
+8. **Developmental concept learning, human multimodal norms & correlated-error truth discovery (before Phase F)** (Rosch basic-level/prototype categories; Carey conceptual change & bootstrapping; Gelman / Keil taxonomic vs. thematic relations & non-monotonic exceptions; Xu & Tenenbaum Bayesian word learning; McRae / Devereux CSLB empirical multimodal property norms; Frank et al. WordBank & MacWhinney CHILDES; and multi-annotator truth discovery under correlated errors / item difficulty such as Whitehill et al. GLAD and hierarchical copying/bias models).
 
 ---
 

@@ -1,0 +1,38 @@
+{
+  "cpu_s": 33.2461,
+  "env": {
+    "cpu_count": 12,
+    "device": "cpu",
+    "numpy": "2.5.4",
+    "openblas_threads": "1",
+    "os": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+    "peak_cuda_bytes": null,
+    "peak_cuda_reason": "CPU-only study",
+    "python": "3.12.3",
+    "torch": "2.14.1+cpu",
+    "torch_num_threads": 1
+  },
+  "git": {
+    "dirty": true,
+    "revision": "adcffc881d0381814bbeb527c689db07ce64aaa0"
+  },
+  "peak_rss_mib": 364.05,
+  "phase_wall_s": {
+    "D1": 0.1859,
+    "D2": 0.9029,
+    "D3": 0.1995,
+    "D4": 3.8426,
+    "base_views3": 10.7902,
+    "determinism_check": 17.397
+  },
+  "scientific_report_path": "reports/phase-d-pilot.json.gz",
+  "scientific_sha256": "715a142916f607eb6db88016e0004deb59ab40d9cc5c8eca08dfb89d0b7e25e8",
+  "seed": 520,
+  "smoke": false,
+  "source_hashes": {
+    "phase_d_core.py": "bb46405e7c4bcfe52068038eace55e5acbe434f127138c768d53e3a04a3d883c",
+    "phase_d_pilot.py": "c7775980475ce44724e2fb8bb60b650466b44d174ceb641aa5c6a4e0c5e3fc0f"
+  },
+  "study": "phase_d_pilot",
+  "wall_s": 33.3244
+}

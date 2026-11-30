@@ -1,0 +1,97 @@
+{
+  "aggregate_worker_cpu_s": 128.4389,
+  "contract_sha256": "728e863252bf8817ca5b39ff21fcbc2e7964677b4096bb758b2b1365d5ca4119",
+  "env": {
+    "cpu_count": 12,
+    "device": "cpu",
+    "numpy": "2.5.4",
+    "openblas_threads": "1",
+    "os": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+    "peak_cuda_bytes": null,
+    "peak_cuda_reason": "CPU-only study",
+    "python": "3.12.3",
+    "torch": "2.14.1+cpu",
+    "torch_num_threads": 1
+  },
+  "git": {
+    "dirty": true,
+    "revision": "adcffc881d0381814bbeb527c689db07ce64aaa0"
+  },
+  "max_worker_peak_rss_mib": 346.87,
+  "parent_cpu_s": 15.8616,
+  "per_seed_runtime": {
+    "631": {
+      "cpu_s": 26.5057,
+      "peak_rss_mib": 345.4,
+      "phase_wall_s": {
+        "D3": 0.2132,
+        "D4": 7.6134,
+        "base_views3": 18.8024
+      },
+      "seed": 631,
+      "wall_s": 26.629
+    },
+    "632": {
+      "cpu_s": 25.9303,
+      "peak_rss_mib": 346.87,
+      "phase_wall_s": {
+        "D3": 0.2061,
+        "D4": 7.0611,
+        "base_views3": 18.7954
+      },
+      "seed": 632,
+      "wall_s": 26.0626
+    },
+    "633": {
+      "cpu_s": 25.3279,
+      "peak_rss_mib": 346.14,
+      "phase_wall_s": {
+        "D3": 0.2073,
+        "D4": 7.3427,
+        "base_views3": 17.8991
+      },
+      "seed": 633,
+      "wall_s": 25.4491
+    },
+    "634": {
+      "cpu_s": 25.3428,
+      "peak_rss_mib": 345.16,
+      "phase_wall_s": {
+        "D3": 0.2186,
+        "D4": 7.7258,
+        "base_views3": 17.5382
+      },
+      "seed": 634,
+      "wall_s": 25.4826
+    },
+    "635": {
+      "cpu_s": 25.3322,
+      "peak_rss_mib": 344.85,
+      "phase_wall_s": {
+        "D3": 0.2083,
+        "D4": 7.4673,
+        "base_views3": 17.7767
+      },
+      "seed": 635,
+      "wall_s": 25.4523
+    }
+  },
+  "scientific_report_path": "reports/phase-d2-contract.json.gz",
+  "scientific_sha256": "0a23c61b67dc77dde2ed9cae48aec100a093578a703462516bd9c893ee91060f",
+  "seeds": [
+    631,
+    632,
+    633,
+    634,
+    635
+  ],
+  "smoke": false,
+  "source_hashes": {
+    "phase_d2_contract.py": "b21732818245e060f29f59e60ad1193e30109c5b39735e5c1556a19b5e10f525",
+    "phase_d_core.py": "bb46405e7c4bcfe52068038eace55e5acbe434f127138c768d53e3a04a3d883c",
+    "phase_d_pilot.py": "c7775980475ce44724e2fb8bb60b650466b44d174ceb641aa5c6a4e0c5e3fc0f"
+  },
+  "study": "phase_d2_contract",
+  "wall_s": 44.9346,
+  "workers": 5
+}
