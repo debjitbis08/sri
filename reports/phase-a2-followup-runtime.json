@@ -1,0 +1,82 @@
+{
+  "aggregate_worker_cpu_seconds": 1742.2081263989999,
+  "bit_exact_wall_seconds": 58.29237127699889,
+  "environment": {
+    "blas_threads": {
+      "MKL_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1"
+    },
+    "device": "cpu",
+    "dtype": "float32",
+    "numpy": "2.5.4",
+    "os": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "torch": "2.14.1+cpu",
+    "torch_num_threads_per_worker": 1
+  },
+  "followup": "phase-a2-followup",
+  "git": {
+    "dirty": true,
+    "revision": "5e3848c092b8e742ff10754c877b4191c2e601e1"
+  },
+  "hashes_sha256": {
+    "phase-a2-followup.md": "69c36afc89e5042a9666d8e969e9a874bfd5be5969bd14394bcb150f17fd2473",
+    "phase_a2_followup.py": "2e8e2f61b460fe702ec6e6a7185a58825463052d94c16831d7ee5828337876d0",
+    "phase_a_core.py": "5d0cd315f53744591fbe1b0c11d58d2d9920a9e15108ac24a317dc3e4891913f"
+  },
+  "max_worker_peak_rss_mb": 416.4375,
+  "parent_cpu_seconds": 58.215934703,
+  "per_seed_runtime": {
+    "591": {
+      "a2_wall_seconds": 13.582140329992399,
+      "a3_wall_seconds": 328.6981963829603,
+      "seed": 591,
+      "worker_cpu_seconds": 342.226876857,
+      "worker_peak_rss_mb": 415.5,
+      "worker_wall_seconds": 342.2804320550058
+    },
+    "592": {
+      "a2_wall_seconds": 13.80876426002942,
+      "a3_wall_seconds": 335.54069139785133,
+      "seed": 592,
+      "worker_cpu_seconds": 349.28870372,
+      "worker_peak_rss_mb": 415.77734375,
+      "worker_wall_seconds": 349.3495585601777
+    },
+    "593": {
+      "a2_wall_seconds": 12.710711560910568,
+      "a3_wall_seconds": 335.3070237468928,
+      "seed": 593,
+      "worker_cpu_seconds": 347.962089989,
+      "worker_peak_rss_mb": 416.15234375,
+      "worker_wall_seconds": 348.01783775002696
+    },
+    "594": {
+      "a2_wall_seconds": 15.133681532926857,
+      "a3_wall_seconds": 335.8532817559317,
+      "seed": 594,
+      "worker_cpu_seconds": 350.923823944,
+      "worker_peak_rss_mb": 416.4375,
+      "worker_wall_seconds": 350.9870588609483
+    },
+    "595": {
+      "a2_wall_seconds": 13.957649276126176,
+      "a3_wall_seconds": 337.9081218088977,
+      "seed": 595,
+      "worker_cpu_seconds": 351.80663188899996,
+      "worker_peak_rss_mb": 415.28125,
+      "worker_wall_seconds": 351.8658550470136
+    }
+  },
+  "seeds": [
+    591,
+    592,
+    593,
+    594,
+    595
+  ],
+  "smoke": false,
+  "total_wall_seconds": 413.84254744905047,
+  "workers": 5
+}
