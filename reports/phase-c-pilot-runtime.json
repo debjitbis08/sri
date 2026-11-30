@@ -1,0 +1,47 @@
+{
+  "bit_exact": true,
+  "command": ".venv/bin/python -m experiments.phase_c_pilot --seed 520",
+  "environment": {
+    "blas_threads_env": {
+      "MKL_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1"
+    },
+    "device": "cpu",
+    "numpy": "2.5.4",
+    "peak_cuda_bytes": null,
+    "peak_cuda_reason": "CPU-only execution",
+    "platform": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "torch": "2.14.1+cpu",
+    "torch_num_threads": 1
+  },
+  "git": {
+    "dirty": true,
+    "revision": "700ff7a9fac25c3a15578c707a1ac105dd38aa64"
+  },
+  "hashes": {
+    "phase_c_core_sha256": "302393574ffca6042fb728520d85822616ef950ed128feba54a099a9602f8bbc",
+    "phase_c_pilot_sha256": "3f5b6b41cc1190c0601fd62009886c3bc8b8ccc6ea8d43061d75a57cf96657e8",
+    "phase_c_precontract_design_sha256": "1d5a0b1b4e8cbf9b45c202159d074dfbb55bd08e9426cab9457b314415ea234f",
+    "scientific_json_sha256": "989526a6bb29ea4671165ab4bac2d6170921196be2d01084e19e4c93d220b839",
+    "scientific_json_verified_on_readback": true
+  },
+  "peak_rss_mib": 349.98,
+  "seed_policy": {
+    "dev_pilot_seed": 520,
+    "fresh_confirmation_seeds_untouched": "611-620"
+  },
+  "study": "phase_c_pilot",
+  "timings": {
+    "phase_wall_seconds": {
+      "C1": 0.0181,
+      "C2": 0.1939,
+      "C3": 0.1034,
+      "C4": 0.0238,
+      "base_views3": 10.2888
+    },
+    "process_cpu_seconds": 10.551,
+    "wall_seconds": 10.6281
+  }
+}

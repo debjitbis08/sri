@@ -1,0 +1,108 @@
+{
+  "bit_exact": true,
+  "command": ".venv/bin/python -m experiments.phase_c2_contract --workers 5",
+  "contract": "phase_c2_contract",
+  "environment": {
+    "blas_threads_env": {
+      "MKL_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1"
+    },
+    "device": "cpu",
+    "numpy": "2.5.4",
+    "peak_cuda_bytes": null,
+    "peak_cuda_reason": "CPU-only execution",
+    "platform": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "torch": "2.14.1+cpu",
+    "torch_num_threads": 1,
+    "workers": 5
+  },
+  "git": {
+    "dirty": true,
+    "revision": "700ff7a9fac25c3a15578c707a1ac105dd38aa64"
+  },
+  "hashes": {
+    "frozen_contract_sha256": "0825cee3a439e29aa320d56ead22cef672c835c441c531037575a69fa29ec015",
+    "phase_c2_contract_py_sha256": "4b28b1b48bea8478ea68544e4e838e354def33925913c6cc7b70f874e5c63526",
+    "phase_c_core_sha256": "302393574ffca6042fb728520d85822616ef950ed128feba54a099a9602f8bbc",
+    "phase_c_pilot_sha256": "3f5b6b41cc1190c0601fd62009886c3bc8b8ccc6ea8d43061d75a57cf96657e8",
+    "scientific_json_sha256": "5fa545af93cba28a8e914f0c9edda40aa30cef3b747ae6bdbcf922fb1368b3ff",
+    "scientific_json_verified_on_readback": true
+  },
+  "max_worker_peak_rss_mib": 346.61,
+  "seeds": [
+    616,
+    617,
+    618,
+    619,
+    620
+  ],
+  "timings": {
+    "aggregate_worker_cpu_seconds": 90.5654,
+    "parent_cpu_seconds": 11.4261,
+    "per_seed_workers": [
+      {
+        "cpu_s": 18.7079,
+        "peak_rss_mib": 346.61,
+        "phase_wall_s": {
+          "C3": 0.1053,
+          "C4": 0.1266,
+          "base_views3": 18.5963
+        },
+        "seed": 616,
+        "wall_s": 18.8282
+      },
+      {
+        "cpu_s": 16.8266,
+        "peak_rss_mib": 344.26,
+        "phase_wall_s": {
+          "C3": 0.1108,
+          "C4": 0.0289,
+          "base_views3": 16.8091
+        },
+        "seed": 617,
+        "wall_s": 16.9488
+      },
+      {
+        "cpu_s": 17.9616,
+        "peak_rss_mib": 345.58,
+        "phase_wall_s": {
+          "C3": 0.1108,
+          "C4": 0.2687,
+          "base_views3": 17.7109
+        },
+        "seed": 618,
+        "wall_s": 18.0905
+      },
+      {
+        "cpu_s": 18.6209,
+        "peak_rss_mib": 346.0,
+        "phase_wall_s": {
+          "C3": 0.1068,
+          "C4": 0.1348,
+          "base_views3": 18.4958
+        },
+        "seed": 619,
+        "wall_s": 18.7374
+      },
+      {
+        "cpu_s": 18.4484,
+        "peak_rss_mib": 346.54,
+        "phase_wall_s": {
+          "C3": 0.1036,
+          "C4": 0.0244,
+          "base_views3": 18.4369
+        },
+        "seed": 620,
+        "wall_s": 18.5649
+      }
+    ],
+    "wall_seconds": 32.7209
+  },
+  "verdicts_summary": {
+    "C3_VERDICT": "REJECTED",
+    "C4_VERDICT": "CONFIRMED",
+    "D1": true
+  }
+}

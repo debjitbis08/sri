@@ -1,0 +1,76 @@
+{
+  "bit_exact": true,
+  "command": "/home/debjit/code/sri/experiments/phase_b3_followup.py --workers 5",
+  "env": {
+    "blas_threads": {
+      "MKL_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1"
+    },
+    "cpu_threads_per_worker": 1,
+    "numpy": "2.5.4",
+    "os": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+    "peak_cuda_bytes": null,
+    "peak_cuda_reason": "CPU-only execution",
+    "python": "3.12.3",
+    "torch": "2.14.1+cpu"
+  },
+  "git": {
+    "dirty": true,
+    "revision": "700ff7a9fac25c3a15578c707a1ac105dd38aa64"
+  },
+  "hashes": {
+    "frozen_contract_sha256": "8cb8a9b670604a4eadc53824fb9e41a786363a7397974b35c5365e60dc461ba3",
+    "phase_b3_followup_py_sha256": "f724823e4371aafd5ce915d0ee4f61c60a82e007a890c90555614dcb2033a78f",
+    "phase_b_core_sha256": "b6ff3b2b2251a1c5376fa3c6ec74f59e3e1b618d972997adec43222764efac4c",
+    "scientific_json_sha256": "16d9c602da9dba334e088b3af17324a552a6e99bbedc8de35fc32afb223198fb"
+  },
+  "max_worker_peak_rss_mib": 346.44,
+  "peak_rss_unit": "MiB (Linux ru_maxrss / 1024)",
+  "script": "experiments/phase_b3_followup.py",
+  "seeds": [
+    606,
+    607,
+    608,
+    609,
+    610
+  ],
+  "timing_s": {
+    "aggregate_worker_cpu_s": 104.294,
+    "parent_cpu_s": 10.876,
+    "per_seed": {
+      "606": {
+        "cpu_s": 18.926,
+        "peak_rss_mib": 343.41,
+        "seed": 606,
+        "wall_s": 19.06
+      },
+      "607": {
+        "cpu_s": 18.985,
+        "peak_rss_mib": 342.55,
+        "seed": 607,
+        "wall_s": 19.127
+      },
+      "608": {
+        "cpu_s": 18.667,
+        "peak_rss_mib": 342.81,
+        "seed": 608,
+        "wall_s": 18.811
+      },
+      "609": {
+        "cpu_s": 18.799,
+        "peak_rss_mib": 343.07,
+        "seed": 609,
+        "wall_s": 18.935
+      },
+      "610": {
+        "cpu_s": 18.061,
+        "peak_rss_mib": 344.73,
+        "seed": 610,
+        "wall_s": 18.21
+      }
+    },
+    "wall_s": 32.494
+  },
+  "workers": 5
+}

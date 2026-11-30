@@ -1,0 +1,96 @@
+{
+  "bit_exact": true,
+  "command": "/home/debjit/code/sri/experiments/phase_b_pilot.py",
+  "env": {
+    "blas_threads": {
+      "MKL_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1"
+    },
+    "cpu_threads": 1,
+    "dtype": "float32 (neural) / float64 (reliability)",
+    "numpy": "2.5.4",
+    "os": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+    "peak_cuda_bytes": null,
+    "peak_cuda_reason": "CPU-only execution",
+    "python": "3.12.3",
+    "torch": "2.14.1+cpu"
+  },
+  "git": {
+    "dirty": true,
+    "revision": "700ff7a9fac25c3a15578c707a1ac105dd38aa64"
+  },
+  "hashes": {
+    "design_doc_sha256": "25630ec6f50a2f89fc9617bf7a15988e94bebcddc7cf47e796813fb5d996fdde",
+    "phase_b_core_sha256": "17353825ab211006c5ada479ff0b5baddfe96442b147d65de3ca69598d05a584",
+    "phase_b_pilot_sha256": "fe6088960644be465b044447f39a32249033e8d8854470b02e20bc3975d9c32d",
+    "scientific_json_sha256": "da7c0c1b15c451199441678245abc81fd8ea444a536a8bc0bcfe875f7f79485b"
+  },
+  "peak_rss_mib": 362.75,
+  "peak_rss_unit": "MiB (Linux ru_maxrss / 1024, single process)",
+  "script": "experiments/phase_b_pilot.py",
+  "seed": 520,
+  "smoke": false,
+  "timing_s": {
+    "B1": {
+      "binary_fits": {
+        "T4_bin_aligned": {
+          "128": {
+            "basis_curried_wall_s": 0.603,
+            "bilinear_pair_wall_s": 1.826
+          },
+          "256": {
+            "basis_curried_wall_s": 0.607,
+            "bilinear_pair_wall_s": 1.827
+          },
+          "512": {
+            "basis_curried_wall_s": 0.607,
+            "bilinear_pair_wall_s": 1.827
+          },
+          "64": {
+            "basis_curried_wall_s": 0.458,
+            "bilinear_pair_wall_s": 1.229
+          }
+        },
+        "T5_bin_dihedral": {
+          "1024": {
+            "basis_curried_wall_s": 0.604,
+            "bilinear_pair_wall_s": 4.986
+          },
+          "256": {
+            "basis_curried_wall_s": 0.606,
+            "bilinear_pair_wall_s": 4.992
+          },
+          "2560": {
+            "basis_curried_wall_s": 0.603,
+            "bilinear_pair_wall_s": 5.032
+          },
+          "512": {
+            "basis_curried_wall_s": 0.607,
+            "bilinear_pair_wall_s": 4.993
+          }
+        }
+      },
+      "cpu": 45.681,
+      "wall": 45.691
+    },
+    "B2": {
+      "cpu": 0.349,
+      "wall": 0.349
+    },
+    "B3": {
+      "cpu": 0.07,
+      "wall": 0.07
+    },
+    "B4": {
+      "cpu": 0.029,
+      "wall": 0.029
+    },
+    "base_world": {
+      "cpu": 10.272,
+      "wall": 10.357
+    },
+    "total_cpu_s": 56.408,
+    "total_wall_s": 56.504
+  }
+}

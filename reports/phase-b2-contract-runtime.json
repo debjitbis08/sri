@@ -1,0 +1,119 @@
+{
+  "bit_exact": true,
+  "command": "/home/debjit/code/sri/experiments/phase_b2_contract.py --workers 5",
+  "env": {
+    "blas_threads": {
+      "MKL_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1"
+    },
+    "cpu_threads_per_worker": 1,
+    "numpy": "2.5.4",
+    "os": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+    "peak_cuda_bytes": null,
+    "peak_cuda_reason": "CPU-only execution",
+    "python": "3.12.3",
+    "torch": "2.14.1+cpu"
+  },
+  "git": {
+    "dirty": true,
+    "revision": "700ff7a9fac25c3a15578c707a1ac105dd38aa64"
+  },
+  "hashes": {
+    "frozen_contract_sha256": "a0170ff4fbd8abf8f20b966eb7205a601e5bd0acf2e89e0ff7bad0270d915680",
+    "phase_b2_contract_py_sha256": "1d88e847d18e315d6605e45716fc4a6fbfa26433e4a2a442ceefd7a17c052ef2",
+    "phase_b_core_sha256": "17353825ab211006c5ada479ff0b5baddfe96442b147d65de3ca69598d05a584",
+    "phase_b_pilot_sha256": "fe6088960644be465b044447f39a32249033e8d8854470b02e20bc3975d9c32d",
+    "scientific_json_sha256": "aefe3ed4ab2db4d51c1639b885bc8656e0663ac6da7427f36468590517127a69"
+  },
+  "max_worker_peak_rss_mib": 349.53,
+  "parent_peak_rss_mib": 349.53,
+  "peak_rss_unit": "MiB (Linux ru_maxrss / 1024)",
+  "script": "experiments/phase_b2_contract.py",
+  "seeds": [
+    601,
+    602,
+    603,
+    604,
+    605
+  ],
+  "smoke": false,
+  "timing_s": {
+    "aggregate_worker_cpu_s": 104.325,
+    "parent_cpu_s": 11.686,
+    "per_seed": {
+      "601": {
+        "B3_timing_s": {
+          "cpu": 0.075,
+          "wall": 0.075
+        },
+        "B4_timing_s": {
+          "cpu": 0.031,
+          "wall": 0.031
+        },
+        "cpu_s": 19.018,
+        "peak_rss_mib": 343.97,
+        "seed": 601,
+        "wall_s": 19.147
+      },
+      "602": {
+        "B3_timing_s": {
+          "cpu": 0.076,
+          "wall": 0.076
+        },
+        "B4_timing_s": {
+          "cpu": 0.031,
+          "wall": 0.031
+        },
+        "cpu_s": 18.778,
+        "peak_rss_mib": 342.61,
+        "seed": 602,
+        "wall_s": 18.921
+      },
+      "603": {
+        "B3_timing_s": {
+          "cpu": 0.09,
+          "wall": 0.091
+        },
+        "B4_timing_s": {
+          "cpu": 0.032,
+          "wall": 0.032
+        },
+        "cpu_s": 18.431,
+        "peak_rss_mib": 342.91,
+        "seed": 603,
+        "wall_s": 18.574
+      },
+      "604": {
+        "B3_timing_s": {
+          "cpu": 0.079,
+          "wall": 0.079
+        },
+        "B4_timing_s": {
+          "cpu": 0.035,
+          "wall": 0.035
+        },
+        "cpu_s": 18.163,
+        "peak_rss_mib": 342.53,
+        "seed": 604,
+        "wall_s": 18.309
+      },
+      "605": {
+        "B3_timing_s": {
+          "cpu": 0.078,
+          "wall": 0.078
+        },
+        "B4_timing_s": {
+          "cpu": 0.033,
+          "wall": 0.034
+        },
+        "cpu_s": 18.266,
+        "peak_rss_mib": 343.44,
+        "seed": 605,
+        "wall_s": 18.407
+      }
+    },
+    "wall_s": 33.408
+  },
+  "workers": 5
+}
