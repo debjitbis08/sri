@@ -1,6 +1,6 @@
 # Small, Knowledge-Light Personal Intelligence: North-Star Direction
 
-**Status:** Research direction note, 2026-11-29 (updated 2026-11-30 with §2.8 expansion: [continuous, hybrid, and functional entities](continuous-hybrid-and-functional-entities-notes.md), §2.9 provenance/source trust, §8 uncommitted candidate suggestions from sibling repo `../relweblearner`, Phases A–E synthetic closures, §5.1 / Phase F sequencing decision: `D → E → Real Child World`, and [Phase F real-world integration & benchmark direction](phase-f-real-world-integration-direction.md)). **Not a frozen contract or an implemented architecture.**  
+**Status:** Research direction note, 2026-11-29 (updated 2026-11-30 with §2.8 expansion: [continuous, hybrid, and functional entities](continuous-hybrid-and-functional-entities-notes.md), §2.9 provenance/source trust, §8 uncommitted candidate suggestions from sibling repo `../relweblearner`, Phases A–E synthetic closures, §5.1 / Phase F sequencing decision: `D → E → Real Child World`, and [Phase F real-world integration & benchmark direction](phase-f-real-world-integration-direction.md); updated 2026-12-01 with [Phase F boundary checkpoint](phase-f-boundary-checkpoint.md) closure and [language recognition & generation plan](language-sense-and-generation-plan.md)). **Not a frozen contract or an implemented architecture.**  
 **Scope:** Articulates the long-term target system, how it connects to the post-`v6` relational-core tracks in [architecture and next directions](architecture-and-next-directions.md), the controlled synthetic specification phases (`A–E`), and the subsequent transition into developmental, child-scale real-world grounding (`Phase F`).
 
 Evidence tags follow repository convention ([literature review](literature-review.md)):
@@ -270,7 +270,7 @@ Each phase should remain small, CPU-friendly, contract-driven, and accompanied b
   2. **Rung E2 (1D/2D unknown-parameter hybrid mechanisms):** event-driven mode discovery vs. fixed-$\delta t$ rollout drift, 1–2 touch active sys-id of hidden parameters $\psi$, and idempotent stop/jig entities used as mechanical `snaps`;
   3. **Rung E3 (Unknown-Physics Relational Push-T & assembly):** `< 5 MB` hybrid core vs. parameter-matched trajectory-cloning baselines across unseen off-center CoM/friction shifts, moving relational goals, obstacle-induced contact-face switching (§2.5/§2.6), and swapped pusher tools (§2.1).
 
-### Phase F — Developmental Real-World ("Child World") Grounding *(Closed on Tier A real-world child-scale benchmarks — 2026-11-30; [checkpoint](phase-f-boundary-checkpoint.md))*
+### Phase F — Developmental Real-World ("Child World") Grounding *(Closed across Stage 1 norms/geometry & Stage 2 real senses/physics/CHILDES — 2026-12-01; [checkpoint](phase-f-boundary-checkpoint.md))*
 
 > Full integration, anti-smuggling ingestion & benchmark note: [Phase F real-world integration & benchmark direction](phase-f-real-world-integration-direction.md).
 
@@ -284,11 +284,21 @@ Each phase should remain small, CPU-friendly, contract-driven, and accompanied b
   - Run a multi-session **developmental curriculum** (`explore / play → use simple tools/containers → ask caregiver vs. test → consolidate across sessions`), never re-siloed into standalone A/B/C tasks.
   - **Zero harness crutches:** the evaluation harness is forbidden from passing pre-built `belief` distributions, oracle `utilities` / `C_irrev` matrices, ground-truth `domain_id` buckets, or custom role-identifying error enums; the agent must construct candidate hypotheses, confidence margins, risk estimates, domain partitions, and alias/entity resolution strictly from its own learned representations.
 
+### Phase G — Peripheral Language Sense, Faithful Generation & External Agency Benchmarks *(Post-Phase F; next — `seeds 706+`)*
+
+> Full language recognition/generation design & execution order: [Plan: Language Recognition (`ReadingSense`) and Faithful Language Generation](language-sense-and-generation-plan.md) and [Phase F integration note §5.2 Tier B](phase-f-real-world-integration-direction.md#52-tier-b--post-phase-f-head-to-head-interactive-agency-benchmarks).
+
+- **Goal (`[derived, hypothesis]`):** Replace `F8c`'s regex-scoped `OneWayLexicalSkin` (`47` matched turns) with a reusable, licence-audited, zero-LLM **peripheral syntactic reading sense (`ReadingSense`)** emitting structured `ParseSlate`s (`0.0` memory drift on future parser swaps) paired with a **closed-loop faithful realizer (`LanguageRealizer`)** verified via `ReadingSense(Generate(F)) == F`, then evaluate `< 5 MB` Unified Core v0 head-to-head on established external agency benchmarks:
+  1. **Step L1 (`CHILDES` Language Bridge):** Validate `ReadingSense v1` (frozen non-LLM UD parser) + compositional `LanguageRealizer v1` across the `27,701`-turn `CHILDES Eng-UK` corpus (`10×+` real turn coverage, round-trip faithfulness, and nonce-noun invariance) before adding planner confounds;
+  2. **Step G.1 (`CLUTRR` + `StepGame`):** Multi-sentence narrative reading + coreference into `Track 1c` Horn saturation (`CLUTRR`, $k = 2, 3 \to 10$) and `E1c` `SE(2)`/STN loop closure (`StepGame`), reporting symbolic-graph upper bounds alongside raw-text and nonce-randomized relation arms;
+  3. **Step G.2 (`BabyAI` + `DeepMind Alchemy`):** Language-conditioned NP filtering, `"after"/"then"` `STN` sequencing, active causal/tool probing (`A1`/`B1`), `C1` EVOI questions, and `D1`/`D2` Gate 1 skill compilation;
+  4. **Step G.3 (`ARC-AGI-1` & `ARC-AGI-2`):** Pure `2–4` shot non-linguistic spatial/symmetry/operator abstraction (`E1a` + `E1b` + `Track 1a`/`D2`).
+
 ---
 
 ## 6. Literature Review Checkpoints Before Freezing New Contracts
 
-Per [literature review](literature-review.md), before freezing any Phase A–F contract we must review primary sources and record shared findings in [prior work](prior-work.md) across:
+Per [literature review](literature-review.md), before freezing any Phase A–G contract we must review primary sources and record shared findings in [prior work](prior-work.md) across:
 1. **Active exploration & POMDP information gain** (Bayes-adaptive MDPs, active inference / expected free energy, curiosity-driven exploration, and cheap heuristics vs. exact VoI).
 2. **Active learning & asking for help** (query-by-committee, expected model change, value of information, selective prediction / abstention, and interactive task learning).
 3. **Tool learning & skill/option discovery** (options framework, macro-operator utility / Minton problem, library learning such as DreamCoder, and tool-use planning).
@@ -297,6 +307,7 @@ Per [literature review](literature-review.md), before freezing any Phase A–F c
 6. **Hybrid systems, manipulation funnels, temporal networks & functional entity models** (Mason pushing mechanics, preimage backchaining & sequential funnels; Henzinger hybrid automata & TAMP; Allen interval algebra & Dechter–Meiri–Pearl Simple Temporal Networks; steerable/Lie-group operators & conditioned implicit SDFs; Yoneda/observable-algebra and active system-identification baselines; see [continuous, hybrid, and functional entities §6](continuous-hybrid-and-functional-entities-notes.md#6-primary-source-literature-checkpoints-before-any-phase-e-contract)).
 7. **Provenance, belief revision, multi-source truth discovery & epistemic vigilance** (Doyle TMS & de Kleer ATMS; Belnap 4-valued logic `B4`; AGM belief revision; Dawid–Skene & multi-source truth discovery with source-dependence/copying detection such as TruthFinder and Dong et al.; Jøsang Subjective Logic; semiring data provenance / W3C PROV; Sperber et al. epistemic vigilance; and data-vs.-instruction privilege separation / indirect prompt-injection defenses).
 8. **Developmental concept learning, human multimodal norms & correlated-error truth discovery (before Phase F)** (Rosch basic-level/prototype categories; Carey conceptual change & bootstrapping; Gelman / Keil taxonomic vs. thematic relations & non-monotonic exceptions; Xu & Tenenbaum Bayesian word learning; McRae / Devereux CSLB empirical multimodal property norms; Frank et al. WordBank & MacWhinney CHILDES; and multi-annotator truth discovery under correlated errors / item difficulty such as Whitehill et al. GLAD and hierarchical copying/bias models).
+9. **Syntactic/semantic reading senses & faithful data-to-text realization (before Step L1 / Phase G)** (Universal Dependencies, Nivre et al.; deep biaffine dependency parsing, Dozat & Manning; PropBank SRL & AMR semantic graphs, Palmer et al. / Banarescu et al.; deterministic realization via Grammatical Framework & `SimpleNLG`, Ranta / Gatt & Reiter; and structured data-to-text fidelity such as `WebNLG`, Gardent et al.; see [language recognition & generation plan §4](language-sense-and-generation-plan.md#4-mandatory-controls-anti-smuggling-audits--computation-accounting)).
 
 ---
 
@@ -342,4 +353,4 @@ Per [literature review](literature-review.md), before freezing any Phase A–F c
 - **Error vs. content defects (§2.5)** (`../relweblearner/docs/spec-society.md §7`, `docs/theory.md §8`):
   - Distinguish a persistent structural mismatch that **violates observations** (error to localize/retract) from one that **contradicts zero observations** (e.g., $\mathbb{Z}/12\mathbb{Z}$ wrap-around—new structural content to bank/reify).
 - **Belief-set diffs, bounded reflection, and one-way language skin (§2.7)** (`../relweblearner/README.md`, `src/relweblearner/reflection.py`, `docs/theory.md §11`):
-  - Audit `Core v1` → `Core v2` upgrades via **belief-set diffs** (what was learned/unlearned) rather than raw weight diffs; bound self-monitoring via capped attention consumption; keep language as a deletable one-way skin over the relational core with `read(write(f)) == f` verification.
+  - Audit `Core v1` → `Core v2` upgrades via **belief-set diffs** (what was learned/unlearned) rather than raw weight diffs; bound self-monitoring via capped attention consumption; keep language as a deletable one-way skin over the relational core with `read(write(f)) == f` verification (expanded for general syntactic recognition and closed-loop realization in [language recognition & generation plan](language-sense-and-generation-plan.md)).
