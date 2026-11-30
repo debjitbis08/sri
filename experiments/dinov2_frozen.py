@@ -89,7 +89,8 @@ def load(device):
 def layers(model, chunk=32):
     """For experiments.general_encoder: images -> {'cls', 'patch'}, in chunks, since 224 x 224 inputs fill this GPU fast."""
     def fn(x):
-        parts = [model(prepare(x[i:i + chunk])) for i in range(0, len(x), chunk)]
+        dev = model.cls_token.device
+        parts = [model(prepare(x[i:i + chunk].to(dev))) for i in range(0, len(x), chunk)]
         return {k: torch.cat([p[k] for p in parts]) for k in parts[0]}
     return fn
 

@@ -103,6 +103,29 @@ class Interface(unittest.TestCase):
             self.assertTrue(d['licence']['checked'] and d['licence']['sources'])
         self.assertEqual(SN.licences()['dinov2-s']['status'], 'clear')
         self.assertEqual(SN.licences()['trocr-s']['status'], 'unclear')
+        self.assertEqual(SN.licences()['mel-spec-128']['status'], 'clear')
+
+    def test_mel_spec_128_and_sight_hearing_joint_zero_masking(self):
+        spec = SN.get('mel-spec-128')
+        self.assertEqual(spec.sense, 'hearing')
+        self.assertEqual(spec.dim, 128)
+        self.assertTrue(spec.verify_weights())
+        sense = SN.Sense(('mel-spec-128',), device='cpu', chunk=4)
+        t = np.linspace(0.0, 1.0, 22050, dtype=np.float32)
+        wavs = np.stack([np.sin(2.0 * np.pi * 440.0 * t), np.sin(2.0 * np.pi * 1760.0 * t)], axis=0)
+        out = sense(wavs)['mel-spec-128']
+        self.assertEqual(out.shape, (2, 128))
+        self.assertEqual(sense.describe()['mel-spec-128']['cost']['parameters'], 0)
+        self.assertGreater(float(np.linalg.norm(out[0] - out[1])), 0.1)
+
+        j = SN.Joint(('dinov2-s', 'mel-spec-128'))
+        rng = np.random.default_rng(11)
+        vis = rng.normal(size=(2, 384)).astype(np.float32)
+        k_vis = j.key({'dinov2-s': vis}, None)
+        k_aud = j.key({'mel-spec-128': out}, None)
+        self.assertEqual(k_vis.shape, (2, 512))
+        np.testing.assert_array_equal(k_vis[:, 384:], 0.0)
+        np.testing.assert_array_equal(k_aud[:, :384], 0.0)
 
     def test_registering_a_different_model_under_a_taken_name_fails(self):
         with self.assertRaises(ValueError):

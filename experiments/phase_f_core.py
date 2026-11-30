@@ -257,11 +257,34 @@ class SensoryFrobeniusAdapter(nn.Module):
         nl = F.normalize(torch.relu(z @ self.W1 + self.b1) @ self.W2 + self.b2, dim=-1, eps=1e-8)
         return F.normalize(lin + nl, dim=-1, eps=1e-8)
 
-    def fit_frobenius_ridge(self, Z: torch.Tensor, E_targets: torch.Tensor, lam: float = 0.01) -> None:
-        """Closed-form zero-SVD Frobenius-L2 ridge fit aligning sensory vectors to core codes."""
+    def fit_frobenius_ridge(
+        self,
+        Z: torch.Tensor,
+        E_targets: torch.Tensor,
+        lam: float = 0.01,
+        *,
+        fit_bias: bool = True,
+    ) -> None:
+        """Closed-form zero-SVD Frobenius-L2 ridge fit aligning sensory vectors to core codes.
+
+        When `fit_bias=False` (for pre-centred orthogonal `src.senses.Joint` blocks), sets `b = 0`
+        so modality blocks (e.g. sight vs. hearing) decouple orthogonally with zero cross-sense
+        intercept drift under unbalanced modality surges!
+        """
         if self.pz <= 0 or self.W is None or self.b is None or Z.shape[0] < 2:
             return
         with torch.no_grad():
+            if not fit_bias:
+                reg = lam * torch.eye(self.pz, dtype=Z.dtype)
+                sol = torch.linalg.solve(Z.T @ Z + reg, Z.T @ E_targets)
+                self.W.copy_(sol)
+                self.b.zero_()
+                if self.kind == "nl":
+                    self.W1.zero_()
+                    self.b1.zero_()
+                    self.W2.zero_()
+                    self.b2.zero_()
+                return
             ones = torch.ones((Z.shape[0], 1), dtype=Z.dtype)
             Xa = torch.cat([Z, ones], dim=1)  # (M, pz + 1)
             reg = lam * torch.eye(self.pz + 1, dtype=Z.dtype)
@@ -610,7 +633,9 @@ class DynamicViews3Core:
         weight_decay: float = 1e-4,
         freeze_old_entities: int = 0,
         freeze_old_relations: int = 0,
+        freeze_basis: bool = False,
         sensory_pairs: tuple[torch.Tensor, list[int]] | None = None,
+        fit_sensory_bias: bool = True,
     ) -> dict[str, float]:
         """Consolidate observed pairs into all 3 views using open-world pair-masked BCE."""
         if self.n_ent == 0 or self.n_rel == 0:
@@ -643,7 +668,7 @@ class DynamicViews3Core:
         for vi, v in enumerate(self.views):
             v.train()
             v.sigma = 0.15 if steps >= 20 else 0.0
-            params = [v.B, v.E_table, v.kcode, v.kbias]
+            params = [v.E_table, v.kcode, v.kbias] if freeze_basis else [v.B, v.E_table, v.kcode, v.kbias]
             opt = torch.optim.AdamW(params, lr=lr, weight_decay=weight_decay)
             loss_val = 0.0
             for step_i in range(steps):
@@ -672,7 +697,7 @@ class DynamicViews3Core:
                 if len(ent_ids) >= 2:
                     with torch.no_grad():
                         E_t = v.E[torch.tensor(ent_ids, dtype=torch.long)].detach()
-                    v.sensory_adapter.fit_frobenius_ridge(Z_all.float(), E_t, lam=0.01)
+                    v.sensory_adapter.fit_frobenius_ridge(Z_all.float(), E_t, lam=0.01, fit_bias=fit_sensory_bias)
 
         # Update per-relation view routing weights from held-in pair loss (Fixed Share smoothed)
         with torch.no_grad():
@@ -2249,6 +2274,8 @@ class UnifiedCoreV0:
         use_type_negatives: bool = True,
         freeze_old_entities: int = 0,
         freeze_old_relations: int = 0,
+        freeze_basis: bool = False,
+        fit_sensory_bias: bool = True,
     ) -> dict[str, float]:
         oot_mask = None
         if use_type_negatives and len(self.types.entity_clusters) == self.core.n_ent and self.core.n_ent > 0:
@@ -2268,7 +2295,9 @@ class UnifiedCoreV0:
             lr=lr,
             freeze_old_entities=freeze_old_entities,
             freeze_old_relations=freeze_old_relations,
+            freeze_basis=freeze_basis,
             sensory_pairs=sens_pair,
+            fit_sensory_bias=fit_sensory_bias,
         )
         # Refresh emergent operator-response types strictly from this core
         profs = self.core.operator_response_profiles()

@@ -55,6 +55,9 @@ class SenseModel:
         return {'path': str(m.WEIGHTS), 'sha256': m.SHA256}
 
     def verify_weights(self):
+        m = self.impl()
+        if hasattr(m, 'verify_analytic_filterbank'):
+            return bool(m.verify_analytic_filterbank())
         w = self.weights()
         h = hashlib.sha256()
         with open(w['path'], 'rb') as f:
@@ -130,6 +133,16 @@ register(SenseModel(
         'The checkpoint carries no licence. MIT covers the repository source tree; whether it extends to checkpoints hosted on Hugging Face and Azure blob '
         'storage is not stated. Fine for this research, as an assumption; before distribution or product use, get a statement from Microsoft or replace this model.'),
     reference='Li et al. 2021, arXiv 2109.10282; stage 1 encoder, class token after the final norm, inputs inverted'))
+register(SenseModel(
+    'mel-spec-128', 'hearing', 'experiments.audio_frozen', 'mel128', 128,
+    inputs='mono PCM waveform (n, T) float32 in [-1, 1] at 22,050 Hz',
+    licence=Licence(
+        'MIT (repository analytic DSP)', 'none (analytic deterministic mel-spectrogram filterbank; zero learned weights)',
+        ('Davis & Mermelstein 1980 IEEE TASSP (Mel filterbank); Piczak 2015 ACM MM ESC-50',),
+        'clear', '2026-11-30',
+        'Pure analytic DSP frontend (32-band log-mel mean, std, 90th-percentile peak, and temporal delta RMS); '
+        'zero learned parameters and zero text/speech/CLAP supervision.'),
+    reference='Davis & Mermelstein 1980; analytic 32-band log-mel + temporal dynamics (128-d)'))
 
 
 def licences():
@@ -265,10 +278,16 @@ class KeptMemory:
         self.gate = gate
 
     def _parts(self, codes, j):
-        return [centred(codes[n], self.centres[j][n][None]) for n in self.models]
+        rows = len(next(iter(codes.values())))
+        return [
+            centred(codes[n], self.centres[j][n][None])
+            if n in codes
+            else np.zeros((rows, len(self.centres[j][n])), np.float32)
+            for n in self.models
+        ]
 
     def _weights(self, g, codes):
-        if g is None:
+        if g is None or any(n not in codes for n in self.models):
             return None
         w = g([unit(codes[n]) for n in self.models])
         return [w[:, i] for i in range(len(self.models))]
@@ -283,11 +302,11 @@ class KeptMemory:
         written = []  # (fact index in this call, centre, units it went to), so diagnostics can track what each unit took
         for j in np.unique(centre_ids):
             m = centre_ids == j
-            z = self.key({n: cue[n][m] for n in self.models}, j)
+            z = self.key({n: cue[n][m] for n in self.models if n in cue}, j)
             if self.values == 'raw':
                 v = np.concatenate([np.asarray(target[n][m], np.float32) for n in self.models], 1)
             else:
-                v = self.key({n: target[n][m] for n in self.models}, j)
+                v = self.key({n: target[n][m] for n in self.models if n in target}, j)
             mem = self.parts[j]
             units = []
             for i, (zi, vi) in enumerate(zip(z, v)):

@@ -1,0 +1,173 @@
+{
+  "aggregate_worker_cpu_seconds": 238.3781,
+  "bit_exact": true,
+  "command": "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 PYTHONPATH=. .venv/bin/python experiments/phase_f_senses_contract.py --seeds 691 692 693 694 695 --workers 5",
+  "det_replay_wall_seconds": 33.19,
+  "environment": {
+    "blas_backend": "scipy-openblas",
+    "blas_threads": {
+      "MKL_NUM_THREADS": "1",
+      "NUMEXPR_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1"
+    },
+    "cpu_count_logical": 12,
+    "cpu_machine": "x86_64",
+    "numeric_dtype": "float32/float64",
+    "numpy": "2.5.4",
+    "os": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+    "peak_cuda_bytes": null,
+    "peak_cuda_reason": "CPU-only execution",
+    "python": "3.12.3",
+    "torch": "2.14.1+cpu",
+    "torch_num_threads": 1,
+    "workers": 5
+  },
+  "git": {
+    "dirty": true,
+    "revision": "9e74a5b9e46032d6759a59b433334b64f9b66f0a"
+  },
+  "max_worker_peak_rss_mib": 851.14,
+  "parent_peak_rss_mib": 928.19,
+  "per_worker_timing": [
+    {
+      "cpu_s": 41.395,
+      "peak_rss_mib": 850.87,
+      "seed": 691,
+      "wall_s": 41.6277
+    },
+    {
+      "cpu_s": 41.7871,
+      "peak_rss_mib": 851.14,
+      "seed": 692,
+      "wall_s": 42.0145
+    },
+    {
+      "cpu_s": 41.2622,
+      "peak_rss_mib": 850.59,
+      "seed": 693,
+      "wall_s": 41.474
+    },
+    {
+      "cpu_s": 40.0998,
+      "peak_rss_mib": 850.66,
+      "seed": 694,
+      "wall_s": 40.3205
+    },
+    {
+      "cpu_s": 40.7846,
+      "peak_rss_mib": 850.84,
+      "seed": 695,
+      "wall_s": 41.006
+    }
+  ],
+  "rss_convention": "Linux ru_maxrss in KiB converted to MiB; max_worker_peak_rss_mib is max over individual workers, distinct from parent_peak_rss_mib",
+  "schema_version": "phase_f_senses_runtime_v1",
+  "scientific_report": "reports/phase-f-senses-contract.json.gz",
+  "scientific_report_sha256": "f2574ac50da52f362034456c0c0e0e2795d1a6f8e57484da28e22897a4c10caf",
+  "seed_policy": "5 strictly fresh disjoint CPU seeds (691-695); pre-freeze calibration strictly on dev seed 520.",
+  "seeds": [
+    691,
+    692,
+    693,
+    694,
+    695
+  ],
+  "source_hashes": {
+    "audio_frozen.py": "c51475b07c3fd6aca5fa3d9b2973b1a4ceb09859e4e0ac0a484e8f48a11b5a30",
+    "dinov2_frozen.py": "32f37b384b0ab3f2d11d252073c5d40d91202dc35f209217742f3d0599cf87da",
+    "phase-f-senses-contract.md": "a168b4ce270f636b262541fb3bebf0a2176f4fa5a47b9b766acb94335ca79578",
+    "phase_f_core.py": "de08decb006f3bc4e34474ba7501820060e68d56e337968acf24c0901c329a03",
+    "phase_f_datasets.py": "f1ee429c41896756fc44312cb6f4d2d537762042cfb7a9fc4cde66a27f336e3c",
+    "phase_f_senses_contract.py": "bdce5e9544eb138e0f2a8af251140097fd2ddb63bb4e7022ca9aebe035eed7c2",
+    "senses.py": "4a20f99166dc073d3f1972ce4c524eaab4da3b0c4968e4c159e1395eccfe8fa4"
+  },
+  "wall_seconds_total": 78.1728,
+  "workload_counters": {
+    "candidates_scored": null,
+    "convergence_failures": 0,
+    "executed_fits": 30,
+    "independent_examples": 7080,
+    "inference_calls": null,
+    "optimizer_steps": 1950,
+    "peripheral_senses": {
+      "dinov2-s": {
+        "cost": {
+          "inputs": 3500,
+          "key_bytes": 1536,
+          "parameters": 22056576,
+          "seconds": 30.792938945814967,
+          "seconds_per_input": 0.008797982555947133
+        },
+        "dim": 384,
+        "inputs": "grey (n, h, w) float32 in [0, 1]; colour (n, 3, h, w) also accepted by DINOv2",
+        "layer": "patch",
+        "licence": {
+          "checked": "2026-11-03",
+          "code": "Apache-2.0",
+          "notes": "Covers the general DINOv2 backbones, including dinov2_vits14_pretrain.pth. Other models in that repository differ: XRay-DINO and Cell-DINO weights are under the FAIR Noncommercial Research License and must not be registered without a separate check. Redistributing the weights would carry Apache-2.0 notice duties; we do not redistribute them (fetched outside the repository).",
+          "sources": [
+            "https://github.com/facebookresearch/dinov2 README: \"DINOv2 code and model weights are released under the Apache License 2.0.\""
+          ],
+          "status": "clear",
+          "weights": "Apache-2.0"
+        },
+        "module": "experiments.dinov2_frozen",
+        "name": "dinov2-s",
+        "options": {},
+        "path": "/data/external-downloads/dinov2/dinov2_vits14_pretrain.pth",
+        "reference": "Oquab et al. 2023, arXiv 2304.07193; ViT-S/14, mean of patch tokens after the final norm",
+        "sense": "sight",
+        "sha256": "b938bf1bc15cd2ec0feacfe3a1bb553fe8ea9ca46a7e1d8d00217f29aef60cd9"
+      },
+      "licences": {
+        "dinov2-s": {
+          "checked": "2026-11-03",
+          "status": "clear",
+          "weights": "Apache-2.0"
+        },
+        "mel-spec-128": {
+          "checked": "2026-11-30",
+          "status": "clear",
+          "weights": "none (analytic deterministic mel-spectrogram filterbank; zero learned weights)"
+        },
+        "trocr-s": {
+          "checked": "2026-11-03",
+          "status": "unclear",
+          "weights": "none stated"
+        }
+      },
+      "mel-spec-128": {
+        "cost": {
+          "inputs": 800,
+          "key_bytes": 512,
+          "parameters": 0,
+          "seconds": 2.3178709589410573,
+          "seconds_per_input": 0.002897338698676322
+        },
+        "dim": 128,
+        "inputs": "mono PCM waveform (n, T) float32 in [-1, 1] at 22,050 Hz",
+        "layer": "mel128",
+        "licence": {
+          "checked": "2026-11-30",
+          "code": "MIT (repository analytic DSP)",
+          "notes": "Pure analytic DSP frontend (32-band log-mel mean, std, 90th-percentile peak, and temporal delta RMS); zero learned parameters and zero text/speech/CLAP supervision.",
+          "sources": [
+            "Davis & Mermelstein 1980 IEEE TASSP (Mel filterbank); Piczak 2015 ACM MM ESC-50"
+          ],
+          "status": "clear",
+          "weights": "none (analytic deterministic mel-spectrogram filterbank; zero learned weights)"
+        },
+        "module": "experiments.audio_frozen",
+        "name": "mel-spec-128",
+        "options": {},
+        "path": "analytic:/mel-spec-128-slaney-v1",
+        "reference": "Davis & Mermelstein 1980; analytic 32-band log-mel + temporal dynamics (128-d)",
+        "sense": "hearing",
+        "sha256": "007ff62c9a1561ee36116b2eb84f9aafe3b17d4d2e16f705083fd5be88ac6bc3"
+      }
+    },
+    "solver_iterations": null,
+    "unavailable_reason": "Caller did not instrument this counter; null recorded per computation-reporting.md"
+  }
+}

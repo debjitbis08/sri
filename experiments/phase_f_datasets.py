@@ -30,6 +30,11 @@ BLUEBIRDS_DIR = Path("data/phase_f/cubam/demo/bluebirds")
 KUPERMAN_CSV = Path("data/phase_f/kuperman-aoa/en.aoa.csv")
 VIRTUAL_TOOLS_ORIG_DIR = Path("data/phase_f/tool-games/environment/Trials/Original")
 VIRTUAL_TOOLS_VAL_DIR = Path("data/phase_f/tool-games/environment/Trials/Validation")
+DINOV2_CIFAR10_NPZ = Path("data/phase_f/senses/cifar10_dinov2s_codes.npz")
+DINOV2_CIFAR10_RECEIPT = Path("data/phase_f/senses/cifar10_dinov2s_receipt.json")
+CIFAR10_RAW_NPZ = Path("runs/external/cifar10/cifar10-full.npz")
+ESC50_DIR = Path("data/phase_f/esc50/repo")
+CHILDES_ENGUK_DIR = Path("data/phase_f/childes-enguk")
 
 VISUAL_RELATIONS: tuple[str, ...] = ("has_color", "size_shape", "has_part")
 TARGET_PHYSICAL_RELATIONS: tuple[str, ...] = ("made_of", "tactile")
@@ -527,4 +532,151 @@ def load_virtual_tools_levels() -> dict[str, Any]:
                 "tools": raw.get("tools", {}),
             })
     return {"sha256": hashes, "levels": levels}
+
+
+def load_dinov2_cifar10(*, include_raw_pixels_for_baseline: bool = False) -> dict[str, Any]:
+    """Load verified frozen DINOv2-S (`dinov2-s`, Apache-2.0) patch codes over real CIFAR-10
+    natural RGB photographs (`1,500` train + `1,000` test + `1,000` test view-2 across 10 everyday
+    child concepts). Zero raw images are retained unless explicitly requested for the
+    `raw_pixel_baseline` control.
+    """
+    if not DINOV2_CIFAR10_NPZ.exists() or not DINOV2_CIFAR10_RECEIPT.exists():
+        raise FileNotFoundError(
+            f"Missing extracted DINOv2-S codes ({DINOV2_CIFAR10_NPZ}); run experiments/phase_f_senses_extract.py first."
+        )
+    receipt = json.loads(DINOV2_CIFAR10_RECEIPT.read_text(encoding="utf-8"))
+    actual_sha = file_sha256(DINOV2_CIFAR10_NPZ)
+    assert actual_sha == receipt["output_npz_sha256"], "DINOv2-S code cache SHA-256 mismatch!"
+    z = np.load(DINOV2_CIFAR10_NPZ)
+    out: dict[str, Any] = {
+        "sha256": {
+            "senses/cifar10_dinov2s_codes.npz": actual_sha,
+            "senses/cifar10_dinov2s_receipt.json": file_sha256(DINOV2_CIFAR10_RECEIPT),
+        },
+        "receipt": receipt,
+        "class_names": [str(c) for c in z["class_names"].tolist()],
+        "train_indices": z["train_indices"].astype(np.int32),
+        "test_indices": z["test_indices"].astype(np.int32),
+        "y_train": z["y_train"].astype(np.int32),
+        "y_test": z["y_test"].astype(np.int32),
+        "codes_train": z["codes_train"].astype(np.float32),
+        "codes_test": z["codes_test"].astype(np.float32),
+        "codes_test_view2": z["codes_test_view2"].astype(np.float32),
+    }
+    if include_raw_pixels_for_baseline:
+        if not CIFAR10_RAW_NPZ.exists():
+            raise FileNotFoundError(f"Missing {CIFAR10_RAW_NPZ} for raw_pixel_baseline")
+        raw = np.load(CIFAR10_RAW_NPZ)
+        # Downsample 32x32x3 -> 8x8x3 (192-d) raw pixel vectors strictly for the no-DINOv2 baseline
+        def _pix192(arr: np.ndarray) -> np.ndarray:
+            x = arr.astype(np.float32) / 255.0
+            x = x.reshape(len(x), 3, 8, 4, 8, 4).mean(axis=(3, 5))
+            return x.reshape(len(x), -1).astype(np.float32)
+        out["raw_pixels_train"] = _pix192(raw["x_train"][out["train_indices"]])
+        out["raw_pixels_test"] = _pix192(raw["x_test"][out["test_indices"]])
+    return out
+
+
+ESC50_CHILD_WORLD_CATEGORIES: tuple[str, ...] = (
+    # Animals (paired with CIFAR-10 sight + audio-only farm/bird calls)
+    "dog",
+    "cat",
+    "chirping_birds",
+    "crow",
+    "frog",
+    "cow",
+    "pig",
+    "sheep",
+    "rooster",
+    "hen",
+    # Vehicles & everyday artifacts / material impacts
+    "airplane",
+    "car_horn",
+    "engine",
+    "train",
+    "helicopter",
+    "clock_tick",
+    "glass_breaking",
+    "door_wood_knock",
+    "can_opening",
+    "pouring_water",
+)
+
+
+def load_esc50_audio(
+    categories: tuple[str, ...] = ESC50_CHILD_WORLD_CATEGORIES,
+) -> dict[str, Any]:
+    """Load real raw 44.1 kHz WAV recordings from ESC-50 (Piczak 2015) and encode them LIVE
+    through `src.senses.Sense(('mel-spec-128',))` (zero learned weights, zero text supervision).
+    """
+    from experiments import audio_frozen as AF
+    from src import senses as SN
+
+    meta_csv = ESC50_DIR / "meta" / "esc50.csv"
+    audio_dir = ESC50_DIR / "audio"
+    if not meta_csv.exists() or not audio_dir.exists():
+        raise FileNotFoundError(f"Missing ESC-50 dataset under {ESC50_DIR}")
+
+    cat_set = set(categories)
+    cat_to_id = {c: i for i, c in enumerate(categories)}
+    rows: list[dict[str, str]] = []
+    with meta_csv.open("r", encoding="utf-8", newline="") as fh:
+        for r in csv.DictReader(fh):
+            if r["category"] in cat_set:
+                rows.append(r)
+    rows.sort(key=lambda r: (cat_to_id[r["category"]], int(r["fold"]), r["filename"]))
+
+    wavs = np.stack([AF.read_wav_mono_22k(audio_dir / r["filename"]) for r in rows], axis=0)
+    spec = SN.get("mel-spec-128")
+    assert spec.verify_weights(), "mel-spec-128 filterbank integrity check failed!"
+    sense = SN.Sense(("mel-spec-128",), device="cpu", chunk=64)
+    codes = sense(wavs)["mel-spec-128"].astype(np.float32)
+
+    return {
+        "sha256": {
+            "esc50/meta/esc50.csv": file_sha256(meta_csv),
+            "esc50/LICENSE": file_sha256(ESC50_DIR / "LICENSE"),
+            "senses/mel-spec-128_filterbank": spec.weights()["sha256"],
+        },
+        "sense_describe": sense.describe()["mel-spec-128"],
+        "categories": list(categories),
+        "filenames": [r["filename"] for r in rows],
+        "folds": np.array([int(r["fold"]) for r in rows], dtype=np.int32),
+        "y": np.array([cat_to_id[r["category"]] for r in rows], dtype=np.int32),
+        "codes": codes,
+    }
+
+
+def load_childes_enguk() -> dict[str, Any]:
+    """Load real naturalistic parent-child conversational pairs from CHILDES Eng-UK
+    (`data/phase_f/childes-enguk/{validation,test}.jsonl`, MacWhinney 2000; Shah 2026).
+    """
+    val_p = CHILDES_ENGUK_DIR / "validation.jsonl"
+    test_p = CHILDES_ENGUK_DIR / "test.jsonl"
+    fam_p = CHILDES_ENGUK_DIR / "held_out_families.json"
+    if not val_p.exists() or not test_p.exists():
+        raise FileNotFoundError(f"Missing CHILDES Eng-UK dataset under {CHILDES_ENGUK_DIR}")
+
+    pairs: list[dict[str, Any]] = []
+    for split, fp in (("validation", val_p), ("test", test_p)):
+        for idx, line in enumerate(fp.read_text(encoding="utf-8").splitlines()):
+            if not line.strip():
+                continue
+            r = json.loads(line)
+            pairs.append({
+                "split": split,
+                "idx": idx,
+                "speaker_a": str(r["speaker_a"]),
+                "utterance_a": str(r["utterance_a"]),
+                "speaker_b": str(r["speaker_b"]),
+                "utterance_b": str(r["utterance_b"]),
+            })
+    return {
+        "sha256": {
+            "childes_enguk/validation.jsonl": file_sha256(val_p),
+            "childes_enguk/test.jsonl": file_sha256(test_p),
+            "childes_enguk/held_out_families.json": file_sha256(fam_p),
+        },
+        "pairs": pairs,
+    }
 
