@@ -1922,8 +1922,11 @@ class LureAwareSourceDependenceTracker(PC.SourceDependenceTracker):
         subj_code: np.ndarray | None = None,
         code_lookup: dict[int, np.ndarray] | None = None,
         source_p_hat: dict[int, float] | None = None,
+        empirical_wrong_frac: float | None = None,
     ) -> None:
-        """Update pairwise copying LLR weighted by internal prototype-lure probability."""
+        """Update pairwise copying LLR weighted by internal prototype-lure probability
+        (or empirical crowd-lure rate when `empirical_wrong_frac` is supplied on binary tasks).
+        """
         if not self.enable_lure_model:
             self.observe_round_outcome(source_vals, ref_val, source_p_hat=source_p_hat)
             return
@@ -1941,19 +1944,22 @@ class LureAwareSourceDependenceTracker(PC.SourceDependenceTracker):
                 pj = 0.70 if source_p_hat is None else max(0.05, min(0.95, source_p_hat.get(sj, 0.70)))
                 if vi == vj:
                     if vi != ref_val:
-                        p_lure = self.estimate_lure_prob(
-                            vi,
-                            ref_val,
-                            candidate_vals,
-                            subj_code=subj_code,
-                            code_lookup=code_lookup,
-                        )
-                        # Whitehill et al. (2009) GLAD item-difficulty + prototype-lure model:
-                        # On deceptive high-lure items (high p_lure), conditional on one informant
-                        # erring on the lure, item difficulty boosts independent error rate;
-                        # on rare idiosyncratic errors (tiny p_lure), p_ind ~ (1 - pj) * p_lure!
-                        p_err_item = (1.0 - pj) + pj * min(0.85, p_lure)
-                        p_ind = max(1e-5, min(0.95, p_err_item * p_lure))
+                        if empirical_wrong_frac is not None and self.domain_size <= 2:
+                            p_ind = max(0.05, min(0.95, max(1.0 - pj, float(empirical_wrong_frac))))
+                        else:
+                            p_lure = self.estimate_lure_prob(
+                                vi,
+                                ref_val,
+                                candidate_vals,
+                                subj_code=subj_code,
+                                code_lookup=code_lookup,
+                            )
+                            # Whitehill et al. (2009) GLAD item-difficulty + prototype-lure model:
+                            # On deceptive high-lure items (high p_lure), conditional on one informant
+                            # erring on the lure, item difficulty boosts independent error rate;
+                            # on rare idiosyncratic errors (tiny p_lure), p_ind ~ (1 - pj) * p_lure!
+                            p_err_item = (1.0 - pj) + pj * min(0.85, p_lure)
+                            p_ind = max(1e-5, min(0.95, p_err_item * p_lure))
                         p_cop = c + (1.0 - c) * p_ind
                         delta = math.log(p_cop / p_ind)
                         self.pair_shared_wrong[pk] = self.pair_shared_wrong.get(pk, 0) + 1

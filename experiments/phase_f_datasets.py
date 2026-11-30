@@ -14,8 +14,10 @@ from __future__ import annotations
 import collections
 import csv
 import hashlib
+import json
 import math
 from pathlib import Path
+import re
 from typing import Any
 
 import numpy as np
@@ -24,6 +26,10 @@ import numpy as np
 BASE_DATA_DIR = Path("data/phase_f/trait-concept-datasets/multi-label-trait-datasets")
 CSLB_DIR = BASE_DATA_DIR / "en-norms-multi-csv-files"
 MCRAE_DIR = BASE_DATA_DIR / "en-mcrae-multi-csv-files"
+BLUEBIRDS_DIR = Path("data/phase_f/cubam/demo/bluebirds")
+KUPERMAN_CSV = Path("data/phase_f/kuperman-aoa/en.aoa.csv")
+VIRTUAL_TOOLS_ORIG_DIR = Path("data/phase_f/tool-games/environment/Trials/Original")
+VIRTUAL_TOOLS_VAL_DIR = Path("data/phase_f/tool-games/environment/Trials/Validation")
 
 # Exact broad domain groupings for evaluation / refutation ground truth only
 # (NEVER passed to the agent as domain_id or type labels!).
@@ -238,3 +244,138 @@ def load_cslb_and_mcrae(pz: int = 32) -> dict[str, Any]:
         "prop_z": prop_z,
         "pz": pz_eff,
     }
+
+
+def load_modality_partitioned_cslb(pz_vis: int = 24) -> dict[str, Any]:
+    """Strictly partition CSLB into DISJOINT visual input vs. held-out tactile/material target!
+
+    - Visual input modality (`z_vis`): ONLY `has_color`, `size_shape`, `has_part` (ZERO
+      `made_of` or `tactile` features ever enter `z_vis` or its SVD basis!).
+    - Held-out physical/material target modality (`target_rels`): ONLY `made_of` & `tactile`.
+    """
+    base = load_cslb_and_mcrae(pz=pz_vis)
+    cslb_norms = base["cslb_norms"]
+    vis_rels = ("has_color", "size_shape", "has_part")
+    tgt_rels = ("made_of", "tactile")
+
+    concepts = sorted(cslb_norms.keys())
+    vis_counts: collections.Counter[tuple[str, str]] = collections.Counter()
+    tgt_counts: collections.Counter[tuple[str, str]] = collections.Counter()
+    for c in concepts:
+        for r in vis_rels:
+            for feat in cslb_norms[c].get(r, {}):
+                vis_counts[(r, feat)] += 1
+        for r in tgt_rels:
+            for feat in cslb_norms[c].get(r, {}):
+                tgt_counts[(r, feat)] += 1
+
+    vis_feats = sorted([rf for rf, cnt in vis_counts.items() if cnt >= 3])
+    tgt_feats = sorted([rf for rf, cnt in tgt_counts.items() if cnt >= 5])
+    # Hard anti-leakage assertion: strictly disjoint relation families!
+    assert all(r in vis_rels for r, _ in vis_feats)
+    assert all(r in tgt_rels for r, _ in tgt_feats)
+
+    v2col = {rf: i for i, rf in enumerate(vis_feats)}
+    Z_vis_raw = np.zeros((len(concepts), len(vis_feats)), dtype=np.float32)
+    for ci, c in enumerate(concepts):
+        for r in vis_rels:
+            for feat, pf in cslb_norms[c].get(r, {}).items():
+                col = v2col.get((r, feat))
+                if col is not None:
+                    Z_vis_raw[ci, col] = math.log1p(pf)
+
+    Z_mean = Z_vis_raw.mean(axis=0, keepdims=True)
+    Z_c = Z_vis_raw - Z_mean
+    U, S, Vt = np.linalg.svd(Z_c, full_matrices=False)
+    pz_eff = min(int(pz_vis), U.shape[1])
+    proj = Vt[:pz_eff].T.astype(np.float32)
+    Z_vis = (Z_c @ proj).astype(np.float32)
+    Z_vis = Z_vis / np.maximum(np.linalg.norm(Z_vis, axis=1, keepdims=True), 1e-6)
+    z_vis_map = {c: Z_vis[i] for i, c in enumerate(concepts)}
+
+    # Target property vectors live in the visual-centroid space (computed ONLY over training split at caller,
+    # or zero-init verbal nodes with `z = None` — zero leakage!)
+    return {
+        "csv_hashes": base["csv_hashes"],
+        "cslb_norms": cslb_norms,
+        "concepts": concepts,
+        "vis_feats": vis_feats,
+        "tgt_feats": tgt_feats,
+        "z_vis": z_vis_map,
+        "pz_vis": pz_eff,
+    }
+
+
+def load_bluebirds() -> dict[str, Any]:
+    """Load Welinder et al. (2010) BlueBirds real MTurk crowd dataset (`39` humans x `108` birds)."""
+    gt_path = BLUEBIRDS_DIR / "gt.yaml"
+    lb_path = BLUEBIRDS_DIR / "labels.yaml"
+    if not gt_path.exists() or not lb_path.exists():
+        raise FileNotFoundError(f"Missing BlueBirds files in {BLUEBIRDS_DIR}")
+
+    gt_txt = gt_path.read_text(encoding="utf-8")
+    gt = {int(k): (1 if v == "true" else 0) for k, v in re.findall(r"(\d+):\s*(true|false)", gt_txt)}
+
+    lb_txt = lb_path.read_text(encoding="utf-8")
+    annotators: dict[int, dict[int, int]] = {}
+    for m in re.finditer(r"(\d+):\s*\{([^}]*)\}", lb_txt):
+        aid = int(m.group(1))
+        annotators[aid] = {int(k): (1 if v == "true" else 0) for k, v in re.findall(r"(\d+):\s*(true|false)", m.group(2))}
+
+    item_ids = sorted(gt.keys())
+    ann_ids = sorted(annotators.keys())
+    return {
+        "sha256": {
+            "bluebirds/gt.yaml": file_sha256(gt_path),
+            "bluebirds/labels.yaml": file_sha256(lb_path),
+        },
+        "item_ids": item_ids,
+        "ann_ids": ann_ids,
+        "gt": gt,
+        "annotators": annotators,
+    }
+
+
+def load_kuperman_aoa() -> dict[str, Any]:
+    """Load Kuperman et al. (2012) empirical English Age-of-Acquisition norms (`en.aoa.csv`)."""
+    if not KUPERMAN_CSV.exists():
+        raise FileNotFoundError(f"Missing Kuperman AoA file: {KUPERMAN_CSV}")
+    aoa: dict[str, float] = {}
+    with KUPERMAN_CSV.open("r", encoding="utf-8", errors="replace", newline="") as fh:
+        reader = csv.DictReader(fh)
+        for row in reader:
+            w = (row.get("Word") or "").strip().lower()
+            val_s = (row.get("AoA_Kup") or row.get("AoA_Kup_lem") or "").strip()
+            if not w or not val_s or val_s.upper() == "NA":
+                continue
+            try:
+                aoa[w] = float(val_s)
+            except ValueError:
+                continue
+    return {
+        "sha256": {"kuperman/en.aoa.csv": file_sha256(KUPERMAN_CSV)},
+        "aoa": aoa,
+    }
+
+
+def load_virtual_tools_levels() -> dict[str, Any]:
+    """Load all 28 real Allen, Smith & Tenenbaum (2020, PNAS) Virtual Tools JSON worlds."""
+    levels: list[dict[str, Any]] = []
+    hashes: dict[str, str] = {}
+    for split, dpath in [("original", VIRTUAL_TOOLS_ORIG_DIR), ("validation", VIRTUAL_TOOLS_VAL_DIR)]:
+        if not dpath.exists():
+            continue
+        for f in sorted(dpath.glob("*.json")):
+            hashes[f"virtual_tools/{split}/{f.name}"] = file_sha256(f)
+            raw = json.loads(f.read_text(encoding="utf-8"))
+            levels.append({
+                "name": f.stem,
+                "split": split,
+                "dims": raw["world"]["dims"],
+                "gravity": raw["world"].get("gravity", -200),
+                "gcond": raw["world"].get("gcond", {}),
+                "objects": raw["world"].get("objects", {}),
+                "tools": raw.get("tools", {}),
+            })
+    return {"sha256": hashes, "levels": levels}
+

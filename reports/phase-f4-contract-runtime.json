@@ -1,0 +1,21 @@
+{
+  "aggregate_worker_cpu_seconds": 96.7339,
+  "bit_exact": true,
+  "command": "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 PYTHONPATH=. .venv/bin/python experiments/phase_f4_contract.py --seeds 676 677 678 679 680 --workers 5",
+  "det_replay_wall_seconds": 12.8255,
+  "git": {
+    "dirty": true,
+    "revision": "18d3bb1b36386c26a1602972faef91557a9f277a"
+  },
+  "max_worker_peak_rss_mib": 364.39,
+  "schema_version": "phase_f4_contract_runtime_v1",
+  "scientific_report": "reports/phase-f4-contract.json.gz",
+  "scientific_report_sha256": "3cf3c49222c922441f361d025e4d9fdfac94bfd16c91620b8d3c2c22290f82db",
+  "source_hashes": {
+    "phase-f4-contract.md": "00cdc3ec65375db71484cbdddbca84b3da13763a77977866c68f10c62d20936e",
+    "phase_f4_contract.py": "67bd0525ee292510166d70ad58234a1f728b653b225a43f45ffa0026c422991e",
+    "phase_f_core.py": "024890f9fb4f4407422c1e7eb3ba3aa1e00b6704b5e33371c3caa5788d2da5df",
+    "phase_f_datasets.py": "a4178a73ed61e95044516c2ea31c291d3dbf5589dbae93db0debac2ebb2381f0"
+  },
+  "wall_seconds_total": 30.489
+}
