@@ -1,6 +1,6 @@
 # Small, Knowledge-Light Personal Intelligence: North-Star Direction
 
-**Status:** Research direction note, 2026-11-29 (updated 2026-11-30 with §2.8 expansion: [continuous, hybrid, and functional entities](continuous-hybrid-and-functional-entities-notes.md), §2.9 provenance/source trust, §8 uncommitted candidate suggestions from sibling repo `../relweblearner`, Phases A–C synthetic closures, and §5.1 / Phase F sequencing decision: `D → E → Real Child World`). **Not a frozen contract or an implemented architecture.**  
+**Status:** Research direction note, 2026-11-29 (updated 2026-11-30 with §2.8 expansion: [continuous, hybrid, and functional entities](continuous-hybrid-and-functional-entities-notes.md), §2.9 provenance/source trust, §8 uncommitted candidate suggestions from sibling repo `../relweblearner`, Phases A–E synthetic closures, and §5.1 / Phase F sequencing decision: `D → E → Real Child World`, now ready for **Phase F**). **Not a frozen contract or an implemented architecture.**  
 **Scope:** Articulates the long-term target system, how it connects to the post-`v6` relational-core tracks in [architecture and next directions](architecture-and-next-directions.md), the controlled synthetic specification phases (`A–E`), and the subsequent transition into developmental, child-scale real-world grounding (`Phase F`).
 
 Evidence tags follow repository convention ([literature review](literature-review.md)):
@@ -263,7 +263,7 @@ Each phase should remain small, CPU-friendly, contract-driven, and accompanied b
   - **Growth budget:** parameter/memory growth stays tightly bounded relative to stream length (`O(skills + deliberate facts + known sources)`, not `O(experience)`);
   - **Core upgradability:** mounting the exported Portable Personal State (Gate 2 relational store with compact provenance tags + source-reliability profiles + Gate 1 declarative specs) onto a fresh or upgraded intelligence core preserves Gate 2 knowledge and trust calibration with zero loss and recompiles Gate 1 skills in a small fraction of the original interaction cost.
 
-### Phase E — Continuous/Hybrid Relations & Functional Entities (Space, Time, and Contact)
+### Phase E — Continuous/Hybrid Relations & Functional Entities (Space, Time, and Contact) *(Closed on synthetic unit benchmarks — 2026-11-30; [checkpoint](phase-e-boundary-checkpoint.md))*
 - **Goal:** Extend the interactive relational core from discrete entities/steps to continuous space, event-driven continuous time, extended shapes $f_a(q)$, and physical/tool entities acting as gated operators $Op(a, u)$ ([continuous, hybrid, and functional entities §5](continuous-hybrid-and-functional-entities-notes.md#5-complexity-targets--candidate-cpu-native-progression-post-phase-d--phase-e)).
 - **Test (3-rung CPU-native ladder):**
   1. **Rung E1 (Lie, shape & metric-temporal algebra):** exact continuous converse $G(-\theta)$, non-abelian $\text{SE}(2)$ composition, $K$-branch implicit shapes, and STN/loop-closure contraction vs. grid discretization;

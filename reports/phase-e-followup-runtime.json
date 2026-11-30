@@ -1,0 +1,66 @@
+{
+  "contract_sha256": "9f158dc04226dd772b66a29cb285cdb935dbea844cd285717efb49de7a864921",
+  "env": {
+    "blas_threads_per_worker": 1,
+    "device": "cpu",
+    "numpy": "2.5.4",
+    "os": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "torch": "2.14.1+cpu",
+    "torch_num_threads_per_worker": 1,
+    "workers": 5
+  },
+  "git": {
+    "dirty": true,
+    "revision": "9251048d4f8c73bdf325320722759d4b13107bfe"
+  },
+  "scientific_json_sha256": "42baf7f0f0d33c7a48eafb057e6f445ee69d26ea16ff5c4be7b154123de2464c",
+  "scientific_report": "reports/phase-e-followup.json.gz",
+  "seed_policy": "fresh_followup_651_655",
+  "source_hashes": {
+    "phase_e_core.py": "382e0692aaf3fc4ff45f499e65f351f5fcf581958663d41a631ca671e4a22c12",
+    "phase_e_followup.py": "a4ecb449e0dca6657adec75c2b53e04d558d605484cd2240946f39fdd51141d5",
+    "phase_e_pilot.py": "97cdc818cd440de18c778f16b33d40e5ad2850dfd73f444aa2a027f1a55e58f7"
+  },
+  "study": "phase-e-followup",
+  "timing": {
+    "aggregate_worker_cpu_seconds": 12.333,
+    "det_replay_wall_seconds": 2.044,
+    "max_worker_peak_rss_mib": 309.9,
+    "peak_cuda_bytes": null,
+    "peak_cuda_reason": "CPU-only execution",
+    "per_seed_timings": [
+      {
+        "cpu_seconds": 2.02,
+        "peak_rss_mib": 309.77,
+        "seed": 651,
+        "wall_seconds": 2.144
+      },
+      {
+        "cpu_seconds": 2.169,
+        "peak_rss_mib": 308.73,
+        "seed": 652,
+        "wall_seconds": 2.297
+      },
+      {
+        "cpu_seconds": 2.108,
+        "peak_rss_mib": 309.9,
+        "seed": 653,
+        "wall_seconds": 2.231
+      },
+      {
+        "cpu_seconds": 2.053,
+        "peak_rss_mib": 309.75,
+        "seed": 654,
+        "wall_seconds": 2.186
+      },
+      {
+        "cpu_seconds": 2.019,
+        "peak_rss_mib": 308.88,
+        "seed": 655,
+        "wall_seconds": 2.156
+      }
+    ],
+    "wall_seconds": 6.772
+  }
+}

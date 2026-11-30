@@ -1,0 +1,76 @@
+{
+  "contract_sha256": "f44ce7546b23fbe32f615c01b6738e1d4eec460e8b0721957d9ab34444dc5255",
+  "env": {
+    "blas_threads_per_worker": 1,
+    "device": "cpu",
+    "numpy": "2.5.4",
+    "os": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "torch": "2.14.1+cpu",
+    "torch_num_threads_per_worker": 1,
+    "workers": 5
+  },
+  "git": {
+    "dirty": true,
+    "revision": "9251048d4f8c73bdf325320722759d4b13107bfe"
+  },
+  "scientific_json_sha256": "2b656002e1443a6c538ab76b78760fbffb4eb281c444731158cb8f70d646e063",
+  "scientific_report": "reports/phase-e1-contract.json.gz",
+  "seed_policy": "fresh_confirmation_641_645",
+  "source_hashes": {
+    "phase_e1_contract.py": "178c239ff194b5dc557727dffc637f5e183ea4f37150cbb121240e368e5ab3af",
+    "phase_e_core.py": "c32ed11ff961e57e4ca3aeb02a183ebee6ccaf88b7e7a2c4b4838c906c04fe92",
+    "phase_e_pilot.py": "e4c018a3aacc9c44155a85408a0cde5a2cbc364c06ce5eb9e4e069b0f5c81d13"
+  },
+  "study": "phase-e1-contract",
+  "timing": {
+    "aggregate_worker_cpu_seconds": 36.533,
+    "det_replay_wall_seconds": 5.534,
+    "max_worker_peak_rss_mib": 310.81,
+    "peak_cuda_bytes": null,
+    "peak_cuda_reason": "CPU-only execution",
+    "per_seed_timings": [
+      {
+        "cpu_seconds": 6.204,
+        "e1_seconds": 5.453,
+        "e2_seconds": 0.871,
+        "peak_rss_mib": 309.28,
+        "seed": 641,
+        "wall_seconds": 6.323
+      },
+      {
+        "cpu_seconds": 6.2,
+        "e1_seconds": 5.456,
+        "e2_seconds": 0.863,
+        "peak_rss_mib": 310.07,
+        "seed": 642,
+        "wall_seconds": 6.319
+      },
+      {
+        "cpu_seconds": 6.237,
+        "e1_seconds": 5.498,
+        "e2_seconds": 0.859,
+        "peak_rss_mib": 310.81,
+        "seed": 643,
+        "wall_seconds": 6.358
+      },
+      {
+        "cpu_seconds": 6.235,
+        "e1_seconds": 5.497,
+        "e2_seconds": 0.861,
+        "peak_rss_mib": 310.29,
+        "seed": 644,
+        "wall_seconds": 6.358
+      },
+      {
+        "cpu_seconds": 6.198,
+        "e1_seconds": 5.438,
+        "e2_seconds": 0.875,
+        "peak_rss_mib": 310.29,
+        "seed": 645,
+        "wall_seconds": 6.313
+      }
+    ],
+    "wall_seconds": 14.305
+  }
+}

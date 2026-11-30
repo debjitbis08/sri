@@ -1,0 +1,36 @@
+{
+  "env": {
+    "blas_threads": 1,
+    "device": "cpu",
+    "numpy": "2.5.4",
+    "os": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "torch": "2.14.1+cpu",
+    "torch_num_threads": 1
+  },
+  "git": {
+    "dirty": true,
+    "revision": "9251048d4f8c73bdf325320722759d4b13107bfe"
+  },
+  "scientific_json_sha256": "c6fcd5a54a7a5336ba19d27d4af34effa20f5195a84e0e09deb907323258a96b",
+  "scientific_report": "reports/phase-e-pilot.json.gz",
+  "seed_policy": "dev_pilot_520_only",
+  "source_hashes": {
+    "phase_e_core.py": "c32ed11ff961e57e4ca3aeb02a183ebee6ccaf88b7e7a2c4b4838c906c04fe92",
+    "phase_e_pilot.py": "e4c018a3aacc9c44155a85408a0cde5a2cbc364c06ce5eb9e4e069b0f5c81d13"
+  },
+  "study": "phase-e-pilot",
+  "timing": {
+    "peak_cuda_bytes": null,
+    "peak_cuda_reason": "CPU-only execution",
+    "peak_rss_mib": 313.38,
+    "phase_wall_seconds": {
+      "E1": 5.149,
+      "E2": 1.087,
+      "E3": 24.509,
+      "det_replay": 28.73
+    },
+    "process_cpu_seconds": 59.39,
+    "wall_seconds": 59.474
+  }
+}
