@@ -8,6 +8,47 @@ studies are not yet reviewed.
 
 ## Search record and evidence levels
 
+2026-12-01: [Phase H Architectural Reset — Frozen-Core Small General Intelligence](phase-h-general-core-reset.md)
+(rev. 3; literature searches conducted 2026-12-01 via targeted queries on Chollet 2019, Pasula/Zettlemoyer/Kaelbling 2007,
+Chitnis et al. 2022 NSRT, Cropper & Dumančić 2022 ILP/Popper, Ellis et al. 2021 DreamCoder, Golovin & Krause 2011 Adaptive
+Submodularity, `"Systematic Nonlinear Planning" McAllester Rosenblitt 1991 AAAI`, `Helmert 2006 "Fast Downward" causal graph
+JAIR Seipp Helmert 2018 "Counterexample-Guided Cartesian Abstraction Refinement" JAIR`, and `Fazly Alishahi Stevenson 2010
+"probabilistic incremental model of word learning" Siskind 1996 cross-situational`, integrated with local empirical findings
+from `conflict-search-v1`, `conflict-loop-v1`, `set-types-geometry-v1`, `Track 1b`, and `Track 1c`):
+- **Chollet (2019)**, *On the Measure of Intelligence* ([arXiv:1911.01547](https://arxiv.org/abs/1911.01547)) **[abstract, familiar]**:
+  separates skill (bought via domain priors/data) from general intelligence (skill-acquisition efficiency on unseen tasks
+  under fixed, explicitly disclosed priors); motivates Phase H's strict **Freeze Gate**, AST-audited `< 120` LOC adapters,
+  and raw-boundary Alien-ID scrambling.
+- **Pasula, Zettlemoyer & Kaelbling (2007)**, *Learning Symbolic Models of Stochastic Domains* (JAIR 29:309–352) **[abstract]**,
+  **Chitnis et al. (2022)**, *Learning Neuro-Symbolic Relational Transition Models for Bilevel Planning*
+  ([arXiv:2105.14074](https://arxiv.org/abs/2105.14074)) **[abstract]**, & **Cropper & Dumančić (2022)**, *Inductive Logic
+  Programming at 30* (JAIR 74:765–850; Popper) **[abstract, familiar]**: lifted `(precond -> Δ)` operators and failure-driven
+  specialization scale rule learning across object counts; Phase H separates **Temporal Scope (`{PERSISTENT, EPISODIC}`)**
+  orthogonally from **Epistemic Status (`{COMMITTED, UNCERTAIN}`)**, adds 2-literal specialization to overcome FOIL myopia on
+  existential witness chains, and embeds an explicit **unstructured null model $h_0$** to separate insufficient evidence from
+  unrealizability ($w_0 > \tau_{\text{null}}$, triggering scoped language expansion / Pasula stochastic fallback / abstention).
+- **McAllester & Rosenblitt (1991)**, *Systematic Nonlinear Planning (SNLP)* (AAAI-91, pp. 634–639) **[search summary]**,
+  **Helmert (2006)**, *The Fast Downward Planning System* (JAIR 26:191–246, [doi:10.1613/jair.1705](https://doi.org/10.1613/jair.1705),
+  [arXiv:1109.6051](https://arxiv.org/abs/1109.6051)) **[search summary]**, & **Seipp & Helmert (2018)**, *Counterexample-Guided
+  Cartesian Abstraction Refinement for Classical Planning* (JAIR 62:535–577, [doi:10.1613/jair.1.11217](https://doi.org/10.1613/jair.1.11217))
+  **[search summary]** (paired with Mackworth 1977 AC-3 & Fischer & Meyer 1971 Boolean squaring from [Track 1c](memory-interface-v6-track1c-contract.md)
+  **[read]**): `AC-3` binds variables while `SNLP` selects supporting actions, orders steps, and resolves clobbering threats
+  (`promote/demote`); Causal-Graph SCCs initialize coupled mode tuples (e.g., `(coord, dir)`), and `O(|π|)` concrete forward
+  verification enforces frame/guard soundness — routing blocked clamped guards to `SNLP` open conditions and co-mutated omitted
+  variables to `CEGAR` refinement (or `SNLP` step splitting above $M_{\max} = 1{,}024$).
+- **Siskind (1996)**, *A Computational Study of Cross-Situational Techniques for Learning Word-to-Meaning Mappings* (*Cognition*
+  61:39–91) **[search summary]** & **Fazly, Alishahi & Stevenson (2010)**, *A Probabilistic Computational Model of Cross-Situational
+  Word Learning* (*Cognitive Science* 34(6):1017–1063, [doi:10.1111/j.1551-6709.2010.01104.x](https://doi.org/10.1111/j.1551-6709.2010.01104.x))
+  **[search summary]**: incremental probabilistic alignment under referential ambiguity grounds raw `prompt_tokens` into typed
+  `{GoalPred, UnaryProp, RelMod}` schemas via delayed terminal-reward event attribution $\mathcal{E}_T$ and `RelMod`-pivoted
+  span splitting (`PickupLoc`).
+- **Ellis et al. (2021)**, *DreamCoder* ([arXiv:2006.08381](https://arxiv.org/abs/2006.08381)) **[abstract, familiar]** & local
+  Yoneda typing ([set-types-geometry-v1](set-types-geometry-v1-results.md) **[read]**): empirical operator-response profiles rank
+  candidate variables/domains in H.1a, and Wake-Sleep compression + in-loop neural priors enter H.2a/H.2b under a mandatory
+  ON/OFF CPU & accuracy gate.
+- **Golovin & Krause (2011)**, *Adaptive Submodularity* ([arXiv:1003.3967](https://arxiv.org/abs/1003.3967), JAIR 42:427–486) **[abstract, familiar]**:
+  `EC²` hypothesis splitting gated by $w_0 \le \tau_{\text{null}}$ over `UNCERTAIN` `XOR` beams (both `PERSISTENT` and `EPISODIC`).
+
 2026-12-01: [Scope C-v2 — Audited Single Retained `UnifiedPhaseGAgentV2` Contract (`seeds 731–735`, dev smoke `521`)](phase-g-unified-v2-contract.md)
 (executed on clean committed revision `ba7df62`, `git.dirty = false`, closing every remaining technical & scientific
 critique in [Phase G corrections review](phase-g-corrections-review.md) and the second technical audit):

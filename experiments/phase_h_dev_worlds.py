@@ -1,0 +1,590 @@
+"""Minimal Development Worlds for Phase H.1a core design & debugging ONLY (Section 5.1).
+
+  - Dev-D1 (`LockSwitchWorld`): 6-node graph with switches, 1-slot tool clobbering,
+    colored locks (2-literal existential witness), optional 3-hop unlock rule (Stage R1),
+    and optional stochastic trap action (Stage R2/R3).
+  - Dev-D2 (`VectorShiftGridWorld`, `VectorShiftEpisodicWorld`, `VectorShiftPromptWorld`):
+    2D orientation-gated vector shifts + co-mutating floor toggle (CG + CEGAR),
+    episodic latent-parameter shift bindings (Scope Splitting + EC^2), and
+    delayed-reward 2/5-token unary & relational prompts (`CrossSituationalGoalGrounder`).
+
+STRICT PROTOCOL: `src/general_core/` is developed and debugged exclusively on these
+minimal toy worlds and SHA-256 frozen BEFORE touching any held-out evaluation benchmark.
+"""
+
+from __future__ import annotations
+
+import random
+from typing import Any
+
+from src.general_core.types import ActionCall, GoalLiteral, RelState
+
+
+# ---------------------------------------------------------------------------
+# Dev-D1: LockSwitch (6-node graph, 1-slot tool clobbering, colored locks)
+# ---------------------------------------------------------------------------
+
+class LockSwitchWorld:
+    """6-node graph:
+      n0 -- n1 -- n2 -- n3 -- n4 -- n5
+      Entities:
+        0: focal agent
+        1..6: nodes n0..n5
+        7: key_red (color=1) at n1
+        8: key_blue (color=2) at n0 (optional wrong key held/nearby)
+        9: door_red (color=1, state=0 locked -> 1 open) at n3
+        10: switch_1 (state=0 off -> 1 on) at n2 (optional gate for n4)
+      Relations:
+        0: linked (node -> node)
+        1: at (entity -> node)
+        2: holds (focal -> key)
+      Actions:
+        0: move(target_node)   [args=(node,)]
+        1: pickup(item)        [args=(item,)]
+        2: drop(item)          [args=(item,)]
+        3: unlock(door)        [args=(door,)]
+        4: flip(switch)        [args=(switch,)]
+    """
+
+    ATTR_KIND = 0
+    ATTR_COLOR = 1
+    ATTR_STATE = 2
+
+    REL_LINKED = 0
+    REL_AT = 1
+    REL_HOLDS = 2
+
+    ACT_MOVE = 0
+    ACT_PICKUP = 1
+    ACT_DROP = 2
+    ACT_UNLOCK = 3
+    ACT_FLIP = 4
+
+    def __init__(
+        self,
+        seed: int = 0,
+        *,
+        start_holding_wrong_key: bool = False,
+        require_switch_for_n4: bool = False,
+        goal_unlock_door: bool = True,
+        goal_reach_n5: bool = False,
+    ) -> None:
+        self.rng = random.Random(seed)
+        self.start_holding_wrong_key = start_holding_wrong_key
+        self.require_switch_for_n4 = require_switch_for_n4
+        self.goal_unlock_door = goal_unlock_door
+        self.goal_reach_n5 = goal_reach_n5
+        self.reset()
+
+    def reset(self) -> RelState:
+        self.agent_node = 1  # n0
+        self.key_red_node: int | None = 2  # n1
+        self.key_blue_node: int | None = None if self.start_holding_wrong_key else 1
+        self.held_item: int | None = 8 if self.start_holding_wrong_key else None
+        self.door_state = 0  # 0=locked, 1=open (located at n3=4, blocks move to n4=5)
+        self.switch_state = 0  # 0=off, 1=on (located at n2=3)
+        self.steps = 0
+        return self.to_relstate()
+
+    def to_relstate(self) -> RelState:
+        entities = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10)
+        disc: dict[int, dict[int, int]] = {
+            0: {self.ATTR_KIND: 0},
+            1: {self.ATTR_KIND: 1},
+            2: {self.ATTR_KIND: 1},
+            3: {self.ATTR_KIND: 1},
+            4: {self.ATTR_KIND: 1},
+            5: {self.ATTR_KIND: 1},
+            6: {self.ATTR_KIND: 1},
+            7: {self.ATTR_KIND: 2, self.ATTR_COLOR: 1},
+            8: {self.ATTR_KIND: 2, self.ATTR_COLOR: 2},
+            9: {self.ATTR_KIND: 3, self.ATTR_COLOR: 1, self.ATTR_STATE: self.door_state},
+            10: {self.ATTR_KIND: 4, self.ATTR_STATE: self.switch_state},
+        }
+        edges: set[tuple[int, int, int]] = set()
+        for a, b in ((1, 2), (2, 3), (3, 4), (4, 5), (5, 6)):
+            edges.add((a, self.REL_LINKED, b))
+            edges.add((b, self.REL_LINKED, a))
+        edges.add((0, self.REL_AT, self.agent_node))
+        if self.key_red_node is not None:
+            edges.add((7, self.REL_AT, self.key_red_node))
+        if self.key_blue_node is not None:
+            edges.add((8, self.REL_AT, self.key_blue_node))
+        if self.held_item is not None:
+            edges.add((0, self.REL_HOLDS, self.held_item))
+        edges.add((9, self.REL_AT, 4))  # door at n3
+        edges.add((10, self.REL_AT, 3))  # switch at n2
+
+        avail: list[ActionCall] = []
+        for n in (1, 2, 3, 4, 5, 6):
+            avail.append(ActionCall(self.ACT_MOVE, (n,)))
+        for item in (7, 8):
+            avail.append(ActionCall(self.ACT_PICKUP, (item,)))
+            avail.append(ActionCall(self.ACT_DROP, (item,)))
+        avail.append(ActionCall(self.ACT_UNLOCK, (9,)))
+        avail.append(ActionCall(self.ACT_FLIP, (10,)))
+
+        goals: list[GoalLiteral] = []
+        if self.goal_reach_n5:
+            goals.append(GoalLiteral("edge_present", 0, self.REL_AT, 6, dst_is_entity=True))
+        elif self.goal_unlock_door:
+            goals.append(GoalLiteral("disc_eq", 9, self.ATTR_STATE, 1))
+
+        done = self._is_done()
+        return RelState(
+            entities=entities,
+            disc_attrs=disc,
+            cont_attrs={},
+            edges=frozenset(edges),
+            coord_fibers=(),
+            focal_entities=(0,),
+            available_actions=tuple(avail),
+            goal=tuple(goals),
+            goal_satisfied=done,
+        )
+
+    def _is_done(self) -> bool:
+        if self.goal_reach_n5:
+            return self.agent_node == 6
+        if self.goal_unlock_door:
+            return self.door_state == 1
+        return False
+
+    def step(self, action: ActionCall) -> tuple[RelState, float, bool]:
+        self.steps += 1
+        aid = action.act_id
+        args = action.args
+        if aid == self.ACT_MOVE and len(args) == 1:
+            tgt = args[0]
+            if abs(tgt - self.agent_node) == 1 and 1 <= tgt <= 6:
+                blocked = False
+                if self.agent_node == 4 and tgt == 5 and self.door_state == 0:
+                    blocked = True
+                if self.require_switch_for_n4 and self.agent_node == 3 and tgt == 4 and self.switch_state == 0:
+                    blocked = True
+                if not blocked:
+                    self.agent_node = tgt
+        elif aid == self.ACT_PICKUP and len(args) == 1:
+            item = args[0]
+            if self.held_item is None:
+                if item == 7 and self.key_red_node == self.agent_node:
+                    self.key_red_node = None
+                    self.held_item = 7
+                elif item == 8 and self.key_blue_node == self.agent_node:
+                    self.key_blue_node = None
+                    self.held_item = 8
+        elif aid == self.ACT_DROP and len(args) == 1:
+            item = args[0]
+            if self.held_item == item:
+                self.held_item = None
+                if item == 7:
+                    self.key_red_node = self.agent_node
+                elif item == 8:
+                    self.key_blue_node = self.agent_node
+        elif aid == self.ACT_UNLOCK and len(args) == 1:
+            door = args[0]
+            if door == 9 and self.agent_node == 4 and self.door_state == 0:
+                # Requires holding matching color key (key_red == 7, color 1 == door color 1)!
+                if self.held_item == 7:
+                    self.door_state = 1
+        elif aid == self.ACT_FLIP and len(args) == 1:
+            sw = args[0]
+            if sw == 10 and self.agent_node == 3:
+                self.switch_state = 1 - self.switch_state
+
+        done = self._is_done()
+        reward = 1.0 if done else 0.0
+        return self.to_relstate(), reward, done
+
+
+# ---------------------------------------------------------------------------
+# Dev-D2a: 2D Orientation-Gated Grid Navigation & Co-Mutating Floor Toggle
+# ---------------------------------------------------------------------------
+
+class VectorShiftGridWorld:
+    """5x5 2D orientation-gated grid world.
+
+    Actions:
+      0: turn_left  (dir = (dir - 1) % 4)
+      1: turn_right (dir = (dir + 1) % 4)
+      2: forward    (move 1 step in facing dir; blocked by walls or locked door)
+      3: pickup     (picks up adjacent key if hands empty)
+      4: toggle     (opens adjacent door if unlocked or holding matching key)
+    Optional `floor_switch_pos`: stepping onto this cell co-mutates `switch.state` (testing CEGAR!).
+    """
+
+    ATTR_TYPE = 0
+    ATTR_COLOR = 1
+    ATTR_DIR = 2
+    ATTR_STATE = 3
+
+    FIBER_COORD = 0
+    REL_HOLDS = 0
+
+    DIRS = ((1.0, 0.0), (0.0, 1.0), (-1.0, 0.0), (0.0, -1.0))
+
+    def __init__(
+        self,
+        *,
+        size: int = 5,
+        with_door_and_key: bool = False,
+        floor_switch_pos: tuple[int, int] | None = None,
+        goal_pos: tuple[int, int] = (3, 3),
+    ) -> None:
+        self.size = size
+        self.with_door_and_key = with_door_and_key
+        self.floor_switch_pos = floor_switch_pos
+        self.goal_pos = goal_pos
+        self.reset()
+
+    def reset(self) -> RelState:
+        self.agent_pos = (1, 1)
+        self.agent_dir = 0  # East
+        self.walls: set[tuple[int, int]] = set()
+        for i in range(self.size):
+            self.walls.add((i, 0))
+            self.walls.add((i, self.size - 1))
+            self.walls.add((0, i))
+            self.walls.add((self.size - 1, i))
+        self.door_pos: tuple[int, int] | None = (2, 2) if self.with_door_and_key else None
+        if self.with_door_and_key:
+            for y in range(1, self.size - 1):
+                if (2, y) != self.door_pos:
+                    self.walls.add((2, y))
+        self.door_open = False
+        self.key_pos: tuple[int, int] | None = (1, 3) if self.with_door_and_key else None
+        self.holding_key = False
+        self.switch_on = False
+        self.steps = 0
+        return self.to_relstate()
+
+    def to_relstate(self) -> RelState:
+        entities: list[int] = [0]
+        disc: dict[int, dict[int, int]] = {0: {self.ATTR_TYPE: 0, self.ATTR_DIR: self.agent_dir}}
+        cont: dict[int, dict[int, tuple[float, ...]]] = {
+            0: {self.FIBER_COORD: (float(self.agent_pos[0]), float(self.agent_pos[1]))}
+        }
+        edges: set[tuple[int, int, int]] = set()
+
+        eid = 1
+        for wx, wy in sorted(self.walls):
+            entities.append(eid)
+            disc[eid] = {self.ATTR_TYPE: 1}
+            cont[eid] = {self.FIBER_COORD: (float(wx), float(wy))}
+            eid += 1
+
+        if self.door_pos is not None:
+            self._door_eid = eid
+            entities.append(eid)
+            disc[eid] = {
+                self.ATTR_TYPE: 2,
+                self.ATTR_COLOR: 1,
+                self.ATTR_STATE: 1 if self.door_open else 0,
+            }
+            cont[eid] = {self.FIBER_COORD: (float(self.door_pos[0]), float(self.door_pos[1]))}
+            eid += 1
+        else:
+            self._door_eid = -1
+
+        if self.with_door_and_key:
+            self._key_eid = eid
+            entities.append(eid)
+            disc[eid] = {self.ATTR_TYPE: 3, self.ATTR_COLOR: 1}
+            if self.key_pos is not None:
+                cont[eid] = {self.FIBER_COORD: (float(self.key_pos[0]), float(self.key_pos[1]))}
+            else:
+                cont[eid] = {}
+                if self.holding_key:
+                    edges.add((0, self.REL_HOLDS, eid))
+            eid += 1
+        else:
+            self._key_eid = -1
+
+        if self.floor_switch_pos is not None:
+            self._sw_eid = eid
+            entities.append(eid)
+            disc[eid] = {self.ATTR_TYPE: 4, self.ATTR_STATE: 1 if self.switch_on else 0}
+            cont[eid] = {
+                self.FIBER_COORD: (float(self.floor_switch_pos[0]), float(self.floor_switch_pos[1]))
+            }
+            eid += 1
+        else:
+            self._sw_eid = -1
+
+        avail = tuple(ActionCall(a, ()) for a in range(5))
+        goal = (
+            GoalLiteral("cont_target", 0, self.FIBER_COORD, (float(self.goal_pos[0]), float(self.goal_pos[1]))),
+        )
+        done = self.agent_pos == self.goal_pos
+        return RelState(
+            entities=tuple(entities),
+            disc_attrs=disc,
+            cont_attrs=cont,
+            edges=frozenset(edges),
+            coord_fibers=(self.FIBER_COORD,),
+            focal_entities=(0,),
+            available_actions=avail,
+            goal=goal,
+            goal_satisfied=done,
+        )
+
+    def step(self, action: ActionCall) -> tuple[RelState, float, bool]:
+        self.steps += 1
+        aid = action.act_id
+        dx, dy = self.DIRS[self.agent_dir]
+        front = (self.agent_pos[0] + int(dx), self.agent_pos[1] + int(dy))
+
+        if aid == 0:
+            self.agent_dir = (self.agent_dir - 1) % 4
+        elif aid == 1:
+            self.agent_dir = (self.agent_dir + 1) % 4
+        elif aid == 2:
+            blocked = (
+                front in self.walls
+                or (self.door_pos is not None and front == self.door_pos and not self.door_open)
+                or (self.key_pos is not None and front == self.key_pos)
+            )
+            if not blocked:
+                self.agent_pos = front
+                if self.floor_switch_pos is not None and self.agent_pos == self.floor_switch_pos:
+                    self.switch_on = not self.switch_on
+        elif aid == 3:
+            if not self.holding_key and self.key_pos is not None and front == self.key_pos:
+                self.holding_key = True
+                self.key_pos = None
+        elif aid == 4:
+            if self.door_pos is not None and front == self.door_pos and not self.door_open and self.holding_key:
+                self.door_open = True
+
+        done = self.agent_pos == self.goal_pos
+        return self.to_relstate(), (1.0 if done else 0.0), done
+
+
+# ---------------------------------------------------------------------------
+# Dev-D2b: Episodic Latent-Parameter Vector Shifts (Scope Splitting + EC^2)
+# ---------------------------------------------------------------------------
+
+class VectorShiftEpisodicWorld:
+    """Minimal multi-trial episodic shift world testing Scope Splitting & EC^2 probing.
+
+    Each episode samples a fresh hidden bijection mapping 4 token colors `{0,1,2,3}`
+    to 2D shifts `{(+2,0), (-2,0), (0,+2), (0,-2)}` on 2D corners `{-1,+1}^2`.
+    Reward on `deposit(obj)` is `2*x + 2*y + (4 if x==1 and y==1 else 0)` (max = +8, min = -4).
+    """
+
+    ATTR_KIND = 0
+    ATTR_COLOR = 1
+    FIBER_VEC = 0
+
+    ACT_SHIFT = 0    # args=(obj_eid, token_eid)
+    ACT_DEPOSIT = 1  # args=(obj_eid,)
+
+    SHIFTS = ((2.0, 0.0), (-2.0, 0.0), (0.0, 2.0), (0.0, -2.0))
+
+    def __init__(self, seed: int = 0) -> None:
+        self.rng = random.Random(seed)
+        self.color_to_shift: dict[int, tuple[float, float]] = {}
+        self.reset_episode()
+
+    def reset_episode(self) -> RelState:
+        perm = list(self.SHIFTS)
+        self.rng.shuffle(perm)
+        self.color_to_shift = {c: perm[c] for c in range(4)}
+        return self.reset_trial()
+
+    def reset_trial(self) -> RelState:
+        corners = [(-1.0, -1.0), (-1.0, 1.0), (1.0, -1.0), (1.0, 1.0)]
+        self.objs: dict[int, tuple[float, float]] = {
+            0: self.rng.choice(corners[:3]),
+            1: self.rng.choice(corners[:3]),
+        }
+        # 6 consumable shift tokens (covering all 4 colors)
+        colors = [0, 1, 2, 3, self.rng.randrange(4), self.rng.randrange(4)]
+        self.tokens: dict[int, int] = {10 + i: c for i, c in enumerate(colors)}
+        self.steps = 0
+        return self.to_relstate()
+
+    def _reward_of(self, vec: tuple[float, float]) -> float:
+        x, y = vec
+        bonus = 4.0 if (x > 0.5 and y > 0.5) else 0.0
+        return 2.0 * x + 2.0 * y + bonus
+
+    def to_relstate(self) -> RelState:
+        entities = tuple(sorted(self.objs.keys())) + tuple(sorted(self.tokens.keys()))
+        disc: dict[int, dict[int, int]] = {}
+        cont: dict[int, dict[int, tuple[float, ...]]] = {}
+        for oid, vec in self.objs.items():
+            disc[oid] = {self.ATTR_KIND: 0}
+            cont[oid] = {self.FIBER_VEC: vec}
+        for tid, col in self.tokens.items():
+            disc[tid] = {self.ATTR_KIND: 1, self.ATTR_COLOR: col}
+            cont[tid] = {}
+        avail: list[ActionCall] = []
+        for oid in sorted(self.objs.keys()):
+            avail.append(ActionCall(self.ACT_DEPOSIT, (oid,)))
+            for tid in sorted(self.tokens.keys()):
+                avail.append(ActionCall(self.ACT_SHIFT, (oid, tid)))
+        return RelState(
+            entities=entities,
+            disc_attrs=disc,
+            cont_attrs=cont,
+            edges=frozenset(),
+            coord_fibers=(),
+            focal_entities=(),
+            available_actions=tuple(avail),
+            goal=(GoalLiteral("maximize_reward", -1, 0, 0),),
+            goal_satisfied=len(self.objs) == 0,
+        )
+
+    def step(self, action: ActionCall) -> tuple[RelState, float, bool]:
+        self.steps += 1
+        reward = 0.0
+        if action.act_id == self.ACT_DEPOSIT and len(action.args) == 1:
+            oid = action.args[0]
+            if oid in self.objs:
+                reward = self._reward_of(self.objs.pop(oid))
+        elif action.act_id == self.ACT_SHIFT and len(action.args) == 2:
+            oid, tid = action.args
+            if oid in self.objs and tid in self.tokens:
+                col = self.tokens.pop(tid)
+                dx, dy = self.color_to_shift[col]
+                x, y = self.objs[oid]
+                nx, ny = x + dx, y + dy
+                if -1.1 <= nx <= 1.1 and -1.1 <= ny <= 1.1:
+                    self.objs[oid] = (nx, ny)
+        done = len(self.objs) == 0 or self.steps >= 10
+        return self.to_relstate(), reward, done
+
+
+# ---------------------------------------------------------------------------
+# Dev-D2c: Toy Prompt Grounding World (Unary & Relational Pivot Prompts)
+# ---------------------------------------------------------------------------
+
+class VectorShiftPromptWorld:
+    """Minimal 5x5 grid with disjoint `prompt_tokens` and delayed terminal reward `r_T > 0`.
+
+    Supports:
+      - Unary prompts: `(TOK_GOTO, TOK_RED, TOK_BOX)` or `(TOK_PICKUP, TOK_BLUE, TOK_KEY)`
+      - Relational pivot prompts: `(TOK_PICKUP, TOK_BOX, TOK_LEFT_OF, TOK_BLUE, TOK_KEY)`
+        where TWO identical red boxes exist and only one is left of the blue key!
+    """
+
+    ATTR_TYPE = 0
+    ATTR_COLOR = 1
+    FIBER_COORD = 0
+    REL_HOLDS = 0
+
+    # Disjoint prompt token vocabulary (starting at 500 to guarantee disjointness from attr vals 0..5)
+    TOK_GOTO = 500
+    TOK_PICKUP = 501
+    TOK_RED = 510
+    TOK_BLUE = 511
+    TOK_GREEN = 512
+    TOK_BOX = 520
+    TOK_KEY = 521
+    TOK_LEFT_OF = 530
+
+    # 4 cardinal move actions + pickup(target) for fast Dev-D2c prompt testing
+    ACT_E = 0
+    ACT_S = 1
+    ACT_W = 2
+    ACT_N = 3
+    ACT_PICKUP = 4
+
+    DELTAS = ((1, 0), (0, 1), (-1, 0), (0, -1))
+
+    def __init__(self, seed: int = 0) -> None:
+        self.rng = random.Random(seed)
+        self.reset(relational=False)
+
+    def reset(self, *, relational: bool = False) -> RelState:
+        self.relational = relational
+        self.agent_pos = (2, 2)
+        self.holding: int | None = None
+        self.steps = 0
+
+        if not relational:
+            # 3 distinct objects
+            objs = [
+                (1, (1, 1), 1, 1),  # eid=1, red box (type=1, color=1)
+                (2, (3, 1), 2, 2),  # eid=2, blue key (type=2, color=2)
+                (3, (1, 3), 1, 3),  # eid=3, green box (type=1, color=3)
+            ]
+            self.objects = {eid: {"pos": pos, "type": tp, "color": col} for eid, pos, tp, col in objs}
+            self.target_eid = self.rng.choice([1, 2, 3])
+            self.task_verb = self.rng.choice([self.TOK_GOTO, self.TOK_PICKUP])
+            col_tok = {1: self.TOK_RED, 2: self.TOK_BLUE, 3: self.TOK_GREEN}[self.objects[self.target_eid]["color"]]
+            tp_tok = {1: self.TOK_BOX, 2: self.TOK_KEY}[self.objects[self.target_eid]["type"]]
+            self.prompt = (self.task_verb, col_tok, tp_tok)
+        else:
+            # Two identical red boxes: eid=1 at (1, 1) is LEFT OF blue key eid=3 at (2, 1);
+            # distractor red box eid=2 at (3, 3) is NOT left of blue key!
+            self.objects = {
+                1: {"pos": (1, 1), "type": 1, "color": 1},
+                2: {"pos": (3, 3), "type": 1, "color": 1},
+                3: {"pos": (2, 1), "type": 2, "color": 2},
+            }
+            self.target_eid = 1
+            self.task_verb = self.TOK_PICKUP
+            self.prompt = (self.TOK_PICKUP, self.TOK_RED, self.TOK_BOX, self.TOK_LEFT_OF, self.TOK_BLUE, self.TOK_KEY)
+
+        return self.to_relstate()
+
+    def to_relstate(self) -> RelState:
+        entities = (0,) + tuple(sorted(self.objects.keys()))
+        disc: dict[int, dict[int, int]] = {0: {self.ATTR_TYPE: 0}}
+        cont: dict[int, dict[int, tuple[float, ...]]] = {
+            0: {self.FIBER_COORD: (float(self.agent_pos[0]), float(self.agent_pos[1]))}
+        }
+        edges: set[tuple[int, int, int]] = set()
+        for eid, info in self.objects.items():
+            disc[eid] = {self.ATTR_TYPE: info["type"], self.ATTR_COLOR: info["color"]}
+            if info["pos"] is not None:
+                cont[eid] = {self.FIBER_COORD: (float(info["pos"][0]), float(info["pos"][1]))}
+            else:
+                cont[eid] = {}
+        if self.holding is not None:
+            edges.add((0, self.REL_HOLDS, self.holding))
+
+        avail = tuple(ActionCall(a, ()) for a in range(5))
+        return RelState(
+            entities=entities,
+            disc_attrs=disc,
+            cont_attrs=cont,
+            edges=frozenset(edges),
+            coord_fibers=(self.FIBER_COORD,),
+            focal_entities=(0,),
+            available_actions=avail,
+            goal=(),  # Pure prompt task — NO structured goal given!
+            prompt_tokens=self.prompt,
+            goal_satisfied=self._is_done(),
+        )
+
+    def _is_done(self) -> bool:
+        if self.task_verb == self.TOK_PICKUP:
+            return self.holding == self.target_eid
+        pos = self.objects[self.target_eid]["pos"]
+        if pos is None:
+            return False
+        return abs(self.agent_pos[0] - pos[0]) + abs(self.agent_pos[1] - pos[1]) == 1
+
+    def step(self, action: ActionCall) -> tuple[RelState, float, bool]:
+        self.steps += 1
+        aid = action.act_id
+        if 0 <= aid <= 3:
+            dx, dy = self.DELTAS[aid]
+            nx, ny = self.agent_pos[0] + dx, self.agent_pos[1] + dy
+            occ = {info["pos"] for info in self.objects.values() if info["pos"] is not None}
+            if 0 <= nx < 5 and 0 <= ny < 5 and (nx, ny) not in occ:
+                self.agent_pos = (nx, ny)
+        elif aid == self.ACT_PICKUP and self.holding is None:
+            for eid, info in self.objects.items():
+                pos = info["pos"]
+                if pos is not None and abs(self.agent_pos[0] - pos[0]) + abs(self.agent_pos[1] - pos[1]) == 1:
+                    self.holding = eid
+                    info["pos"] = None
+                    break
+
+        done = self._is_done()
+        reward = 1.0 if done else 0.0
+        return self.to_relstate(), reward, done
