@@ -1,0 +1,107 @@
+{
+  "aggregate_worker_cpu_seconds": 67.8143,
+  "command": "PYTHONPATH=. .venv/bin/python experiments/phase_g2_contract.py --mode confirm --workers 5",
+  "environment": {
+    "cpu_threads_per_worker": 1,
+    "device": "cpu",
+    "minigrid": "3.2.0",
+    "numpy": "2.5.4",
+    "os": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+    "peak_cuda_bytes": null,
+    "peak_cuda_bytes_reason": "CPU-only single-thread pinned execution",
+    "python": "3.12.3",
+    "spacy": "3.8.18",
+    "torch": "2.14.1+cpu",
+    "workers": 5
+  },
+  "git": {
+    "dirty": true,
+    "revision": "4c07d50b592bfd250194c84a5c7f0c6c63d69265"
+  },
+  "max_worker_peak_rss_mib": 315.15,
+  "mode": "confirm",
+  "parent_peak_rss_mib": 383.8,
+  "per_seed_runtime": [
+    {
+      "babyai_missions_parsed": 1110,
+      "grounder_fit_seconds": 1.3817,
+      "peak_rss_mib": 314.9,
+      "phase_wall_seconds": {
+        "g2a_babyai_s": 11.5367,
+        "g2b_evoi_clarification_s": 0.2198,
+        "g2c_alchemy_s": 0.5888,
+        "g2d_budget_s": 0.0002,
+        "load_reading_sense_s": 0.4333
+      },
+      "process_cpu_seconds": 12.7373,
+      "seed": 716,
+      "wall_seconds": 12.7828
+    },
+    {
+      "babyai_missions_parsed": 1110,
+      "grounder_fit_seconds": 1.4989,
+      "peak_rss_mib": 314.59,
+      "phase_wall_seconds": {
+        "g2a_babyai_s": 13.6449,
+        "g2b_evoi_clarification_s": 0.2515,
+        "g2c_alchemy_s": 0.5747,
+        "g2d_budget_s": 0.0002,
+        "load_reading_sense_s": 0.4165
+      },
+      "process_cpu_seconds": 14.8416,
+      "seed": 717,
+      "wall_seconds": 14.8928
+    },
+    {
+      "babyai_missions_parsed": 1110,
+      "grounder_fit_seconds": 1.4211,
+      "peak_rss_mib": 296.82,
+      "phase_wall_seconds": {
+        "g2a_babyai_s": 12.531,
+        "g2b_evoi_clarification_s": 0.2263,
+        "g2c_alchemy_s": 0.6053,
+        "g2d_budget_s": 0.0002,
+        "load_reading_sense_s": 0.4293
+      },
+      "process_cpu_seconds": 13.7507,
+      "seed": 718,
+      "wall_seconds": 13.796
+    },
+    {
+      "babyai_missions_parsed": 1110,
+      "grounder_fit_seconds": 1.3903,
+      "peak_rss_mib": 296.88,
+      "phase_wall_seconds": {
+        "g2a_babyai_s": 13.2334,
+        "g2b_evoi_clarification_s": 0.2174,
+        "g2c_alchemy_s": 0.5984,
+        "g2d_budget_s": 0.0002,
+        "load_reading_sense_s": 0.4329
+      },
+      "process_cpu_seconds": 14.443,
+      "seed": 719,
+      "wall_seconds": 14.4864
+    },
+    {
+      "babyai_missions_parsed": 1110,
+      "grounder_fit_seconds": 1.4534,
+      "peak_rss_mib": 315.15,
+      "phase_wall_seconds": {
+        "g2a_babyai_s": 10.8392,
+        "g2b_evoi_clarification_s": 0.227,
+        "g2c_alchemy_s": 0.6047,
+        "g2d_budget_s": 0.0002,
+        "load_reading_sense_s": 0.4193
+      },
+      "process_cpu_seconds": 12.0417,
+      "seed": 720,
+      "wall_seconds": 12.0954
+    }
+  ],
+  "replay_cpu_seconds": 12.2794,
+  "replay_wall_seconds": 12.314,
+  "schema_version": "phase_g2_runtime_v1",
+  "scientific_report": "reports/phase-g2-contract.json.gz",
+  "scientific_sha256": "8f0ee16618a5340ab1d8234be67f1e246e731d50b3f9d1c12f3bbc83223a002c",
+  "total_wall_seconds": 27.2946
+}
