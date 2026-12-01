@@ -19,6 +19,7 @@ Enforces:
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import gzip
 import hashlib
 import json
@@ -524,22 +525,75 @@ def _run_clutrr_meta_slice(variant: str, seed: int) -> dict[str, Any]:
     }
 
 
-def run_seed(seed: int) -> tuple[dict[str, Any], dict[str, Any]]:
+def _run_job(job: tuple[str, dict[str, Any]]) -> tuple[str, dict[str, Any], float, float, int]:
+    """Execute one independent (benchmark, variant) task on 1 CPU thread and return timing+RSS."""
+    tag, spec = job
+    kind = spec["kind"]
+    t_w0 = time.perf_counter()
+    t_c0 = time.process_time()
+    if kind == "boxpush":
+        res = _run_alien_boxpush(
+            spec["variant"],
+            spec["seed"],
+            n_episodes=spec.get("n_episodes", 8),
+            scramble=spec.get("scramble", False),
+            noisy_sigma=spec.get("noisy_sigma", 0.0),
+        )
+    elif kind == "alchemycraft":
+        res = _run_alien_alchemycraft(spec["variant"], spec["seed"], n_episodes=spec.get("n_episodes", 8))
+    elif kind == "alchemy":
+        res = _run_symbolic_alchemy(spec["variant"], spec["seed"], n_episodes=spec.get("n_episodes", 6), num_trials=10)
+    elif kind == "babyai":
+        res = _run_babyai_suite(
+            spec["variant"],
+            spec["seed"],
+            level_name=spec["level_name"],
+            mode=spec["mode"],
+            n_episodes=spec.get("n_episodes", 8),
+            max_steps=spec.get("max_steps", 60),
+            scramble=spec.get("scramble", False),
+            noisy_sigma=spec.get("noisy_sigma", 0.0),
+        )
+    elif kind == "clutrr":
+        res = _run_clutrr_meta_slice(spec["variant"], spec["seed"])
+    else:
+        raise ValueError(f"Unknown job kind: {kind}")
+    w_s = round(time.perf_counter() - t_w0, 4)
+    c_s = round(time.process_time() - t_c0, 4)
+    rss = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+    metric = res.get("solve_rate_late", res.get("mean_reward_eval", res.get("accuracy_k3_to_k6")))
+    print(f"  [done] {tag}: metric={metric} meta={res.get('meta_counts')} ({w_s}s)", flush=True)
+    return tag, res, w_s, c_s, rss
+
+
+def run_seed(seed: int, *, workers: int = 1) -> tuple[dict[str, Any], dict[str, Any]]:
     t_wall0 = time.perf_counter()
-    t_cpu0 = time.process_time()
+    t_parent_cpu0 = time.process_time()
 
     sci: dict[str, Any] = {
         "seed": seed,
-        "interactive_core": {},
-        "prompt_suite": {},
+        "interactive_core": {
+            "alien_boxpush": {},
+            "alien_alchemycraft": {},
+            "symbolic_alchemy": {},
+            "minigrid_doorkey_5x5": {},
+            "minigrid_unlock": {},
+        },
+        "prompt_suite": {
+            "babyai_goto_obj": {},
+            "babyai_goto_local": {},
+            "babyai_pickup_loc": {},
+        },
         "clutrr_meta_slice": {},
-        "noisy_sensory_track": {},
+        "noisy_sensory_track": {"sigma": 0.15},
         "alien_id_scrambling_audit": {},
         "persistence_roundtrip_audit": {},
     }
     rt: dict[str, Any] = {
         "seed": seed,
+        "workers": int(workers),
         "phase_wall_s": {},
+        "phase_cpu_s": {},
         "latencies_ms": {},
         "telemetry": {},
     }
@@ -554,28 +608,10 @@ def run_seed(seed: int) -> tuple[dict[str, Any], dict[str, Any]]:
         "random_legal",
     )
 
-    # 1. Alien-H1a BoxPush & AlchemyCraft
-    sci["interactive_core"]["alien_boxpush"] = {}
-    sci["interactive_core"]["alien_alchemycraft"] = {}
+    jobs: list[tuple[str, dict[str, Any]]] = []
     for v in core_variants:
-        t0 = time.perf_counter()
-        res_bp = _run_alien_boxpush(v, seed, n_episodes=8)
-        rt["phase_wall_s"][f"boxpush_{v}"] = round(time.perf_counter() - t0, 4)
-        rt["latencies_ms"][f"boxpush_{v}"] = _latency_summary(res_bp["_latencies"])
-        rt["telemetry"][f"boxpush_{v}"] = res_bp["_telemetry"]
-        sci["interactive_core"]["alien_boxpush"][v] = _strip_runtime(res_bp)
-        print(f"  [s={seed}] boxpush/{v}: late={res_bp['solve_rate_late']} ({rt['phase_wall_s'][f'boxpush_{v}']}s)", flush=True)
-
-        t0 = time.perf_counter()
-        res_ac = _run_alien_alchemycraft(v, seed, n_episodes=8)
-        rt["phase_wall_s"][f"alchemycraft_{v}"] = round(time.perf_counter() - t0, 4)
-        rt["latencies_ms"][f"alchemycraft_{v}"] = _latency_summary(res_ac["_latencies"])
-        rt["telemetry"][f"alchemycraft_{v}"] = res_ac["_telemetry"]
-        sci["interactive_core"]["alien_alchemycraft"][v] = _strip_runtime(res_ac)
-        print(f"  [s={seed}] alchemycraft/{v}: late={res_ac['solve_rate_late']} ({rt['phase_wall_s'][f'alchemycraft_{v}']}s)", flush=True)
-
-    # 2. Official Untouched SymbolicAlchemy
-    sci["interactive_core"]["symbolic_alchemy"] = {}
+        jobs.append((f"boxpush/{v}", {"kind": "boxpush", "variant": v, "seed": seed, "n_episodes": 8}))
+        jobs.append((f"alchemycraft/{v}", {"kind": "alchemycraft", "variant": v, "seed": seed, "n_episodes": 8}))
     for v in (
         "trained_core_full",
         "untrained_random_weights_core",
@@ -583,98 +619,79 @@ def run_seed(seed: int) -> tuple[dict[str, Any], dict[str, Any]]:
         "h1a_v2_neurosymbolic_baseline",
         "random_legal",
     ):
-        t0 = time.perf_counter()
-        res_al = _run_symbolic_alchemy(v, seed, n_episodes=6, num_trials=10)
-        rt["phase_wall_s"][f"symbolic_alchemy_{v}"] = round(time.perf_counter() - t0, 4)
-        rt["latencies_ms"][f"symbolic_alchemy_{v}"] = _latency_summary(res_al["_latencies"])
-        rt["telemetry"][f"symbolic_alchemy_{v}"] = res_al["_telemetry"]
-        sci["interactive_core"]["symbolic_alchemy"][v] = _strip_runtime(res_al)
-        print(
-            f"  [s={seed}] alchemy/{v}: eval={res_al['mean_reward_eval']} oracle={res_al['oracle_mean_reward']} "
-            f"meta={res_al.get('meta_counts')} ({rt['phase_wall_s'][f'symbolic_alchemy_{v}']}s)",
-            flush=True,
-        )
-
-    # 3. MiniGrid Structural (DoorKey-5x5 & Unlock)
+        jobs.append((f"alchemy/{v}", {"kind": "alchemy", "variant": v, "seed": seed, "n_episodes": 6}))
     for lvl_key, lvl_name in (
         ("minigrid_doorkey_5x5", "MiniGrid-DoorKey-5x5-v0"),
         ("minigrid_unlock", "MiniGrid-Unlock-v0"),
     ):
-        sci["interactive_core"][lvl_key] = {}
         for v in core_variants:
-            t0 = time.perf_counter()
-            res_mg = _run_babyai_suite(v, seed, level_name=lvl_name, mode="structural", n_episodes=8, max_steps=60)
-            rt["phase_wall_s"][f"{lvl_key}_{v}"] = round(time.perf_counter() - t0, 4)
-            rt["latencies_ms"][f"{lvl_key}_{v}"] = _latency_summary(res_mg["_latencies"])
-            rt["telemetry"][f"{lvl_key}_{v}"] = res_mg["_telemetry"]
-            sci["interactive_core"][lvl_key][v] = _strip_runtime(res_mg)
-            print(
-                f"  [s={seed}] {lvl_key}/{v}: late={res_mg['solve_rate_late']} "
-                f"meta={res_mg.get('meta_counts')} ({rt['phase_wall_s'][f'{lvl_key}_{v}']}s)",
-                flush=True,
-            )
-
-    # 4. BabyAI Prompt Suite (GoToObj, GoToLocal, PickupLoc)
+            jobs.append((f"{lvl_key}/{v}", {"kind": "babyai", "variant": v, "seed": seed, "level_name": lvl_name, "mode": "structural", "n_episodes": 8, "max_steps": 60}))
     for lvl_key, lvl_name in (
         ("babyai_goto_obj", "BabyAI-GoToObj-v0"),
         ("babyai_goto_local", "BabyAI-GoToLocal-v0"),
         ("babyai_pickup_loc", "BabyAI-PickupLoc-v0"),
     ):
-        sci["prompt_suite"][lvl_key] = {}
         for v in ("trained_core_full", "untrained_random_weights_core", "h1a_v2_neurosymbolic_baseline", "random_legal"):
-            t0 = time.perf_counter()
-            res_p = _run_babyai_suite(v, seed, level_name=lvl_name, mode="prompt", n_episodes=16, max_steps=60)
-            rt["phase_wall_s"][f"{lvl_key}_{v}"] = round(time.perf_counter() - t0, 4)
-            rt["latencies_ms"][f"{lvl_key}_{v}"] = _latency_summary(res_p["_latencies"])
-            rt["telemetry"][f"{lvl_key}_{v}"] = res_p["_telemetry"]
-            sci["prompt_suite"][lvl_key][v] = _strip_runtime(res_p)
-            print(f"  [s={seed}] {lvl_key}/{v}: late={res_p['solve_rate_late']} ({rt['phase_wall_s'][f'{lvl_key}_{v}']}s)", flush=True)
-
-    # 5. CLUTRR Clean Graph Meta-Induction Slice (k=2,3 -> k=3..6)
+            jobs.append((f"{lvl_key}/{v}", {"kind": "babyai", "variant": v, "seed": seed, "level_name": lvl_name, "mode": "prompt", "n_episodes": 16, "max_steps": 60}))
     for v in ("trained_core_full", "untrained_random_weights_core", "no_meta_relation_discovery"):
-        t0 = time.perf_counter()
-        res_cl = _run_clutrr_meta_slice(v, seed)
-        rt["phase_wall_s"][f"clutrr_{v}"] = round(time.perf_counter() - t0, 4)
-        rt["latencies_ms"][f"clutrr_{v}"] = _latency_summary(res_cl["_latencies"])
-        rt["telemetry"][f"clutrr_{v}"] = res_cl["_telemetry"]
-        sci["clutrr_meta_slice"][v] = _strip_runtime(res_cl)
-        print(
-            f"  [s={seed}] clutrr/{v}: acc={res_cl['accuracy_k3_to_k6']} per_k={res_cl['per_k_accuracy']} "
-            f"meta={res_cl['n_meta_discovered']} ({rt['phase_wall_s'][f'clutrr_{v}']}s)",
-            flush=True,
-        )
+        jobs.append((f"clutrr/{v}", {"kind": "clutrr", "variant": v, "seed": seed}))
 
-    # 6. NoisySensoryScrambler (sigma = 0.15) Track on DoorKey-5x5, BoxPush, GoToObj
-    t0 = time.perf_counter()
-    ns_dk = _run_babyai_suite("trained_core_full", seed, level_name="MiniGrid-DoorKey-5x5-v0", mode="structural", n_episodes=8, max_steps=60, noisy_sigma=0.15)
-    ns_bp = _run_alien_boxpush("trained_core_full", seed, n_episodes=8, noisy_sigma=0.15)
-    ns_go = _run_babyai_suite("trained_core_full", seed, level_name="BabyAI-GoToObj-v0", mode="prompt", n_episodes=16, max_steps=60, noisy_sigma=0.15)
-    rt["phase_wall_s"]["noisy_sensory_track"] = round(time.perf_counter() - t0, 4)
-    sci["noisy_sensory_track"] = {
-        "sigma": 0.15,
-        "minigrid_doorkey_5x5": _strip_runtime(ns_dk),
-        "alien_boxpush": _strip_runtime(ns_bp),
-        "babyai_goto_obj": _strip_runtime(ns_go),
-    }
-    print(
-        f"  [s={seed}] noisy(0.15): doorkey={ns_dk['solve_rate_late']} boxpush={ns_bp['solve_rate_late']} "
-        f"goto={ns_go['solve_rate_late']} ({rt['phase_wall_s']['noisy_sensory_track']}s)",
-        flush=True,
-    )
+    # Noisy (sigma=0.15) & Discrete Scrambling audits
+    jobs.append(("noisy/minigrid_doorkey_5x5", {"kind": "babyai", "variant": "trained_core_full", "seed": seed, "level_name": "MiniGrid-DoorKey-5x5-v0", "mode": "structural", "n_episodes": 8, "max_steps": 60, "noisy_sigma": 0.15}))
+    jobs.append(("noisy/alien_boxpush", {"kind": "boxpush", "variant": "trained_core_full", "seed": seed, "n_episodes": 8, "noisy_sigma": 0.15}))
+    jobs.append(("noisy/babyai_goto_obj", {"kind": "babyai", "variant": "trained_core_full", "seed": seed, "level_name": "BabyAI-GoToObj-v0", "mode": "prompt", "n_episodes": 16, "max_steps": 60, "noisy_sigma": 0.15}))
+    jobs.append(("scramble/alien_boxpush", {"kind": "boxpush", "variant": "trained_core_full", "seed": seed, "n_episodes": 8, "scramble": True}))
+    jobs.append(("scramble/minigrid_doorkey_5x5", {"kind": "babyai", "variant": "trained_core_full", "seed": seed, "level_name": "MiniGrid-DoorKey-5x5-v0", "mode": "structural", "n_episodes": 8, "max_steps": 60, "scramble": True}))
+    jobs.append(("scramble/babyai_goto_obj", {"kind": "babyai", "variant": "trained_core_full", "seed": seed, "level_name": "BabyAI-GoToObj-v0", "mode": "prompt", "n_episodes": 16, "max_steps": 60, "scramble": True}))
 
-    # 7. Discrete RelStateScrambler Invariance Audit
-    t0 = time.perf_counter()
-    scr_bp = _run_alien_boxpush("trained_core_full", seed, n_episodes=8, scramble=True)
-    scr_dk = _run_babyai_suite("trained_core_full", seed, level_name="MiniGrid-DoorKey-5x5-v0", mode="structural", n_episodes=8, max_steps=60, scramble=True)
-    scr_go = _run_babyai_suite("trained_core_full", seed, level_name="BabyAI-GoToObj-v0", mode="prompt", n_episodes=16, max_steps=60, scramble=True)
-    rt["phase_wall_s"]["scrambling_audit"] = round(time.perf_counter() - t0, 4)
+    if workers > 1:
+        with ProcessPoolExecutor(max_workers=workers) as ex:
+            raw_out = list(ex.map(_run_job, jobs))
+    else:
+        raw_out = [_run_job(j) for j in jobs]
+
+    res_map: dict[str, dict[str, Any]] = {}
+    agg_worker_cpu = 0.0
+    max_worker_rss = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+    for tag, res, w_s, c_s, rss in raw_out:
+        res_map[tag] = res
+        rt["phase_wall_s"][tag] = w_s
+        rt["phase_cpu_s"][tag] = c_s
+        rt["latencies_ms"][tag] = _latency_summary(res["_latencies"])
+        rt["telemetry"][tag] = res["_telemetry"]
+        agg_worker_cpu += c_s
+        max_worker_rss = max(max_worker_rss, rss)
+
+    for v in core_variants:
+        sci["interactive_core"]["alien_boxpush"][v] = _strip_runtime(res_map[f"boxpush/{v}"])
+        sci["interactive_core"]["alien_alchemycraft"][v] = _strip_runtime(res_map[f"alchemycraft/{v}"])
+        sci["interactive_core"]["minigrid_doorkey_5x5"][v] = _strip_runtime(res_map[f"minigrid_doorkey_5x5/{v}"])
+        sci["interactive_core"]["minigrid_unlock"][v] = _strip_runtime(res_map[f"minigrid_unlock/{v}"])
+    for v in (
+        "trained_core_full",
+        "untrained_random_weights_core",
+        "no_meta_relation_discovery",
+        "h1a_v2_neurosymbolic_baseline",
+        "random_legal",
+    ):
+        sci["interactive_core"]["symbolic_alchemy"][v] = _strip_runtime(res_map[f"alchemy/{v}"])
+    for lvl_key in ("babyai_goto_obj", "babyai_goto_local", "babyai_pickup_loc"):
+        for v in ("trained_core_full", "untrained_random_weights_core", "h1a_v2_neurosymbolic_baseline", "random_legal"):
+            sci["prompt_suite"][lvl_key][v] = _strip_runtime(res_map[f"{lvl_key}/{v}"])
+    for v in ("trained_core_full", "untrained_random_weights_core", "no_meta_relation_discovery"):
+        sci["clutrr_meta_slice"][v] = _strip_runtime(res_map[f"clutrr/{v}"])
+
+    sci["noisy_sensory_track"]["minigrid_doorkey_5x5"] = _strip_runtime(res_map["noisy/minigrid_doorkey_5x5"])
+    sci["noisy_sensory_track"]["alien_boxpush"] = _strip_runtime(res_map["noisy/alien_boxpush"])
+    sci["noisy_sensory_track"]["babyai_goto_obj"] = _strip_runtime(res_map["noisy/babyai_goto_obj"])
+
     sci["alien_id_scrambling_audit"] = {
-        "boxpush_delta": round(abs(sci["interactive_core"]["alien_boxpush"]["trained_core_full"]["solve_rate_all"] - scr_bp["solve_rate_all"]), 6),
-        "doorkey_delta": round(abs(sci["interactive_core"]["minigrid_doorkey_5x5"]["trained_core_full"]["solve_rate_all"] - scr_dk["solve_rate_all"]), 6),
-        "goto_delta": round(abs(sci["prompt_suite"]["babyai_goto_obj"]["trained_core_full"]["solve_rate_all"] - scr_go["solve_rate_all"]), 6),
+        "boxpush_delta": round(abs(sci["interactive_core"]["alien_boxpush"]["trained_core_full"]["solve_rate_all"] - res_map["scramble/alien_boxpush"]["solve_rate_all"]), 6),
+        "doorkey_delta": round(abs(sci["interactive_core"]["minigrid_doorkey_5x5"]["trained_core_full"]["solve_rate_all"] - res_map["scramble/minigrid_doorkey_5x5"]["solve_rate_all"]), 6),
+        "goto_delta": round(abs(sci["prompt_suite"]["babyai_goto_obj"]["trained_core_full"]["solve_rate_all"] - res_map["scramble/babyai_goto_obj"]["solve_rate_all"]), 6),
     }
 
-    # 8. Uncompressed < 5 MiB Persistence & Exact Round-Trip Prediction Audit
+    # Uncompressed < 5 MiB Persistence & Exact Round-Trip Prediction Audit
     ag_rt = TrainedOperatorAgent(TrainedCoreConfig(seed=seed))
     env_rt = AlchemyCraftEnv(seed=seed * 77)
     ad_rt = AlienH1aAdapter(env_rt)
@@ -699,14 +716,16 @@ def run_seed(seed: int) -> tuple[dict[str, Any], dict[str, Any]]:
     }
 
     rt["wall_seconds"] = round(time.perf_counter() - t_wall0, 4)
-    rt["cpu_seconds"] = round(time.process_time() - t_cpu0, 4)
-    rt["peak_rss_kb"] = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+    rt["parent_cpu_seconds"] = round(time.process_time() - t_parent_cpu0, 4)
+    rt["aggregate_worker_cpu_seconds"] = round(agg_worker_cpu, 4)
+    rt["max_worker_peak_rss_kb"] = max_worker_rss
     return sci, rt
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Phase H-Op Evaluation Runner")
     parser.add_argument("--mode", choices=("smoke",), default="smoke")
+    parser.add_argument("--workers", type=int, default=1)
     args = parser.parse_args()
 
     t_start = time.perf_counter()
@@ -714,7 +733,7 @@ def main() -> None:
     audit = verify_freeze_and_adapters()
     seeds = SMOKE_SEEDS
 
-    results = [run_seed(s) for s in seeds]
+    results = [run_seed(s, workers=max(1, int(args.workers))) for s in seeds]
     sci_by_seed = {s["seed"]: s for s, _ in results}
     rt_by_seed = {r["seed"]: r for _, r in results}
 
@@ -744,12 +763,14 @@ def main() -> None:
         "blas_backend": _blas_backend(),
         "platform": platform.platform(),
         "cpu_count": os.cpu_count(),
-        "torch_num_threads": torch.get_num_threads(),
+        "workers": int(args.workers),
+        "torch_num_threads_per_worker": torch.get_num_threads(),
         "dtype": "float32",
         "total_wall_seconds": round(time.perf_counter() - t_start, 4),
-        "process_cpu_seconds": round(sum(r["cpu_seconds"] for _, r in results), 4),
-        "peak_rss_kb": max(r["peak_rss_kb"] for _, r in results),
-        "peak_rss_units": "KiB (Linux getrusage RUSAGE_SELF)",
+        "aggregate_worker_cpu_seconds": round(sum(r["aggregate_worker_cpu_seconds"] for _, r in results), 4),
+        "parent_cpu_seconds": round(sum(r["parent_cpu_seconds"] for _, r in results), 4),
+        "max_worker_peak_rss_kb": max(r["max_worker_peak_rss_kb"] for _, r in results),
+        "peak_rss_units": "KiB (Linux getrusage RUSAGE_SELF per worker max)",
         "per_seed": rt_by_seed,
     }
 
