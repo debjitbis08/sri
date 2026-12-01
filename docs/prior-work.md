@@ -8,6 +8,23 @@ studies are not yet reviewed.
 
 ## Search record and evidence levels
 
+2026-12-01: [Scope C — Single Retained `UnifiedPhaseGAgent` Contract (`seeds 726–730`, dev smoke `520`)](phase-g-unified-contract.md)
+(completing Scope C from [Independent Phase G evidence review](phase-g-independent-review.md)
+and the second technical audit): runs **ONE single persistent `UnifiedPhaseGAgent` instance**
+sequentially across L1 (`CHILDES`), G1 (`CLUTRR` + `StepGame`), and G2 (`BabyAI` + official
+untouched `dm_alchemy.symbolic_alchemy.SymbolicAlchemy`) without resetting or dropping prior
+readers/memories, then audits zero catastrophic forgetting (`0.000` retention drift across all
+prior tasks) under ONE cumulative `< 5 MB` plastic footprint (`~3.41 MB` on dev smoke `520`,
+including consolidated `DynamicViews3Core` queried for relational triple AUC — eliminating the
+idle-core bypass). Replaces G1's raw spaCy bypass with one unified `ParseSlateRelationReader`
+shared by CLUTRR and StepGame, replaces StepGame's hardcoded `n_rels == 9` Moore lattice with
+closed-form $O(R^2)$ minimal-absorption-degree $d$-D axis discovery (`GeneralAxisAlgebraCore`,
+verified on 1D/2D/3D/4D), shares one `PD.Gate1SkillCompiler` (with optimal-length guard) across
+BabyAI and Alchemy, and captures `git` status at process start so `git.dirty == false` is
+genuinely verified in `-runtime.json`. Prior-work context: reusable cognitive architectures
+combining shared symbolic/episodic memory, learning, and problem solving across tasks (Soar,
+Laird 2012 **[read]**; continual zero-forgetting modular retention **[familiar]**).
+
 2026-12-01: [Step G.2-v2 audit remediation contract (Scope A + B)](phase-g2-v2-contract.md)
 (pre-contract record for fresh seeds `721–725`, dev smoke `520`, addressing both
 [Independent Phase G evidence review](phase-g-independent-review.md) and the
