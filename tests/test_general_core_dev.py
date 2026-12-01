@@ -425,6 +425,50 @@ class TestGeneralCoreDev(unittest.TestCase):
         self.assertEqual(abs(r_raw - r_scr), 0.0)
         self.assertEqual(steps_raw, steps_scr)
 
+    def test_dev_online_unscripted_lockswitch_no_repeat_probe_loop(self) -> None:
+        """Purely online unscripted exploration on Dev-D1 (zero scripted teaching):
+        verifies zero stuck-in-place repeat probe loops and online rule acquisition + solving."""
+        agent = GeneralCoreAgent(CoreConfig(seed=55))
+        solved_late = 0
+        for ep in range(10):
+            agent.episode_reset()
+            env = LockSwitchWorld(seed=200 + ep, start_holding_wrong_key=False, goal_unlock_door=True)
+            s = env.reset()
+            for step in range(35):
+                a = agent.select_action(s, remaining_steps=35 - step)
+                ns, r, d = env.step(a)
+                agent.observe(s, a, ns, reward=r, done=d)
+                s = ns
+                if d:
+                    if ep >= 5:
+                        solved_late += 1
+                    break
+        self.assertGreaterEqual(solved_late, 4, f"Expected >=4/5 late solves on unscripted Dev-D1, got {solved_late}/5")
+
+    def test_dev_global_reset_action_bounded_vars(self) -> None:
+        """A global scene-reset action mutating 15 entities simultaneously must stay O(1)
+        and never create an unbounded 15-variable lifted rule cell."""
+        agent = GeneralCoreAgent(CoreConfig(seed=56))
+        s0 = RelState(
+            entities=tuple(range(15)),
+            disc_attrs={i: {0: i % 3} for i in range(15)},
+            cont_attrs={i: {0: (float(i), 0.0)} for i in range(15)},
+            edges=frozenset(),
+            available_actions=(ActionCall(9, ()),),
+        )
+        s1 = RelState(
+            entities=tuple(range(15)),
+            disc_attrs={i: {0: (i + 1) % 3} for i in range(15)},
+            cont_attrs={i: {0: (float(i) + 1.0, 1.0)} for i in range(15)},
+            edges=frozenset(),
+            available_actions=(ActionCall(9, ()),),
+        )
+        t0 = time.perf_counter()
+        for _ in range(10):
+            agent.observe(s0, ActionCall(9, ()), s1, reward=0.0, done=False)
+        self.assertLess(time.perf_counter() - t0, 0.2)
+        self.assertNotIn(9, agent.inducer.cells)
+
     def test_core_sha256_and_adapter_audit_utility(self) -> None:
         info = compute_core_sha256()
         self.assertGreaterEqual(info["file_count"], 7)

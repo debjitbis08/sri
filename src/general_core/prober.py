@@ -67,9 +67,12 @@ class VersionSpaceActiveProber:
         self.fixed_k = fixed_k
         self._rng = random.Random(int(seed))
 
-        # Track seen action IDs and per-episode probe steps
+        # Track seen action IDs, per-episode probe steps, and episodic (state, act) visit/probe sets
         self._seen_act_ids: dict[int, int] = {}
         self._episode_steps: int = 0
+        self._probed_state_actions: set[tuple[Any, int]] = set()
+        self._state_action_visits: dict[tuple[Any, int], int] = {}
+        self._state_visits: dict[Any, int] = {}
         self.stats: dict[str, int] = {
             "probes_selected": 0,
             "unrealizability_gates_triggered": 0,
@@ -79,6 +82,31 @@ class VersionSpaceActiveProber:
 
     def episode_reset(self) -> None:
         self._episode_steps = 0
+        self._probed_state_actions.clear()
+        self._state_action_visits.clear()
+        self._state_visits.clear()
+
+    def _canonical_focal_sig(self, state: RelState) -> Any:
+        """ID-scrambling-invariant hashable signature of focal/active entity state.
+
+        Uses `frozenset` equality (never sorting by opaque raw IDs) so visit/probe counts
+        produce exact `0.000` delta under `RelStateScrambler` bijections & signed coord permutations.
+        """
+        from .types import is_derived_rel
+
+        if state.focal_entities:
+            fe = state.focal_entities[0]
+            f_disc = frozenset(state.disc_attrs.get(fe, {}).items())
+            f_cont = frozenset(
+                (fk, tuple(round(float(x), 2) for x in v))
+                for fk, v in state.cont_attrs.get(fe, {}).items()
+            )
+            f_edges = frozenset(
+                (s, r, d) for s, r, d in state.edges if not is_derived_rel(r) and (s == fe or d == fe)
+            )
+            return (f_disc, f_cont, f_edges)
+        # Non-focal world (e.g. SymbolicAlchemy): summarize entity count & active discrete/cont sets
+        return (len(state.entities), len(state.available_actions))
 
     def record_action_tried(self, act_id: int) -> None:
         self._seen_act_ids[act_id] = self._seen_act_ids.get(act_id, 0) + 1
@@ -270,7 +298,9 @@ class VersionSpaceActiveProber:
             return None
 
         best_action: ActionCall | None = None
+        best_idx = -1
         best_score = self.min_probe_score
+        st_sig = self._canonical_focal_sig(state)
 
         for cell in self.inducer.uncertain_cells():
             # Unrealizability Gate First (§4.3(1)): NEVER EC^2 probe if w_0 > tau_null!
@@ -296,8 +326,11 @@ class VersionSpaceActiveProber:
                 continue
 
             # Score legal actions matching cell.act_id by IG across beam hypotheses
-            for act in state.available_actions:
+            for a_idx, act in enumerate(state.available_actions):
                 if act.act_id != cell.act_id:
+                    continue
+                # Never repeat an already-probed deterministic (state, action) within the same episode!
+                if (st_sig, a_idx) in self._probed_state_actions:
                     continue
                 b_true: list[float] = []
                 b_false: list[float] = []
@@ -323,38 +356,100 @@ class VersionSpaceActiveProber:
                 if score > best_score:
                     best_score = score
                     best_action = act
+                    best_idx = a_idx
 
+        if best_action is not None:
+            self._probed_state_actions.add((st_sig, best_idx))
         return best_action
 
     def _select_bootstrap_action(self, state: RelState) -> ActionCall:
-        """Deterministic, ID-scrambling-invariant bootstrap exploration when no plan exists yet.
+        """Model-guided frontier curiosity (R-MAX) when no plan exists yet.
 
-        Prefers actions in canonical appearance order of `state.available_actions`:
-          1. Never-tried `act_id` first;
-          2. In `maximize_reward` tasks, avoid actions predicted to yield strictly negative reward
+        Strictly domain-general and ID-scrambling-invariant (uses `frozenset` state sigs
+        and canonical `available_actions` tuple indices):
+          1. In `maximize_reward` tasks, avoid actions predicted to yield strictly negative reward
              whenever non-negative alternatives exist;
-          3. Least-tried `act_id` with deterministic pseudo-random tie-break.
+          2. Globally never-tried `act_id` first;
+          3. Actions with zero observed positive effects (`act_id not in inducer.cells`) tried
+             once per newly visited focal state (discovering rare operators like unlock/toggle/infuse);
+          4. Among actions with learned rules, prefer state-changing transitions leading to
+             least-visited predicted next states (frontier exploration), skipping known guaranteed
+             no-ops (`p_succ == 0.0`) whenever a productive transition exists!
         """
         self.stats["bootstrap_explorations"] += 1
-        candidates = list(state.available_actions)
-        if any(g.kind == "maximize_reward" for g in state.goal):
+        indexed_cands: list[tuple[int, ActionCall]] = list(enumerate(state.available_actions))
+        is_max_rew = any(g.kind == "maximize_reward" for g in state.goal)
+        if is_max_rew:
             active_rew_ids = {
                 aid for aid, rm in self.inducer.reward_models.items() if rm.max_abs_reward > 1e-9
             }
             safe = [
-                a
-                for a in candidates
+                (i, a)
+                for i, a in indexed_cands
                 if (a.act_id not in active_rew_ids) or (self.inducer.predict_reward(state, a) >= -1e-6)
             ]
             if safe:
-                candidates = safe
+                indexed_cands = safe
 
-        counts = [self._seen_act_ids.get(a.act_id, 0) for a in candidates]
-        min_cnt = min(counts)
-        if min_cnt == 0:
-            for a, c in zip(candidates, counts):
-                if c == 0:
-                    return a
-        least_indices = [i for i, c in enumerate(counts) if c <= min_cnt + 2]
-        pick_idx = least_indices[self._rng.randrange(len(least_indices))]
-        return candidates[pick_idx]
+        st_sig = self._canonical_focal_sig(state)
+        self._state_visits[st_sig] = self._state_visits.get(st_sig, 0) + 1
+
+        # 1. Globally never-tried act_id first (canonical tuple order)
+        for i, a in indexed_cands:
+            if self._seen_act_ids.get(a.act_id, 0) == 0:
+                self._state_action_visits[(st_sig, i)] = self._state_action_visits.get((st_sig, i), 0) + 1
+                return a
+
+        # 2. For focal worlds, try zero-positive-effect actions (unlearned operators like unlock/toggle)
+        #    once at each newly reached state before moving on!
+        if state.focal_entities and not is_max_rew:
+            unlearned_here = [
+                (i, a)
+                for i, a in indexed_cands
+                if a.act_id not in self.inducer.cells and self._state_action_visits.get((st_sig, i), 0) == 0
+            ]
+            if unlearned_here:
+                chosen_idx, chosen_act = unlearned_here[0]
+                self._state_action_visits[(st_sig, chosen_idx)] = 1
+                return chosen_act
+
+        # 3. Model-guided frontier scoring: prefer transitions into least-visited next states,
+        #    deprioritizing known guaranteed no-ops (p_succ == 0.0 on committed act_ids)!
+        if state.focal_entities and not is_max_rew and self.inducer.cells:
+            scored: list[tuple[tuple[int, int, int, int], int, ActionCall]] = []
+            for i, a in indexed_cands:
+                sa_v = self._state_action_visits.get((st_sig, i), 0)
+                has_committed = any(
+                    c.status == EpistemicStatus.COMMITTED
+                    for c in self.inducer.cells.get(a.act_id, {}).values()
+                )
+                nxt, _r, p_succ, untr = self.inducer.predict(state, a, refresh_coords=False)
+                if untr:
+                    rank = (3, 100, sa_v, 0)
+                elif p_succ > 0.0:
+                    nxt_sig = self._canonical_focal_sig(nxt)
+                    if nxt_sig != st_sig:
+                        nxt_v = self._state_visits.get(nxt_sig, 0)
+                        rank = (0 if nxt_v == 0 else 1, nxt_v, sa_v, 0)
+                    else:
+                        rank = (0 if sa_v == 0 else 1, sa_v, sa_v, 1)
+                elif not has_committed:
+                    rank = (0 if sa_v == 0 else 1, sa_v, sa_v, 1)
+                else:
+                    rank = (2, 50 + sa_v, sa_v, 2)
+                scored.append((rank, i, a))
+
+            best_key = min(s[0] for s in scored)
+            ties = [(i, a) for k, i, a in scored if k == best_key]
+            chosen_idx, chosen_act = ties[self._rng.randrange(len(ties))]
+            self._state_action_visits[(st_sig, chosen_idx)] = self._state_action_visits.get((st_sig, chosen_idx), 0) + 1
+            return chosen_act
+
+        # 4. General count-based episodic curiosity fallback (non-focal worlds)
+        visits = [self._state_action_visits.get((st_sig, i), 0) for i, _a in indexed_cands]
+        min_v = min(visits)
+        least = [k for k, v in enumerate(visits) if v == min_v]
+        pick = least[self._rng.randrange(len(least))]
+        chosen_idx, chosen_act = indexed_cands[pick]
+        self._state_action_visits[(st_sig, chosen_idx)] = min_v + 1
+        return chosen_act

@@ -1357,6 +1357,11 @@ class OrthogonalRuleAndGoalInducer:
             rm = self.reward_models.setdefault(action.act_id, RewardModel(act_id=action.act_id))
             rm.observe(p_aug, action, reward)
 
+        # Enforce default_max_vars bound against global scene/trial-reset transitions
+        # (e.g., an action replacing 15+ entities at once is a global reset, not a local lifted rule).
+        if effect.n_effect_vars > self.default_max_vars:
+            return False
+
         # Check if this action is governed by an EpisodicParamSchema (post-Scope-Splitting)
         if action.act_id in self.episodic_schemas:
             schema = self.episodic_schemas[action.act_id]
