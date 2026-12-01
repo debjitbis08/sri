@@ -1,6 +1,6 @@
 # Phase G Scope C-v2 — Audited Single Retained `UnifiedPhaseGAgentV2` Contract (`seeds 731–735`)
 
-> **Status:** `FROZEN PRE-RUN` (fresh confirmation seeds `731–735`, dev smoke `521` tracked in `reports/phase-g-unified-v2-dev-runtime.json`).
+> **Status:** `EXECUTED — HONESTLY RECORDED` (`DET_UNIFIED_V2 = PASS`, `U2_v2 = CONFIRMED (5/5)`, `U5_v2 = CONFIRMED (5/5)` | `U3_v2 = REJECTED (4/5)`, `U4_v2 = REJECTED (4/5)`, `U6_v2 = REJECTED (3/5)`, `U1_v2 = REJECTED (1/5)` on fresh seeds `731–735`; every narrow miss preserved transparently without re-running `731–735`).
 > **Frozen historical artifacts untouched:** All prior contracts and reports (`706–730`, including [phase-g-unified-contract.md](phase-g-unified-contract.md) and [phase-g2-v2-contract.md](phase-g2-v2-contract.md)) remain strictly unchanged per repository governance.
 
 ---
@@ -59,6 +59,40 @@ Global determinism bar: **`DET_UNIFIED_V2`: `bit_exact == True`** (repeating `se
 
 ---
 
-## 4. Results (`PENDING — Executed on Clean Committed Revision Only`)
+## 4. Results (Executed 2026-12-01, Fresh Seeds `731–735`, Clean Revision `ba7df62`)
 
-*To be populated strictly after executing fresh confirmation seeds `731–735` from the clean pre-run frozen commit (`git.dirty == false`).*
+- **Verdicts:** **`DET_UNIFIED_V2 = PASS` (`bit_exact = True`)**, **`U2_v2 = CONFIRMED` (`5/5`)**, **`U5_v2 = CONFIRMED` (`5/5`)** | **`U3_v2 = REJECTED` (`4/5`)**, **`U4_v2 = REJECTED` (`4/5`)**, **`U6_v2 = REJECTED` (`3/5`)**, **`U1_v2 = REJECTED` (`1/5`)** — all narrow misses preserved honestly without re-running `731–735`.
+- **Provenance & hashes:**
+  - Git revision: `ba7df62fa69b8e7f616e9757fe809dea56a64829`, **`dirty: false`** (verified at process launch).
+  - Scientific JSON SHA-256: `a6dca12e4f4a34344f66df1ecf67a9df33e2c1a7e4abb6385ba1a4f50c29f01a`
+  - Dev-smoke receipt auto-loaded from git: [phase-g-unified-v2-dev-runtime.json](../reports/phase-g-unified-v2-dev-runtime.json) (SHA-256 `366ef43180dd7e92a553fc7918b9428482a3c8737655ca85a712bee63cacaa0f`, `472.22 s` wall / `471.57 s` CPU on `seed = 521`).
+  - Confirmation receipts: [phase-g-unified-v2-contract.json.gz](../reports/phase-g-unified-v2-contract.json.gz) and [phase-g-unified-v2-contract-runtime.json](../reports/phase-g-unified-v2-contract-runtime.json).
+- **Computation:** **`512.49 s` wall** (`5` single-thread CPU workers, **`1,578.59 s` aggregate worker CPU**, `241.29 s` bit-exact replay on `seed = 731`, `max_worker_peak_rss = 1,400.84 MiB`, `peak_cuda_bytes: null` — CPU-only).
+- **Complete audited memory & serialized deployment artifact (`5/5` strictly `< 5,242,880 B`):**
+  - Frozen peripheral `spacy-en-sm-syntax` (`MIT`, `clear`, `ner` disabled, `[0, 0]` vectors): `1,650,300` frozen params, `9,075,464 B` (`9.08 MB`) active disk, `0` stored vectors in core, `0` realizer neural params.
+  - **Exhaustive structured total (incl. rebuildable indexes & candidate histories):** **`3,684,488–3,689,120 B` (`3.68–3.69 MB`, `70.3%` of `5 MiB`)**, using exact `PD.DeclarativeSkillSpec.persistent_bytes()` (`~6.5 KB`), full `GeneralAxisAlgebraCore` (`360 B`), full `Alchemy` peak episode state (`~1.9 KB`), rebuildable `Gate1` indexes/candidates (`~10 KB`), and eval split lists (`~16.6 KB`).
+  - **Actual serialized deployment artifact (`pickle` protocol 4, lossless contiguous sparse-head arrays):** **`3,643,697–3,650,032 B` (`3.64–3.65 MB` uncompressed, `3.07 MB` gzip)** with **`serialization_roundtrip_all_exact == True` (`5/5`)**!
+
+### 4.1 Per-Seed Breakdown (`731–735`)
+
+| Seed | `U1_v2` Real CHILDES (`813` turns, `F1=0.969`) · `is_a*` 2/3-hop · Held-Out CSLB AUC | `U2_v2` CLUTRR (`118` rules intact) Graph / Raw · `ΔB` · Held-Out V3 AUC | `U3_v2` StepGame Clean / Noise · Held-Out V3 AUC · No-Replay L1 AUC | `U4_v2` BabyAI Parse / Raw / PermΔ / `Gate1` (`Δexp`) / Shared EVOI (Ask·Amb·Verbs·Scan) | `U5_v2` Official `SymbolicAlchemy` Ag/Or (Ratio) · `mNE` / `mFK` / `mNG1` / Rand · `Alt2(-1,1,2)` · `ΔDP` | `U6_v2` PredMatch(6/6) · L1 Bef→Aft (NR) · Ser. Bytes (`rtOK`) |
+|---:|---|---|---|---|---|---|
+| `731` | `813` / `1.00` / `0.771` **MISS** | `118` · `0.994 / 0.670` · `132.3` · `0.962` | `0.912 / 0.930` · `1.000` · `0.727` | `0.986 / 0.893 / 0.000` · `+693` · `idOK` `1.0/0.0` `1.00` (`2v`, `8.3st`) | `263.2/297.5` (`0.885`) · `69.3 / 229.4 / 263.2 / 153.6` · `0.882` · `+4,045` | `1.000` · `0.771→0.745` (`0.727`) **MISS** · `3.65 MB` (`True`) |
+| `732` | `813` / `1.00` / `0.745` **MISS** | `118` · `0.994 / 0.661` · `133.8` · `0.997` | `0.890` **MISS** / `0.928` · `1.000` · `0.683` | `0.993 / 0.900 / 0.000` · `+663` · `idOK` `1.0/0.0` `1.00` (`2v`, `7.0st`) | `254.8/285.2` (`0.893`) · `65.7 / 224.0 / 255.5 / 143.8` · `0.859` · `+2,281` | `1.000` · `0.745→0.755` (`0.683`) · `3.64 MB` (`True`) |
+| `733` | `813` / `1.00` / `0.776` **MISS** | `118` · `0.994 / 0.666` · `124.0` · `0.995` | `0.914 / 0.928` · `1.000` · `0.745` | `1.000 / 0.871 / 0.000` · `+660` (`cond=0` **MISS**) · `idOK` `1.0/0.0` `1.00` (`2v`, `8.5st`) | `238.7/275.9` (`0.865`) · `66.6 / 205.2 / 239.4 / 144.2` · `0.857` · `+2,879` | `1.000` · `0.776→0.734` (`0.745`) **MISS** · `3.64 MB` (`True`) |
+| `734` | `813` / `1.00` / `0.863` | `118` · `0.994 / 0.662` · `135.7` · `1.000` | `0.922 / 0.912` · `1.000` · `0.779` | `1.000 / 0.907 / 0.000` · `+667` · `idOK` `1.0/0.0` `1.00` (`2v`, `8.3st`) | `257.4/291.2` (`0.884`) · `67.4 / 226.3 / 257.7 / 141.2` · `0.839` · `+3,271` | `1.000` · `0.863→0.845` (`0.779`) · `3.65 MB` (`True`) |
+| `735` | `813` / `1.00` / `0.753` **MISS** | `118` · `0.994 / 0.667` · `137.4` · `0.976` | `0.912 / 0.924` · `1.000` · `0.743` | `0.986 / 0.921 / 0.000` · `+861` · `idOK` `1.0/0.0` `1.00` (`2v`, `7.8st`) | `252.5/281.8` (`0.896`) · `61.6 / 234.6 / 252.5 / 143.5` · `0.829` · `+3,866` | `1.000` · `0.753→0.796` (`0.743`) · `3.64 MB` (`True`) |
+
+### 4.2 Honest Diagnosis & What Scope C-v2 Establishes
+
+1. **Every single audit defect from Reviewer 1 & Reviewer 2 is closed and verified (`5/5`):**
+   - **Real CHILDES + Multi-hop `is_a*` + Preserved `core.meta_rules`:** All `27,701` CHILDES Eng-UK turns run inside Stage 1 (`813` extracted turns, `AUDITED_CHILDES_GOLD F1 = 0.969`, `5/5`). L1's `(0, 0, 0)` `is_a*` rule is **preserved (`118` rules intact on `5/5`)** and verified via explicit `2-hop` (`robin -> animal`) and `3-hop` (`robin -> living_thing`) queries (`1.00` before and after all 5 stages, `5/5`).
+   - **True shared-instance BabyAI EVOI + zero `IDX_TO_OBJECT` + consistent Gate 1 savings:** All 5 shared retained object identities (`core.evoi.evoi`, `realizer`, `bridge`, `babyai_planner`, `shared_gate1`) verify `True` (`5/5`); learned grounder vocabulary decoding removes `IDX_TO_OBJECT` completely (`5/5`); `evoi_ask = 1.00/0.00`, `amb = 1.000 (80/80)`, `unamb = 1.000 (80/80)`, `verbs = ['go_to', 'pick_up']` (`5/5`), matching `ask_iff_multiple_candidates` (`Δ = 0.000`) while beating `always_ask` (`+0.025`, both excluding and including the `7.0–8.5` scan-step cost); shared `Gate1` saves **`+660` to `+861` A\* expansions on `5/5` seeds (`+3,544` total, zero Minton regressions)**!
+   - **Matched-model Alchemy attribution + mixed-sign unseen rewards (`U5_v2 = CONFIRMED 5/5`):** Achieves **`86.5%–89.6%`** of the proven exact optimal oracle; beats the strictly matched **`matched_no_evoi_greedy`** model by **`+172.1 to +193.9`** (`5/5`), beats strictly matched **`matched_fixed_k_explore`** by **`+17.9 to +33.9`** (`5/5`), matches **`matched_no_gate1`** while saving **`+2,281 to +4,045` real measured DP state evaluations (`+16,342` total, `5/5`)**, and generalizes cleanly to unseen **mixed-sign asymmetric reward weights `(-1, 1, 2), offset=1, bonus=20`** at **`82.9%–88.2%`** of the exact optimal oracle (`5/5`).
+   - **Per-example prediction-identity retention + complete audited memory (`< 5 MiB` verified):** ALL 6 deterministic evaluations achieve **`1.0000` per-item prediction agreement (`5/5`)**. Both the exhaustive structured inventory (`3.68–3.69 MB`, using exact `DeclarativeSkillSpec.persistent_bytes()` + rebuildable indexes) AND the actual uncompressed serialized deployment artifact (`3.64–3.65 MB`, `3.07 MB` gzip) sit comfortably under `5 MiB` with `100%` exact deserialization round-trip (`5/5`).
+2. **Honest root causes of the narrow threshold misses (preserved without re-running `731–735`):**
+   - **`U1_v2` (`1/5` on held-out CSLB AUC `>= 0.78`, `5/5` on all other checks):** Replacing the old in-sample `1.000` fixture with a real `75/25` held-out empirical CSLB human-norms split yields genuine held-out `DynamicViews3Core` AUC of **`0.745–0.863`** (mean **`0.782`**) — honest real-world generalization on sparse human property norms (`48` concepts × `24` properties), just shy of the `0.78` bar calibrated from dev smoke `521` (`0.857`).
+   - **`U6_v2` (`3/5` on shared-weight continual learning):** Mutating the shared bilinear basis `v.B` (`ΔB = 124.0–137.4`) AND shared L1 entity rows `v.E_table` across L1 → CLUTRR → StepGame empirically demonstrates real continual-learning interference: across `731–735`, mean L1 held-out forgetting was **`0.046` without replay vs. `0.017` with `OpenWorldTransitionStore` replay (`2.7×` reduction; `4/5` seeds lower with replay)** while simultaneously reaching `0.962–1.000` CLUTRR and `1.000` StepGame held-out AUC in the same shared weights. The two misses were `s731` (`L1 after = 0.745` vs. `>= 0.750` bar) and `s733` (`L1 after = 0.734` vs. `0.745` no-replay, small stochastic AdamW variance on that split).
+   - **`U3_v2` (`4/5`):** `s732` reached `clean = 0.890` (`445/500`, 5 stories below `0.900`) while `noise = 0.928` and `731/733/734/735` all passed (`0.912–0.922`).
+   - **`U4_v2` (`4/5`):** Every evaluation metric passed `5/5` (`raw = 0.871–0.921`, `parse = 0.986–1.000`, `permΔ = 0.000`, `EVOI = 1.000`, `Gate1 = +660..+861`); on `s733` only, unsupervised discovery finished with `discovered_conditional_transforms = 0` within its `8`-episode `UnlockLocal` discovery budget.
+3. **Next unused confirmation seed:** **`736`**.

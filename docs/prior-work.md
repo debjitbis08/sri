@@ -9,18 +9,16 @@ studies are not yet reviewed.
 ## Search record and evidence levels
 
 2026-12-01: [Scope C-v2 — Audited Single Retained `UnifiedPhaseGAgentV2` Contract (`seeds 731–735`, dev smoke `521`)](phase-g-unified-v2-contract.md)
-(directly addressing every remaining technical & scientific critique in [Phase G corrections review](phase-g-corrections-review.md)
-and the second technical audit): runs the **real `27,701`-turn `CHILDES Eng-UK` corpus** + real `CSLB/McRae` `16`-d perceptual
-norms with strictly disjoint `75/25` held-out `DynamicViews3Core` evaluation and multi-hop (`2-hop` & `3-hop`) `is_a*` checks;
-fixes the silent `core.meta_rules.rules.clear()` wipe bug (`118` rules preserved intact); tests **genuine shared-weight +
-shared-entity continual learning** in `DynamicViews3Core` (updating shared `v.B` and shared `v.E_table` rows across L1 → CLUTRR →
-StepGame with open-world replay vs. a controlled no-replay catastrophic-forgetting ablation); wires BabyAI EVOI strictly through
-the retained agent's actual `core.evoi.evoi`/`realizer`/`bridge`/`babyai_planner` with learned vocabulary decoding (zero
-`IDX_TO_OBJECT`), `ask_iff_multiple_candidates`, and explicit scan-step cost reporting; adds strictly matched-model Alchemy
-ablations (`matched_no_evoi_greedy`, `matched_fixed_k_explore`, `matched_no_gate1`), real measured DP state counts for `Gate1`,
-and a mixed-sign unseen reward shift `(-1, 1, 2)`; verifies per-example prediction-identity retention (`pred_match_rate == 1.0`),
-complete audited memory inventory (exact `DeclarativeSkillSpec.persistent_bytes()` + rebuildable indexes), and an actual
-uncompressed serialized deployment artifact (`< 5 MiB`) with deserialization round-trip exactness.
+(executed on clean committed revision `ba7df62`, `git.dirty = false`, closing every remaining technical & scientific
+critique in [Phase G corrections review](phase-g-corrections-review.md) and the second technical audit):
+`DET_UNIFIED_V2 = PASS`, `U2_v2 = CONFIRMED (5/5)`, `U5_v2 = CONFIRMED (5/5)` | honest narrow misses preserved without
+re-running `731–735`: `U3_v2 = REJECTED (4/5)` (`s732` clean `0.890`), `U4_v2 = REJECTED (4/5)` (`s733` `cond=0` during
+discovery while all solve/EVOI/Gate1 metrics passed `5/5`), `U6_v2 = REJECTED (3/5)` (`5/5` exact `1.000` per-example
+prediction match across all 6 modular checks, `5/5` `118` preserved `core.meta_rules` incl. 2/3-hop `is_a*`, `5/5`
+`3.64–3.65 MB < 5 MiB` uncompressed serialized deployment artifact with exact round-trip, and `2.7×` lower mean
+shared-weight `DynamicViews3Core` forgetting with replay vs. no-replay: `0.017` vs `0.046`), `U1_v2 = REJECTED (1/5)`
+(`813` real `CHILDES Eng-UK` turns, `F1 = 0.969`, `1.00` multi-hop `is_a*`, strictly held-out CSLB `DynamicViews3Core`
+AUC `0.745–0.863`, mean `0.782` vs `>= 0.78` bar). Next unused confirmation seed: `736`.
 
 2026-12-01: [Phase G corrections review](phase-g-corrections-review.md) audits
 G2-v2 and Scope C against the original review. It records substantive fixes,

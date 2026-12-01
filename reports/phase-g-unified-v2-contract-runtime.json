@@ -1,0 +1,171 @@
+{
+  "contract": "phase-g-unified-v2-audited-scope-c",
+  "mode": "confirm",
+  "command": "experiments/phase_g_unified_v2_contract.py --mode confirm --workers 5",
+  "seeds": [
+    731,
+    732,
+    733,
+    734,
+    735
+  ],
+  "scientific_json_gz": "reports/phase-g-unified-v2-contract.json.gz",
+  "scientific_canonical_sha256": "a6dca12e4f4a34344f66df1ecf67a9df33e2c1a7e4abb6385ba1a4f50c29f01a",
+  "git": {
+    "revision": "ba7df62fa69b8e7f616e9757fe809dea56a64829",
+    "dirty": false
+  },
+  "source_sha256": {
+    "experiments/phase_g_unified_v2_agent.py": "fb74d46b34151dc2fbf9b1cf867700cd2ab89d813fbf07d4654454bb8bea3a01",
+    "experiments/phase_g_unified_v2_contract.py": "946e8e0e1c9572aefb60747d670f79bb5376c794da3a0a828cc59436437ed9c9",
+    "experiments/phase_g_unified_agent.py": "42fa7991977f77ea8530235ce19b55554b6789c94796e4df6468404cad837dbb",
+    "experiments/phase_g2_v2_envs.py": "d17a9f1aa38d85ef34b40e60f75c69b961590ca95587d398011a08db73192565",
+    "experiments/phase_g2_v2_core.py": "627834de162794f82393d0d9777658d934a46723f86e053ec4dd0a7c474c6544",
+    "experiments/ud_reading_frozen.py": "1dd3ecd0a5120cbc35514ef69c62282931a42b8a44051078850a145269c94947",
+    "experiments/language_realizer.py": "94883fdd5f7f8b9a862a94fed0a2d3a13b34a1b5250a424d9532af0f7c9701f2",
+    "experiments/phase_f_core.py": "891a69d04e495edabdbff014536442676d5e00d82cd260f15802f7bcff9579c2",
+    "src/senses.py": "3d0b87f0a4bd02a8971e57bbe46b68aefd75e5b702bb14287ba05d44b4e41412",
+    "docs/phase-g-unified-v2-contract.md": "0167dba30b0f33b580288e62d8ecccd256f26dea5f91ccc3e1b7fdcaaac5404f"
+  },
+  "environment": {
+    "python": "3.12.3",
+    "platform": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+    "numpy": "2.5.4",
+    "torch": "2.14.1+cpu",
+    "spacy": "3.8.18",
+    "minigrid": "3.2.0",
+    "gymnasium": "1.4.0",
+    "device": "cpu",
+    "torch_num_threads": 1,
+    "omp_num_threads": "1",
+    "openblas_num_threads": "1",
+    "workers": 5
+  },
+  "selection_and_tuning_compute": {
+    "dev_smoke_seed": 521,
+    "dev_receipt_path": "reports/phase-g-unified-v2-dev-runtime.json",
+    "dev_receipt_sha256": "366ef43180dd7e92a553fc7918b9428482a3c8737655ca85a712bee63cacaa0f",
+    "dev_smoke_wall_seconds": 472.2235,
+    "dev_smoke_cpu_seconds": 471.5745,
+    "reason_if_null": null
+  },
+  "timing": {
+    "total_wall_seconds": 512.4946,
+    "aggregate_worker_cpu_seconds": 1578.5897,
+    "determinism_replay_wall_seconds": 241.2916,
+    "parent_peak_rss_mib": 1400.84,
+    "max_worker_peak_rss_mib": 1400.84,
+    "peak_cuda_bytes": null,
+    "peak_cuda_reason": "CPU-only execution"
+  },
+  "per_seed_runtime": [
+    {
+      "seed": 731,
+      "wall_seconds": 269.5046,
+      "cpu_seconds": 269.2349,
+      "peak_rss_kib": 1429552,
+      "peak_rss_mib": 1396.05,
+      "peak_cuda_bytes": null,
+      "peak_cuda_reason": "CPU-only execution",
+      "phase_wall_seconds": {
+        "load_reading_sense_s": 0.3829,
+        "u1_real_childes_cslb_s": 34.7688,
+        "u2_clutrr_s": 142.2122,
+        "u3_stepgame_s": 43.9675,
+        "u4_babyai_and_evoi_s": 28.589,
+        "u5_official_alchemy_s": 11.4548,
+        "u6_retention_audit_s": 8.1194
+      }
+    },
+    {
+      "seed": 732,
+      "wall_seconds": 270.7898,
+      "cpu_seconds": 270.5422,
+      "peak_rss_kib": 1429004,
+      "peak_rss_mib": 1395.51,
+      "peak_cuda_bytes": null,
+      "peak_cuda_reason": "CPU-only execution",
+      "phase_wall_seconds": {
+        "load_reading_sense_s": 0.4429,
+        "u1_real_childes_cslb_s": 34.6228,
+        "u2_clutrr_s": 142.9266,
+        "u3_stepgame_s": 44.2326,
+        "u4_babyai_and_evoi_s": 28.8464,
+        "u5_official_alchemy_s": 11.3468,
+        "u6_retention_audit_s": 8.3603
+      }
+    },
+    {
+      "seed": 733,
+      "wall_seconds": 262.2219,
+      "cpu_seconds": 262.0296,
+      "peak_rss_kib": 1429168,
+      "peak_rss_mib": 1395.67,
+      "peak_cuda_bytes": null,
+      "peak_cuda_reason": "CPU-only execution",
+      "phase_wall_seconds": {
+        "load_reading_sense_s": 0.459,
+        "u1_real_childes_cslb_s": 33.5471,
+        "u2_clutrr_s": 141.4277,
+        "u3_stepgame_s": 44.6797,
+        "u4_babyai_and_evoi_s": 22.6973,
+        "u5_official_alchemy_s": 11.2751,
+        "u6_retention_audit_s": 8.1243
+      }
+    },
+    {
+      "seed": 734,
+      "wall_seconds": 267.857,
+      "cpu_seconds": 267.6548,
+      "peak_rss_kib": 1428856,
+      "peak_rss_mib": 1395.37,
+      "peak_cuda_bytes": null,
+      "peak_cuda_reason": "CPU-only execution",
+      "phase_wall_seconds": {
+        "load_reading_sense_s": 0.4218,
+        "u1_real_childes_cslb_s": 35.012,
+        "u2_clutrr_s": 142.457,
+        "u3_stepgame_s": 44.481,
+        "u4_babyai_and_evoi_s": 25.4132,
+        "u5_official_alchemy_s": 11.5364,
+        "u6_retention_audit_s": 8.5241
+      }
+    },
+    {
+      "seed": 735,
+      "wall_seconds": 268.471,
+      "cpu_seconds": 268.2121,
+      "peak_rss_kib": 1428604,
+      "peak_rss_mib": 1395.12,
+      "peak_cuda_bytes": null,
+      "peak_cuda_reason": "CPU-only execution",
+      "phase_wall_seconds": {
+        "load_reading_sense_s": 0.4028,
+        "u1_real_childes_cslb_s": 34.6801,
+        "u2_clutrr_s": 142.2636,
+        "u3_stepgame_s": 44.2333,
+        "u4_babyai_and_evoi_s": 27.1641,
+        "u5_official_alchemy_s": 11.4901,
+        "u6_retention_audit_s": 8.2265
+      }
+    }
+  ],
+  "replay_runtime": {
+    "seed": 731,
+    "wall_seconds": 241.0761,
+    "cpu_seconds": 240.9161,
+    "peak_rss_kib": 1434464,
+    "peak_rss_mib": 1400.84,
+    "peak_cuda_bytes": null,
+    "peak_cuda_reason": "CPU-only execution",
+    "phase_wall_seconds": {
+      "load_reading_sense_s": 0.3697,
+      "u1_real_childes_cslb_s": 27.6834,
+      "u2_clutrr_s": 129.1179,
+      "u3_stepgame_s": 36.5287,
+      "u4_babyai_and_evoi_s": 28.0296,
+      "u5_official_alchemy_s": 11.3094,
+      "u6_retention_audit_s": 8.0287
+    }
+  }
+}
