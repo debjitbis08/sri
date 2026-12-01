@@ -948,6 +948,7 @@ class LanguageRealizerV1:
         use_pronoun_subj: bool = False,
         pronoun_plural: bool = False,
         extra_obj_ids: list[int] | None = None,
+        uninflected: bool = False,
     ) -> str:
         rn = self.bridge.rel_id_to_name[frame.rel_id]
         all_objs = [frame.obj_id] + (list(extra_obj_ids) if extra_obj_ids else [])
@@ -965,7 +966,7 @@ class LanguageRealizerV1:
                 act = self.bridge.ent_to_lemma[frame.obj_id]
                 return f"does {s_np} {act}"
             if rn == "has_part":
-                o_np = self._np_part_obj(frame.obj_id)
+                o_np = self._np_singular_indef(frame.obj_id) if uninflected else self._np_part_obj(frame.obj_id)
                 return f"does {s_np} have {o_np}"
             if rn == "made_of":
                 o_lem = self.bridge.ent_to_lemma[frame.obj_id]
@@ -975,7 +976,9 @@ class LanguageRealizerV1:
                 return f"is {s_np} {o_np}"
             if rn == "likes":
                 o_lem = self.bridge.ent_to_lemma[frame.obj_id]
-                o_np = o_lem if frame.obj_id in self.bridge.ent_mass else pluralize_noun(o_lem)
+                o_np = self._np_singular_indef(frame.obj_id) if uninflected else (
+                    o_lem if frame.obj_id in self.bridge.ent_mass else pluralize_noun(o_lem)
+                )
                 return f"does {s_np} like {o_np}"
             if rn == "lives_in":
                 o_lem = self.bridge.ent_to_lemma[frame.obj_id]
@@ -989,10 +992,10 @@ class LanguageRealizerV1:
             if rn == "can":
                 act = self.bridge.ent_to_lemma[frame.obj_id]
                 if frame.polarity > 0:
-                    return f"{prefix}, {s_np} {inflect_verb_3sg(act)}"
+                    return f"{prefix}, {s_np} does {act}" if uninflected else f"{prefix}, {s_np} {inflect_verb_3sg(act)}"
                 return f"{prefix}, {s_np} does not {act}"
             if rn == "has_part":
-                o_np = self._np_part_obj(frame.obj_id)
+                o_np = self._np_singular_indef(frame.obj_id) if uninflected else self._np_part_obj(frame.obj_id)
                 return f"{prefix}, {s_np} has {o_np}" if frame.polarity > 0 else f"{prefix}, {s_np} does not have {o_np}"
             if rn == "is_a":
                 o_np = self._np_singular_indef(frame.obj_id)
@@ -1002,7 +1005,9 @@ class LanguageRealizerV1:
                 return f"{prefix}, {s_np} is made of {o_lem}" if frame.polarity > 0 else f"{prefix}, {s_np} is not made of {o_lem}"
             if rn == "likes":
                 o_lem = self.bridge.ent_to_lemma[frame.obj_id]
-                o_np = o_lem if frame.obj_id in self.bridge.ent_mass else pluralize_noun(o_lem)
+                o_np = self._np_singular_indef(frame.obj_id) if uninflected else (
+                    o_lem if frame.obj_id in self.bridge.ent_mass else pluralize_noun(o_lem)
+                )
                 return f"{prefix}, {s_np} likes {o_np}" if frame.polarity > 0 else f"{prefix}, {s_np} does not like {o_np}"
             if rn == "lives_in":
                 o_lem = self.bridge.ent_to_lemma[frame.obj_id]
@@ -1012,10 +1017,14 @@ class LanguageRealizerV1:
 
         # GENERIC or RECAST single clause
         if use_pronoun_subj:
-            subj_s = "they" if pronoun_plural else "it"
-            is_pl = pronoun_plural
+            subj_s = "they" if (pronoun_plural and not uninflected) else "it"
+            is_pl = pronoun_plural and not uninflected
         elif frame.subj_id in self.bridge.ent_is_instance:
             subj_s = "that"
+            is_pl = False
+        elif uninflected:
+            # Keep every registered noun stem verbatim (zero pluralization rules applied)
+            subj_s = self._np_singular_indef(frame.subj_id)
             is_pl = False
         else:
             subj_s, is_pl = self._np_generic_subj(frame.subj_id)
@@ -1026,6 +1035,10 @@ class LanguageRealizerV1:
 
         if rn == "can":
             act = self.bridge.ent_to_lemma[frame.obj_id]
+            if uninflected:
+                if frame.polarity < 0:
+                    return f"{subj_s} never does {act}" if adv == "never" else f"{subj_s} does not {act}"
+                return f"{subj_s} {adv} does {act}" if adv else f"{subj_s} does {act}"
             if frame.polarity < 0:
                 if adv == "never":
                     v_s = act if is_pl else inflect_verb_3sg(act)
@@ -1035,7 +1048,7 @@ class LanguageRealizerV1:
             return f"{subj_s} {adv} {v_s}".strip() if adv else f"{subj_s} {v_s}"
 
         if rn == "has_part":
-            obj_nps = [self._np_part_obj(oid) for oid in all_objs]
+            obj_nps = [self._np_singular_indef(oid) if uninflected else self._np_part_obj(oid) for oid in all_objs]
             obj_s = _oxford_join(obj_nps, "and")
             if frame.polarity < 0:
                 if adv == "never":
@@ -1052,7 +1065,7 @@ class LanguageRealizerV1:
             return f"{subj_s} {be_v} {adv} made of {obj_s}" if adv else f"{subj_s} {be_v} made of {obj_s}"
 
         if rn == "is_a":
-            if is_pl:
+            if is_pl and not uninflected:
                 obj_nps = [pluralize_noun(self.bridge.ent_to_lemma[oid], is_mass=(oid in self.bridge.ent_mass)) for oid in all_objs]
             else:
                 obj_nps = [self._np_singular_indef(oid) for oid in all_objs]
@@ -1062,12 +1075,15 @@ class LanguageRealizerV1:
             return f"{subj_s} {be_v} {adv} {obj_s}" if adv else f"{subj_s} {be_v} {obj_s}"
 
         if rn == "likes":
-            obj_nps = [
-                self.bridge.ent_to_lemma[oid]
-                if oid in self.bridge.ent_mass
-                else pluralize_noun(self.bridge.ent_to_lemma[oid])
-                for oid in all_objs
-            ]
+            if uninflected:
+                obj_nps = [self._np_singular_indef(oid) for oid in all_objs]
+            else:
+                obj_nps = [
+                    self.bridge.ent_to_lemma[oid]
+                    if oid in self.bridge.ent_mass
+                    else pluralize_noun(self.bridge.ent_to_lemma[oid])
+                    for oid in all_objs
+                ]
             obj_s = _oxford_join(obj_nps, "and")
             lk = "like" if is_pl else "likes"
             if frame.polarity < 0:
@@ -1087,8 +1103,19 @@ class LanguageRealizerV1:
             return f"{subj_s} {be_v} never {obj_s}" if adv == "never" else f"{subj_s} {be_v} not {obj_s}"
         return f"{subj_s} {be_v} {adv} {obj_s}" if adv else f"{subj_s} {be_v} {obj_s}"
 
-    def write(self, intent: CommunicativeIntent | S2.SpeechActFrame) -> str:
-        """Realize a `CommunicativeIntent` (or single `SpeechActFrame`) to grammatical English."""
+    def write(
+        self,
+        intent: CommunicativeIntent | S2.SpeechActFrame,
+        *,
+        uninflected: bool = False,
+        split_clauses: bool = False,
+    ) -> str:
+        """Realize a `CommunicativeIntent` (or single `SpeechActFrame`) to grammatical English.
+
+        When `uninflected=True`, every registered content stem is emitted verbatim in singular
+        or auxiliary form (zero morphological suffix rules applied), guaranteeing parser-swap
+        safety against any lemmatizer's exception rules.
+        """
         if isinstance(intent, S2.SpeechActFrame):
             intent = CommunicativeIntent(frames=(intent,), discourse_mode="AUTO")
 
@@ -1127,9 +1154,11 @@ class LanguageRealizerV1:
                     modality="ALWAYS",  # realized without redundant "usually" adverb via omit_adv=True
                     speaker_tier=f.speaker_tier,
                 )
-                is_pl = f.subj_id not in self.bridge.ent_is_instance and f.subj_id not in self.bridge.ent_mass
-                c1 = self._realize_clause(neg_f, use_pronoun_subj=False)
-                c2 = self._realize_clause(pos_f, use_pronoun_subj=True, pronoun_plural=is_pl).replace(" always ", " ")
+                is_pl = (not uninflected) and f.subj_id not in self.bridge.ent_is_instance and f.subj_id not in self.bridge.ent_mass
+                c1 = self._realize_clause(neg_f, use_pronoun_subj=False, uninflected=uninflected)
+                c2 = self._realize_clause(
+                    pos_f, use_pronoun_subj=True, pronoun_plural=is_pl, uninflected=uninflected
+                ).replace(" always ", " ")
                 return f"No, {c1}, {c2}."
             c_only = self._realize_clause(
                 S2.SpeechActFrame(
@@ -1140,87 +1169,93 @@ class LanguageRealizerV1:
                     polarity=f.polarity,
                     modality=f.modality,
                     speaker_tier=f.speaker_tier,
-                )
+                ),
+                uninflected=uninflected,
             )
             return f"No, {c_only}."
 
         # 3. Single frame (NAMING, GENERIC, QUESTION, ANSWER)
         if len(frames) == 1:
             f = frames[0]
-            s = self._realize_clause(f)
+            s = self._realize_clause(f, uninflected=uninflected)
             punct = "?" if f.kind == "QUESTION" else "."
             return _cap_first(s) + punct
 
         # 4. Multi-frame AGGREGATE: same (kind, subj_id, rel_id, polarity, modality) -> Oxford-comma list
         mode = intent.discourse_mode
         can_agg = (
-            len({(f.kind, f.subj_id, f.rel_id, f.polarity, f.modality) for f in frames}) == 1
+            (not split_clauses)
+            and len({(f.kind, f.subj_id, f.rel_id, f.polarity, f.modality) for f in frames}) == 1
             and self.bridge.rel_id_to_name[frames[0].rel_id] in ("has_part", "made_of", "likes", "lives_in", "is_a")
         )
-        if mode == "AGGREGATE" or (mode == "AUTO" and can_agg):
-            c = self._realize_clause(frames[0], extra_obj_ids=[f.obj_id for f in frames[1:]])
+        if (not split_clauses) and (mode == "AGGREGATE" or (mode == "AUTO" and can_agg)):
+            c = self._realize_clause(frames[0], extra_obj_ids=[f.obj_id for f in frames[1:]], uninflected=uninflected)
             return _cap_first(c) + "."
 
         # 5. Multi-frame CONTRAST: default + opposite-polarity exception -> "X, but Y."
         is_contrast = len(frames) == 2 and frames[0].polarity != frames[1].polarity
         if mode == "CONTRAST" or (mode == "AUTO" and is_contrast):
-            c1 = self._realize_clause(frames[0])
+            c1 = self._realize_clause(frames[0], uninflected=uninflected)
             same_s = frames[0].subj_id == frames[1].subj_id
-            is_pl = frames[0].subj_id not in self.bridge.ent_is_instance and frames[0].subj_id not in self.bridge.ent_mass
-            c2 = self._realize_clause(frames[1], use_pronoun_subj=same_s, pronoun_plural=is_pl)
+            is_pl = (not uninflected) and frames[0].subj_id not in self.bridge.ent_is_instance and frames[0].subj_id not in self.bridge.ent_mass
+            c2 = self._realize_clause(frames[1], use_pronoun_subj=same_s, pronoun_plural=is_pl, uninflected=uninflected)
             return f"{_cap_first(c1)}, but {c2}."
 
         # 6. Multi-frame ANAPHORA_CHAIN: repeated subject handle -> `"it"` / `"they"`
-        if mode == "ANAPHORA_CHAIN" or (mode == "AUTO" and len(frames) == 2 and frames[0].subj_id == frames[1].subj_id):
+        if (not split_clauses) and (mode == "ANAPHORA_CHAIN" or (mode == "AUTO" and len(frames) == 2 and frames[0].subj_id == frames[1].subj_id)):
             f0, f1 = frames[0], frames[1]
             # Singular realization when introducing an entity via `is_a` ("A robin is a bird, and it usually flies.")
             if self.bridge.rel_id_to_name[f0.rel_id] == "is_a" and f0.subj_id not in self.bridge.ent_mass:
                 s_np = self._np_singular_indef(f0.subj_id)
                 o_np = self._np_singular_indef(f0.obj_id)
                 c1 = f"{s_np} is {o_np}" if f0.polarity > 0 else f"{s_np} is not {o_np}"
-                c2 = self._realize_clause(f1, use_pronoun_subj=True, pronoun_plural=False)
+                c2 = self._realize_clause(f1, use_pronoun_subj=True, pronoun_plural=False, uninflected=uninflected)
                 return f"{_cap_first(c1)}, and {c2}."
-            c1 = self._realize_clause(f0)
-            is_pl = f0.subj_id not in self.bridge.ent_is_instance and f0.subj_id not in self.bridge.ent_mass
-            c2 = self._realize_clause(f1, use_pronoun_subj=True, pronoun_plural=is_pl)
+            c1 = self._realize_clause(f0, uninflected=uninflected)
+            is_pl = (not uninflected) and f0.subj_id not in self.bridge.ent_is_instance and f0.subj_id not in self.bridge.ent_mass
+            c2 = self._realize_clause(f1, use_pronoun_subj=True, pronoun_plural=is_pl, uninflected=uninflected)
             return f"{_cap_first(c1)}, and {c2}."
 
-        # 7. General multi-clause conjunction
+        # 7. General multi-clause conjunction (used directly or as split_clauses fallback)
         clauses = []
         prev_s: int | None = None
         for f in frames:
             same_s = prev_s is not None and f.subj_id == prev_s
-            is_pl = f.subj_id not in self.bridge.ent_is_instance and f.subj_id not in self.bridge.ent_mass
-            clauses.append(self._realize_clause(f, use_pronoun_subj=same_s, pronoun_plural=is_pl))
+            is_pl = (not uninflected) and f.subj_id not in self.bridge.ent_is_instance and f.subj_id not in self.bridge.ent_mass
+            clauses.append(self._realize_clause(f, use_pronoun_subj=same_s, pronoun_plural=is_pl, uninflected=uninflected))
             prev_s = f.subj_id
         return _cap_first(", and ".join(clauses)) + "."
 
     def write_candidates(self, intent: CommunicativeIntent | S2.SpeechActFrame) -> list[str]:
         """Return ordered deterministic grammatical realizations for `intent`:
           - candidate 0: primary natural realization;
-          - candidate 1 (optional): syntactically unambiguous auxiliary paraphrase (e.g.
-            `"Yes, a mammal does jump."` when 3sg verb `-s` can collide with plural noun `-s`).
+          - candidate 1: uninflected singular/auxiliary realization (never mutates entity/verb
+            stems — automatically protects closed-loop round-trip against ANY parser's hardcoded
+            lemmatizer exception rules such as `-us`/`-is` stems or novel nonce words);
+          - candidate 2 (for multi-frame intents): uninflected split-clause realization (avoids
+            Oxford-comma coordination attachment ambiguity);
+          - auxiliary question alternate when applicable.
         Used by the parser-agnostic reafferent faithfulness loop (`verify_reafferent_round_trip`).
         """
         if isinstance(intent, S2.SpeechActFrame):
             intent = CommunicativeIntent(frames=(intent,), discourse_mode="AUTO")
-        primary = self.write(intent)
-        cands = [primary]
+        cands: list[str] = []
+
+        def _add(txt: str) -> None:
+            if txt and txt not in cands:
+                cands.append(txt)
+
+        _add(self.write(intent, uninflected=False, split_clauses=False))
+        _add(self.write(intent, uninflected=True, split_clauses=False))
+        if len(intent.frames) > 1:
+            _add(self.write(intent, uninflected=True, split_clauses=True))
         if len(intent.frames) == 1:
             f = intent.frames[0]
             rn = self.bridge.rel_id_to_name[f.rel_id]
-            if f.kind == "ANSWER" and f.polarity > 0 and rn == "can":
-                s_np = self._np_singular_indef(f.subj_id)
-                act = self.bridge.ent_to_lemma[f.obj_id]
-                alt = f"Yes, {s_np} does {act}."
-                if alt != primary:
-                    cands.append(alt)
-            elif f.kind == "QUESTION" and rn == "can":
+            if f.kind == "QUESTION" and rn == "can":
                 s_pl, _ = self._np_generic_subj(f.subj_id)
                 act = self.bridge.ent_to_lemma[f.obj_id]
-                alt = f"Can {s_pl} {act}?"
-                if alt != primary:
-                    cands.append(alt)
+                _add(f"Can {s_pl} {act}?")
         return cands
 
     def verify_reafferent_round_trip(

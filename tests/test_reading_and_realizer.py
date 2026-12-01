@@ -240,6 +240,31 @@ class TestLanguageRealizerAndReafferentGate(unittest.TestCase):
         self.assertEqual(agent.quotient.canonical(id_obs), agent.quotient.canonical(id_dog))
         self.assertNotEqual(agent.quotient.canonical(id_obs), agent.quotient.canonical(id_cat))
 
+    def test_uninflected_reafferent_fallback_avoids_lemmatizer_rule_collisions(self) -> None:
+        """Closed-loop reafferent gate automatically selects uninflected singular phrasing when
+        a parser's lemmatizer fails to invert pluralized -us/-is/proper-name/nonce stems
+        (zero hardcoded exception rules; parser-swap safe).
+        """
+        br = LR.CoreLanguageBridge(nonce_mode=False, seed=0)
+        for i, rn in enumerate(("is_a", "has_part", "made_of", "can", "likes", "lives_in")):
+            br.register_relation(rn, i)
+        stems = ("agentu", "agenti", "cactus", "radius", "lewis", "basis", "oasis", "dax", "zorp")
+        for i, w in enumerate(stems):
+            br.register_entity(w, i + 1)
+        br.register_entity("lowerrightl", 50)
+        br.register_entity("fly", 51, is_action=True)
+        real = LR.LanguageRealizerV1(br)
+
+        for sid, stem in enumerate(stems, start=1):
+            for rel_id, oid in ((5, 50), (3, 51)):
+                frame = S2.SpeechActFrame("GENERIC", sid, rel_id, oid, 1, "ALWAYS", speaker_tier=PC.TIER_USER_FIAT)
+                ok, chosen_txt, _, _, _, used_para = real.verify_reafferent_round_trip_detailed(self.reader, frame)
+                self.assertTrue(ok, f"Failed on stem={stem!r}, rel={rel_id}, text={chosen_txt!r}")
+                if stem in ("agentu", "agenti") and rel_id == 5:
+                    # Confirm reafferent fallback bypassed the broken plural ("Agentus"/"Agentis")
+                    self.assertTrue(used_para)
+                    self.assertIn(stem, chosen_txt.lower())
+
 
 if __name__ == "__main__":
     unittest.main()
