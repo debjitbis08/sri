@@ -140,13 +140,22 @@ class HyperoctahedralBelief:
 
     def to_unit_coords(self, z_raw: np.ndarray) -> np.ndarray:
         """Project raw episodic vector onto orthogonal subspace U_ep and normalize into [0, 1]^dim."""
-        z_rot = self.U_ep.T @ np.asarray(z_raw[: self.dim], dtype=np.float64)
+        arr = np.asarray(z_raw, dtype=np.float64).reshape(-1)
+        if len(arr) < self.dim:
+            padded = np.zeros(self.dim, dtype=np.float64)
+            padded[: len(arr)] = arr
+            arr = padded
+        z_rot = self.U_ep.T @ arr[: self.dim]
         span = np.maximum(1e-3, self.stop_max - self.stop_min)
         return np.clip((z_rot - self.stop_min) / span, 0.0, 1.0)
 
     def fit_orthogonal_subspace_from_deltas(self, deltas: list[np.ndarray]) -> None:
         """Estimate orthogonal episodic frame U_ep from observed antipodal/axis deltas."""
-        valid = [np.asarray(d[: self.dim], dtype=np.float64) for d in deltas if np.linalg.norm(d[: self.dim]) > 0.15]
+        valid = [
+            np.asarray(d, dtype=np.float64)[: self.dim]
+            for d in deltas
+            if len(d) >= self.dim and float(np.linalg.norm(np.asarray(d, dtype=np.float64)[: self.dim])) > 0.15
+        ]
         if not valid:
             return
         # Deduplicate antipodal directions (+v and -v represent the same axis)
@@ -201,7 +210,10 @@ class HyperoctahedralBelief:
         self.log_post -= float(np.max(self.log_post))
 
     def observe_point(self, z_raw: np.ndarray) -> None:
-        p = np.asarray(z_raw[: self.dim], dtype=np.float64)
+        arr = np.asarray(z_raw, dtype=np.float64).reshape(-1)
+        if len(arr) < self.dim:
+            return
+        p = arr[: self.dim]
         self._ep_points.append(p)
         z_rot = self.U_ep.T @ p
         if len(self._ep_points) == 1:
@@ -213,7 +225,10 @@ class HyperoctahedralBelief:
 
     def observe_reward(self, z_raw: np.ndarray, reward: float, *, sigma_r: float = 1.2) -> None:
         """Update posterior over (pi, s) in B_m and refine persistent canonical weights via ridge."""
-        p = np.asarray(z_raw[: self.dim], dtype=np.float64)
+        arr = np.asarray(z_raw, dtype=np.float64).reshape(-1)
+        if len(arr) < self.dim:
+            return
+        p = arr[: self.dim]
         self.observe_point(p)
         self._ep_rewards.append((p, float(reward)))
         self._recompute_episodic_posterior(sigma_r=sigma_r)

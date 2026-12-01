@@ -10,7 +10,7 @@
 
 | Artifact | Path | Files / LOC | SHA-256 / Audit |
 |---|---|---:|---|
-| **Frozen Phase H-Op Core** | `src/trained_core/` | `7` `.py` files | `6a77d5ea4c5ff1c480abd56b5e75dfc570d63e746b48708bcbb193f25ea5c113` |
+| **Frozen Phase H-Op Core** | `src/trained_core/` | `7` `.py` files | `93706c71c9d0a8df03f8c7a4980a98fb1774087a19e178df39837360facea1ed` |
 | **Frozen H.1a-v2 Baseline** | `src/general_core/` | `9` `.py` files | `e3c3f115b7096502a8f4da4d229beb4df0df687a79df4c7032296a2250972b59` |
 | `Alien-H1a` Adapter | `experiments/adapters/alien_h1a_adapter.py` | `79 / 120` LOC | `passed=True`, `0` AST violations |
 | `BabyAI / MiniGrid` Adapter | `experiments/adapters/babyai_adapter.py` | `109 / 120` LOC | `passed=True`, `0` AST violations |

@@ -154,7 +154,9 @@ class TwoPartEpistemicExplorer:
                 if hyper_belief is not None and hyper_belief.persistent_obs_count >= 2:
                     unprobed_shifts.sort(
                         key=lambda a: hyper_belief.predict_reward(
-                            next(iter(slot.z_mean.get(a.args[0], {}).values()), np.zeros(3))
+                            max(slot.z_mean.get(a.args[0], {}).values(), key=len)
+                            if slot.z_mean.get(a.args[0], {})
+                            else np.zeros(hyper_belief.dim)
                         )[0]
                     )
                 return unprobed_shifts[0]

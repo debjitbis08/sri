@@ -124,12 +124,12 @@ class TrainedOperatorAgent:
         if not any(g.kind == "maximize_reward" for g in slot.raw_state.goal):
             return None
         if self.hyper_belief is None:
-            dim = 3
+            max_len = 0
             for e in slot.entities:
                 cd = slot.z_mean.get(e, {})
-                if cd:
-                    dim = min(3, max(2, len(next(iter(cd.values())))))
-                    break
+                for vec in cd.values():
+                    max_len = max(max_len, len(vec))
+            dim = min(3, max(2, max_len)) if max_len >= 2 else 3
             self.hyper_belief = HyperoctahedralBelief(dim=dim)
         return self.hyper_belief
 
@@ -162,7 +162,7 @@ class TrainedOperatorAgent:
             for e in slot.entities:
                 cd = slot.z_mean.get(e, {})
                 if cd:
-                    hb.observe_point(next(iter(cd.values())))
+                    hb.observe_point(max(cd.values(), key=len))
 
         goals = self._resolve_goals(slot)
 
@@ -298,11 +298,11 @@ class TrainedOperatorAgent:
                 oid = action.args[0]
                 cd = prev_slot.z_mean.get(oid, {})
                 if cd:
-                    hb.observe_reward(next(iter(cd.values())), reward)
+                    hb.observe_reward(max(cd.values(), key=len), reward)
             elif signals.observed_delta["cont"]:
                 for _e, _fid, dvec, _maha in signals.observed_delta["cont"]:
-                    if float(np.linalg.norm(dvec)) > 0.15:
-                        self._ep_deltas_for_subspace.append(dvec.copy())
+                    if len(dvec) >= hb.dim and float(np.linalg.norm(dvec[: hb.dim])) > 0.15:
+                        self._ep_deltas_for_subspace.append(dvec[: hb.dim].copy())
                         hb.fit_orthogonal_subspace_from_deltas(self._ep_deltas_for_subspace)
 
         # Track consecutive action reversals for §2.2 inverse-action discovery!

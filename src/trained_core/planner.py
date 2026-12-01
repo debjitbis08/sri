@@ -1459,7 +1459,7 @@ class TrainedOperatorPlanner:
             cont = slot.z_mean.get(oid, {})
             if not cont:
                 continue
-            vec0 = next(iter(cont.values())).astype(np.float64)
+            vec0 = max(cont.values(), key=len).astype(np.float64)
             dim = min(len(vec0), hyper_belief.dim)
             base_r, _ = hyper_belief.predict_reward(vec0)
 
@@ -1473,7 +1473,7 @@ class TrainedOperatorPlanner:
                 nxt_frontier: list[tuple[float, np.ndarray, frozenset[int], list[ActionCall]]] = []
                 for cur_v, used, seq in frontier:
                     for tid, dvec in tok_delta.items():
-                        if tid in used:
+                        if tid in used or len(dvec) < dim:
                             continue
                         nv = cur_v.copy()
                         nv[:dim] = cur_v[:dim] + dvec[:dim]
