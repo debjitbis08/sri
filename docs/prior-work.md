@@ -8,6 +8,45 @@ studies are not yet reviewed.
 
 ## Search record and evidence levels
 
+2026-12-01: [Step G.2-v2 audit remediation contract (Scope A + B)](phase-g2-v2-contract.md)
+(pre-contract record for fresh seeds `721–725`, dev smoke `520`, addressing both
+[Independent Phase G evidence review](phase-g-independent-review.md) and the
+second technical audit covering L1/G1/G2 architectural bypasses, hardcoded
+benchmark structure, and computation-reporting hygiene):
+- **Recorded audit corrections for historical frozen contracts (`706–720`, left untouched):**
+  (i) L1's `17.28×` CHILDES yield (`812 / 47`) conflated vocabulary expansion with
+  syntactic parsing (`812 / 546 = 1.49×` at equal vocabulary, `2.93%` of corpus; `36`-turn
+  gold audit is in-sample); (ii) G1b/G1c/G2a bypassed `ParseSlate` (`project_doc_to_slate`)
+  for raw spaCy token extractors, and G1c hardcoded StepGame's `n_rels == 9` Moore antipodes
+  and signum projection (`SE(2)` relaxation was a no-op on tree stories); (iii) G2 instantiated
+  `UnifiedCoreV0` only to count its bytes, used a mock 5-key skill counter dict (`320 B`),
+  omitted `loc_hint` and `precedence_edges` from `_subgoal_sig`, peeked at `env.unwrapped.grid`
+  and forced `action_lemma="open"` in G2b, wrapped `dm_alchemy.types` in a custom simulator
+  with hardcoded cube-face `dot < -0.5` and `1 -> 15` / `+2` reward rules, used a greedy
+  depth-4 single-stone Alchemy oracle, and recorded `git.dirty = true` without dev-smoke
+  selection timings in historical `-runtime.json` receipts **[read, derived]**.
+- **Step G.2-v2 design & primary-source baselines:** Routes BabyAI grounding directly through
+  `ReadingSense v1` `ParseSlate` (learning `loc_hint` + precedence with complete exact
+  signature verification), replaces hardcoded MiniGrid constants with unsupervised
+  interventional `GridAffordanceLearner` verified by bijective ID-permutation invariance,
+  integrates real utility-gated `PD.Gate1SkillCompiler` (Minton 1988 **[familiar]**) with
+  measured A\* expansion savings, compares `STN` (Dechter, Meiri & Pearl 1991 **[familiar]**)
+  against Kahn topological sort plus cyclic-inconsistency detection, fixes G2b to strictly
+  egocentric ambiguity detection with unambiguous negative controls (`EVOI` vs `random_guess`
+  and `always_ask`) and real grounded verbs, and runs DeepMind's exact untouched
+  `dm_alchemy.symbolic_alchemy.SymbolicAlchemy` (Wang et al. 2021 **[read]** Table 1 context:
+  Oracle `288.5`, Ideal Observer `284.4`, Random heuristic `145.7`) with a mathematically exact
+  joint-allocation single-trial oracle, competent `explore_then_plan` and official-style
+  `random_bot` baselines, zero hardcoded cube/reward laws (verified on unseen `offset=2, bonus=30`
+  reward weights), state-dependent posterior EVOI, transparent active-only plastic byte
+  accounting (excluding idle `UnifiedCoreV0`), and clean `git.dirty == false` confirmation runs.
+
+2026-12-01: [Independent Phase G evidence review](phase-g-independent-review.md)
+records implementation/claim discrepancies in G2, successful replay of seed 716,
+and primary-source context from BabyAI's heuristic expert, Alchemy's ideal
+observer, CLUTRR Conditional Theorem Provers, and Soar. Evidence levels and
+comparison limits are stated in that review; frozen contracts remain unchanged.
+
 2026-12-01: [Step G.1 — Multi-Hop Narrative & Spatial Reading (`CLUTRR` + `StepGame`, zero hardcoded rules)](language-sense-and-generation-plan.md#5-recommended-execution-order-seeds-706-dev-smoke-on-520) (pre-contract literature review for `seeds 711+`, dev smoke on `520`: rule-free iterative binary Horn composition induction over opaque relation IDs in `FactLevelMetaRuleEngine` on `CLUTRR` $k=2,3 \to k=4\dots 10$, paired with `ReadingSense v1` syntactic dependency-path relation reading; and rule-free `72 B` 2D displacement generator induction + `E1c` pose-graph relaxation on Li, Hogg & Cohn 2024 rectified `StepGame` `correct_clean` & `correct_noise` $k=1,2 \to k=1\dots 10$, paired with an entity-delexicalized learned `ParseSlate` spatial reader). Four targeted primary-source searches covering CLUTRR (Sinha et al. 2019 EMNLP), Conditional Theorem Provers & Transformer proof length generalization on CLUTRR (Minervini et al. 2020 ICML; Gontier et al. 2020 NeurIPS), StepGame (Shi, Zhang & Lipani 2022 AAAI), and the StepGame template-error rectification audit (Li, Hogg & Cohn 2024 AAAI) — all **[abstract]** (abstract/proceedings/DOI/repository scope), paired with local dataset/graph inspection (**[read]**) and algebraic derivations (**[derived]**). Section at the bottom records queries, primary links, differences, known failure modes, and mandatory zero-crutch baselines (`Graph-CLUTRR` / `Graph-StepGame` symbolic upper bounds, bijective `nonce_relation_invariance` arms, `path_memorize_no_recursion`, `majority_relation_baseline`, and `discrete_memorize_no_2d_geometry`).
 
 2026-12-01: [Language Sense & Generation Plan — Step L1 (`ReadingSense v1` + `LanguageRealizer v1` on Real CHILDES Eng-UK)](language-sense-and-generation-plan.md) (pre-contract literature gate and peripheral reading/realization design bridging closed Phase F `seeds 656–705` into Phase G `seeds 706+`: wrapping MIT-licensed `en_core_web_sm-3.8.0` with `ner` disabled and `0` static word vectors behind `src/senses.py` emitting structured `ParseSlate`s, paired with Stage 1 `< 50 KB` zero-neural-param `LanguageRealizerV1` and closed-loop reafferent faithfulness `ReadingSense(write(F)) == F`). Eight targeted web searches covering Universal Dependencies (Nivre et al. 2016/2020), deep biaffine & transition-based syntactic dependency parsing (Dozat & Manning 2017; Qi et al. 2020 Stanza; Choi & Palmer 2012 ClearNLP; spaCy `en_core_web_sm-3.8.0` MIT), PropBank & AMR semantic parsing (Palmer, Gildea & Kingsbury 2005; Banarescu et al. 2013), deterministic compositional NLG (`SimpleNLG`, Gatt & Reiter 2009; Grammatical Framework, Ranta 2004), and structured data-to-text fidelity (`WebNLG`, Gardent et al. 2017; `DART`, Nan et al. 2021) — all **[abstract]** (abstract/proceedings/DOI/repository-metadata scope), paired with local code & licence inspection (**[read]**: `src/senses.py`, `experiments/phase_f_stage2_core.py`, `en_core_web_sm-3.8.0` manifest/params/vectors audit) and architectural derivations (**[derived]**). Section at the bottom records queries, primary links, licence comparisons, differences, known failure modes, and mandatory controls (`f8c_regex_skin_baseline`, `preparsed_symbolic_upper_bound`, `nonce_word_invariance_arm`, `static_alias_dict_removed_eq_arm`, and `reafferent_round_trip_gate`).

@@ -317,10 +317,15 @@ def _expand_conj_chain(tok: Any) -> list[Any]:
 
 
 def _extract_prep_chain(prep_tok: Any) -> list[tuple[str, Any]]:
-    """Follow nested prepositions (e.g. `out -> of -> glass`, `next -> to -> box`) to target nominals."""
+    """Follow nested prepositions (e.g. `out -> of -> glass`, `next -> to -> box`) to target nominals,
+    including trailing prepositional/adverbial-PP modifiers attached to the prepositional object."""
     results: list[tuple[str, Any]] = []
+    visited_preps: set[int] = set()
 
     def _walk(p_tok: Any, prefix: list[str]) -> None:
+        if p_tok.i in visited_preps:
+            return
+        visited_preps.add(p_tok.i)
         pl = p_tok.text.strip().lower()
         chain = prefix + [pl]
         found_inner = False
@@ -333,6 +338,14 @@ def _extract_prep_chain(prep_tok: Any) -> list[tuple[str, Any]]:
                 label = "_".join(chain)
                 for c_obj in _expand_conj_chain(ch):
                     results.append((label, c_obj))
+                    # Collect nested PP / advmod+PP modifiers attached to this pobj (e.g. "on your right next to the door")
+                    for gc in c_obj.children:
+                        if gc.dep_ == "prep":
+                            _walk(gc, [])
+                        elif gc.dep_ == "advmod":
+                            for ggc in gc.children:
+                                if ggc.dep_ == "prep":
+                                    _walk(ggc, [gc.text.strip().lower()])
         if not found_inner and p_tok.dep_ == "pcomp":
             for ch in p_tok.children:
                 if ch.dep_ in ("pobj", "dobj"):
@@ -610,13 +623,18 @@ def project_doc_to_slate(
         is_question_sent = any(t.text == "?" for t in sent_toks)
 
         # Standard UD / ClearNLP clausal head collection (zero parser-specific OOV patches!):
-        # Any clausal dependency head (`ROOT`, `conj`, `advcl`, `ccomp`, `xcomp`, `relcl`, `parataxis`)
-        # that is a verb/aux OR owns its own `nsubj`/`nsubjpass` child.
+        # Any clausal dependency head (`ROOT`, `conj`, `advcl`, `ccomp`, `xcomp`, `relcl`, `parataxis`,
+        # or paratactic `dep` verb with its own argument/preposition) that is a verb/aux OR owns its own subject.
         clause_heads: list[Any] = []
         for t in sent_toks:
             is_clause_dep = t.dep_ in ("ROOT", "conj", "advcl", "ccomp", "xcomp", "relcl", "parataxis")
+            is_paratactic_verb = (
+                t.dep_ == "dep"
+                and t.pos_ == "VERB"
+                and any(c.dep_ in ("dobj", "prep", "attr", "acomp", "nsubj", "advcl") for c in t.children)
+            )
             has_own_subj = any(c.dep_ in ("nsubj", "nsubjpass") for c in t.children)
-            if is_clause_dep and (t.pos_ in ("VERB", "AUX") or has_own_subj):
+            if (is_clause_dep and (t.pos_ in ("VERB", "AUX") or has_own_subj)) or is_paratactic_verb:
                 clause_heads.append(t)
 
         for ch_tok in clause_heads:
@@ -669,9 +687,17 @@ def project_doc_to_slate(
                 has_which = any(t.text.lower() in ("which", "what") and t.dep_ in ("det", "dobj", "attr") for t in sent_toks[:3])
                 if has_which:
                     for t in sent_toks:
-                        if t.dep_ == "appos" or (t.dep_ == "conj" and any(c.text.lower() == "or" for c in t.head.children)):
-                            if t.pos_ in ("NOUN", "PROPN"):
-                                for cand in _expand_conj_chain(t):
+                        if t.dep_ == "appos" and t.pos_ in ("NOUN", "PROPN"):
+                            for cand in _expand_conj_chain(t):
+                                cmid = _ensure_mention(cand)
+                                if cmid not in choice_mids:
+                                    choice_mids.append(cmid)
+                        elif t.dep_ == "conj" and any(c.text.lower() == "or" for c in t.head.children):
+                            root_c = t.head
+                            while root_c.dep_ == "conj" and root_c.head != root_c:
+                                root_c = root_c.head
+                            if root_c.pos_ in ("NOUN", "PROPN"):
+                                for cand in _expand_conj_chain(root_c):
                                     cmid = _ensure_mention(cand)
                                     if cmid not in choice_mids:
                                         choice_mids.append(cmid)
@@ -795,6 +821,11 @@ def project_doc_to_slate(
                                 if pc.dep_ == "prep":
                                     for plab, po in _extract_prep_chain(pc):
                                         ob_preps.append((plab, _ensure_mention(po)))
+                                elif pc.dep_ == "advmod":
+                                    for gc in pc.children:
+                                        if gc.dep_ == "prep":
+                                            for plab, po in _extract_prep_chain(gc):
+                                                ob_preps.append((f"{pc.text.lower()}_{plab}", _ensure_mention(po)))
                             _add_frame(
                                 sent_idx=si,
                                 clause_head_idx=ch_tok.i,
@@ -887,13 +918,18 @@ def project_doc_to_slate(
                     discourse_edges.append(DiscourseEdge("CONDITIONAL", head_fid, dst_fid, "if"))
                 elif mk in ("because", "since"):
                     discourse_edges.append(DiscourseEdge("CAUSAL", head_fid, dst_fid, mk))
-            elif ch_tok.dep_ == "conj":
+            elif ch_tok.dep_ in ("conj", "dep", "parataxis"):
                 cc_tok = next((c for c in ch_tok.head.children if c.dep_ == "cc"), None)
                 if cc_tok is None:
                     cc_tok = next((c for c in ch_tok.children if c.dep_ == "cc"), None)
                 mk = cc_tok.text.lower() if cc_tok is not None else "and"
-                has_then = any(c.dep_ == "advmod" and c.text.lower() == "then" for c in ch_tok.children)
-                if has_then:
+                has_then_child = any(c.dep_ == "advmod" and c.text.lower() == "then" for c in ch_tok.children)
+                lo_i, hi_i = min(ch_tok.head.i, ch_tok.i), max(ch_tok.head.i, ch_tok.i)
+                has_then_between = any(
+                    c.dep_ == "advmod" and c.text.lower() == "then" and lo_i < c.i < hi_i
+                    for c in ch_tok.head.children
+                )
+                if has_then_child or has_then_between:
                     discourse_edges.append(DiscourseEdge("TEMPORAL_THEN", head_fid, dst_fid, "then"))
                 elif mk in ("but", "yet", "whereas", "however"):
                     discourse_edges.append(DiscourseEdge("CONTRAST", head_fid, dst_fid, mk))

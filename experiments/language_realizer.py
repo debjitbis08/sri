@@ -363,13 +363,28 @@ class CoreLanguageBridge:
                 if len(opt_ids) >= 2:
                     kind_lem = "object"
                     mod_lem = ""
-                    if pf.arg1_mention is not None and pf.arg1_mention < len(slate.mentions):
-                        obj_m = slate.mentions[pf.arg1_mention]
+                    act_lem = pf.pred_lemma
+                    target_mid = pf.arg1_mention
+                    if target_mid is None and pf.prep_args:
+                        # Prepositional verb question ("Which red object should I go to: ...?")
+                        wh_prep = next(
+                            (
+                                (plab, pmid)
+                                for plab, pmid in pf.prep_args
+                                if 0 <= pmid < len(slate.mentions)
+                                and slate.mentions[pmid].determiner in ("which", "what")
+                            ),
+                            pf.prep_args[0],
+                        )
+                        act_lem = f"{pf.pred_lemma}_{wh_prep[0]}"
+                        target_mid = wh_prep[1]
+                    if target_mid is not None and 0 <= target_mid < len(slate.mentions):
+                        obj_m = slate.mentions[target_mid]
                         kind_lem = obj_m.head_lemma
                         if obj_m.modifiers:
                             mod_lem = obj_m.modifiers[0]
                     cq = ChoiceQuestionFrame(
-                        action_lemma=pf.pred_lemma,
+                        action_lemma=act_lem,
                         modifier_lemma=mod_lem,
                         kind_lemma=kind_lem,
                         option_ids=tuple(opt_ids),
@@ -1124,9 +1139,10 @@ class LanguageRealizerV1:
             cq = intent.choice_question
             assert cq is not None and len(cq.option_ids) >= 2
             mod_part = f"{cq.modifier_lemma} " if cq.modifier_lemma else ""
+            act_surf = cq.action_lemma.replace("_", " ")
             opts = [f"the {self.bridge.ent_to_lemma[oid]}" for oid in cq.option_ids]
             opt_s = _oxford_join(opts, "or")
-            return f"Which {mod_part}{cq.kind_lemma} should I {cq.action_lemma}: {opt_s}?"
+            return f"Which {mod_part}{cq.kind_lemma} should I {act_surf}: {opt_s}?"
 
         frames = list(intent.frames)
         if not frames:
