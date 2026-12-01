@@ -1,0 +1,116 @@
+{
+  "aggregate_worker_cpu_seconds": 869.3518,
+  "command": "PYTHONPATH=. .venv/bin/python experiments/phase_g1_contract.py --mode confirm --workers 5",
+  "environment": {
+    "cpu_threads_per_worker": 1,
+    "device": "cpu",
+    "numpy": "2.5.4",
+    "os": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+    "peak_cuda_bytes": null,
+    "peak_cuda_bytes_reason": "CPU-only single-thread pinned execution",
+    "python": "3.12.3",
+    "spacy": "3.8.18",
+    "torch": "2.14.1+cpu",
+    "workers": 5
+  },
+  "git": {
+    "dirty": true,
+    "revision": "a01f23e6d39d63863c5bb6196b4705fa482d0409"
+  },
+  "max_worker_peak_rss_mib": 1560.17,
+  "mode": "confirm",
+  "parent_peak_rss_mib": 1627.56,
+  "per_seed_runtime": [
+    {
+      "clutrr_ms_per_story": 2.2548,
+      "clutrr_stories_parsed": 22460,
+      "peak_rss_mib": 1551.07,
+      "phase_wall_seconds": {
+        "g1a_graph_clutrr_s": 5.0658,
+        "g1b_raw_clutrr_s": 112.6431,
+        "g1c_stepgame_s": 54.0223,
+        "g1d_budget_and_realizer_s": 0.0586,
+        "load_reading_sense_s": 0.4462
+      },
+      "process_cpu_seconds": 173.6372,
+      "seed": 711,
+      "stepgame_ms_per_sent": 0.5932,
+      "stepgame_unique_sents_parsed": 56066,
+      "wall_seconds": 173.7501
+    },
+    {
+      "clutrr_ms_per_story": 2.2392,
+      "clutrr_stories_parsed": 22460,
+      "peak_rss_mib": 1550.31,
+      "phase_wall_seconds": {
+        "g1a_graph_clutrr_s": 5.0951,
+        "g1b_raw_clutrr_s": 112.0609,
+        "g1c_stepgame_s": 53.4032,
+        "g1d_budget_and_realizer_s": 0.0587,
+        "load_reading_sense_s": 0.4362
+      },
+      "process_cpu_seconds": 172.5609,
+      "seed": 712,
+      "stepgame_ms_per_sent": 0.5814,
+      "stepgame_unique_sents_parsed": 56019,
+      "wall_seconds": 172.664
+    },
+    {
+      "clutrr_ms_per_story": 2.3142,
+      "clutrr_stories_parsed": 22460,
+      "peak_rss_mib": 1560.17,
+      "phase_wall_seconds": {
+        "g1a_graph_clutrr_s": 5.3837,
+        "g1b_raw_clutrr_s": 114.0218,
+        "g1c_stepgame_s": 52.6755,
+        "g1d_budget_and_realizer_s": 0.0594,
+        "load_reading_sense_s": 0.4437
+      },
+      "process_cpu_seconds": 174.1196,
+      "seed": 713,
+      "stepgame_ms_per_sent": 0.5641,
+      "stepgame_unique_sents_parsed": 55851,
+      "wall_seconds": 174.2251
+    },
+    {
+      "clutrr_ms_per_story": 2.2871,
+      "clutrr_stories_parsed": 22460,
+      "peak_rss_mib": 1551.66,
+      "phase_wall_seconds": {
+        "g1a_graph_clutrr_s": 5.0436,
+        "g1b_raw_clutrr_s": 113.3035,
+        "g1c_stepgame_s": 54.2157,
+        "g1d_budget_and_realizer_s": 0.0622,
+        "load_reading_sense_s": 0.464
+      },
+      "process_cpu_seconds": 174.497,
+      "seed": 714,
+      "stepgame_ms_per_sent": 0.5941,
+      "stepgame_unique_sents_parsed": 55965,
+      "wall_seconds": 174.5963
+    },
+    {
+      "clutrr_ms_per_story": 2.3143,
+      "clutrr_stories_parsed": 22460,
+      "peak_rss_mib": 1549.24,
+      "phase_wall_seconds": {
+        "g1a_graph_clutrr_s": 5.0937,
+        "g1b_raw_clutrr_s": 114.2108,
+        "g1c_stepgame_s": 53.1536,
+        "g1d_budget_and_realizer_s": 0.0623,
+        "load_reading_sense_s": 0.4672
+      },
+      "process_cpu_seconds": 174.5371,
+      "seed": 715,
+      "stepgame_ms_per_sent": 0.5761,
+      "stepgame_unique_sents_parsed": 55888,
+      "wall_seconds": 174.6375
+    }
+  ],
+  "replay_cpu_seconds": 145.5681,
+  "replay_wall_seconds": 145.7389,
+  "schema_version": "phase_g1_runtime_v1",
+  "scientific_report": "reports/phase-g1-contract.json.gz",
+  "scientific_sha256": "e4db97a50fbdd8b07517e4b4c6ec5147b1c3113db3c8ce36ed2ba4ca35ca75b0",
+  "total_wall_seconds": 320.7569
+}
