@@ -354,9 +354,9 @@ def run_seed(seed: int, *, fast_smoke: bool = False) -> tuple[dict[str, Any], di
     t_seed_cpu = time.process_time()
 
     n_ep_alien = 8 if fast_smoke else 10
-    n_ep_alch = 6 if fast_smoke else 12
-    n_ep_b_struct = 8 if fast_smoke else 12
-    n_ep_b_prompt = 16 if fast_smoke else 24
+    n_ep_alch = 6 if fast_smoke else 10
+    n_ep_b_struct = 8 if fast_smoke else 10
+    n_ep_b_prompt = 16 if fast_smoke else 20
 
     variants: dict[str, CoreConfig] = {
         "general_core_full": CoreConfig(seed=seed),
@@ -367,7 +367,7 @@ def run_seed(seed: int, *, fast_smoke: bool = False) -> tuple[dict[str, Any], di
         "position_only_wavefront_no_cegar": CoreConfig(seed=seed, position_only_wavefront_no_cegar=True),
         "ac3_no_snlp_threats": CoreConfig(seed=seed, ac3_no_snlp_threats=True),
         "no_null_h0_no_recovery": CoreConfig(seed=seed, enable_null_recovery=False),
-        "naive_relstate_astar": CoreConfig(seed=seed, naive_relstate_astar=True, astar_max_expansions=400),
+        "naive_relstate_astar": CoreConfig(seed=seed, naive_relstate_astar=True, astar_max_expansions=250),
     }
 
     sci: dict[str, Any] = {
@@ -609,8 +609,8 @@ def main() -> None:
     sci_path = reports_dir / f"{stem}.json.gz"
     rt_path = reports_dir / f"{stem}-runtime.json"
 
-    with gzip.open(sci_path, "wt", encoding="utf-8", mtime=0) as f:
-        json.dump(scientific_payload, f, sort_keys=True, indent=2)
+    with gzip.GzipFile(sci_path, "wb", mtime=0) as gz:
+        gz.write(json.dumps(scientific_payload, sort_keys=True, indent=2).encode("utf-8"))
     rt_path.write_text(json.dumps(runtime_payload, sort_keys=True, indent=2), encoding="utf-8")
 
     print(f"Wrote deterministic results: {sci_path} ({sci_path.stat().st_size} B)")

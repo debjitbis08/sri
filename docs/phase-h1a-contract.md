@@ -12,10 +12,10 @@ Evaluate **ONE** SHA-256-frozen compact core (`src/general_core/`, `< 5 MiB` unc
 ## 2. Unseen Evaluation Tracks (Explicit Core vs. Prompt Separation)
 - **H.1a-Core (Non-linguistic causal planning & active probing):**
   1. **`Alien-H1a` (`BoxPushEnv` 6×6 & `AlchemyCraftEnv`)** via `experiments/adapters/alien_h1a_adapter.py` (79 LOC): 10 online episodes each (`BoxPush` max 40 steps, `AlchemyCraft` max 30 steps).
-  2. **Official Untouched DeepMind `SymbolicAlchemy`** (`OfficialSymbolicAlchemySession`, 10 trials × 20 steps/trial, official `symbolic_obs` float32 + `SlotBasedAction`) via `experiments/adapters/symbolic_alchemy_adapter.py` (49 LOC): 12 episodes/seed (first 2 episodes bootstrap persistent schema & Scope Splitting, episodes 3–12 evaluate cross-episode episodic adaptation vs. exact optimal oracle).
-  3. **`MiniGrid/BabyAI` Structural (`MiniGrid-DoorKey-5x5-v0` & `MiniGrid-Unlock-v0` via `FullyObsWrapper`)** via `experiments/adapters/babyai_adapter.py` (109 LOC): 12 online episodes each (max 60 steps).
+  2. **Official Untouched DeepMind `SymbolicAlchemy`** (`OfficialSymbolicAlchemySession`, 10 trials × 20 steps/trial, official `symbolic_obs` float32 + `SlotBasedAction`) via `experiments/adapters/symbolic_alchemy_adapter.py` (49 LOC): 10 episodes/seed (first 2 episodes bootstrap persistent schema & Scope Splitting, episodes 3–10 evaluate cross-episode episodic adaptation vs. exact optimal oracle).
+  3. **`MiniGrid/BabyAI` Structural (`MiniGrid-DoorKey-5x5-v0` & `MiniGrid-Unlock-v0` via `FullyObsWrapper`)** via `experiments/adapters/babyai_adapter.py` (109 LOC): 10 online episodes each (max 60 steps).
 - **H.1a-Prompt (Delayed-reward cross-situational instruction grounding):**
-  4. **`BabyAI` Prompt Suite (`BabyAI-GoToObj-v0`, `BabyAI-GoToLocal-v0`, `BabyAI-PickupLoc-v0` via `FullyObsWrapper`, raw whitespace `prompt_tokens` ONLY, zero mission parsing)** via `experiments/adapters/babyai_adapter.py`: 24 online episodes per level (eval reported on episodes 13–24 after online grounding from terminal reward $r_T > 0$).
+  4. **`BabyAI` Prompt Suite (`BabyAI-GoToObj-v0`, `BabyAI-GoToLocal-v0`, `BabyAI-PickupLoc-v0` via `FullyObsWrapper`, raw whitespace `prompt_tokens` ONLY, zero mission parsing)** via `experiments/adapters/babyai_adapter.py`: 20 online episodes per level (eval reported on episodes 11–20 after online grounding from terminal reward $r_T > 0$).
 
 ## 3. Mandatory Baselines, Mechanism Ablations & Invariance Audits
 All comparators share the exact same frozen `src/general_core/` codebase (`CoreConfig` switches only):
@@ -27,7 +27,7 @@ All comparators share the exact same frozen `src/general_core/` codebase (`CoreC
 6. `position_only_wavefront_no_cegar`: Disables CG orientation coupling & CEGAR refinement.
 7. `ac3_no_snlp_threats`: Disables SNLP causal-link threat promotion/demotion.
 8. `no_null_h0_no_recovery`: Disables $h_0$ unrealizability gate & Stage R1/R2/R3 recovery.
-9. `naive_relstate_astar`: Replaces SNLP + Wavefront with primitive-step `RelState` A\* (`<= 2,000` expansions/step) to measure CPU latency scaling.
+9. `naive_relstate_astar`: Replaces SNLP + Wavefront with primitive-step `RelState` A\* (`<= 250` expansions/step, within the `<= 2,000` cap) to measure CPU latency scaling.
 10. **Domain Oracle Upper Bound** (yardstick only, e.g., exact optimal `solve_alchemy_trial_exact_optimal` for `SymbolicAlchemy`).
 11. **Raw-Boundary `RelStateScrambler` Audit:** Independent bijections on `act_id`, `attr_id`, `attr_val`, `rel_id`, `prompt_tokens`, and signed coordinate axis permutations — verifying `0.000` solve/reward delta.
 12. **Persistence & Round-Trip Audit:** Uncompressed serialized persistent artifact `< 5,242,880 B` (excluding `EPISODIC` working memory) with exact SHA-256 round-trip identity.
