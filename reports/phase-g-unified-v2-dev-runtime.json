@@ -1,0 +1,95 @@
+{
+  "contract": "phase-g-unified-v2-audited-scope-c",
+  "mode": "dev",
+  "command": "experiments/phase_g_unified_v2_contract.py --mode dev --workers 1",
+  "seeds": [
+    521
+  ],
+  "scientific_json_gz": "reports/phase-g-unified-v2-dev.json.gz",
+  "scientific_canonical_sha256": "b950006891e84528e481445c5fd66bc78efb3302196287cce303537a7fe14dfe",
+  "git": {
+    "revision": "e3f3ea9ee0bab880b4ea9f03a7ae92c286b8286e",
+    "dirty": true
+  },
+  "source_sha256": {
+    "experiments/phase_g_unified_v2_agent.py": "fb74d46b34151dc2fbf9b1cf867700cd2ab89d813fbf07d4654454bb8bea3a01",
+    "experiments/phase_g_unified_v2_contract.py": "946e8e0e1c9572aefb60747d670f79bb5376c794da3a0a828cc59436437ed9c9",
+    "experiments/phase_g_unified_agent.py": "42fa7991977f77ea8530235ce19b55554b6789c94796e4df6468404cad837dbb",
+    "experiments/phase_g2_v2_envs.py": "d17a9f1aa38d85ef34b40e60f75c69b961590ca95587d398011a08db73192565",
+    "experiments/phase_g2_v2_core.py": "627834de162794f82393d0d9777658d934a46723f86e053ec4dd0a7c474c6544",
+    "experiments/ud_reading_frozen.py": "1dd3ecd0a5120cbc35514ef69c62282931a42b8a44051078850a145269c94947",
+    "experiments/language_realizer.py": "94883fdd5f7f8b9a862a94fed0a2d3a13b34a1b5250a424d9532af0f7c9701f2",
+    "experiments/phase_f_core.py": "891a69d04e495edabdbff014536442676d5e00d82cd260f15802f7bcff9579c2",
+    "src/senses.py": "3d0b87f0a4bd02a8971e57bbe46b68aefd75e5b702bb14287ba05d44b4e41412",
+    "docs/phase-g-unified-v2-contract.md": "0167dba30b0f33b580288e62d8ecccd256f26dea5f91ccc3e1b7fdcaaac5404f"
+  },
+  "environment": {
+    "python": "3.12.3",
+    "platform": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+    "numpy": "2.5.4",
+    "torch": "2.14.1+cpu",
+    "spacy": "3.8.18",
+    "minigrid": "3.2.0",
+    "gymnasium": "1.4.0",
+    "device": "cpu",
+    "torch_num_threads": 1,
+    "omp_num_threads": "1",
+    "openblas_num_threads": "1",
+    "workers": 1
+  },
+  "selection_and_tuning_compute": {
+    "dev_smoke_seed": 521,
+    "dev_receipt_path": "reports/phase-g-unified-v2-dev-runtime.json",
+    "dev_receipt_sha256": "7fdf3dc9e6401c8cc5552e8154ac90adc92cce3c78a9fc7258e45bad307b0629",
+    "dev_smoke_wall_seconds": null,
+    "dev_smoke_cpu_seconds": null,
+    "reason_if_null": "current invocation is dev smoke"
+  },
+  "timing": {
+    "total_wall_seconds": 472.2235,
+    "aggregate_worker_cpu_seconds": 471.5745,
+    "determinism_replay_wall_seconds": 234.5156,
+    "parent_peak_rss_mib": 1623.89,
+    "max_worker_peak_rss_mib": 1623.89,
+    "peak_cuda_bytes": null,
+    "peak_cuda_reason": "CPU-only execution"
+  },
+  "per_seed_runtime": [
+    {
+      "seed": 521,
+      "wall_seconds": 237.4904,
+      "cpu_seconds": 237.3336,
+      "peak_rss_kib": 1468168,
+      "peak_rss_mib": 1433.76,
+      "peak_cuda_bytes": null,
+      "peak_cuda_reason": "CPU-only execution",
+      "phase_wall_seconds": {
+        "load_reading_sense_s": 0.3548,
+        "u1_real_childes_cslb_s": 27.9197,
+        "u2_clutrr_s": 129.89,
+        "u3_stepgame_s": 37.0334,
+        "u4_babyai_and_evoi_s": 23.3804,
+        "u5_official_alchemy_s": 11.2219,
+        "u6_retention_audit_s": 7.6817
+      }
+    }
+  ],
+  "replay_runtime": {
+    "seed": 521,
+    "wall_seconds": 234.2931,
+    "cpu_seconds": 234.2409,
+    "peak_rss_kib": 1662868,
+    "peak_rss_mib": 1623.89,
+    "peak_cuda_bytes": null,
+    "peak_cuda_reason": "CPU-only execution",
+    "phase_wall_seconds": {
+      "load_reading_sense_s": 0.2839,
+      "u1_real_childes_cslb_s": 26.8678,
+      "u2_clutrr_s": 128.9651,
+      "u3_stepgame_s": 36.1676,
+      "u4_babyai_and_evoi_s": 23.2803,
+      "u5_official_alchemy_s": 10.8583,
+      "u6_retention_audit_s": 7.8629
+    }
+  }
+}

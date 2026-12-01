@@ -8,6 +8,26 @@ studies are not yet reviewed.
 
 ## Search record and evidence levels
 
+2026-12-01: [Scope C-v2 — Audited Single Retained `UnifiedPhaseGAgentV2` Contract (`seeds 731–735`, dev smoke `521`)](phase-g-unified-v2-contract.md)
+(directly addressing every remaining technical & scientific critique in [Phase G corrections review](phase-g-corrections-review.md)
+and the second technical audit): runs the **real `27,701`-turn `CHILDES Eng-UK` corpus** + real `CSLB/McRae` `16`-d perceptual
+norms with strictly disjoint `75/25` held-out `DynamicViews3Core` evaluation and multi-hop (`2-hop` & `3-hop`) `is_a*` checks;
+fixes the silent `core.meta_rules.rules.clear()` wipe bug (`118` rules preserved intact); tests **genuine shared-weight +
+shared-entity continual learning** in `DynamicViews3Core` (updating shared `v.B` and shared `v.E_table` rows across L1 → CLUTRR →
+StepGame with open-world replay vs. a controlled no-replay catastrophic-forgetting ablation); wires BabyAI EVOI strictly through
+the retained agent's actual `core.evoi.evoi`/`realizer`/`bridge`/`babyai_planner` with learned vocabulary decoding (zero
+`IDX_TO_OBJECT`), `ask_iff_multiple_candidates`, and explicit scan-step cost reporting; adds strictly matched-model Alchemy
+ablations (`matched_no_evoi_greedy`, `matched_fixed_k_explore`, `matched_no_gate1`), real measured DP state counts for `Gate1`,
+and a mixed-sign unseen reward shift `(-1, 1, 2)`; verifies per-example prediction-identity retention (`pred_match_rate == 1.0`),
+complete audited memory inventory (exact `DeclarativeSkillSpec.persistent_bytes()` + rebuildable indexes), and an actual
+uncompressed serialized deployment artifact (`< 5 MiB`) with deserialization round-trip exactness.
+
+2026-12-01: [Phase G corrections review](phase-g-corrections-review.md) audits
+G2-v2 and Scope C against the original review. It records substantive fixes,
+remaining CHILDES/retention/shared-instance and accounting limitations, and
+independent reduced-case oracle checks. This is local code/evidence analysis;
+external historical context remains as sourced in the original review.
+
 2026-12-01: [Scope C — Single Retained `UnifiedPhaseGAgent` Contract (`seeds 726–730`, dev smoke `520`)](phase-g-unified-contract.md)
 (completing Scope C from [Independent Phase G evidence review](phase-g-independent-review.md)
 and the second technical audit): runs **ONE single persistent `UnifiedPhaseGAgent` instance**
