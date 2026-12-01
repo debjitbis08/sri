@@ -8,6 +8,38 @@ studies are not yet reviewed.
 
 ## Search record and evidence levels
 
+2026-12-01: [Phase H-Op — Agent Handover Specification: Trained Operator Core, Meta-Relation Discovery & Uncertain Composition](phase-h-operator-native-design.md)
+(handover specification following the halted `H.1a-v2` smoke run [phase-h1a-smoke-results.md](phase-h1a-smoke-results.md) on `seed 522`,
+where confirmation `736–740` was halted after neuro-symbolic `ILP + SNLP` achieved `24×–246×` P50 wavefront speedup and `75%`
+`GoToObj`/`GoToLocal` grounding **[read]** but scored `0.0%` on `DoorKey-5x5`, `Unlock`, and `AlchemyCraft`, lost to `non_lifted_tabular`
+on rotated `SymbolicAlchemy` (`80.75` vs `94.50`), and logged `42` soundness violations **[read]**; literature searches conducted
+2026-12-01 via `"Improved Algorithms for Linear Stochastic Bandits" Abbasi-Yadkori Pal Szepesvari 2011 NeurIPS` and `"GLIB: Efficient
+Exploration for Relational Model-Based Reinforcement Learning" Chitnis Silver Tenenbaum Kaelbling Lozano-Perez 2021` + `arxiv`):
+- **Trained shared-basis operator substrate & meta-relation discovery** (local **[read]**:
+  [phase-f-precontract-design.md](phase-f-precontract-design.md) `DynamicViews3Core`,
+  [relations-as-objects-notes.md](relations-as-objects-notes.md),
+  [relations-as-objects-v1.md](relations-as-objects-v1.md),
+  [amortized-introduction-v1.md](amortized-introduction-v1.md),
+  [set-types-geometry-v1-results.md](set-types-geometry-v1-results.md),
+  [memory-interface-v6-track1b-contract.md](memory-interface-v6-track1b-contract.md) `DAVI`,
+  [memory-interface-v6-track1c-contract.md](memory-interface-v6-track1c-contract.md); **Doumas et al. 2008** *DORA* **[familiar]**):
+  mandates real gradient/online training of `DynamicViews3Core` (`d=64, K=4, H=32`, verified against an `untrained_random_weights_core`
+  ablation), avoids retired `Enc` MLP inverse encoders (`0.50` on held-out inverses in `amortized-introduction-v1`), and discovers
+  inverse/symmetry ($\rho_{\text{inv}}$ via `(cf, cb)` transpose & slate reversal), subsumption ($\rho_{\text{sub}}$), 2-hop
+  composition ($\rho_{\text{comp}}$ via `Track 1c` bit-slate multiplication), and Yoneda types directly over trained operators $\{M_k\}$.
+- **Lozano-Pérez, Mason & Taylor (1984)**, *LMT Pre-Image Backchaining* (*IJRR* 3(1):3–29) **[familiar]** &
+  **McAllester & Rosenblitt (1991)** *SNLP* **[search summary]**: closed **Linear-Pin & Simplex grammar $\mathcal{L}_{\text{pin}}$**
+  (Hölder-robust `Pin` padding $\tau_{\text{pin}} R_{u,b}$, unguarded total structural blocks vs. guarded value blocks, provisional
+  vs. confirmed `(L4)` capacity bounds, protected $s_{\text{start}} \xrightarrow{H_m} s_m$ links, conservative reset-then-shift
+  threat checks with internal `shift ≺ reset` ordering, and a mandatory neural-rollout gate).
+- **Abbasi-Yadkori, Pál & Szepesvári (2011)**, *OFUL*
+  ([NeurIPS 2011 PDF](https://proceedings.neurips.cc/paper_files/paper/2011/file/e1d5be1c7f2f456670de3d53c7b54f4a-Paper.pdf))
+  **[read: theorem scope; search summary]** & **Chitnis et al. (2021)** *GLIB* ([arXiv:2001.08299](https://arxiv.org/abs/2001.08299))
+  **[search summary]**: separates correlated parameter sensitivity $L_{k,m}$ ($K^2 \Sigma_\theta$) from i.i.d. $\Upsilon_k^{\text{aleat}}$
+  under a Boole union-bound floor, separates $1/\chi^2_{d_b,q}$-calibrated `(w_change, q_assign, s_surprise)` signals, and defines
+  two-part exploration $\pi_{\text{exp}} = \pi_{\text{prep}} \circ [a_{\text{probe}}]$ with a separate probe risk budget and
+  0-step cold-start fallback.
+
 2026-12-01: [Phase H Architectural Reset — Frozen-Core Small General Intelligence](phase-h-general-core-reset.md)
 (rev. 3; literature searches conducted 2026-12-01 via targeted queries on Chollet 2019, Pasula/Zettlemoyer/Kaelbling 2007,
 Chitnis et al. 2022 NSRT, Cropper & Dumančić 2022 ILP/Popper, Ellis et al. 2021 DreamCoder, Golovin & Krause 2011 Adaptive

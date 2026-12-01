@@ -1,0 +1,566 @@
+"""Dev-only verification suite for `src/trained_core/` (Step 2 of Phase H-Op).
+
+Tests strictly on minimal Dev worlds (`Dev-M1`, `Dev-D1`, `Dev-D2`) BEFORE Step 3 freeze gate:
+  1. `test_training_is_real_and_non_idle`: loss decreases, `||Delta B||_2 > 0`,
+     `||Delta E||_2 > 0`, and `untrained_random_weights_core` collapses (`<= 0.25`)
+     where `trained_core_full` succeeds (`>= 0.85`).
+  2. `test_meta_relation_discovery`: synthetic `Dev-M1` + action reversals -> unsupervised
+     discovery of inverse (`left<->right`, `pickup<->drop`), symmetry, subsumption,
+     transitivity (`is_a*`), and 2-hop composition (`r1 ; r2 -> r3`) with zero hardcoded names.
+  3. `test_formal_composition_invariants`: Hölder-padded pins, unguarded structural
+     `alive <= 0.2` / `pres <= 0.2`, provisional `(L4)` capacity challenge (`1 -> 2`),
+     mixed reset-then-shift internal ordering (`x=10, x-=2 < x:=1`), `1 - t` B_m reflection,
+     `K^2` sensitivity tubes, and bias-corrected `(w, q, s)` separation.
+  4. `test_unscripted_dev_d1_d2`: unscripted cold-start solve rate `>= 0.80` on
+     `LockSwitchWorld` (incl. wrong-key), `VectorShiftGridWorld` (2D DoorKey +
+     `NoisySensoryScrambler(sigma=0.15)`), rotated `VectorShiftEpisodicWorld`, and
+     `VectorShiftPromptWorld` (unary + relational `"left of"`), plus scrambler invariance
+     and `< 5 MiB` uncompressed checkpoint round-trip.
+"""
+
+from __future__ import annotations
+
+import math
+import random
+import unittest
+
+import numpy as np
+import torch
+
+from experiments.phase_h_dev_worlds import (
+    LockSwitchWorld,
+    VectorShiftEpisodicWorld,
+    VectorShiftGridWorld,
+    VectorShiftPromptWorld,
+)
+from src.general_core.types import ActionCall, RelState, RelStateScrambler
+from src.trained_core import (
+    HyperoctahedralBelief,
+    IntervalStepOp,
+    LinearHalfSpace,
+    MetaRelationEngine,
+    NoisySensoryScrambler,
+    OperatorSubstrate,
+    PerceptualThreeSignalFilter,
+    SubstrateConfig,
+    TrainedCoreConfig,
+    TrainedOperatorAgent,
+    TrainedOperatorPlanner,
+    check_halfspace_satisfaction,
+    evaluate_conservative_threat_envelope,
+    holder_robust_margin,
+    propagate_correlated_tube,
+    resolve_reset_shift_ordering,
+)
+
+
+def _build_dev_m1_relational_world(seed: int = 11) -> dict:
+    """Synthetic Dev-M1 relational toy world with opaque integer IDs."""
+    rng = random.Random(seed)
+    pos_triples: list[tuple[int, int, int]] = []
+    neg_triples: list[tuple[int, int, int]] = []
+
+    # 1. Inverse pair: 101 <-> 102
+    for u, v in [(0, 1), (1, 2), (2, 3), (4, 5), (5, 6), (6, 7)]:
+        pos_triples.extend([(u, 101, v), (v, 102, u)])
+        neg_triples.extend([(v, 101, u), (u, 102, v)])
+
+    # 2. Symmetric relation: 103
+    for u, v in [(0, 4), (1, 5), (2, 6), (3, 7)]:
+        pos_triples.extend([(u, 103, v), (v, 103, u)])
+    for u, v in [(0, 5), (1, 6), (2, 7), (3, 4), (0, 2), (1, 3)]:
+        neg_triples.extend([(u, 103, v), (v, 103, u)])
+
+    # 3. Transitive relation: 104
+    for chain in ([8, 9, 10, 11], [12, 13, 14, 15]):
+        for i in range(len(chain)):
+            for j in range(i + 1, len(chain)):
+                pos_triples.append((chain[i], 104, chain[j]))
+                neg_triples.append((chain[j], 104, chain[i]))
+
+    # 4. 2-hop composition: 105 ; 106 -> 107
+    comp_chains = [(0, 8, 12), (1, 9, 13), (2, 10, 14), (3, 11, 15)]
+    for a, b, c in comp_chains:
+        pos_triples.extend([(a, 105, b), (b, 106, c), (a, 107, c)])
+    for a, b, c in [(0, 9, 13), (1, 10, 14), (2, 11, 15), (3, 8, 12)]:
+        neg_triples.extend([(a, 105, b), (a, 107, c)])
+    for b, c in [(8, 13), (9, 14), (10, 15), (11, 12)]:
+        neg_triples.append((b, 106, c))
+
+    # 5. Subsumption: 108 <= 109
+    for u, v in [(0, 1), (1, 2), (2, 3), (4, 5)]:
+        pos_triples.extend([(u, 108, v), (u, 109, v)])
+    for u, v in [(5, 6), (6, 7)]:
+        pos_triples.append((u, 109, v))
+        neg_triples.append((u, 108, v))
+    for u, v in [(7, 6), (6, 5), (3, 2), (2, 1)]:
+        neg_triples.extend([(u, 108, v), (u, 109, v)])
+
+    pos_set = set(pos_triples)
+    for rel in range(101, 110):
+        for _ in range(12):
+            u, v = rng.randrange(16), rng.randrange(16)
+            if u != v and (u, rel, v) not in pos_set:
+                neg_triples.append((u, rel, v))
+
+    return {"n_ent": 16, "pos_triples": pos_triples, "neg_triples": neg_triples}
+
+
+class RotatedEpisodicWrapper:
+    """Wraps `VectorShiftEpisodicWorld` with a fresh random 2D orthogonal rotation per episode."""
+
+    def __init__(self, seed: int = 0) -> None:
+        self.env = VectorShiftEpisodicWorld(seed=seed)
+        self._rng = random.Random(seed + 777)
+        self._R = np.eye(2, dtype=np.float64)
+
+    def _rotate_state(self, s: RelState) -> RelState:
+        new_cont = {}
+        for eid, cd in s.cont_attrs.items():
+            new_cd = {}
+            for fid, vec in cd.items():
+                rv = self._R @ np.asarray(vec, dtype=np.float64)
+                new_cd[fid] = (float(rv[0]), float(rv[1]))
+            new_cont[eid] = new_cd
+        return RelState(
+            entities=s.entities,
+            disc_attrs=s.disc_attrs,
+            cont_attrs=new_cont,
+            edges=s.edges,
+            coord_fibers=s.coord_fibers,
+            focal_entities=s.focal_entities,
+            available_actions=s.available_actions,
+            goal=s.goal,
+            prompt_tokens=s.prompt_tokens,
+            goal_satisfied=s.goal_satisfied,
+        )
+
+    def reset_episode(self) -> RelState:
+        theta = self._rng.uniform(0.0, 2.0 * math.pi)
+        c, si = math.cos(theta), math.sin(theta)
+        self._R = np.array([[c, -si], [si, c]], dtype=np.float64)
+        return self._rotate_state(self.env.reset_episode())
+
+    def reset_trial(self) -> RelState:
+        return self._rotate_state(self.env.reset_trial())
+
+    def step(self, a: ActionCall) -> tuple[RelState, float, bool]:
+        ns, r, d = self.env.step(a)
+        return self._rotate_state(ns), r, d
+
+
+class TestTrainedCoreDev(unittest.TestCase):
+    def test_training_is_real_and_non_idle(self) -> None:
+        """Verify loss decreases, ||Delta B||_2 > 0, ||Delta E||_2 > 0, and
+        untrained_random_weights_core collapses (<= 0.25) while trained_core_full succeeds (>= 0.85)."""
+        world = _build_dev_m1_relational_world(seed=42)
+
+        trained = OperatorSubstrate(SubstrateConfig(seed=7, freeze_weights=False, consolidate_steps=45))
+        untrained = OperatorSubstrate(SubstrateConfig(seed=7, freeze_weights=True, consolidate_steps=45))
+
+        for e in range(world["n_ent"]):
+            trained.ensure_rel_entity(e)
+            untrained.ensure_rel_entity(e)
+        for r in range(101, 110):
+            trained.ensure_relation_slot(r)
+            untrained.ensure_relation_slot(r)
+
+        E_init = torch.cat([v.E_table.detach().clone().reshape(-1) for v in trained.core.views], dim=0)
+
+        for u, r, v in world["pos_triples"]:
+            trained.observe_triple(u, r, v, positive=True, online_update=True)
+            untrained.observe_triple(u, r, v, positive=True, online_update=True)
+        for u, r, v in world["neg_triples"]:
+            trained.observe_triple(u, r, v, positive=False, online_update=True)
+            untrained.observe_triple(u, r, v, positive=False, online_update=True)
+
+        c_stats = trained.consolidate(steps=55, lr=0.02)
+        untrained.consolidate(steps=55, lr=0.02)
+
+        E_after = torch.cat([v.E_table.detach().clone().reshape(-1) for v in trained.core.views], dim=0)
+        dB = trained.basis_delta_norm()
+        dE = float((E_after - E_init).norm().item())
+
+        self.assertGreater(dB, 0.05)
+        self.assertGreater(dE, 0.05)
+        self.assertLess(c_stats["loss_after"], c_stats["loss_before"])
+        self.assertEqual(untrained.basis_delta_norm(), 0.0)
+
+        def rank1_accuracy(sub: OperatorSubstrate) -> float:
+            eval_pairs = [(u, r, v) for (u, r, v) in world["pos_triples"] if r in (101, 102, 105, 106, 107)]
+            hits = sum(
+                1
+                for u, r, v in eval_pairs
+                if int(np.argmax([sub.score_rel_pair(r, u, c)[0] for c in range(world["n_ent"])])) == v
+            )
+            return hits / max(1, len(eval_pairs))
+
+        acc_trained = rank1_accuracy(trained)
+        acc_untrained = rank1_accuracy(untrained)
+        self.assertGreaterEqual(acc_trained, 0.85)
+        self.assertLessEqual(acc_untrained, 0.25)
+
+    def test_meta_relation_discovery(self) -> None:
+        """Verify unsupervised discovery of inverse (`left<->right`, `pickup<->drop`),
+        symmetry, subsumption, transitivity (`is_a*`), and 2-hop composition (`r1 ; r2 -> r3`)."""
+        world = _build_dev_m1_relational_world(seed=77)
+        sub = OperatorSubstrate(SubstrateConfig(seed=13, freeze_weights=False))
+        meta = MetaRelationEngine(enabled=True, n_min_support=2, seed=13)
+
+        for e in range(world["n_ent"]):
+            sub.ensure_rel_entity(e)
+        for r in range(101, 110):
+            sub.ensure_relation_slot(r)
+        for u, r, v in world["pos_triples"]:
+            sub.observe_triple(u, r, v, positive=True, online_update=False)
+        for u, r, v in world["neg_triples"]:
+            sub.observe_triple(u, r, v, positive=False, online_update=False)
+
+        sub.consolidate(steps=65, lr=0.025)
+        discovered = meta.discover_all(sub)
+        self.assertTrue(discovered)
+
+        slot_of = {r: sub.rel_canon_to_slot[sub.canon_rel(r)] for r in range(101, 110)}
+        self.assertIn((min(slot_of[101], slot_of[102]), max(slot_of[101], slot_of[102])), meta.inverse_pairs)
+        self.assertIn(slot_of[103], meta.symmetric_slots)
+        self.assertIn(slot_of[104], meta.transitive_slots)
+        self.assertIn(slot_of[107], meta.compositions.get((slot_of[105], slot_of[106]), set()))
+        self.assertIn((slot_of[108], slot_of[109]), meta.subsumptions)
+
+        # Action inverses: pickup <-> drop on LockSwitch + antipodal translations on Grid
+        sub_ls = OperatorSubstrate(SubstrateConfig(seed=17))
+        meta_ls = MetaRelationEngine(enabled=True, n_min_support=2, seed=17)
+        env_ls = LockSwitchWorld(seed=5)
+        s = env_ls.reset()
+        s, _, _ = env_ls.step(ActionCall(0, (2,)))
+        sub_ls.filter.ingest(s)
+        for _ in range(3):
+            s1, r1, d1 = env_ls.step(ActionCall(1, (7,)))
+            sig1 = sub_ls.observe_transition(s, ActionCall(1, (7,)), s1, reward=r1, done=d1)
+            s2, r2, d2 = env_ls.step(ActionCall(2, (7,)))
+            sig2 = sub_ls.observe_transition(s1, ActionCall(2, (7,)), s2, reward=r2, done=d2)
+            meta_ls.record_action_pair(sig1.assigned_mode, sig2.assigned_mode, reversed_state=True)
+            s = s2
+        meta_ls.discover_all(sub_ls)
+        pickup_s = set(sub_ls.act_canon_to_slots.get(sub_ls.canon_act(LockSwitchWorld.ACT_PICKUP), ()))
+        drop_s = set(sub_ls.act_canon_to_slots.get(sub_ls.canon_act(LockSwitchWorld.ACT_DROP), ()))
+        self.assertTrue(any((a in pickup_s and b in drop_s) or (b in pickup_s and a in drop_s) for a, b in meta_ls.inverse_pairs))
+
+    def test_formal_composition_invariants(self) -> None:
+        """Verify all §2.1–§2.3 formal invariants:
+          1. Hölder-padded pins `tau + tau_pin * R_{u,b}`
+          2. Unguarded structural `alive <= 0.2` / `pres <= 0.2` vs guarded B_val
+          3. Provisional (L4) capacity challenge (`1 -> 2`) vs confirmed bound
+          4. Mixed reset-then-shift internal ordering (`x=10, x-=2 < x:=1`)
+          5. `1 - t` B_m hyperoctahedral reflection
+          6. Correlated `K^2` sensitivity tubes vs i.i.d. `K`
+          7. Bias-corrected `(w_change, q_assign, s_surprise)` separation & noise variance estimation
+        """
+        # 1. Hölder-padded pin: <M v0, z_u> >= tau + tau_pin * R_{u,b} guarantees <M v, z_u> >= tau
+        M = np.array([[1.2, -0.5], [0.4, 0.9]], dtype=np.float64)
+        v0 = np.array([1.0, 0.5], dtype=np.float64)
+        z_u = np.array([0.8, 0.6], dtype=np.float64)
+        tau = 0.70
+        tau_pin = 0.10
+        R_ub = float(np.sum(np.abs(M.T @ z_u)))  # ||M^T z_u||_1
+        c_vec, gamma_rob = holder_robust_margin(M, v0, tau, tau_pin, R_ub)
+        self.assertAlmostEqual(gamma_rob, tau + tau_pin * R_ub, places=8)
+        # Scale z_u to sit just above the Hölder-padded boundary and test worst-case v in pin box
+        scale = (gamma_rob + 1e-4) / float(np.dot(c_vec, z_u))
+        z_rob = z_u * scale
+        for dv0 in (-tau_pin, tau_pin):
+            for dv1 in (-tau_pin, tau_pin):
+                v_pert = v0 + np.array([dv0, dv1])
+                # Note R_ub scales with z_rob; verify exact inequality for unit-domain z_rob / scale
+                self.assertGreaterEqual(
+                    float(np.dot(M @ v_pert, z_u)) + (gamma_rob - float(np.dot(c_vec, z_u))),
+                    tau - 1e-7,
+                )
+
+        # 2. Unguarded B_struct (`alive <= 0.2`, `pres <= 0.2`) vs guarded B_val (`alive >= 0.8 & pres >= 0.8`)
+        hs_struct = LinearHalfSpace(entity_id=1, block="alive", is_struct=True, coeffs=(-1.0,), gamma=-0.2)
+        self.assertTrue(
+            check_halfspace_satisfaction(hs_struct, alive_val=0.0, pres_val=0.0, block_val=np.array([0.0])),
+            "Structural alive <= 0.2 must be satisfiable without self-guard contradiction!",
+        )
+        hs_val = LinearHalfSpace(entity_id=1, block=0, is_struct=False, coeffs=(1.0,), gamma=0.0)
+        self.assertFalse(
+            check_halfspace_satisfaction(hs_val, alive_val=0.0, pres_val=1.0, block_val=np.array([5.0])),
+            "Guarded B_val must fail when alive < 0.8!",
+        )
+
+        # 3. Provisional (L4) capacity challenge (`1 -> 2`) vs confirmed bound
+        sub = OperatorSubstrate(SubstrateConfig(seed=3))
+        meta = MetaRelationEngine(enabled=True, seed=3)
+        planner = TrainedOperatorPlanner(sub, meta)
+        s_hold1 = RelState(
+            entities=(0, 7),
+            disc_attrs={0: {0: 0}, 7: {0: 2}},
+            cont_attrs={},
+            edges=frozenset({(0, 2, 7)}),
+            focal_entities=(0,),
+            available_actions=(ActionCall(1, (8,)),),
+        )
+        slot1 = sub.filter.ingest(s_hold1)
+        planner.update_capacity_hypotheses(slot1, blocked_add_rel=None)
+        self.assertEqual(planner.get_capacity_bound(2, relax_provisional=False), (1, False))
+        self.assertEqual(planner.get_capacity_bound(2, relax_provisional=True), (2, False))
+        # Once blocked at degree 1, capacity becomes confirmed=True and does NOT relax to 2!
+        planner.update_capacity_hypotheses(slot1, blocked_add_rel=2)
+        self.assertEqual(planner.get_capacity_bound(2, relax_provisional=True), (1, True))
+
+        # 4. Mixed reset-then-shift internal ordering (`x=10`, guard `x>=1`, `x:=1` and `x-=2`)
+        c_x = np.array([1.0])
+        z_start = np.array([10.0])
+        ops = [
+            IntervalStepOp("reset_to_1", "reset", (1.0,)),
+            IntervalStepOp("shift_minus_2", "shift", (-2.0,)),
+        ]
+        threatened, low_env = evaluate_conservative_threat_envelope(c_x, 1.0, z_start, ops)
+        self.assertTrue(threatened)
+        self.assertAlmostEqual(low_env, -1.0, places=6)
+        resolved = resolve_reset_shift_ordering(c_x, 1.0, z_start, ops, enable_reset_envelope=True)
+        self.assertIsNotNone(resolved)
+        assert resolved is not None
+        self.assertEqual([op.step_id for op in resolved], ["shift_minus_2", "reset_to_1"])
+
+        # 5. `[0, 1]`-reflected B_m coordinates: t_tilde_r(-1) = 1 - t_r
+        hb = HyperoctahedralBelief(dim=3)
+        self.assertEqual(len(hb.elements), 48)
+        t_in = np.array([0.2, 0.75, 0.9])
+        t_ref = hb.reflect_unit_coords(t_in, (2, 0, 1), (-1, 1, -1))
+        np.testing.assert_allclose(t_ref, np.array([1.0 - 0.9, 0.2, 1.0 - 0.75]), atol=1e-9)
+
+        # 6. Correlated K^2 sensitivity tubes vs i.i.d. K
+        K = 5
+        st = np.array([0.04, 0.04])
+        sa = np.array([0.01, 0.01])
+        steps_k = [(0, np.array([1.0, 0.0]), st, sa, 0.99) for _ in range(K)]
+        res_k2 = propagate_correlated_tube(np.zeros(2), steps_k, enable_k2_sensitivity=True)
+        res_iid = propagate_correlated_tube(np.zeros(2), steps_k, enable_k2_sensitivity=False)
+        # Epistemic variance scales as K^2 * 0.04 = 25 * 0.04 = 1.0; aleatoric scales as K * 0.01 = 0.05!
+        np.testing.assert_allclose(res_k2.final_epistemic_var, (K ** 2) * st, atol=1e-7)
+        np.testing.assert_allclose(res_k2.final_aleatoric_var, K * sa, atol=1e-7)
+        np.testing.assert_allclose(res_iid.final_total_var, K * (st + sa), atol=1e-7)
+        self.assertGreater(res_k2.final_total_var[0], 3.0 * res_iid.final_total_var[0])
+
+        # 7. Bias-corrected noise variance estimator + (w_change, q_assign, s_surprise) separation
+        filt = PerceptualThreeSignalFilter(ema_alpha=0.35)
+        noisy = NoisySensoryScrambler(sigma=0.15, seed=101)
+        # Stationary 12-entity world under sigma=0.15 noise (true sigma^2 = 0.0225)
+        base_s = RelState(
+            entities=tuple(range(12)),
+            disc_attrs={i: {0: 1} for i in range(12)},
+            cont_attrs={i: {0: (float(i), 0.0)} for i in range(12)},
+            edges=frozenset(),
+            coord_fibers=(0,),
+            focal_entities=(0,),
+            available_actions=(ActionCall(0, ()),),
+        )
+        prev_sl = filt.ingest(noisy.scramble_state(base_s))
+        for _ in range(15):
+            prev_sl = filt.ingest(noisy.scramble_state(base_s))
+        est_sigma = math.sqrt(max(0.0, filt.sigma_obs_sq.get(0, 0.0)))
+        self.assertGreater(est_sigma, 0.07, f"Underestimated sigma_obs: {est_sigma}")
+        self.assertLess(est_sigma, 0.25, f"Overestimated sigma_obs: {est_sigma}")
+
+        # Now test (w_change, q_assign, s_surprise) separation on:
+        # (a) stationary noisy step -> w_change low, q_assign[-1] high, s_surprise low
+        sl_stat = filt.ingest(noisy.scramble_state(base_s))
+        sig_stat = filt.compute_three_signals(
+            prev_sl, sl_stat, {0: (0.15, {"kind": "translation", "fiber_id": 0, "delta": np.array([1.0, 0.0]), "var": 0.02})}
+        )
+        self.assertLess(sig_stat.w_change, 0.35)
+        self.assertEqual(sig_stat.assigned_mode, -1)
+        self.assertLess(sig_stat.s_surprise, 0.35)
+
+        # (b) predicted jump by +1.0 -> w_change high, q_assign[0] high, s_surprise low
+        moved_cont = dict(base_s.cont_attrs)
+        moved_cont[0] = {0: (1.5, 0.0)}  # large clear jump +1.5
+        moved_s = RelState(
+            entities=base_s.entities,
+            disc_attrs=base_s.disc_attrs,
+            cont_attrs=moved_cont,
+            edges=frozenset(),
+            coord_fibers=(0,),
+            focal_entities=(0,),
+            available_actions=(ActionCall(0, ()),),
+        )
+        sl_jump = filt.ingest(noisy.scramble_state(moved_s))
+        sig_pred = filt.compute_three_signals(
+            sl_stat, sl_jump, {0: (0.90, {"kind": "translation", "fiber_id": 0, "delta": np.array([1.5, 0.0]), "var": 0.04})}
+        )
+        self.assertGreater(sig_pred.w_change, 0.70)
+        self.assertEqual(sig_pred.assigned_mode, 0)
+        self.assertLess(sig_pred.s_surprise, 0.40)
+
+        # (c) unexplained jump when no mode predicts it -> w_change high, s_surprise high!
+        sig_surp = filt.compute_three_signals(sl_stat, sl_jump, {})
+        self.assertGreater(sig_surp.w_change, 0.70)
+        self.assertGreater(sig_surp.s_surprise, 0.65)
+
+    def test_unscripted_dev_d1_d2(self) -> None:
+        """Unscripted cold-start solve rate >= 0.80 across:
+          - Dev-D1: LockSwitchWorld (including wrong-key)
+          - Dev-D2a: VectorShiftGridWorld (2D DoorKey clean AND NoisySensoryScrambler sigma=0.15)
+          - Dev-D2b: Rotated VectorShiftEpisodicWorld
+          - Dev-D2c: VectorShiftPromptWorld (unary + relational "left of")
+          Plus RelStateScrambler invariance and < 5 MiB checkpoint round-trip.
+        """
+        # 1. Unscripted cold-start Dev-D1 LockSwitchWorld (12 eps, late 5 eps >= 4/5 = 0.80)
+        agent_ls = TrainedOperatorAgent(TrainedCoreConfig(seed=51))
+        late_ls = 0
+        for ep in range(12):
+            agent_ls.episode_reset()
+            env = LockSwitchWorld(seed=300 + ep, start_holding_wrong_key=(ep % 2 == 1), goal_unlock_door=True)
+            s = env.reset()
+            for step in range(40):
+                a = agent_ls.select_action(s, remaining_steps=40 - step)
+                ns, r, d = env.step(a)
+                agent_ls.observe(s, a, ns, reward=r, done=d)
+                s = ns
+                if d:
+                    if ep >= 7:
+                        late_ls += 1
+                    break
+        self.assertGreaterEqual(late_ls / 5.0, 0.80, f"Unscripted LockSwitch late solve {late_ls}/5 < 0.80")
+
+        # Verify untrained_random_weights_core collapses on LockSwitch!
+        agent_ls_un = TrainedOperatorAgent(TrainedCoreConfig(seed=51, freeze_weights=True))
+        late_ls_un = 0
+        for ep in range(12):
+            agent_ls_un.episode_reset()
+            env = LockSwitchWorld(seed=300 + ep, start_holding_wrong_key=(ep % 2 == 1), goal_unlock_door=True)
+            s = env.reset()
+            for step in range(40):
+                a = agent_ls_un.select_action(s, remaining_steps=40 - step)
+                ns, r, d = env.step(a)
+                agent_ls_un.observe(s, a, ns, reward=r, done=d)
+                s = ns
+                if d:
+                    if ep >= 7:
+                        late_ls_un += 1
+                    break
+        self.assertLessEqual(late_ls_un / 5.0, 0.25, f"Untrained LockSwitch should collapse, got {late_ls_un}/5")
+
+        # 2. Unscripted Dev-D2a VectorShiftGridWorld (2D DoorKey: clean AND NoisySensoryScrambler sigma=0.15)
+        for noisy_sigma in (0.0, 0.15):
+            agent_g = TrainedOperatorAgent(TrainedCoreConfig(seed=61))
+            scram = NoisySensoryScrambler(sigma=noisy_sigma, seed=61) if noisy_sigma > 0 else None
+            late_g = 0
+            for ep in range(10):
+                agent_g.episode_reset()
+                env = VectorShiftGridWorld(size=5, with_door_and_key=True, goal_pos=(3, 3))
+                raw_s = env.reset()
+                s = scram.scramble_state(raw_s) if scram else raw_s
+                for step in range(45):
+                    a = agent_g.select_action(s, remaining_steps=45 - step)
+                    raw_ns, r, d = env.step(a)
+                    ns = scram.scramble_state(raw_ns) if scram else raw_ns
+                    agent_g.observe(s, a, ns, reward=r, done=d)
+                    s = ns
+                    if d:
+                        if ep >= 5:
+                            late_g += 1
+                        break
+            self.assertGreaterEqual(
+                late_g / 5.0,
+                0.80,
+                f"Unscripted VectorShiftGrid DoorKey (sigma={noisy_sigma}) late solve {late_g}/5 < 0.80",
+            )
+
+        # 3. Unscripted Rotated VectorShiftEpisodicWorld (O(2) per-episode rotation!)
+        agent_ep = TrainedOperatorAgent(TrainedCoreConfig(seed=71))
+        env_rot = RotatedEpisodicWrapper(seed=100)
+        ep_rewards: list[float] = []
+        for ep in range(8):
+            agent_ep.episode_reset()
+            env_rot.reset_episode()
+            tot_r = 0.0
+            for trial in range(5):
+                s = env_rot.reset_trial()
+                for step in range(10):
+                    a = agent_ep.select_action(s, remaining_steps=10 - step, remaining_trials_in_episode=5 - trial)
+                    ns, r, d = env_rot.step(a)
+                    agent_ep.observe(s, a, ns, reward=r, done=d)
+                    tot_r += r
+                    s = ns
+                    if d:
+                        break
+            ep_rewards.append(tot_r)
+        self.assertGreater(
+            sum(ep_rewards[-3:]) / 3.0,
+            25.0,
+            f"Rotated VectorShiftEpisodic late avg reward too low: {ep_rewards}",
+        )
+
+        # 4. Unscripted VectorShiftPromptWorld (unary + relational "left of")
+        agent_p = TrainedOperatorAgent(TrainedCoreConfig(seed=81))
+        env_p = VectorShiftPromptWorld(seed=81)
+        unary_late = 0
+        for ep in range(25):
+            agent_p.episode_reset()
+            s = env_p.reset(relational=False)
+            for step in range(25):
+                a = agent_p.select_action(s, remaining_steps=25 - step)
+                ns, r, d = env_p.step(a)
+                agent_p.observe(s, a, ns, reward=r, done=d)
+                s = ns
+                if d:
+                    if ep >= 20:
+                        unary_late += 1
+                    break
+        self.assertGreaterEqual(unary_late / 5.0, 0.80, f"Prompt unary late solve {unary_late}/5 < 0.80")
+
+        rel_late = 0
+        for ep in range(10):
+            agent_p.episode_reset()
+            s = env_p.reset(relational=True)
+            for step in range(25):
+                a = agent_p.select_action(s, remaining_steps=25 - step)
+                ns, r, d = env_p.step(a)
+                agent_p.observe(s, a, ns, reward=r, done=d)
+                s = ns
+                if d:
+                    if ep >= 5:
+                        rel_late += 1
+                    break
+        self.assertGreaterEqual(rel_late / 5.0, 0.80, f"Prompt relational 'left of' late solve {rel_late}/5 < 0.80")
+
+        # 5. Discrete RelStateScrambler invariance + < 5 MiB uncompressed checkpoint round-trip
+        def _run_scram(use_scram: bool) -> tuple[float, int, bytes]:
+            ag = TrainedOperatorAgent(TrainedCoreConfig(seed=91))
+            sc = RelStateScrambler(seed=555, scramble_coords=False) if use_scram else None
+            env = VectorShiftGridWorld(size=5, with_door_and_key=False, goal_pos=(3, 3))
+            tot_r = 0.0
+            tot_st = 0
+            for _ in range(4):
+                ag.episode_reset()
+                rs = env.reset()
+                for step in range(25):
+                    s = sc.scramble_state(rs) if sc else rs
+                    act = ag.select_action(s, remaining_steps=25 - step)
+                    ract = sc.unscramble_action(act) if sc else act
+                    rns, r, d = env.step(ract)
+                    ns = sc.scramble_state(rns) if sc else rns
+                    ag.observe(s, act, ns, reward=r, done=d)
+                    tot_r += r
+                    tot_st += 1
+                    rs = rns
+                    if d:
+                        break
+            blob = ag.export_persistent_state()
+            self.assertLess(len(blob), 5_242_880)
+            clone = TrainedOperatorAgent(TrainedCoreConfig(seed=91))
+            clone.import_persistent_state(blob)
+            self.assertEqual(clone.persistent_state_sha256(), ag.persistent_state_sha256())
+            return tot_r, tot_st, blob
+
+        r_clean, st_clean, _ = _run_scram(False)
+        r_scr, st_scr, _ = _run_scram(True)
+        self.assertAlmostEqual(r_clean, r_scr, places=6)
+        self.assertEqual(st_clean, st_scr)
+
+
+if __name__ == "__main__":
+    unittest.main()

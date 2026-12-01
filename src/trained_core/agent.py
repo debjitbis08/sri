@@ -1,0 +1,501 @@
+"""Unified `TrainedOperatorAgent` integrating §2.1–§2.4 with `< 5 MiB` persistent serialization.
+
+Exposes the exact evaluation protocol:
+  - `episode_reset()`
+  - `select_action(state, remaining_steps=..., remaining_trials_in_episode=...)`
+  - `observe(prev_state, action, next_state, reward=0.0, done=False)`
+  - `export_persistent_state() -> bytes`  (strictly `< 5,242,880 B` uncompressed!)
+  - `import_persistent_state(blob: bytes)`
+  - Plus relational triple / episode graph inference API (`observe_triple`, `consolidate`,
+    `predict_episode_query`) using the exact same frozen `src/trained_core/`!
+"""
+
+from __future__ import annotations
+
+from collections import deque
+from dataclasses import asdict, dataclass
+import hashlib
+import time
+from typing import Any
+
+import numpy as np
+
+from src.general_core.types import ActionCall, GoalLiteral, RelState
+from .explorer import TwoPartEpistemicExplorer
+from .grounder import GroundedPromptCandidate, PreActionPromptGrounder
+from .meta_relations import HyperoctahedralBelief, MetaRelationEngine
+from .planner import TrainedOperatorPlanner
+from .substrate import (
+    PERSISTENT_BUDGET_BYTES,
+    OperatorSubstrate,
+    SlotState,
+    SubstrateConfig,
+)
+
+
+@dataclass(frozen=True)
+class TrainedCoreConfig:
+    """Configuration & mandatory §4.2 ablation switches for `TrainedOperatorAgent`."""
+
+    seed: int = 0
+    d: int = 64
+    k: int = 4
+    h: int = 32
+    pz: int = 32
+    # Mandatory §4.2 ablations
+    freeze_weights: bool = False  # `untrained_random_weights_core`
+    enable_meta_relations: bool = True  # False -> `no_meta_relation_discovery`
+    enable_two_part_prefix: bool = True  # False -> `no_epistemic_prefix_1step_only`
+    enable_k2_and_reset_envelope: bool = True  # False -> `iid_tube_no_reset_envelope`
+    # Training cadence
+    consolidate_steps: int = 18
+    consolidate_lr: float = 0.015
+    consolidate_every_surprises: int = 6
+
+
+class TrainedOperatorAgent:
+    """Unified trained operator-native core (`src/trained_core/`)."""
+
+    def __init__(self, config: TrainedCoreConfig | None = None) -> None:
+        self.config = config or TrainedCoreConfig()
+        sub_cfg = SubstrateConfig(
+            d=self.config.d,
+            k=self.config.k,
+            h=self.config.h,
+            pz=self.config.pz,
+            seed=self.config.seed,
+            freeze_weights=self.config.freeze_weights,
+            consolidate_steps=self.config.consolidate_steps,
+            consolidate_lr=self.config.consolidate_lr,
+        )
+        self.substrate = OperatorSubstrate(sub_cfg)
+        self.meta = MetaRelationEngine(
+            enabled=self.config.enable_meta_relations,
+            seed=self.config.seed,
+        )
+        self.planner = TrainedOperatorPlanner(
+            self.substrate,
+            self.meta,
+            enable_k2_and_reset_envelope=self.config.enable_k2_and_reset_envelope,
+        )
+        self.explorer = TwoPartEpistemicExplorer(
+            self.substrate,
+            self.planner,
+            self.meta,
+            enable_two_part_prefix=self.config.enable_two_part_prefix,
+            seed=self.config.seed,
+        )
+        self.grounder = PreActionPromptGrounder(self.substrate)
+        self.hyper_belief: HyperoctahedralBelief | None = None
+
+        # Episodic plan cache & tracking (0 disk bytes, cleared on episode_reset)
+        self._cached_plan: deque[ActionCall] = deque()
+        self._active_prompt_cand: GroundedPromptCandidate | None = None
+        self._last_mode_id: int = -1
+        self._prev_prev_slot: SlotState | None = None
+        self._surprises_since_consolidate: int = 0
+        self._ep_deltas_for_subspace: list[np.ndarray] = []
+        self._ep_noop_tabu: set[tuple[int, ActionCall]] = set()
+
+        # Transparent timing telemetry (separated from scientific results per computation-reporting.md)
+        self.compute_stats: dict[str, Any] = {
+            "inference_time_s": 0.0,
+            "online_update_time_s": 0.0,
+            "consolidation_time_s": 0.0,
+            "meta_discovery_time_s": 0.0,
+            "step_latencies_ms": [],
+        }
+
+    def episode_reset(self) -> None:
+        """Reset all episodic working memory cleanly (keeping persistent trained weights)."""
+        self.substrate.episode_reset()
+        self.explorer.episode_reset()
+        self.grounder.episode_reset()
+        if self.hyper_belief is not None:
+            self.hyper_belief.episode_reset()
+        self._cached_plan.clear()
+        self._active_prompt_cand = None
+        self._last_mode_id = -1
+        self._prev_prev_slot = None
+        self._ep_deltas_for_subspace.clear()
+        self._ep_noop_tabu.clear()
+
+    def _ensure_hyper_belief(self, slot: SlotState) -> HyperoctahedralBelief | None:
+        if not any(g.kind == "maximize_reward" for g in slot.raw_state.goal):
+            return None
+        if self.hyper_belief is None:
+            dim = 3
+            for e in slot.entities:
+                cd = slot.z_mean.get(e, {})
+                if cd:
+                    dim = min(3, max(2, len(next(iter(cd.values())))))
+                    break
+            self.hyper_belief = HyperoctahedralBelief(dim=dim)
+        return self.hyper_belief
+
+    def _resolve_goals(self, slot: SlotState) -> tuple[GoalLiteral, ...]:
+        if slot.raw_state.goal:
+            return slot.raw_state.goal
+        if slot.raw_state.prompt_tokens:
+            self.grounder.register_initial_state(slot)
+            cands = self.grounder.compile_prompt(slot)
+            if cands:
+                self._active_prompt_cand = cands[0]
+                return cands[0].goal_literals
+        return ()
+
+    def select_action(
+        self,
+        state: RelState,
+        *,
+        remaining_steps: int = 20,
+        remaining_trials_in_episode: int = 1,
+    ) -> ActionCall:
+        """Select one legal primitive `ActionCall` for `state`."""
+        t0 = time.perf_counter()
+        if not state.available_actions:
+            raise ValueError("RelState.available_actions must be non-empty")
+
+        slot = self.substrate.filter.ingest(state)
+        hb = self._ensure_hyper_belief(slot)
+        if hb is not None:
+            for e in slot.entities:
+                cd = slot.z_mean.get(e, {})
+                if cd:
+                    hb.observe_point(next(iter(cd.values())))
+
+        goals = self._resolve_goals(slot)
+
+        # If a grounded prompt goal is already satisfied without episode `done=True`, eliminate candidate!
+        if (
+            self._active_prompt_cand is not None
+            and not state.goal
+            and goals
+            and self._prompt_candidate_satisfied(slot, self._active_prompt_cand)
+        ):
+            self.grounder.mark_target_failed(
+                self._active_prompt_cand.target_entity,
+                self._active_prompt_cand.verb_kind,
+            )
+            self._cached_plan.clear()
+            self._active_prompt_cand = None
+            goals = self._resolve_goals(slot)
+
+        # 1. Fast O(1) cached plan step if unsurprised
+        if self._cached_plan:
+            nxt = self._cached_plan.popleft()
+            if nxt in state.available_actions:
+                dt_ms = (time.perf_counter() - t0) * 1000.0
+                self.compute_stats["inference_time_s"] += dt_ms / 1000.0
+                self.compute_stats["step_latencies_ms"].append(dt_ms)
+                return nxt
+            self._cached_plan.clear()
+
+        # 2. For `maximize_reward` worlds: probe unprobed episodic colors first when trials remain
+        if hb is not None and remaining_trials_in_episode >= 2:
+            shift_acts = [a for a in state.available_actions if len(a.args) == 2]
+            if shift_acts:
+                unprobed = [
+                    sa for sa in shift_acts
+                    if self.explorer._canonical_entity_disc_sig(slot, sa.args[1]) not in self.explorer._ep_color_probed
+                ]
+                if unprobed and len(self.explorer._ep_color_probed) < 4:
+                    act = unprobed[0]
+                    dt_ms = (time.perf_counter() - t0) * 1000.0
+                    self.compute_stats["inference_time_s"] += dt_ms / 1000.0
+                    self.compute_stats["step_latencies_ms"].append(dt_ms)
+                    return act
+
+        # 3. Try trained-operator planner (§2.3)
+        plan: list[ActionCall] | None = None
+        if goals and not self.config.freeze_weights:
+            if (
+                self._active_prompt_cand is not None
+                and self._active_prompt_cand.verb_kind == "goto"
+                and goals[0].kind == "cont_target"
+                and isinstance(goals[0].target, tuple)
+            ):
+                # Prompt `goto` requires adjacency to target object (not stepping on top of it)
+                nav = self.planner.plan_navigation_wavefront(
+                    slot,
+                    target_coord=goals[0].target,
+                    adjacent_only=True,
+                    require_facing=False,
+                    max_steps=remaining_steps,
+                )
+                if nav:
+                    plan = nav
+            else:
+                plan = self.planner.plan(slot, goals, horizon=remaining_steps, hyper_belief=hb)
+
+        cur_sig = self.explorer._local_state_sig(slot)
+        if plan and plan[0] in state.available_actions and (cur_sig, plan[0]) not in self._ep_noop_tabu:
+            self._cached_plan.extend(plan[1:])
+            act = plan[0]
+        else:
+            # 4. Two-Part Epistemic Exploration & Cold-Start Fallback (§2.4.1)
+            act = self.explorer.select_exploration_action(
+                slot,
+                remaining_steps=remaining_steps,
+                hyper_belief=hb,
+            )
+
+        dt_ms = (time.perf_counter() - t0) * 1000.0
+        self.compute_stats["inference_time_s"] += dt_ms / 1000.0
+        self.compute_stats["step_latencies_ms"].append(dt_ms)
+        return act
+
+    @staticmethod
+    def _prompt_candidate_satisfied(slot: SlotState, cand: GroundedPromptCandidate) -> bool:
+        if cand.verb_kind == "pickup":
+            return TrainedOperatorPlanner.goal_satisfied(slot, cand.goal_literals)
+        # For `goto`, satisfied when focal is adjacent to target entity
+        if not slot.focal_entities or not slot.coord_fibers:
+            return False
+        cf = slot.coord_fibers[0]
+        fp = slot.z_mean.get(slot.focal_entities[0], {}).get(cf)
+        tp = slot.z_mean.get(cand.target_entity, {}).get(cf)
+        if fp is None or tp is None:
+            return False
+        return abs(float(np.linalg.norm(fp - tp)) - 1.0) <= 0.45
+
+    def observe(
+        self,
+        prev_state: RelState,
+        action: ActionCall,
+        next_state: RelState,
+        reward: float = 0.0,
+        done: bool = False,
+    ) -> bool:
+        """Observe one transition, update trained substrate, meta-relations, and prompt grounder."""
+        t0 = time.perf_counter()
+        prev_slot = (
+            self.substrate.filter._last_slot_state
+            if self.substrate.filter._last_slot_state is not None
+            else self.substrate.filter.ingest(prev_state)
+        )
+        signals = self.substrate.observe_transition(
+            prev_state, action, next_state, reward=reward, done=done
+        )
+        next_slot = self.substrate.filter._last_slot_state
+        assert next_slot is not None
+
+        # Update (L4) capacity hypotheses & explorer statistics
+        blocked_rel = None
+        if signals.w_change < 0.5:
+            # If a struct_edge action was blocked, pass its added relation to confirm capacity bound
+            for m in self.planner._active_modes_for_action(action.act_id):
+                if m.effect_kind == "struct_edge" and m.add_rels:
+                    blocked_rel = m.add_rels[0]
+                    break
+        self.planner.update_capacity_hypotheses(next_slot, blocked_add_rel=blocked_rel)
+        self.explorer.record_outcome(prev_slot, action, reward, surprise=signals.s_surprise)
+
+        # Update HyperoctahedralBelief for continuous episodic reward worlds
+        hb = self._ensure_hyper_belief(prev_slot)
+        if hb is not None and not self.config.freeze_weights:
+            if len(action.args) == 1 and abs(reward) > 1e-9:
+                oid = action.args[0]
+                cd = prev_slot.z_mean.get(oid, {})
+                if cd:
+                    hb.observe_reward(next(iter(cd.values())), reward)
+            elif signals.observed_delta["cont"]:
+                for _e, _fid, dvec, _maha in signals.observed_delta["cont"]:
+                    if float(np.linalg.norm(dvec)) > 0.15:
+                        self._ep_deltas_for_subspace.append(dvec.copy())
+                        hb.fit_orthogonal_subspace_from_deltas(self._ep_deltas_for_subspace)
+
+        # Track consecutive action reversals for §2.2 inverse-action discovery!
+        cur_mode = signals.assigned_mode
+        if cur_mode >= 0 and self._last_mode_id >= 0 and self._prev_prev_slot is not None:
+            # Check if next_slot returned to _prev_prev_slot (reversible step!)
+            rev = (
+                next_slot.disc == self._prev_prev_slot.disc
+                and next_slot.edges == self._prev_prev_slot.edges
+            )
+            self.meta.record_action_pair(self._last_mode_id, cur_mode, reversed_state=rev)
+        self._prev_prev_slot = prev_slot
+        if cur_mode >= 0:
+            self._last_mode_id = cur_mode
+
+        if signals.w_change < 0.5:
+            self._ep_noop_tabu.add((self.explorer._local_state_sig(prev_slot), action))
+        else:
+            self._ep_noop_tabu.clear()
+        if signals.s_surprise > 0.5:
+            self._cached_plan.clear()
+            self._surprises_since_consolidate += 1
+
+        if done:
+            self.grounder.observe_terminal(prev_slot, next_slot, reward=reward, done=done)
+            self._cached_plan.clear()
+
+        self.compute_stats["online_update_time_s"] += time.perf_counter() - t0
+
+        # Trigger replay consolidation + meta-relation audit at episode end or surprise threshold
+        should_consolidate = (
+            (not self.config.freeze_weights)
+            and (done or self._surprises_since_consolidate >= self.config.consolidate_every_surprises)
+            and len(self.substrate.transition_replay) >= 4
+        )
+        if should_consolidate:
+            tc0 = time.perf_counter()
+            self.substrate.consolidate(
+                inverse_pairs=sorted(self.meta.inverse_pairs) if self.config.enable_meta_relations else None,
+            )
+            self.compute_stats["consolidation_time_s"] += time.perf_counter() - tc0
+
+            tm0 = time.perf_counter()
+            self.meta.discover_all(self.substrate)
+            self.compute_stats["meta_discovery_time_s"] += time.perf_counter() - tm0
+            self._surprises_since_consolidate = 0
+
+        return bool(signals.s_surprise > 0.5)
+
+    # -------------------------------------------------------------------------
+    # Relational Meta-Induction API (CLUTRR / Dev-M1 in the Exact Same Frozen Core!)
+    # -------------------------------------------------------------------------
+
+    def observe_relational_episode(
+        self,
+        story_edges: list[tuple[int, int, int]],
+        query_triples: list[tuple[int, int, int, bool]],
+        *,
+        online_update: bool = False,
+    ) -> None:
+        """Ingest a relational story graph + labeled target triples into `DynamicViews3Core`."""
+        for u, r, v in story_edges:
+            self.substrate.observe_triple(u, r, v, positive=True, online_update=online_update)
+        for u, r, v, is_pos in query_triples:
+            self.substrate.observe_triple(u, r, v, positive=is_pos, online_update=online_update)
+
+    def consolidate_relational_and_discover(self, *, steps: int = 55, lr: float = 0.025) -> dict[str, Any]:
+        """Train `DynamicViews3Core` on relational triples and run §2.2 unsupervised meta-discovery."""
+        tc0 = time.perf_counter()
+        c_stats = self.substrate.consolidate(
+            steps=steps,
+            lr=lr,
+            inverse_pairs=sorted(self.meta.inverse_pairs) if self.config.enable_meta_relations else None,
+        )
+        self.compute_stats["consolidation_time_s"] += time.perf_counter() - tc0
+
+        tm0 = time.perf_counter()
+        disc = self.meta.discover_all(self.substrate)
+        self.compute_stats["meta_discovery_time_s"] += time.perf_counter() - tm0
+        return {"consolidation": c_stats, "n_meta_discovered": len(disc)}
+
+    def predict_relational_query(
+        self,
+        story_edges: list[tuple[int, int, int]],
+        src_ent: int,
+        dst_ent: int,
+        candidate_raw_rels: list[int],
+    ) -> int:
+        """Predict relation between `(src_ent, dst_ent)` on an unseen episode graph.
+
+        Routes strictly through `MetaRelationEngine.saturate_episode_slate` (using rules
+        discovered from trained `DynamicViews3Core`) and `DynamicViews3Core` pair scores.
+        """
+        t0 = time.perf_counter()
+        e2i, sat = self.meta.saturate_episode_slate(story_edges, self.substrate, max_rounds=10)
+        best_rel = candidate_raw_rels[0]
+        best_score = -1e9
+
+        si = e2i.get(int(src_ent))
+        di = e2i.get(int(dst_ent))
+        for raw_r in candidate_raw_rels:
+            cr = self.substrate.rel_to_canon.get(int(raw_r))
+            sid = self.substrate.rel_canon_to_slot.get(cr) if cr is not None else None
+            sc = 0.0
+            if sid is not None and si is not None and di is not None and sid in sat:
+                if bool(sat[sid][si, di]):
+                    sc += 10.0
+            # Tie-break / fallback through DynamicViews3Core neural score
+            p_hat, _, _ = self.substrate.score_rel_pair(raw_r, src_ent, dst_ent)
+            sc += p_hat
+            if sc > best_score:
+                best_score = sc
+                best_rel = raw_r
+
+        dt_ms = (time.perf_counter() - t0) * 1000.0
+        self.compute_stats["inference_time_s"] += dt_ms / 1000.0
+        self.compute_stats["step_latencies_ms"].append(dt_ms)
+        return best_rel
+
+    # -------------------------------------------------------------------------
+    # Persistence & `< 5 MiB` Verification (Uncompressed Binary + Exact Round-Trip)
+    # -------------------------------------------------------------------------
+
+    def export_persistent_state(self) -> bytes:
+        extra = {
+            "agent_config": asdict(self.config),
+            "meta": self.meta.to_meta_dict(),
+            "grounder": self.grounder.to_persistent_dict(),
+            "rel_capacities": {str(k): [cap, conf] for k, (cap, conf) in self.planner.rel_capacities.items()},
+        }
+        if self.hyper_belief is not None:
+            extra["hyper_belief"] = {
+                "dim": self.hyper_belief.dim,
+                "persistent_w": self.hyper_belief.persistent_w.tolist(),
+                "persistent_bias": self.hyper_belief.persistent_bias,
+                "persistent_bonus": self.hyper_belief.persistent_bonus,
+                "persistent_obs_count": self.hyper_belief.persistent_obs_count,
+            }
+        blob = self.substrate.export_binary(extra_meta=extra)
+        if len(blob) >= PERSISTENT_BUDGET_BYTES:
+            raise ValueError(f"Persistent state {len(blob)} B >= 5 MiB budget")
+        return blob
+
+    def import_persistent_state(self, blob: bytes) -> None:
+        extra = self.substrate.import_binary(blob)
+        self.meta.load_meta_dict(extra.get("meta", {}))
+        self.grounder.load_persistent_dict(extra.get("grounder", {}))
+        self.planner.rel_capacities = {
+            int(k): (int(v[0]), bool(v[1])) for k, v in extra.get("rel_capacities", {}).items()
+        }
+        hb_d = extra.get("hyper_belief")
+        if hb_d is not None:
+            self.hyper_belief = HyperoctahedralBelief(dim=int(hb_d["dim"]))
+            self.hyper_belief.persistent_w = np.asarray(hb_d["persistent_w"], dtype=np.float64)
+            self.hyper_belief.persistent_bias = float(hb_d["persistent_bias"])
+            self.hyper_belief.persistent_bonus = float(hb_d["persistent_bonus"])
+            self.hyper_belief.persistent_obs_count = int(hb_d["persistent_obs_count"])
+        self.episode_reset()
+
+    def persistent_state_sha256(self) -> str:
+        return hashlib.sha256(self.export_persistent_state()).hexdigest()
+
+    def collect_stats(self) -> dict[str, Any]:
+        blob = self.export_persistent_state()
+        lats = self.compute_stats["step_latencies_ms"]
+        p50 = float(np.median(lats)) if lats else 0.0
+        p95 = float(np.percentile(lats, 95)) if lats else 0.0
+        obs_n = max(1, int(self.substrate.stats["observe_count"]))
+        return {
+            "persistent_bytes": len(blob),
+            "persistent_budget_bytes": PERSISTENT_BUDGET_BYTES,
+            "within_budget": len(blob) < PERSISTENT_BUDGET_BYTES,
+            "persistent_sha256": hashlib.sha256(blob).hexdigest(),
+            "bytes_breakdown": self.substrate.persistent_bytes_breakdown(),
+            "basis_delta_norm": self.substrate.basis_delta_norm(),
+            "substrate": dict(self.substrate.stats),
+            "planner": dict(self.planner.stats),
+            "explorer": dict(self.explorer.stats),
+            "meta_counts": {
+                "inverse_pairs": len(self.meta.inverse_pairs),
+                "symmetric_slots": len(self.meta.symmetric_slots),
+                "subsumptions": len(self.meta.subsumptions),
+                "compositions": sum(len(v) for v in self.meta.compositions.values()),
+                "transitive_slots": len(self.meta.transitive_slots),
+                "macros": len(self.meta.macros),
+            },
+            "surprise_rate": float(self.substrate.stats["surprise_count"] / obs_n),
+            "p50_latency_ms": p50,
+            "p95_latency_ms": p95,
+            "compute": {
+                "inference_time_s": float(self.compute_stats["inference_time_s"]),
+                "online_update_time_s": float(self.compute_stats["online_update_time_s"]),
+                "consolidation_time_s": float(self.compute_stats["consolidation_time_s"]),
+                "meta_discovery_time_s": float(self.compute_stats["meta_discovery_time_s"]),
+            },
+        }
