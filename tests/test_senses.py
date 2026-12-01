@@ -104,6 +104,19 @@ class Interface(unittest.TestCase):
         self.assertEqual(SN.licences()['dinov2-s']['status'], 'clear')
         self.assertEqual(SN.licences()['trocr-s']['status'], 'unclear')
         self.assertEqual(SN.licences()['mel-spec-128']['status'], 'clear')
+        self.assertEqual(SN.licences()['spacy-en-sm-syntax']['status'], 'clear')
+
+    def test_spacy_en_sm_syntax_reading_sense_interface(self):
+        spec = SN.get('spacy-en-sm-syntax')
+        self.assertEqual(spec.sense, 'reading')
+        self.assertEqual(spec.dim, 0)
+        self.assertTrue(spec.verify_weights())
+        enc = spec.load('cpu')
+        slates = enc(['Birds usually fly, but penguins never fly.'])
+        self.assertEqual(len(slates), 1)
+        self.assertEqual(len(slates[0].frames), 2)
+        self.assertEqual(enc.cost()['inputs'], 1)
+        self.assertGreater(enc.cost()['parameters'], 1_000_000)
 
     def test_mel_spec_128_and_sight_hearing_joint_zero_masking(self):
         spec = SN.get('mel-spec-128')

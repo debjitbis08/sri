@@ -58,6 +58,8 @@ class SenseModel:
         m = self.impl()
         if hasattr(m, 'verify_analytic_filterbank'):
             return bool(m.verify_analytic_filterbank())
+        if hasattr(m, 'verify_manifest'):
+            return bool(m.verify_manifest())
         w = self.weights()
         h = hashlib.sha256()
         with open(w['path'], 'rb') as f:
@@ -72,7 +74,25 @@ class SenseModel:
     def load(self, device='cpu', chunk=64):
         m = self.impl()
         net = m.load(device)
+        if self.sense == 'reading':
+            return ReadingEncoder(self, net, m.layers(net, **self.options))
         return Encoder(self, m.layers(net, **self.options), chunk, sum(p.numel() for p in net.parameters()))
+
+
+class ReadingEncoder:
+    """A loaded structured reading sense: raw strings in, core-agnostic `ParseSlate` objects out, with its cost counted."""
+    def __init__(self, spec, model, fn):
+        self.spec, self.model, self.fn = spec, model, fn
+        self.parameters = int(model.parameters)
+
+    def __call__(self, texts, speaker_tiers=None):
+        return self.fn(texts, speaker_tiers=speaker_tiers)[self.spec.layer]
+
+    def parse_one(self, text, *, speaker_tier=2, clean_chat=False):
+        return self.model.parse_one(text, speaker_tier=speaker_tier, clean_chat=clean_chat)
+
+    def cost(self):
+        return self.model.cost()
 
 
 class Encoder:
@@ -143,6 +163,20 @@ register(SenseModel(
         'Pure analytic DSP frontend (32-band log-mel mean, std, 90th-percentile peak, and temporal delta RMS); '
         'zero learned parameters and zero text/speech/CLAP supervision.'),
     reference='Davis & Mermelstein 1980; analytic 32-band log-mel + temporal dynamics (128-d)'))
+register(SenseModel(
+    'spacy-en-sm-syntax', 'reading', 'experiments.ud_reading_frozen', 'parse_slate', 0,
+    options={'clean_chat': False, 'batch_size': 256},
+    inputs='UTF-8 English utterance or multi-sentence passage (str | list[str])',
+    licence=Licence(
+        'MIT (spacy/thinc + repository wrapper)',
+        'MIT (explosion/spacy-models en_core_web_sm-3.8.0)',
+        ('https://github.com/explosion/spacy-models/releases/tag/en_core_web_sm-3.8.0 (MIT; wheel sha256 1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85)',
+         'https://huggingface.co/spacy/en_core_web_sm (MIT license field)'),
+        'clear', '2026-12-01',
+        'Frozen syntactic peripheral (tok2vec HashEmbed CNN + tagger + transition parser + rule lemmatizer; NER explicitly disabled for Rule #0 compliance). '
+        'Zero static word embeddings (vocab.vectors.shape == (0, 0)), zero transformer/MLM pretraining. '
+        'Note: underlying training treebank (OntoNotes 5 / ClearNLP) carries LDC data provenance; Explosion distributes the model weights under MIT.'),
+    reference='Explosion spaCy en_core_web_sm-3.8.0 (MIT) + ClearNLP dependencies (Choi & Palmer 2012); emits structured ParseSlate (zero stored vectors)'))
 
 
 def licences():
