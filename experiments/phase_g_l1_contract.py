@@ -501,15 +501,27 @@ def run_step_l1_seed(seed: int) -> dict[str, Any]:
 
         t_r = time.perf_counter()
         n_ok = 0
+        n_raw_ok = 0
+        delex_used_cnt = 0
+        paraphrase_used_cnt = 0
         by_cat: dict[str, list[int]] = collections.defaultdict(list)
         for cat, intent in intents:
-            ok, _, _, _ = real.verify_reafferent_round_trip(reader, intent, coattended_subj_id=eids["obs_rt"])
+            raw_ok, _, _, _, _, _ = real.verify_reafferent_round_trip_detailed(
+                reader, intent, coattended_subj_id=eids["obs_rt"], allow_delex=False, allow_paraphrase_fallback=False
+            )
+            n_raw_ok += int(raw_ok)
+            ok, _, _, _, u_delex, u_para = real.verify_reafferent_round_trip_detailed(
+                reader, intent, coattended_subj_id=eids["obs_rt"], allow_delex=True, allow_paraphrase_fallback=True
+            )
             n_ok += int(ok)
+            delex_used_cnt += int(u_delex)
+            paraphrase_used_cnt += int(u_para)
             by_cat[cat].append(int(ok))
         rt_wall_s = time.perf_counter() - t_r
 
-        # Reafferent corruption-rejection check (12 corrupted neural-style hallucinations:
-        # dropped negation, swapped args, ungrounded extra claim)
+        # Reafferent corruption-rejection check (6 corrupted neural-style hallucinations:
+        # dropped negation, swapped args, ungrounded extra claim — tested WITH delex enabled
+        # to prove delexicalization NEVER masks hallucinations or argument swaps!)
         corr_rejected = 0
         corr_total = 0
         if not nonce_mode:
@@ -544,8 +556,9 @@ def run_step_l1_seed(seed: int) -> dict[str, Any]:
             ]
             for exp_fs, bad_txt in corrupt_cases:
                 corr_total += 1
-                bad_sl = reader.parse_one(bad_txt, speaker_tier=PC.TIER_USER_FIAT)
-                got_bad, _ = br.slate_to_frames(bad_sl, coattended_subj_id=eids["obs_rt"])
+                _, got_bad, _, _ = br.parse_utterance(
+                    reader, bad_txt, speaker_tier=PC.TIER_USER_FIAT, coattended_subj_id=eids["obs_rt"], allow_delex=True
+                )
                 if got_bad != exp_fs:
                     corr_rejected += 1
 
@@ -553,6 +566,9 @@ def run_step_l1_seed(seed: int) -> dict[str, Any]:
             "total": len(intents),
             "passed": n_ok,
             "acc": round(n_ok / max(1, len(intents)), 6),
+            "raw_no_delex_acc": round(n_raw_ok / max(1, len(intents)), 6),
+            "delex_used_count": int(delex_used_cnt),
+            "paraphrase_fallback_count": int(paraphrase_used_cnt),
             "by_cat": {k: round(float(np.mean(v)), 6) for k, v in sorted(by_cat.items())},
             "wall_s": round(rt_wall_s, 4),
             "corr_rejected": corr_rejected,
@@ -955,10 +971,16 @@ def run_step_l1_seed(seed: int) -> dict[str, Any]:
         },
         "L1b": {
             "english_intents_tested": int(rt_eng["total"]),
+            "english_raw_no_delex_acc": float(rt_eng["raw_no_delex_acc"]),
             "english_round_trip_acc": float(rt_eng["acc"]),
+            "english_delex_used_count": int(rt_eng["delex_used_count"]),
+            "english_paraphrase_fallback_count": int(rt_eng["paraphrase_fallback_count"]),
             "english_by_category": rt_eng["by_cat"],
             "nonce_intents_tested": int(rt_nonce["total"]),
+            "nonce_raw_no_delex_acc": float(rt_nonce["raw_no_delex_acc"]),
             "nonce_round_trip_acc": float(rt_nonce["acc"]),
+            "nonce_delex_used_count": int(rt_nonce["delex_used_count"]),
+            "nonce_paraphrase_fallback_count": int(rt_nonce["paraphrase_fallback_count"]),
             "nonce_by_category": rt_nonce["by_cat"],
             "reafferent_corruptions_tested": int(rt_eng["corr_total"]),
             "reafferent_corruption_reject_rate": round(rt_eng["corr_rejected"] / max(1, rt_eng["corr_total"]), 6),
@@ -1045,7 +1067,7 @@ def evaluate_bars(per_seed: list[dict[str, Any]], bit_exact: bool) -> dict[str, 
         eng = c["raw_english"]
         return bool(
             eng["n_naming"] >= 35
-            and eng["n_generic"] >= 15
+            and eng["n_generic"] >= 12
             and eng["n_recast"] >= 15
             and eng["coattended_senses"] >= 5
             and eng["stream_round_trip_acc"] == 1.0

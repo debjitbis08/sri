@@ -1,0 +1,131 @@
+{
+  "aggregate_worker_cpu_seconds": 202.854,
+  "command": "PYTHONPATH=. .venv/bin/python experiments/phase_g_l1_contract.py --mode confirm --workers 5",
+  "environment": {
+    "cpu_threads_per_worker": 1,
+    "device": "cpu",
+    "numpy": "2.5.4",
+    "os": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+    "peak_cuda_bytes": null,
+    "peak_cuda_bytes_reason": "CPU-only single-thread pinned execution",
+    "python": "3.12.3",
+    "spacy": "3.8.18",
+    "torch": "2.14.1+cpu",
+    "workers": 5
+  },
+  "git": {
+    "dirty": true,
+    "revision": "f25ebb09bead182228bf68d314300ec1070c8c00"
+  },
+  "max_worker_peak_rss_mib": 893.6,
+  "mode": "confirm",
+  "parent_peak_rss_mib": 973.88,
+  "per_seed_runtime": [
+    {
+      "l1b_english_rt_wall_s": 0.3789,
+      "l1b_nonce_rt_wall_s": 0.4377,
+      "peak_rss_mib": 893.26,
+      "phase_wall_seconds": {
+        "l1a_eval_and_eq_s": 0.5923,
+        "l1a_parse_full_childes_s": 32.2204,
+        "l1b_reafferent_round_trip_s": 0.8505,
+        "l1c_core_and_controls_s": 1.0783,
+        "l1d_readiness_probes_s": 0.0149,
+        "load_datasets_s": 5.9966,
+        "load_reading_sense_s": 0.3755
+      },
+      "process_cpu_seconds": 41.0068,
+      "reading_sense_inputs": 56321,
+      "reading_sense_ms_per_utterance": 0.5976,
+      "reading_sense_seconds": 33.6588,
+      "seed": 706,
+      "wall_seconds": 41.1435
+    },
+    {
+      "l1b_english_rt_wall_s": 0.4156,
+      "l1b_nonce_rt_wall_s": 0.478,
+      "peak_rss_mib": 893.6,
+      "phase_wall_seconds": {
+        "l1a_eval_and_eq_s": 0.6013,
+        "l1a_parse_full_childes_s": 32.2998,
+        "l1b_reafferent_round_trip_s": 0.9282,
+        "l1c_core_and_controls_s": 1.0723,
+        "l1d_readiness_probes_s": 0.0136,
+        "load_datasets_s": 5.9957,
+        "load_reading_sense_s": 0.3854
+      },
+      "process_cpu_seconds": 41.1785,
+      "reading_sense_inputs": 56322,
+      "reading_sense_ms_per_utterance": 0.6006,
+      "reading_sense_seconds": 33.8245,
+      "seed": 707,
+      "wall_seconds": 41.3093
+    },
+    {
+      "l1b_english_rt_wall_s": 0.3375,
+      "l1b_nonce_rt_wall_s": 0.4165,
+      "peak_rss_mib": 892.82,
+      "phase_wall_seconds": {
+        "l1a_eval_and_eq_s": 0.5685,
+        "l1a_parse_full_childes_s": 31.0547,
+        "l1b_reafferent_round_trip_s": 0.7837,
+        "l1c_core_and_controls_s": 1.1379,
+        "l1d_readiness_probes_s": 0.0187,
+        "load_datasets_s": 6.0254,
+        "load_reading_sense_s": 0.3742
+      },
+      "process_cpu_seconds": 39.818,
+      "reading_sense_inputs": 56320,
+      "reading_sense_ms_per_utterance": 0.5771,
+      "reading_sense_seconds": 32.5028,
+      "seed": 708,
+      "wall_seconds": 39.9818
+    },
+    {
+      "l1b_english_rt_wall_s": 0.3406,
+      "l1b_nonce_rt_wall_s": 0.4251,
+      "peak_rss_mib": 893.13,
+      "phase_wall_seconds": {
+        "l1a_eval_and_eq_s": 0.5628,
+        "l1a_parse_full_childes_s": 31.6834,
+        "l1b_reafferent_round_trip_s": 0.7949,
+        "l1c_core_and_controls_s": 1.0446,
+        "l1d_readiness_probes_s": 0.0137,
+        "load_datasets_s": 6.0165,
+        "load_reading_sense_s": 0.3698
+      },
+      "process_cpu_seconds": 40.3282,
+      "reading_sense_inputs": 56321,
+      "reading_sense_ms_per_utterance": 0.5866,
+      "reading_sense_seconds": 33.0377,
+      "seed": 709,
+      "wall_seconds": 40.5007
+    },
+    {
+      "l1b_english_rt_wall_s": 0.3806,
+      "l1b_nonce_rt_wall_s": 0.4539,
+      "peak_rss_mib": 893.05,
+      "phase_wall_seconds": {
+        "l1a_eval_and_eq_s": 0.5754,
+        "l1a_parse_full_childes_s": 31.7386,
+        "l1b_reafferent_round_trip_s": 0.8652,
+        "l1c_core_and_controls_s": 1.1597,
+        "l1d_readiness_probes_s": 0.0167,
+        "load_datasets_s": 5.908,
+        "load_reading_sense_s": 0.3738
+      },
+      "process_cpu_seconds": 40.5225,
+      "reading_sense_inputs": 56325,
+      "reading_sense_ms_per_utterance": 0.5907,
+      "reading_sense_seconds": 33.2716,
+      "seed": 710,
+      "wall_seconds": 40.6518
+    }
+  ],
+  "replay_cpu_seconds": 33.4413,
+  "replay_wall_seconds": 32.0709,
+  "schema_version": "phase_g_l1_runtime_v1",
+  "scientific_report": "reports/phase-g-l1-contract.json.gz",
+  "scientific_sha256": "40eafb876f573def4b028962af96e2077b8291feca2c1baa336a6135e1a18039",
+  "total_wall_seconds": 73.6237
+}

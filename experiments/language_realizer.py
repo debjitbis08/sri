@@ -280,7 +280,7 @@ class CoreLanguageBridge:
                 return self.lemma_to_ent[w[:-3] + "y"]
             if w.endswith(("ches", "shes", "xes", "ses", "zes")) and w[:-2] in self.lemma_to_ent:
                 return self.lemma_to_ent[w[:-2]]
-            if not w.endswith(("ss", "us", "is", "as")) and w[:-1] in self.lemma_to_ent:
+            if not w.endswith(("ss", "us", "is")) and w[:-1] in self.lemma_to_ent:
                 return self.lemma_to_ent[w[:-1]]
         return None
 
@@ -719,6 +719,178 @@ class CoreLanguageBridge:
         """Peripheral lexicon table size (~24 B per registered lemma/relation entry; 0 neural params)."""
         return 24 * (len(self.lemma_to_ent) + len(self.rel_name_to_id))
 
+    # -------------------------------------------------------------------------
+    # Parser-Agnostic Uncertainty-Triggered Syntactic Delexicalization
+    # -------------------------------------------------------------------------
+
+    _DELEX_PROTECTED = frozenset({
+        "a", "an", "the", "this", "that", "these", "those", "it", "its", "they", "them", "their",
+        "he", "him", "his", "she", "her", "i", "me", "my", "you", "your", "we", "us", "our",
+        "is", "are", "am", "was", "were", "be", "been", "being",
+        "do", "does", "did", "done", "have", "has", "had", "can", "could", "should", "would", "will", "must", "might", "may",
+        "not", "n't", "no", "yes", "never", "always", "usually", "normally", "generally", "often", "sometimes", "occasionally",
+        "and", "or", "but", "yet", "if", "unless", "because", "since", "after", "before", "then", "while", "when",
+        "of", "in", "on", "at", "to", "from", "with", "out", "up", "down", "into", "over", "under", "next", "by", "for",
+        "which", "what", "who", "where", "why", "how", "whose",
+        "make", "made", "like", "likes", "love", "loves", "eat", "eats", "live", "lives", "go", "goes", "stay", "stays",
+        "open", "close", "put", "pick", "drop", "object", "thing", "things", "item", "items",
+    })
+
+    def _build_delexicalized_text(self, slate: UDR.ParseSlate) -> tuple[str, dict[int, str]]:
+        """Replace registered nominal content tokens with morphology-preserving neutral
+        grammatical placeholders (`thing`/`things`, or `item`/`items` after `an`) while
+        recording `slot_lemmas[tok_idx] = canonical_registered_lemma`.
+
+        Strictly parser-agnostic (works with ANY swapped-in English dependency parser) and
+        strengthens Rule #0 by hiding content-word identity from the parser!
+        """
+        toks = slate.tokens
+        if not toks:
+            return slate.text, {}
+        slot_lemmas: dict[int, str] = {}
+        out_toks: list[str] = []
+        for idx, tok in enumerate(toks):
+            raw_low = tok.text.lower()
+            if raw_low in self._DELEX_PROTECTED or tok.upos == "PUNCT":
+                out_toks.append(tok.text)
+                continue
+            eid = self._lookup_ent(raw_low)
+            if eid is None:
+                eid = self._lookup_ent(tok.lemma)
+            if (
+                eid is not None
+                and eid not in self.ent_is_action
+                and eid not in self.ent_is_adj
+                and eid not in self.ent_is_instance
+            ):
+                canon_lem = self.ent_to_lemma[eid]
+                slot_lemmas[idx] = canon_lem
+                # Determine syntactic number from surface inflection against canonical lemma or parser morph
+                is_pl = (
+                    (raw_low != canon_lem and raw_low.endswith("s") and eid not in self.ent_mass)
+                    or (tok.number == "PL" and eid not in self.ent_mass)
+                )
+                prev_low = toks[idx - 1].text.lower() if idx > 0 else ""
+                if is_pl:
+                    rep = "items" if prev_low == "an" else "things"
+                else:
+                    rep = "item" if prev_low == "an" else "thing"
+                if tok.text[:1].isupper():
+                    rep = rep.capitalize()
+                out_toks.append(rep)
+            else:
+                out_toks.append(tok.text)
+
+        if not slot_lemmas:
+            return slate.text, {}
+
+        # Reconstruct clean English spacing while keeping exact 1-to-1 token alignment
+        no_space_before = {",", ".", "?", "!", ":", ";", "'s", "n't", "'re", "'m", "'ve"}
+        parts: list[str] = []
+        for i, w in enumerate(out_toks):
+            if i == 0 or w in no_space_before:
+                parts.append(w)
+            else:
+                parts.append(" " + w)
+        return "".join(parts), slot_lemmas
+
+    def _relexicalize_slate(self, delex_slate: UDR.ParseSlate, slot_lemmas: dict[int, str], orig_text: str) -> UDR.ParseSlate:
+        """Map placeholder tokens/mentions in `delex_slate` back to original content lemmas by token index."""
+        new_toks = tuple(
+            UDR.TokenInfo(
+                idx=t.idx,
+                sent_idx=t.sent_idx,
+                text=t.text,
+                lemma=slot_lemmas.get(t.idx, t.lemma),
+                upos=t.upos,
+                xpos=t.xpos,
+                dep=t.dep,
+                head_idx=t.head_idx,
+                number=t.number,
+                tagger_margin=t.tagger_margin,
+            )
+            for t in delex_slate.tokens
+        )
+        new_mentions = tuple(
+            UDR.MentionSpan(
+                mention_id=m.mention_id,
+                sent_idx=m.sent_idx,
+                head_idx=m.head_idx,
+                span_start=m.span_start,
+                span_end=m.span_end,
+                head_lemma=slot_lemmas.get(m.head_idx, m.head_lemma),
+                surface=m.surface,
+                determiner=m.determiner,
+                number=m.number,
+                modifiers=m.modifiers,
+                is_pronoun=m.is_pronoun,
+                is_demonstrative=m.is_demonstrative,
+                possessor_mention_id=m.possessor_mention_id,
+                coref_candidates=m.coref_candidates,
+            )
+            for m in delex_slate.mentions
+        )
+        return UDR.ParseSlate(
+            text=orig_text,
+            tokens=new_toks,
+            mentions=new_mentions,
+            frames=delex_slate.frames,
+            discourse_edges=delex_slate.discourse_edges,
+            uncertainty=delex_slate.uncertainty,
+        )
+
+    def parse_utterance(
+        self,
+        reader: Any,
+        text: str,
+        *,
+        speaker_tier: int = PC.TIER_USER_FIAT,
+        coattended_subj_id: int | None = None,
+        allow_delex: bool = True,
+        clean_chat: bool = False,
+        uncertainty_threshold: float = 0.85,
+    ) -> tuple[UDR.ParseSlate, list[S2.SpeechActFrame], ChoiceQuestionFrame | None, bool]:
+        """Parse an utterance through ANY mounted `ReadingSense` with parser-agnostic
+        uncertainty-triggered syntactic delexicalization.
+
+        Returns `(resolved_slate, frames, choice_question, used_delex)`.
+        """
+        raw_slate = reader.parse_one(text, speaker_tier=speaker_tier, clean_chat=clean_chat)
+        raw_frames, raw_cq = self.slate_to_frames(raw_slate, coattended_subj_id=coattended_subj_id)
+
+        if not allow_delex:
+            return raw_slate, raw_frames, raw_cq, False
+
+        # Trigger delexicalization ONLY when parser tagger margin is uncertain or raw parse extracted 0 frames
+        should_try_delex = (
+            raw_slate.uncertainty.min_tag_margin < uncertainty_threshold
+            or (len(raw_frames) == 0 and raw_cq is None)
+        )
+        if not should_try_delex:
+            return raw_slate, raw_frames, raw_cq, False
+
+        delex_text, slot_lemmas = self._build_delexicalized_text(raw_slate)
+        if not slot_lemmas:
+            return raw_slate, raw_frames, raw_cq, False
+
+        delex_raw = reader.parse_one(delex_text, speaker_tier=speaker_tier, clean_chat=False)
+        if len(delex_raw.tokens) != len(raw_slate.tokens):
+            return raw_slate, raw_frames, raw_cq, False
+
+        relex_slate = self._relexicalize_slate(delex_raw, slot_lemmas, raw_slate.text)
+        delex_frames, delex_cq = self.slate_to_frames(relex_slate, coattended_subj_id=coattended_subj_id)
+
+        # Accept delexicalized parse iff it extracts strictly more grounded structure OR strictly higher certainty
+        better_struct = (len(delex_frames) > len(raw_frames)) or (delex_cq is not None and raw_cq is None)
+        better_margin = (
+            len(delex_frames) == len(raw_frames)
+            and (len(delex_frames) > 0 or delex_cq is not None)
+            and (delex_raw.uncertainty.min_tag_margin > raw_slate.uncertainty.min_tag_margin + 0.05)
+        )
+        if better_struct or better_margin:
+            return relex_slate, delex_frames, delex_cq, True
+        return raw_slate, raw_frames, raw_cq, False
+
 
 # =============================================================================
 # 4. Stage 1 Deterministic Compositional Realizer (`LanguageRealizerV1`)
@@ -1023,39 +1195,98 @@ class LanguageRealizerV1:
             prev_s = f.subj_id
         return _cap_first(", and ".join(clauses)) + "."
 
+    def write_candidates(self, intent: CommunicativeIntent | S2.SpeechActFrame) -> list[str]:
+        """Return ordered deterministic grammatical realizations for `intent`:
+          - candidate 0: primary natural realization;
+          - candidate 1 (optional): syntactically unambiguous auxiliary paraphrase (e.g.
+            `"Yes, a mammal does jump."` when 3sg verb `-s` can collide with plural noun `-s`).
+        Used by the parser-agnostic reafferent faithfulness loop (`verify_reafferent_round_trip`).
+        """
+        if isinstance(intent, S2.SpeechActFrame):
+            intent = CommunicativeIntent(frames=(intent,), discourse_mode="AUTO")
+        primary = self.write(intent)
+        cands = [primary]
+        if len(intent.frames) == 1:
+            f = intent.frames[0]
+            rn = self.bridge.rel_id_to_name[f.rel_id]
+            if f.kind == "ANSWER" and f.polarity > 0 and rn == "can":
+                s_np = self._np_singular_indef(f.subj_id)
+                act = self.bridge.ent_to_lemma[f.obj_id]
+                alt = f"Yes, {s_np} does {act}."
+                if alt != primary:
+                    cands.append(alt)
+            elif f.kind == "QUESTION" and rn == "can":
+                s_pl, _ = self._np_generic_subj(f.subj_id)
+                act = self.bridge.ent_to_lemma[f.obj_id]
+                alt = f"Can {s_pl} {act}?"
+                if alt != primary:
+                    cands.append(alt)
+        return cands
+
     def verify_reafferent_round_trip(
         self,
         reader: UDR.FrozenUDReadingSense,
         intent: CommunicativeIntent | S2.SpeechActFrame,
         *,
         coattended_subj_id: int | None = None,
+        allow_delex: bool = True,
+        allow_paraphrase_fallback: bool = True,
     ) -> tuple[bool, str, list[S2.SpeechActFrame], ChoiceQuestionFrame | None]:
-        """Closed-loop reafferent faithfulness gate (`ReadingSense(Realizer.write(F)) == F`)."""
+        """Closed-loop reafferent faithfulness gate (`ReadingSense(Realizer.write(F)) == F`)
+        with parser-agnostic uncertainty-triggered delexicalization and paraphrase fallback.
+        """
+        ok, text, got_frames, got_cq, _, _ = self.verify_reafferent_round_trip_detailed(
+            reader,
+            intent,
+            coattended_subj_id=coattended_subj_id,
+            allow_delex=allow_delex,
+            allow_paraphrase_fallback=allow_paraphrase_fallback,
+        )
+        return ok, text, got_frames, got_cq
+
+    def verify_reafferent_round_trip_detailed(
+        self,
+        reader: Any,
+        intent: CommunicativeIntent | S2.SpeechActFrame,
+        *,
+        coattended_subj_id: int | None = None,
+        allow_delex: bool = True,
+        allow_paraphrase_fallback: bool = True,
+    ) -> tuple[bool, str, list[S2.SpeechActFrame], ChoiceQuestionFrame | None, bool, bool]:
+        """Detailed reafferent gate returning `(ok, chosen_text, got_frames, got_cq, used_delex, used_paraphrase)`."""
         if isinstance(intent, S2.SpeechActFrame):
             intent = CommunicativeIntent(frames=(intent,), discourse_mode="AUTO")
-        text = self.write(intent)
+
+        cands = self.write_candidates(intent) if allow_paraphrase_fallback else [self.write(intent)]
         tier = (
             intent.choice_question.speaker_tier
             if intent.choice_question is not None
             else (intent.frames[0].speaker_tier if intent.frames else PC.TIER_USER_FIAT)
         )
-        slate = reader.parse_one(text, speaker_tier=tier)
-        got_frames, got_cq = self.bridge.slate_to_frames(slate, coattended_subj_id=coattended_subj_id)
-
-        if intent.choice_question is not None:
-            ok = got_cq == intent.choice_question
-            return ok, text, got_frames, got_cq
 
         def _sig(f: S2.SpeechActFrame) -> tuple[Any, ...]:
-            # Normalize modality for frames where surface form does not carry an explicit modal adverb
             mod_norm = "USUALLY" if f.kind in ("NAMING", "QUESTION", "ANSWER") else f.modality
             if f.kind == "RECAST":
                 mod_norm = "ALWAYS" if f.polarity > 0 else "NEVER"
             return (f.kind, f.subj_id, f.rel_id, f.obj_id, f.polarity, mod_norm, f.wrong_obj_id, f.speaker_tier)
 
-        exp_set = [_sig(f) for f in intent.frames]
-        got_set = [_sig(f) for f in got_frames]
-        # For ANAPHORA_CHAIN where clause 1 is `A robin is a bird` (generic without explicit adverb),
-        # `is_a` defaults to USUALLY on parse; match exact multiset of semantic frames!
-        ok = sorted(exp_set) == sorted(got_set)
-        return ok, text, got_frames, got_cq
+        exp_sorted = sorted(_sig(f) for f in intent.frames)
+        last_res: tuple[bool, str, list[S2.SpeechActFrame], ChoiceQuestionFrame | None, bool, bool] = (
+            False, cands[0], [], None, False, False
+        )
+        for ci, text in enumerate(cands):
+            _, got_frames, got_cq, used_delex = self.bridge.parse_utterance(
+                reader,
+                text,
+                speaker_tier=tier,
+                coattended_subj_id=coattended_subj_id,
+                allow_delex=allow_delex,
+            )
+            if intent.choice_question is not None:
+                ok = got_cq == intent.choice_question
+            else:
+                ok = sorted(_sig(f) for f in got_frames) == exp_sorted
+            last_res = (ok, text, got_frames, got_cq, used_delex, ci > 0)
+            if ok:
+                return last_res
+        return last_res

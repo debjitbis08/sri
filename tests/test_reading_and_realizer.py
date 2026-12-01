@@ -188,10 +188,25 @@ class TestLanguageRealizerAndReafferentGate(unittest.TestCase):
             S2.SpeechActFrame("GENERIC", eids["bird"], rels["can"], eids["fly"], 1, "USUALLY"),
             S2.SpeechActFrame("GENERIC", eids["penguin"], rels["can"], eids["fly"], -1, "NEVER"),
         ]
-        # Corrupted candidate drops negation on penguin
-        bad_slate = self.reader.parse_one("Birds usually fly, and penguins usually fly.")
-        got_bad, _ = br.slate_to_frames(bad_slate)
+        # Corrupted candidate drops negation on penguin (must be rejected even WITH delexicalization enabled!)
+        _, got_bad, _, _ = br.parse_utterance(
+            self.reader, "Birds usually fly, and penguins usually fly.", allow_delex=True
+        )
         self.assertNotEqual(got_bad, true_intent)
+
+    def test_parser_agnostic_delex_and_paraphrase_fallback(self) -> None:
+        br, real, rels, eids = self._make_bridge(nonce_mode=True)
+        # Unseen nonce question triggers uncertainty-driven syntactic delexicalization (zero per-parser patches!)
+        q_intent = LR.CommunicativeIntent((S2.SpeechActFrame("QUESTION", eids["dax"], rels["can"], eids["swim"]),))
+        ok_q, _, _, _, used_delex, _ = real.verify_reafferent_round_trip_detailed(self.reader, q_intent)
+        self.assertTrue(ok_q)
+        self.assertTrue(used_delex)
+
+        # Affirmative action ANSWER where 3sg verb `-s` collides with plural noun triggers reafferent paraphrase fallback
+        br_en, real_en, rels_en, eids_en = self._make_bridge(nonce_mode=False)
+        ans_intent = LR.CommunicativeIntent((S2.SpeechActFrame("ANSWER", eids_en["mammal"], rels_en["can"], eids_en["swim"], polarity=1),))
+        ok_a, chosen_txt, _, _, _, _ = real_en.verify_reafferent_round_trip_detailed(self.reader, ans_intent)
+        self.assertTrue(ok_a, f"Failed on {chosen_txt!r}")
 
     def test_diminutive_resolved_via_core_reversible_eq_not_static_dict(self) -> None:
         br = LR.CoreLanguageBridge(nonce_mode=False, seed=520)
