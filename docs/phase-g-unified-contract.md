@@ -1,6 +1,6 @@
 # Confirmation Contract — Phase G Scope C: Single Retained `UnifiedPhaseGAgent` Across L1, G1, and G2
 
-**Status:** Frozen pre-run contract, 2026-12-01 (dev smoke `seed = 520` verified: `6/6` tracks + `DET_UNIFIED = PASS`, cumulative `3.41 MB < 5 MB`, `0.000` retention drift; fresh confirmation seeds `726–730` pending clean-tree execution).  
+**Status:** Executed 2026-12-01 on fresh seeds `726–730` (from clean committed revision `3708c44`, **`git.dirty = false`**) — **`DET_UNIFIED = PASS` (`bit_exact = True`)**, **`U1 = CONFIRMED` (`5/5`, `DynamicViews3Core AUC = 1.000`, `L1 sym/eq = 1.000`)**, **`U2 = CONFIRMED` (`5/5`, `100% ParseSlate` CLUTRR `0.666–0.680` raw / `0.994` graph / `117` Horn rules in retained `core.meta_rules`)**, **`U5 = CONFIRMED` (`5/5`, official untouched `SymbolicAlchemy` `85.2%–88.6%` of exact optimal oracle, `82.6%–92.9%` on unseen `offset=2, bonus=30` rewards)**, and **`U6 = CONFIRMED` (`5/5`, ONE retained `UnifiedPhaseGAgent` instance, exact `0.0000` retention drift across all `7` checks, `3.54–3.55 MB < 5 MiB` single cumulative plastic footprint holding ALL 5 domains simultaneously)** | **`U3 = REJECTED` (`4/5`; `5/5` universal `d=2, pts=9, 1D/3D ok`, `0.904–0.922` clean on `727–730` & `0.912–0.950` noise on `5/5`, with `s726 clean = 0.894` vs `>= 0.900`)** and **`U4 = REJECTED` (`3/5`; `5/5` `permΔ = 0.000`, `parse_full = 0.971–0.993`, `EVOI ask = 1.00/0.00`, `amb = 1.000`, with narrow misses on `s726` `ast=raw=0.829` & single-verb draw and `s730` `Δexp = -2,828`)**.  
 **Fresh seeds:** `726, 727, 728, 729, 730` (5 strictly unused seeds, disjoint from dev smoke `520`, Phases A–F `546–705`, Step L1 `706–710`, Step G.1 `711–715`, Step G.2 `716–720`, and Step G.2-v2 `721–725`). Zero hyperparameter, architecture, or threshold changes permitted after running `726–730`.  
 **Historical artifacts:** All frozen contracts and reports (`706–725`) remain strictly untouched.
 
@@ -74,6 +74,37 @@ Global determinism bar **`DET_UNIFIED`: `bit_exact == True`** (repeating `seed =
 
 ---
 
-## 4. Results (Pending Clean-Tree Confirmation Execution on Fresh Seeds `726–730`)
+## 4. Results (Executed 2026-12-01, Fresh Seeds `726–730`, Clean Revision `3708c44`)
 
-*To be populated strictly after committing a clean working tree (`git.dirty == false` captured at process start) and executing `experiments/phase_g_unified_contract.py --mode confirm --workers 5 --dev-smoke-wall-s 817.66 --dev-smoke-cpu-s 816.44`.*
+- **Verdicts:** **`DET_UNIFIED = PASS` (`bit_exact = True`)**, **`U1 = CONFIRMED` (`5/5`)**, **`U2 = CONFIRMED` (`5/5`)**, **`U5 = CONFIRMED` (`5/5`)**, **`U6 = CONFIRMED` (`5/5`)** | **`U3 = REJECTED` (`4/5`)**, **`U4 = REJECTED` (`3/5`)** — all narrow misses preserved honestly without re-running `726–730`.
+- **Provenance & hashes:**
+  - Git revision: `3708c4434d20a882ae5608bb3feb16437854cbf4`, **`dirty: false`** (verified at process launch).
+  - Scientific JSON SHA-256: `f75b97290ea4d4df30bbeb28bed607674ecc2feccc1a48e1f427fb4ef9187cf2`
+  - Artifacts: [phase-g-unified-contract.json.gz](../reports/phase-g-unified-contract.json.gz) and [phase-g-unified-contract-runtime.json](../reports/phase-g-unified-contract-runtime.json).
+- **Computation:** **`418.71 s` wall** (`5` single-thread CPU workers, **`1,284.67 s` aggregate worker CPU**, `199.74 s` bit-exact replay on `seed = 726`, `max_worker_peak_rss = 1,232.3 MiB`, `peak_cuda_bytes: null` — CPU-only; prior cumulative dev-smoke selection cost on `seed = 520` recorded in `-runtime.json`: `817.66 s` wall / `816.44 s` CPU).
+- **Single cumulative retained plastic footprint (`5/5` seeds, ALL 5 domains retained simultaneously under `< 5,242,880 B`):**
+  - Frozen peripheral `spacy-en-sm-syntax` (`MIT`, `clear`, `ner` disabled, `[0, 0]` vectors): `1,650,300` frozen params, `9,075,464 B` (`9.08 MB`) active disk, `0` stored vectors in core.
+  - Stage 1 `LanguageRealizerV1`: `0` neural params.
+  - **Cumulative retained plastic state:** **`3,544,748–3,550,740 B` (`3.54–3.55 MB`, `67.7%` of `5 MiB` cap)** (`UnifiedCoreV0` incl. consolidated `DynamicViews3Core` `1.71 MB` + `117` `meta_rules` + `taxonomy` + `quotient`: `1,711,688 B`; CLUTRR `ParseSlateRelationReader` + Horn aux: `1,678,600 B`; StepGame `ParseSlateRelationReader` + `72 B` `GeneralAxisAlgebraCore`: `132.5–135.5 KB`; BabyAI `ParseSlateActionGrounder` + `InducedGridMechanics`: `18.3–21.5 KB`; shared `PD.Gate1SkillCompiler`: `1.61–1.67 KB`; shared `CoreLanguageBridge`: `672 B`; Alchemy peak causal memory: `1.36–1.46 KB`).
+
+### 4.1 Per-Seed Breakdown (`726–730`)
+
+| Seed | `U1` L1 Sym / Eq / `views3` AUC | `U2` CLUTRR (`ParseSlate` + `meta_rules`) Graph / Raw (`k4–10`) | `U3` StepGame (`ParseSlate` + $d$-D Alg) Clean (`k10`) / Noise (`k10`) · `d`/`pts` | `U4` BabyAI+EVOI Parse / AST·Raw / PermΔ / `Gate1` (`Δexp`) / EVOI Ask·Amb | `U5` Official `SymbolicAlchemy` Agent/Oracle (Ratio) · ETP / Rand · Alt | `U6` Cum. Plastic · Max Ret. Δ | Wall |
+|---:|---|---|---|---|---|---|---:|
+| `726` | `1.00 / 1.00 / 1.000` | `0.994 / 0.680` (`0.671`) | `0.894` (`0.82`) **MISS** / `0.912` (`0.88`) · `2/9` | `0.979 / 0.829·0.829` **MISS** / `0.000` / `+1,078` / `1.00·0.00` · `1.00` (`go_to` only) | `262.6 / 297.3` (`0.883`) · `162.2 / 155.3` · `0.869` | `3.55 MB` · **`0.0000`** | `218.5 s` |
+| `727` | `1.00 / 1.00 / 1.000` | `0.994 / 0.668` (`0.661`) | `0.908` (`0.86`) / `0.916` (`0.84`) · `2/9` | `0.993 / 0.900·0.900` / `0.000` / `+1,109` / `1.00·0.00` · `1.00` (`2` verbs) | `248.0 / 287.9` (`0.861`) · `157.1 / 147.8` · `0.929` | `3.54 MB` · **`0.0000`** | `215.2 s` |
+| `728` | `1.00 / 1.00 / 1.000` | `0.994 / 0.669` (`0.662`) | `0.910` (`0.94`) / `0.916` (`0.82`) · `2/9` | `0.986 / 0.921·0.914` / `0.000` / `+1,373` / `1.00·0.00` · `1.00` (`2` verbs) | `249.0 / 292.1` (`0.852`) · `171.4 / 153.1` · `0.908` | `3.55 MB` · **`0.0000`** | `216.9 s` |
+| `729` | `1.00 / 1.00 / 1.000` | `0.994 / 0.666` (`0.659`) | `0.904` (`0.80`) / `0.950` (`0.90`) · `2/9` | `0.971 / 0.936·0.921` / `0.000` / `+910` / `1.00·0.00` · `1.00` (`2` verbs) | `249.6 / 288.1` (`0.866`) · `145.8 / 140.3` · `0.857` | `3.55 MB` · **`0.0000`** | `218.5 s` |
+| `730` | `1.00 / 1.00 / 1.000` | `0.994 / 0.673` (`0.665`) | `0.922` (`0.92`) / `0.936` (`0.90`) · `2/9` | `0.986 / 0.921·0.914` / `0.000` / `-2,828` **MISS** / `1.00·0.00` · `1.00` (`2` verbs) | `249.0 / 281.0` (`0.886`) · `165.0 / 145.3` · `0.826` | `3.55 MB` · **`0.0000`** | `217.2 s` |
+
+### 4.2 Honest Diagnosis & What Scope C Establishes
+
+1. **Single retained agent & zero catastrophic forgetting confirmed (`5/5` on `U1`, `U2`, `U5`, `U6`):**
+   - One persistent `UnifiedPhaseGAgent` instance sequentially executed L1 (`CHILDES`), G1 (`CLUTRR` + `StepGame`), and G2 (`BabyAI` + official untouched `SymbolicAlchemy`) without resetting, maintaining **exact `0.0000` retention drift across all 7 re-evaluation checks (`5/5`)** inside **`3.54–3.55 MB < 5 MiB`** cumulatively.
+   - `UnifiedCoreV0.core` (`DynamicViews3Core`) was genuinely consolidated and queried (`AUC = 1.000`, `5/5`), eliminating the idle-core critique.
+   - Routing CLUTRR **100% through `ParseSlate`** (zero raw spaCy bypass) actually **improved** raw-text CLUTRR accuracy to **`0.666–0.680`** (`0.659–0.671` on unseen `k = 4..10`, vs. `0.655–0.666` in historical G1b) while registering all `117` induced Horn rules inside the retained `core.meta_rules` alongside L1's `is_a*` rule.
+   - Official untouched `SymbolicAlchemy` running directly through the agent's shared `core.evoi` and shared `Gate1SkillCompiler` achieved **`85.2%–88.6%`** of the proven exact optimal joint-allocation oracle (`+78–104` over `explore_then_plan`, `+96–109` over `random_bot`, **`82.6%–92.9%`** on unseen `offset=2, bonus=30` rewards).
+2. **Exact root causes of the narrow `U3` (`4/5`) and `U4` (`3/5`) misses (preserved honestly without re-running `726–730`):**
+   - **`U3` `s726` (`clean_overall_acc = 0.894`, `447/500` vs. `>= 0.900`, while `noise = 0.912` passed):** Replacing G1c's hardcoded single-uppercase-letter StepGame extractor and hardcoded 9-rel Moore basis with the unified `ParseSlateRelationReader` + universal closed-form $d$-D `GeneralAxisAlgebraCore` (`dim = 2, pts = 9, 1D/3D ok` on `5/5`) introduces a realistic ~`1%` per-hop `ParseSlate` reading error that compounds over `k = 1..10` hops (`~0.99^5 ≈ 0.95`, `~0.99^10 ≈ 0.90`), placing `s726` 3 stories below `0.900`.
+   - **`U4` `s726` (`ast = raw = 0.829 < 0.85`, `gap = 0.000`, and `verbs = ['go_to']`) & `s730` (`Δexp = -2,828`):** On `s726`, the randomly drawn multi-room `SynthSeq` episodes were harder even for the `AST` upper bound (`0.829`, exact `0.000` reading gap), and all 16 random ambiguous `G2b` episodes happened to draw `GoToLocal` rooms (`go_to` only, because `GoToLocal` rooms had higher same-color multi-object density than `PickupLoc`). On `s730`, 4/5 seeds saved `+910` to `+1,373` A\* expansions (`+1,642` aggregate), while one multi-room episode on `s730` still saw an approach-side frontier shift from a compiled macro (`-2,828`).
+3. **Next unused confirmation seed:** **`731`** (ready for **Step G.3 — `ARC-AGI-1` & `ARC-AGI-2`**, strictly pre-committing to general non-hardcoded primitives without domain-specific DSLs).
