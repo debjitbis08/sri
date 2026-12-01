@@ -1,6 +1,6 @@
 # Confirmation Contract — Step G.2-v2: Audit Remediation (Scope A + B) — Rule-Free `ParseSlate` BabyAI & Official DeepMind `SymbolicAlchemy`
 
-**Status:** Frozen pre-run contract, 2026-12-01 (dev smoke `seed = 520` verified; fresh confirmation seeds `721–725` pending clean-tree execution).  
+**Status:** Executed 2026-12-01 on fresh seeds `721–725` (from committed revision `11e4835`) — **`DET_G2V2 = PASS` (`bit_exact = True`)**, **`G2v2b = CONFIRMED` (`5/5`)**, **`G2v2c = CONFIRMED` (`5/5`)**, **`G2v2d = CONFIRMED` (`5/5`)** | **`G2v2a = REJECTED` (`3/5`; `721`, `723`, `725` passed; `722` & `724` missed on strict per-seed macro expansion delta `-2,872` / `-66` out of `~306k–716k` expansions and `s724` `after_stn_solve_rate = 0.800` vs `>= 0.85`, while `5/5` passed permuted-ID invariance `0.000` delta, full `loc_hint`+precedence `ParseSlate` grounding `0.964–0.993` En / `0.921–0.964` Nonce, `1.000` `PickupLoc` solve, and `+107,627` aggregate A\* expansions saved across `721–725`)**.  
 **Fresh seeds:** `721, 722, 723, 724, 725` (5 strictly unused seeds, disjoint from dev smoke `520`, Phases A–F `546–705`, Step L1 `706–710`, Step G.1 `711–715`, and historical Step G.2 `716–720`). Zero hyperparameter, architecture, or threshold changes permitted after running `721–725`.  
 **Historical artifacts:** Frozen historical contracts and reports (`706–720`) remain strictly untouched per repository policy.
 
@@ -80,6 +80,52 @@ All tracks require global determinism bar **`DET_G2V2`: `bit_exact == True`** (r
 
 ---
 
-## 4. Results (Pending Clean-Tree Confirmation Execution on Fresh Seeds `721–725`)
+## 4. Results (Executed 2026-12-01, Fresh Seeds `721–725`, Revision `11e4835`)
 
-*To be populated strictly after committing a clean working tree (`git.dirty == false`) and executing `experiments/phase_g2_v2_contract.py --mode confirm --workers 5 --dev-smoke-wall-s 80.1525 --dev-smoke-cpu-s 80.0878`.*
+- **Verdicts:** **`DET_G2V2 = PASS` (`bit_exact = True`)**, **`G2v2b = CONFIRMED` (`5/5`)**, **`G2v2c = CONFIRMED` (`5/5`)**, **`G2v2d = CONFIRMED` (`5/5`)** | **`G2v2a = REJECTED` (`3/5`; `721`, `723`, `725` PASS; `722`, `724` MISS — recorded honestly without re-running `721–725`)**.
+- **Provenance & hashes:**
+  - Code revision: `11e48352ef0c1bdc7619d6d708f91e239fd0445e` (working tree was clean at launch; note that `_git_meta()` inside `phase_g2_v2_contract.py` was called *after* writing the untracked `.json.gz` artifact, causing `git.dirty: true` in `-runtime.json` — recorded transparently as a runner-ordering bug to fix in future contracts by capturing git status before output writes).
+  - Scientific JSON SHA-256: `8f4e322e8f6b8c17b6aca4c08d673ee8b0dde6842ef9a2df26738f27774c6f11`
+  - Artifacts: [phase-g2-v2-contract.json.gz](../reports/phase-g2-v2-contract.json.gz) and [phase-g2-v2-contract-runtime.json](../reports/phase-g2-v2-contract-runtime.json).
+- **Computation:** **`82.50 s` wall** (`5` single-thread CPU workers, **`238.15 s` aggregate worker CPU**, `38.91 s` bit-exact replay on `seed = 721`, `max_worker_peak_rss = 370.95 MiB`, `peak_cuda_bytes: null` — CPU-only; prior dev-smoke selection cost on `seed = 520` recorded in `-runtime.json`: `80.15 s` wall / `80.09 s` CPU).
+- **Separated peripheral vs. active-only plastic footprint (`5/5` seeds, idle `UnifiedCoreV0` excluded):**
+  - Frozen peripheral `spacy-en-sm-syntax` (`MIT`, `clear`, `ner` disabled, `vectors_shape = [0, 0]`): `1,650,300` frozen params, `9,075,464 B` (`9.08 MB`) disk, `0` stored vectors.
+  - Stage 1 `LanguageRealizerV1`: `0` neural params, `96 B` `CoreLanguageBridge`.
+  - Active plastic modules: **`21,000–24,044 B` (`21.0–24.0 KB`)** (`ParseSlateActionGrounder`: `18.2–21.1 KB`, `0` English strings; `InducedGridMechanics` + `PD.Gate1SkillCompiler`: `1.31–1.37 KB`; `RuleFreeAlchemyAgent` + `PD.Gate1SkillCompiler`: `1.36–1.53 KB`).
+
+### 4.1 Per-Seed Breakdown (`721–725`)
+
+| Seed | `G2v2a` Full Parse (En/No) · AST / Raw / Nonce / Grd · Perm-ID (Id/Scr) · `AfterInstr` STN/Topo/No · `Gate1` (`p`/`h`/`Δexp`) | `G2v2b` Ask (Amb/Unamb) · Amb vs Guess · Net vs AlwaysAsk · RT/CorrRej | `G2v2c` Official `SymbolicAlchemy` Agent / ExactOracle (Ratio) · ETP / Pass / Rand · AltRew Ratio · `Gate1` | `G2v2d` Active Plastic | Wall |
+|---:|---|---|---|---|---:|
+| `721` | `0.979/0.943` · `0.914 / 0.914 / 0.914 / 0.321` · `0.967/0.967` · `0.93/0.93/0.27` · `67p/205h/+1,887` | `1.00/0.00` · `1.000 vs 0.562` · `0.975 vs 0.950` · `1.00/1.00` | `265.9 / 306.2` (`0.868`) · `175.8 / 66.0 / 149.7` · `0.888` · `1.98p/1.88h` | `23.9 KB` | `39.9 s` |
+| `722` | `0.993/0.964` · `0.886 / 0.886 / 0.871 / 0.279` · `0.867/0.867` · `0.93/0.93/0.20` · `74p/207h/-2,872` (**MISS**) | `1.00/0.00` · `1.000 vs 0.562` · `0.975 vs 0.950` · `1.00/1.00` | `233.6 / 273.6` (`0.854`) · `154.4 / 66.9 / 137.2` · `0.865` · `1.82p/1.43h` | `21.1 KB` | `43.5 s` |
+| `723` | `0.986/0.943` · `0.950 / 0.950 / 0.936 / 0.314` · `0.967/0.967` · `0.93/0.93/0.40` · `76p/174h/+98,835` | `1.00/0.00` · `1.000 vs 0.375` · `0.975 vs 0.950` · `1.00/1.00` | `258.8 / 296.6` (`0.872`) · `169.2 / 64.0 / 155.0` · `0.933` · `1.75p/1.75h` | `21.1 KB` | `36.7 s` |
+| `724` | `0.986/0.921` · `0.921 / 0.914 / 0.907 / 0.307` · `0.967/0.967` · `0.80/0.80/0.20` (**MISS**) · `73p/162h/-66` (**MISS**) | `1.00/0.00` · `1.000 vs 0.312` · `0.975 vs 0.950` · `1.00/1.00` | `247.6 / 289.9` (`0.854`) · `156.6 / 71.4 / 157.4` · `0.884` · `1.57p/1.10h` | `24.0 KB` | `39.7 s` |
+| `725` | `0.964/0.950` · `0.921 / 0.914 / 0.921 / 0.321` · `1.000/1.000` · `1.00/1.00/0.27` · `70p/164h/+9,843` | `1.00/0.00` · `1.000 vs 0.312` · `0.975 vs 0.950` · `1.00/1.00` | `266.9 / 304.1` (`0.878`) · `180.1 / 70.4 / 165.0` · `0.857` · `1.95p/1.38h` | `21.0 KB` | `39.8 s` |
+
+### 4.2 Aggregate Per-Level `BabyAI` Results (`721–725`, `100` Live Episodes per Level)
+
+| Official `BabyAI` Level | Full Parse (En / Nonce) | `AST` Upper | Raw English (`ParseSlate`) | No-Macros | Bijective Nonce | Greedy 1-Step |
+|---|---:|---:|---:|---:|---:|---:|
+| `BabyAI-GoToLocal-v0` (`8×8`) | `1.000 / 1.000` | `1.000` | `1.000` | `1.000` | `1.000` | `0.730` |
+| `BabyAI-PickupLoc-v0` (`8×8`, with `loc_hint`) | `1.000 / 0.940` | `1.000` | `1.000` | `1.000` | `0.950` | `0.750` |
+| `BabyAI-Open-v0` (`22×22`, 9 rooms) | `1.000 / 1.000` | `0.940` | `0.940` | `0.940` | `0.940` | `0.400` |
+| `BabyAI-Unlock-v0` (`22×22`, induced key-door rule) | `1.000 / 1.000` | `0.910` | `0.910` | `0.910` | `0.910` | `0.070` |
+| `BabyAI-PutNextLocal-v0` (`8×8`, 2-object) | `0.990 / 1.000` | `1.000` | `0.990` | `0.990` | `1.000` | `0.000` |
+| `BabyAI-GoToSeq-v0` (`22×22`, sequential) | `0.960 / 0.910` | `0.910` | `0.910` | `0.910` | `0.910` | `0.090` |
+| `BabyAI-SynthSeq-v0` (`22×22`, full compositional) | `0.920 / 0.760` | `0.670` | `0.660` | `0.650` | `0.660` | `0.120` |
+
+### 4.3 Honest Diagnosis & What Step G.2-v2 Establishes
+
+1. **Zero hardcoded MiniGrid mechanics & full `ParseSlate` grounding verified (`5/5`):**
+   - `GridAffordanceLearner` discovered motor actions, passability, pickup/drop, direct door opening, and matching-color key unlocking from scratch in `586–1,392` unsupervised steps, achieving **`0.000` solve delta (`5/5`)** when all BabyAI action/object/color/state IDs were bijectively scrambled.
+   - Routing 100% through `ReadingSense v1`'s `ParseSlate` with the complete `loc_hint`+precedence signature achieved **`0.964–0.993` English / `0.921–0.964` Nonce** exact parsing (`0.000–0.007` AST gap), lifting `PickupLoc` to **`100/100` (`1.000`)** on both `AST` and `Raw English` (vs. `0.950` in G2 v1 when `loc_hint` was discarded).
+   - On consistent acyclic `AfterInstr` missions, `STN` and Kahn `toposort` agreed identically (`0.80–1.00` vs. `0.20–0.40` unordered), while `STN` additionally detected cyclic constraint inconsistency (`5/5`).
+2. **Exact root cause of the `G2v2a` `3/5` (`REJECTED`) misses on `s722` & `s724`:**
+   - **Real `Gate1SkillCompiler` expansion variance (`s722 = -2,872`, `s724 = -66`, aggregate `+107,627 = -5.08%` saved across `721–725`):** Because compiled local navigation macros match relative displacement `(rel_fwd, rel_right)` rather than exact approach side, an occasional macro hit on a multi-room `Unlock`/`SynthSeq` episode approached a door/frontier from an adjacent tile that altered subsequent exploration order (a genuine Minton utility trade-off, unlike G2 v1's no-op counter dict).
+   - **`s724` `after_stn_solve_rate = 0.800` (`12/15` vs. `>= 0.85`):** Three multi-room `GoToSeq` episodes hit the 420-step exploration budget identically for both `STN` and `toposort` (zero parsing or STN consistency error).
+3. **Honest egocentric EVOI (`G2v2b`, `5/5`) & official rule-free `SymbolicAlchemy` (`G2v2c`, `5/5`):**
+   - `G2v2b` confirmed `1.000` asking on ambiguous rooms and `0.000` on unambiguous negative-control rooms strictly from egocentric working memory (`0` grid peeking), beating both `random_guess` (`+0.44` to `+0.69`) and `always_ask` (`+0.025` net utility) with faithful grounded verbs (`go_to`, `pick_up`).
+   - `G2v2c` confirmed **`85.4%–87.8%`** of the mathematically proven exact optimal joint-allocation oracle (`233.6–266.9` vs. `273.6–306.2`) directly on DeepMind's untouched `SymbolicAlchemy` (`random_bot = 137.2–165.0`, matching Wang et al. 2021 Table 1's `145.7`), beating competent `explore_then_plan` by **`+79.2` to `+91.0` rew/ep** and generalizing to unseen `offset=2, bonus=30` reward weights at **`85.7%–93.3%`** of exact oracle with zero code changes.
+4. **Scope boundary:** Step G.2-v2 completes **Scope A + B** (`standalone_task_modules_sharing_parseslate_stn_evoi_gate1_primitives`, `21–24 KB` active plastic state + `9.08 MB` frozen peripheral). **Scope C** (running one single retained `UnifiedCoreV0` instance across L1, G1, and G2 under a single cumulative budget) remains the next architectural milestone before Step G.3 (`ARC-AGI`).
+5. **Next unused confirmation seed:** **`726`**.
