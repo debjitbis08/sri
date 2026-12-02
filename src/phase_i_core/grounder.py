@@ -191,9 +191,11 @@ class CrossSituationalPromptGrounder:
                     nd[p] = nd.get(p, 0) + 1
         else:
             # Failed on identical-attribute spatial twin -> contrastive negative egocentric direction!
+            # Guard until total_terminals >= 2 so ubiquitous verb tokens ("pick", "up", "the")
+            # are filtered by frequency (> 0.65) before accumulating direction vectors.
             u_ego = self._ego_unit_vec(scope, target_entity, slot)
-            if u_ego is not None:
-                n_term = max(1, tbl.total_terminals)
+            if u_ego is not None and tbl.total_terminals >= 2:
+                n_term = tbl.total_terminals
                 for tk in set(ctoks):
                     tot_tk = tbl.tok_total.get(tk, 0)
                     if tot_tk / float(n_term) > 0.65:

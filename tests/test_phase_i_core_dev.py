@@ -462,9 +462,9 @@ class TestPhaseICoreDev(unittest.TestCase):
         late = sum(solved[5:]) / 5.0
         self.assertGreaterEqual(late, 0.80, f"DevGraphCraft late={late:.2f} eps={solved}")
         self.assertGreater(ag.explorer.stats["prep_prefixes_planned"], 0)
-        # Strictly only the 3 declared §2.3 V1 combinators, and drop never gets WitnessAttrMatch!
+        # Strictly only the 4 declared V1 combinators, and drop never gets WitnessAttrMatch!
         for psp in ag.concepts.specs.values():
-            self.assertIn(psp.kind, ("ComposeRel", "WitnessAttrMatch", "NegatedRoleNeighbor"))
+            self.assertIn(psp.kind, ("ComposeRel", "WitnessAttrMatch", "NegatedRoleNeighbor", "ExistsAttachedWithTag"))
         for sl in ag.substrate.slots.values():
             if sl.effect_kind == "struct_edge":
                 for ps in sl.required_pred_slots:
@@ -878,6 +878,257 @@ class TestPhaseICoreDev(unittest.TestCase):
                     break
             p_solved.append(1 if ok else 0)
         self.assertGreaterEqual(sum(p_solved[6:]) / 6.0, 0.80, f"DevPickupPrompt late={p_solved}")
+
+    def test_19_v4_unlock_drop_deadbolt_pav_c2mlp_minton(self) -> None:
+        """Dev regression suite for all 6 Phase I.1-v4 fixes (Unlock, 0-arg drop, HiddenDeadbolt V2, PAV aux, C2 MLP, Minton)."""
+        from src.phase_i_core.substrate import HyperoctahedralBelief
+        from experiments.phase_i_curricula import StageSpec, build_c2_stages
+
+        # 1. PAV isotonic 1D auxiliary readout: exact R^2 >= 0.99 on nonlinear {-3, -1, +1, +15}
+        hb = HyperoctahedralBelief(dim=3)
+        for xv, yv in ((-1.0, -3.0), (-0.333, -1.0), (0.333, 1.0), (1.0, 15.0), (-0.333, -1.0), (1.0, 15.0)):
+            hb.observe_reward(np.array([xv, 0.0, 0.0]), yv, aux_val=xv)
+        self.assertGreaterEqual(hb.aux_r2, 0.99, f"PAV aux_r2={hb.aux_r2}")
+        p15, r2_15 = hb.predict_aux_reward(1.0)
+        self.assertGreaterEqual(p15, 14.0)
+        self.assertGreaterEqual(r2_15, 0.99)
+        p_neg, _ = hb.predict_aux_reward(-1.0)
+        self.assertLessEqual(p_neg, -2.0)
+
+        # 2. Dev Unlock (`disc_eq` door goal on shared ch2, cold start without WitnessAttrMatch!)
+        dirs = ((1, 0), (0, 1), (-1, 0), (0, -1))
+
+        class _DevUnlockWorld:
+            def __init__(self, *, deadbolt: bool = False) -> None:
+                self.deadbolt = deadbolt
+
+            def reset(self, ep_seed: int) -> RelState:
+                rng = random.Random(ep_seed)
+                self.agent_pos = (1, 2)
+                self.agent_dir = rng.randrange(4)
+                self.key_pos: tuple[int, int] | None = rng.choice([(0, 1), (0, 3), (1, 0), (1, 3)])
+                self.door_pos = (3, 2)
+                self.door_state = 2
+                self.held = False
+                self.latched = self.deadbolt
+                return self._state()
+
+            def _state(self) -> RelState:
+                vis_d = 1 if (self.deadbolt and self.door_state == 2) else self.door_state
+                disc = {
+                    0: {0: 10, 1: 0, 2: self.agent_dir},
+                    1: {0: 5, 1: 2, 2: 0},
+                    2: {0: 4, 1: 2, 2: vis_d},
+                }
+                cont: dict[int, dict[int, tuple[float, ...]]] = {
+                    0: {0: (float(self.agent_pos[0]), float(self.agent_pos[1]))},
+                    2: {0: (float(self.door_pos[0]), float(self.door_pos[1]))},
+                }
+                ents: tuple[int, ...] = (0, 1, 2)
+                if self.deadbolt:
+                    disc[3] = {0: 11, 1: 2, 2: 0}
+                    cont[3] = {0: (0.0, 0.0)}
+                    ents = (0, 1, 2, 3)
+                edges = set()
+                if self.key_pos is not None:
+                    cont[1] = {0: (float(self.key_pos[0]), float(self.key_pos[1]))}
+                else:
+                    edges.add((0, 0, 1))
+                n_acts = 7 if self.deadbolt else 6
+                done = self.door_state == 0
+                return RelState(
+                    entities=ents,
+                    disc_attrs=disc,
+                    cont_attrs=cont,
+                    edges=frozenset(edges),
+                    coord_fibers=(0,),
+                    focal_entities=(0,),
+                    available_actions=tuple(ActionCall(i) for i in range(n_acts)),
+                    goal=(GoalLiteral("disc_eq", 2, 2, 0),),
+                    goal_satisfied=done,
+                )
+
+            def step(self, a: ActionCall) -> tuple[RelState, float, bool]:
+                dx, dy = dirs[self.agent_dir]
+                fp = (self.agent_pos[0] + dx, self.agent_pos[1] + dy)
+                sw_pos = (0, 0) if self.deadbolt else (-9, -9)
+                if a.act_id == 0:
+                    self.agent_dir = (self.agent_dir - 1) % 4
+                elif a.act_id == 1:
+                    self.agent_dir = (self.agent_dir + 1) % 4
+                elif a.act_id == 2:
+                    if 0 <= fp[0] < 5 and 0 <= fp[1] < 5 and fp != self.door_pos and fp != self.key_pos and fp != sw_pos:
+                        self.agent_pos = fp
+                elif a.act_id == 3 and fp == self.key_pos and not self.held:
+                    self.key_pos = None
+                    self.held = True
+                elif a.act_id == 4 and self.held and 0 <= fp[0] < 5 and 0 <= fp[1] < 5 and fp != self.door_pos and fp != sw_pos:
+                    self.key_pos = fp
+                    self.held = False
+                elif a.act_id == 6 and self.deadbolt and fp == sw_pos:
+                    self.latched = False
+                elif a.act_id == 5 and fp == self.door_pos and self.held and not self.latched:
+                    self.door_state = 0
+                done = self.door_state == 0
+                return self._state(), (1.0 if done else 0.0), done
+
+        ag_u = PhaseICoreAgent(PhaseICoreConfig(seed=52))
+        wu = _DevUnlockWorld(deadbolt=False)
+        u_solved = []
+        for ep in range(10):
+            ag_u.episode_reset()
+            s = wu.reset(520 + ep)
+            ok = False
+            for step in range(45):
+                a = ag_u.select_action(s, remaining_steps=45 - step)
+                ns, r, d = wu.step(a)
+                ag_u.observe(s, a, ns, reward=r, done=d)
+                s = ns
+                if d:
+                    ok = r > 0
+                    break
+            u_solved.append(1 if ok else 0)
+        self.assertGreaterEqual(sum(u_solved[5:]) / 5.0, 0.80, f"DevUnlock late={u_solved}")
+        self.assertLessEqual(ag_u.collect_stats()["p50_latency_ms"], 8.0)
+
+        # 3. Dev HiddenDeadbolt: V2 continual agent (with transferred WitnessAttrMatch from Unlock) solves; V2=False collapses!
+        wd = _DevUnlockWorld(deadbolt=True)
+        d_solved_v2 = []
+        for ep in range(10):
+            ag_u.episode_reset()
+            s = wd.reset(620 + ep)
+            ok = False
+            for step in range(45):
+                a = ag_u.select_action(s, remaining_steps=45 - step)
+                ns, r, d = wd.step(a)
+                ag_u.observe(s, a, ns, reward=r, done=d)
+                s = ns
+                if d:
+                    ok = r > 0
+                    break
+            d_solved_v2.append(1 if ok else 0)
+        self.assertGreaterEqual(sum(d_solved_v2[5:]) / 5.0, 0.80, f"DevHiddenDeadbolt V2 late={d_solved_v2}")
+
+        ag_nov2 = PhaseICoreAgent(PhaseICoreConfig(seed=52, enable_v2_latents=False))
+        d_solved_nov2 = []
+        for ep in range(10):
+            ag_nov2.episode_reset()
+            s = wd.reset(620 + ep)
+            ok = False
+            for step in range(45):
+                a = ag_nov2.select_action(s, remaining_steps=45 - step)
+                ns, r, d = wd.step(a)
+                ag_nov2.observe(s, a, ns, reward=r, done=d)
+                s = ns
+                if d:
+                    ok = r > 0
+                    break
+            d_solved_nov2.append(1 if ok else 0)
+        self.assertLessEqual(sum(d_solved_nov2[5:]) / 5.0, 0.40, f"DevHiddenDeadbolt no_v2 should fail={d_solved_nov2}")
+
+        # 4. 0-arg drop recovery when starting episode holding a wrong distractor item!
+        class _DevDropSwapWorld:
+            def reset(self, ep_seed: int) -> RelState:
+                self.agent_pos = (2, 2)
+                self.agent_dir = 0
+                self.items: dict[int, tuple[int, int] | None] = {1: None, 2: (4, 2)}  # holding 1, goal is 2!
+                self.held: int | None = 1
+                return self._state()
+
+            def _state(self) -> RelState:
+                disc = {0: {0: 10, 1: 0, 2: self.agent_dir}, 1: {0: 5, 1: 0, 2: 0}, 2: {0: 6, 1: 1, 2: 0}}
+                cont: dict[int, dict[int, tuple[float, ...]]] = {0: {0: (float(self.agent_pos[0]), float(self.agent_pos[1]))}}
+                edges = set()
+                for iid, pos in self.items.items():
+                    if pos is None:
+                        edges.add((0, 0, iid))
+                    else:
+                        cont[iid] = {0: (float(pos[0]), float(pos[1]))}
+                done = self.held == 2
+                return RelState(
+                    entities=(0, 1, 2),
+                    disc_attrs=disc,
+                    cont_attrs=cont,
+                    edges=frozenset(edges),
+                    coord_fibers=(0,),
+                    focal_entities=(0,),
+                    available_actions=tuple(ActionCall(i) for i in range(5)),
+                    goal=(GoalLiteral("edge_present", 0, 0, 2, dst_is_entity=True),),
+                    goal_satisfied=done,
+                )
+
+            def step(self, a: ActionCall) -> tuple[RelState, float, bool]:
+                dx, dy = dirs[self.agent_dir]
+                fp = (self.agent_pos[0] + dx, self.agent_pos[1] + dy)
+                if a.act_id == 0:
+                    self.agent_dir = (self.agent_dir - 1) % 4
+                elif a.act_id == 1:
+                    self.agent_dir = (self.agent_dir + 1) % 4
+                elif a.act_id == 2:
+                    if 0 <= fp[0] < 5 and 0 <= fp[1] < 5 and all(pos != fp for pos in self.items.values()):
+                        self.agent_pos = fp
+                elif a.act_id == 3 and self.held is None:
+                    for iid, pos in self.items.items():
+                        if pos == fp:
+                            self.items[iid] = None
+                            self.held = iid
+                            break
+                elif a.act_id == 4 and self.held is not None:
+                    if 0 <= fp[0] < 5 and 0 <= fp[1] < 5 and all(pos != fp for pos in self.items.values()):
+                        self.items[self.held] = fp
+                        self.held = None
+                done = self.held == 2
+                return self._state(), (1.0 if done else 0.0), done
+
+        ag_d = PhaseICoreAgent(PhaseICoreConfig(seed=53))
+        wds = _DevDropSwapWorld()
+        ds_solved = []
+        for ep in range(8):
+            ag_d.episode_reset()
+            s = wds.reset(ep)
+            ok = False
+            for step in range(30):
+                a = ag_d.select_action(s, remaining_steps=30 - step)
+                ns, r, d = wds.step(a)
+                ag_d.observe(s, a, ns, reward=r, done=d)
+                s = ns
+                if d:
+                    ok = r > 0
+                    break
+            ds_solved.append(1 if ok else 0)
+        self.assertGreaterEqual(sum(ds_solved[4:]) / 4.0, 0.75, f"DevDropSwap late={ds_solved}")
+        self.assertLessEqual(ag_d.collect_stats()["p50_latency_ms"], 8.0)
+
+        # 5. Real expansion-based anti-Minton check with aligned scrambler seed & episode_offset=100
+        warm_spec = StageSpec("MintonWarm", CyclicPaintWorld, 4, 20, 911, world_kwargs=(("n_shades", 6), ("min_steps", 8)))
+        eval_spec = StageSpec("MintonEval", CyclicPaintWorld, 6, 20, 911, world_kwargs=(("n_shades", 6),))
+        run_stage(ag_u, warm_spec, seed=555, episode_offset=0)
+        blob_m = ag_u.export_persistent_state()
+        ag_on = PhaseICoreAgent(PhaseICoreConfig(seed=556))
+        ag_on.import_persistent_state(blob_m)
+        ag_on.skills.enabled = True
+        ag_on.set_frozen(True)
+        e0_on = ag_on.planner.stats["total_expansions"]
+        run_stage(ag_on, eval_spec, seed=555, episode_offset=100)
+        exp_on = ag_on.planner.stats["total_expansions"] - e0_on
+        ag_off = PhaseICoreAgent(PhaseICoreConfig(seed=556))
+        ag_off.import_persistent_state(blob_m)
+        ag_off.skills.enabled = False
+        ag_off.set_frozen(True)
+        e0_off = ag_off.planner.stats["total_expansions"]
+        run_stage(ag_off, eval_spec, seed=555, episode_offset=100)
+        exp_off = ag_off.planner.stats["total_expansions"] - e0_off
+        self.assertGreater(exp_off, 0, f"Minton eval recorded 0 expansions!")
+        self.assertLessEqual(exp_on / float(exp_off), 1.10, f"Minton ratio={exp_on}/{exp_off}")
+
+        # 6. C2 simple_mlp non-refutation regression check (must solve MagneticCratePushWorld cleanly!)
+        ag_mlp = PhaseICoreAgent(PhaseICoreConfig(seed=54, core_backend="simple_mlp"))
+        c2_srcs, c2_tgt = build_c2_stages()
+        for sp in c2_srcs:
+            run_stage(ag_mlp, sp, seed=54)
+        res_c2_mlp = run_stage(ag_mlp, c2_tgt, seed=54)
+        self.assertGreaterEqual(res_c2_mlp["late_solve_rate"], 0.75, f"C2 simple_mlp late={res_c2_mlp}")
+        self.assertLessEqual(ag_mlp.collect_stats()["p50_latency_ms"], 8.0)
 
 
 if __name__ == "__main__":

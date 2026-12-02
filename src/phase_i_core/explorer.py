@@ -32,6 +32,7 @@ def _mk_sim() -> _SimState:
     return _SimState()
 from .role_aligner import (
     OP_ROLE_ATTACH_ADD,
+    OP_ROLE_ATTACH_DEL,
     OP_ROLE_EGO_TURN,
     OP_ROLE_REMOTE_MUTATOR,
     OP_ROLE_STATE_TOGGLE,
@@ -70,16 +71,19 @@ class ResidualAndRoleExplorer:
 
         # Per-scope counts & episodic exploration state
         self._scope_act_probes: dict[tuple[int, int], int] = {}
-        self._scope_target_probes: dict[tuple[int, int, tuple[tuple[int, int], ...]], int] = {}
+        self._scope_target_probes: dict[tuple[Any, ...], int] = {}
         self._ep_tried_local: set[tuple[int, ActionCall]] = set()
         self._ep_last_failed_at_sig: dict[int, ActionCall] = {}
         self._ep_retried_pairs: set[tuple[int, ActionCall, ActionCall]] = set()
         self._ep_probed_tokens: set[tuple[int, tuple[tuple[int, int], ...]]] = set()
-        self._ep_token_stone_tries: dict[tuple[int, tuple[tuple[int, int], ...]], set[tuple[int, ...]]] = {}
+        self._ep_token_stone_tries: dict[tuple[int, tuple[tuple[int, int], ...]], set[tuple[float, ...]]] = {}
         self._ep_probed_reward_act: bool = False
         self._ep_cal_turns: int = 0
+        self._ep_unk_probed_ents: set[tuple[int, int]] = set()
+        self._ep_last_unk_la: int = -1
+        self._ep_probed_after_unk: set[tuple[int, int]] = set()
         self._active_experiment: deque[ActionCall] = deque()
-        self._graph_probed_combos: set[tuple[int, int, int, tuple[tuple[int, int], ...], tuple[tuple[int, int], ...] | None]] = set()
+        self._graph_probed_counts: dict[tuple[int, int, int, tuple[tuple[int, int], ...], tuple[tuple[int, int], ...] | None], int] = {}
 
         self.stats: dict[str, int] = {
             "explore_calls": 0,
@@ -97,6 +101,9 @@ class ResidualAndRoleExplorer:
         self._ep_token_stone_tries.clear()
         self._ep_probed_reward_act = False
         self._ep_cal_turns = 0
+        self._ep_unk_probed_ents.clear()
+        self._ep_last_unk_la = -1
+        self._ep_probed_after_unk.clear()
         self._active_experiment.clear()
 
     def local_state_sig(self, slot: BeliefSlotState) -> int:
@@ -107,7 +114,28 @@ class ResidualAndRoleExplorer:
             if v is not None:
                 fpos = tuple(int(round(float(x))) for x in v)
         fdisc = tuple(sorted(slot.disc.get(focal, {}).items())) if focal >= 0 else ()
-        return hash((slot.scope_id, fpos, fdisc, len(slot.base_edges)))
+        return hash((slot.scope_id, fpos, fdisc, len(slot.base_edges), tuple(sorted(self._ep_unk_probed_ents))))
+
+    def _current_held_sig_any(self, slot: BeliefSlotState, scope: StreamSymbolTable) -> tuple[tuple[int, int], ...] | None:
+        """Return local discrete signature of currently held entity (base-edge OR spatial pres_del attachment)."""
+        if not slot.focal_entities:
+            return None
+        focal = slot.focal_entities[0]
+        r_loc = self._find_graph_loc_rel(slot, scope) if not slot.coord_fibers else None
+        for lr in self.substrate.role_aligner.get_attachment_rels(scope):
+            rr = scope.raw_rel_for_local(lr)
+            if rr is None or rr < 0 or rr == r_loc:
+                continue
+            for s, r, d in slot.base_edges:
+                if s == focal and r == rr and d != focal:
+                    return self.substrate.entity_local_sig(slot, scope, d)
+        if slot.coord_fibers:
+            cf0 = slot.coord_fibers[0]
+            focal_set = set(slot.focal_entities)
+            for e in slot.entities:
+                if e not in focal_set and slot.pres.get(e, {}).get(cf0, 1.0) < 0.5:
+                    return self.substrate.entity_local_sig(slot, scope, e)
+        return None
 
     def record_outcome(
         self,
@@ -169,7 +197,8 @@ class ResidualAndRoleExplorer:
                 # Record non-spatial graph probe with target state sig & currently held attachment sig
                 held_sig = self._current_held_sig(prev_slot, scope)
                 tgt_sig = self.substrate.entity_local_sig(prev_slot, scope, int(action.args[0]))
-                self._graph_probed_combos.add((scope.scope_id, la, int(action.args[0]), tgt_sig, held_sig))
+                gk = (scope.scope_id, la, int(action.args[0]), tgt_sig, held_sig)
+                self._graph_probed_counts[gk] = self._graph_probed_counts.get(gk, 0) + 1
             u, v = self.substrate.resolve_uv_for_action(prev_slot, scope, action)
             if v is None and not action.args and prev_slot.coord_fibers:
                 # For 4-dir non-oriented grids, resolve v via the action's learned translation delta!
@@ -180,8 +209,20 @@ class ResidualAndRoleExplorer:
                             break
             if v is not None:
                 vsig = self.substrate.entity_local_sig(prev_slot, scope, v)
-                k = (scope.scope_id, la, vsig)
+                held_sig_s = self._current_held_sig_any(prev_slot, scope)
+                k = (scope.scope_id, la, vsig, held_sig_s)
                 self._scope_target_probes[k] = self._scope_target_probes.get(k, 0) + 1
+                a_role = self.substrate.role_aligner.get_op_role_name(scope, action.act_id)
+                if a_role in (OP_ROLE_UNKNOWN, OP_ROLE_REMOTE_MUTATOR) and w_change < 0.5:
+                    pair_u = (la, int(v))
+                    if pair_u not in self._ep_unk_probed_ents:
+                        self._ep_unk_probed_ents.add(pair_u)
+                        self._ep_last_unk_la = la
+                        self._ep_probed_after_unk.clear()
+                    else:
+                        self._ep_probed_after_unk.add(pair_u)
+                elif bool(self._ep_unk_probed_ents):
+                    self._ep_probed_after_unk.add((la, int(v)))
         if surprise > 0.5:
             self._active_experiment.clear()
 
@@ -338,12 +379,14 @@ class ResidualAndRoleExplorer:
             return None
         focal = slot.focal_entities[0]
         # 1. Prefer a relation with a learned `edge_move` mode (adds & deletes same rel on focal)
+        #    ONLY if non-focal entities also participate in `rr` (distinguishes room location `at`
+        #    from focal-only swap-attachment `holding` in single-room worlds like D1_GraphCatalyst!).
         for sl in self.substrate.slots.values():
             if sl.scope_id == scope.scope_id and sl.effect_kind == "struct_edge":
                 shared = set(sl.add_rels_local) & set(sl.del_rels_local)
                 if shared:
                     rr = scope.raw_rel_for_local(next(iter(shared)))
-                    if rr is not None:
+                    if rr is not None and any(s != focal and er == rr for s, er, _d in slot.base_edges):
                         return rr
         # 2. Fallback: base relation `(focal, r, node)` where other entities also link to nodes via `r`
         focal_rels = {r for s, r, _d in slot.base_edges if s == focal}
@@ -806,6 +849,7 @@ class ResidualAndRoleExplorer:
                         goal_ents = list(cutset_b)
             if goal_ents:
                 g_ent = goal_ents[0]
+                held_sig_cur = self._current_held_sig_any(slot, scope)
                 has_witness_pred = any(
                     ps_sp.kind == "WitnessAttrMatch" and scope.scope_id in ps_sp.scope_bindings
                     for ps_sp in self.planner.concepts.specs.values()
@@ -828,7 +872,8 @@ class ResidualAndRoleExplorer:
                             self._active_experiment.extend(seq[1:])
                             return seq[0]
                 elif has_active_witness or (not has_witness_pred):
-                    # Probe unexplored STATE_TOGGLE / UNKNOWN interactive actions on `g_ent`!
+                    # Probe unexplored STATE_TOGGLE / UNKNOWN interactive actions on `g_ent`,
+                    # conditioned on `held_sig_cur` (so holding a key unlocks fresh probes on a locked door!)
                     toggle_cands = [
                         a for a in avail
                         if (not a.args)
@@ -836,14 +881,59 @@ class ResidualAndRoleExplorer:
                         in (OP_ROLE_STATE_TOGGLE, OP_ROLE_REMOTE_MUTATOR, OP_ROLE_UNKNOWN)
                     ]
                     g_sig = self.substrate.entity_local_sig(slot, scope, g_ent)
+                    # After probing an UNKNOWN/REMOTE action on ANY entity in this episode (e.g. silent unlatch
+                    # on the door or a remote deadbolt switch), prioritize re-probing STATE_TOGGLE (or another
+                    # distinct UNKNOWN candidate) on `g_ent` once to close the `fail -> do(set) -> succeed` loop!
+                    has_remote_unk = any(eid != int(g_ent) for _la_u, eid in self._ep_unk_probed_ents)
+                    if bool(self._ep_unk_probed_ents):
+                        toggle_cands.sort(
+                            key=lambda a: (
+                                0 if self.substrate.role_aligner.get_op_role_name(scope, a.act_id) == OP_ROLE_STATE_TOGGLE else 1,
+                                0 if scope.act_to_local.get(int(a.act_id), -1) != self._ep_last_unk_la else 1,
+                            )
+                        )
                     for a in toggle_cands:
                         la = scope.act_to_local.get(int(a.act_id), -1)
-                        if self._scope_target_probes.get((scope.scope_id, la, g_sig), 0) < 2:
+                        allow_post_unk = (
+                            has_remote_unk
+                            and (la, int(g_ent)) not in self._ep_probed_after_unk
+                            and (
+                                self.substrate.role_aligner.get_op_role_name(scope, a.act_id) == OP_ROLE_STATE_TOGGLE
+                                or la != self._ep_last_unk_la
+                            )
+                        )
+                        if allow_post_unk or self._scope_target_probes.get((scope.scope_id, la, g_sig, held_sig_cur), 0) < 2:
                             seq = self._plan_prep_to_entity(slot, scope, g_ent, a)
                             if seq and (cur_sig, seq[0]) not in self._ep_tried_local:
                                 self.stats["residual_probes"] += 1
                                 self._active_experiment.extend(seq[1:])
                                 return seq[0]
+                    # If empty-handed probes on `g_ent` already ran without unlocking it and no WitnessAttrMatch
+                    # exists yet, proactively acquire a rare unheld item (preferring shared static tag with `g_ent`!)
+                    # so the next step tests `toggle` on `g_ent` WHILE holding a witness!
+                    if (not has_witness_pred) and held_sig_cur is None:
+                        attach_acts = [
+                            a for a in avail
+                            if (not a.args)
+                            and self.substrate.role_aligner.get_op_role_name(scope, a.act_id)
+                            in (OP_ROLE_ATTACH_ADD, OP_ROLE_UNKNOWN)
+                        ]
+                        attach_acts.sort(
+                            key=lambda a: 0 if self.substrate.role_aligner.get_op_role_name(scope, a.act_id) == OP_ROLE_ATTACH_ADD else 1
+                        )
+                        g_disc = slot.disc.get(g_ent, {})
+                        cand_ws = [e for e in rare_ents if e != g_ent and slot.disc.get(e, {}) != g_disc]
+                        # Prefer rare entities sharing at least one static attribute value with `g_ent` (e.g. color!)
+                        cand_ws.sort(
+                            key=lambda e: -sum(1 for ka, va in slot.disc.get(e, {}).items() if g_disc.get(ka) == va)
+                        )
+                        for w_c in cand_ws[:3]:
+                            for a_att in attach_acts[:2]:
+                                seq = self._plan_prep_to_entity(slot, scope, w_c, a_att)
+                                if seq and (cur_sig, seq[0]) not in self._ep_tried_local:
+                                    self.stats["residual_probes"] += 1
+                                    self._active_experiment.extend(seq[1:])
+                                    return seq[0]
 
             # 3b. Transferred `diagnostic_repair` motif fast-probing in spatial worlds (`C2` Episode 0!):
             #     If a `diagnostic_repair` motif exists from an earlier scope, probe candidate diagnostic/unknown
@@ -930,17 +1020,26 @@ class ResidualAndRoleExplorer:
             }
             if rare_ents and inter_acts:
                 best_pair = None
-                best_key: tuple[int, int] = (999, 999)
+                best_key: tuple[int, int, int] = (999, 999, 999)
                 self._rng.shuffle(rare_ents)
-                # Prioritize goal entities before non-goal rare entities (e.g. sparse walls)
+                # Prioritize goal entities on tie, but ALWAYS explore least-probed `(entity, action)` pairs
+                # (preferring UNKNOWN/REMOTE_MUTATOR actions on unprobed remote entities like switches!)
                 rare_ents.sort(key=lambda e: 0 if e in goal_ent_set else 1)
+                disc_goal_ents = {
+                    g.src for g in slot.raw_state.goal if g.kind == "disc_eq" and g.src >= 0 and g.src not in focal_set
+                }
                 for e in rare_ents[:6]:
                     esig = self.substrate.entity_local_sig(slot, scope, e)
+                    held_sig_r = self._current_held_sig_any(slot, scope)
                     is_goal_prio = 0 if e in goal_ent_set else 1
                     for a in inter_acts:
+                        a_role_c = self.substrate.role_aligner.get_op_role_name(scope, a.act_id)
+                        if e in disc_goal_ents and a_role_c in (OP_ROLE_ATTACH_ADD, OP_ROLE_ATTACH_DEL, OP_ROLE_TRANS_SINGLE):
+                            continue
                         la = scope.act_to_local.get(int(a.act_id), -1)
-                        cnt = self._scope_target_probes.get((scope.scope_id, la, esig), 0)
-                        cand_key = (is_goal_prio, cnt)
+                        cnt = self._scope_target_probes.get((scope.scope_id, la, esig, held_sig_r), 0)
+                        unk_prio = 0 if a_role_c in (OP_ROLE_UNKNOWN, OP_ROLE_REMOTE_MUTATOR) else 1
+                        cand_key = (cnt, unk_prio, is_goal_prio)
                         if cnt < 3 and cand_key < best_key:
                             best_key = cand_key
                             best_pair = (e, a)
@@ -989,41 +1088,66 @@ class ResidualAndRoleExplorer:
                     if e not in focal_set and e not in nodes_set and e not in goal_ents_g
                     and (self._entity_graph_node(slot, r_loc, e) is not None or e == held_e)
                 ]
-                # 1. If we are currently holding an item and haven't probed a goal action on `g_ent` with `held_sig`,
-                #    immediately co-locate with `g_ent` and probe it!
+                # 1. If we are currently holding an item and haven't sufficiently probed a goal action on `g_ent`
+                #    with `held_sig`, immediately co-locate with `g_ent` and probe it!
                 if goal_ents_g:
                     g_ent = goal_ents_g[0]
                     g_sig_cur = self.substrate.entity_local_sig(slot, scope, g_ent)
                     goal_acts = [a for a in avail if a.args and a.args[0] == g_ent]
+                    # Allow up to 4 probes per combo when a goal action has inseparable/under-confirmed modes
+                    # (`n_pos >= 1 and n_pos < 4` without V1) so V1 gets >= 3 positive + negative witnesses!
+                    underconf_req_sigs: set[tuple[tuple[int, int], ...]] = set()
+                    has_underconf_g = False
+                    for sl_g in self.substrate.slots.values():
+                        if (
+                            sl_g.scope_id == scope.scope_id
+                            and sl_g.effect_kind == "disc_overwrite"
+                            and sl_g.n_pos >= 1
+                            and sl_g.n_pos < 4
+                            and not sl_g.required_pred_slots
+                        ):
+                            has_underconf_g = True
+                            underconf_req_sigs.update(sl_g.req_held_sigs)
+                    g_cap = 4 if has_underconf_g else 1
                     if goal_acts and held_e is not None:
                         for ga in goal_acts:
                             la_g = scope.act_to_local.get(int(ga.act_id), -1)
-                            if (scope.scope_id, la_g, g_ent, g_sig_cur, held_sig) not in self._graph_probed_combos:
+                            if self._graph_probed_counts.get((scope.scope_id, la_g, g_ent, g_sig_cur, held_sig), 0) < g_cap:
                                 seq = self._plan_graph_prep_to_entity(slot, scope, g_ent, ga)
                                 if seq and (cur_sig, seq[0]) not in self._ep_tried_local:
                                     self.stats["residual_probes"] += 1
                                     self._active_experiment.extend(seq[1:])
                                     return seq[0]
-                    # 2. Otherwise acquire a distinct attachable item whose sig hasn't been probed on `g_ent` at `g_sig_cur`!
+                    # 2. Otherwise acquire a distinct attachable item whose sig STILL needs probing on `g_ent` at `g_sig_cur`!
                     if goal_acts and attachable_items:
                         ga0 = goal_acts[0]
                         la_g = scope.act_to_local.get(int(ga0.act_id), -1)
                         unprobed_items = [
                             it for it in attachable_items
-                            if (scope.scope_id, la_g, g_ent, g_sig_cur, self.substrate.entity_local_sig(slot, scope, it)) not in self._graph_probed_combos
+                            if it != held_e
+                            and self._graph_probed_counts.get((scope.scope_id, la_g, g_ent, g_sig_cur, self.substrate.entity_local_sig(slot, scope, it)), 0) < g_cap
                         ]
-                        cand_items = unprobed_items if unprobed_items else attachable_items
-                        self._rng.shuffle(cand_items)
-                        for it in cand_items:
-                            seq = self._plan_graph_prep_to_entity(slot, scope, g_ent, ga0, desired_attach_ent=it)
-                            if seq and (cur_sig, seq[0]) not in self._ep_tried_local:
-                                self.stats["residual_probes"] += 1
-                                self._active_experiment.extend(seq[1:])
-                                return seq[0]
+                        if unprobed_items:
+                            self._rng.shuffle(unprobed_items)
+                            unprobed_items.sort(
+                                key=lambda it: (
+                                    0 if self.substrate.entity_local_sig(slot, scope, it) in underconf_req_sigs else 1,
+                                    self._graph_probed_counts.get(
+                                        (scope.scope_id, la_g, g_ent, g_sig_cur, self.substrate.entity_local_sig(slot, scope, it)),
+                                        0,
+                                    ),
+                                )
+                            )
+                            for it in unprobed_items:
+                                seq = self._plan_graph_prep_to_entity(slot, scope, g_ent, ga0, desired_attach_ent=it)
+                                if seq and (cur_sig, seq[0]) not in self._ep_tried_local:
+                                    self.stats["residual_probes"] += 1
+                                    self._active_experiment.extend(seq[1:])
+                                    return seq[0]
                     # 3. Also test direct co-located goal probe (without holding anything) if not yet tried
                     for ga in goal_acts:
                         la_g = scope.act_to_local.get(int(ga.act_id), -1)
-                        if (scope.scope_id, la_g, g_ent, g_sig_cur, held_sig) not in self._graph_probed_combos:
+                        if self._graph_probed_counts.get((scope.scope_id, la_g, g_ent, g_sig_cur, held_sig), 0) < 1:
                             seq = self._plan_graph_prep_to_entity(slot, scope, g_ent, ga)
                             if seq and (cur_sig, seq[0]) not in self._ep_tried_local:
                                 self.stats["residual_probes"] += 1

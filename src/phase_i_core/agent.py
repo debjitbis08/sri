@@ -142,6 +142,7 @@ class PhaseICoreAgent:
         self._ep_episodic_updates = 0
         self._ep_deltas_for_subspace.clear()
         self._ep_noop_tabu.clear()
+        self.planner._ep_failed_ops.clear()
         self._last_belief_slot = None
 
     def _ensure_hyper_belief(self, slot: BeliefSlotState) -> HyperoctahedralBelief | None:
@@ -473,18 +474,51 @@ class PhaseICoreAgent:
                         tsig_m = self.substrate.entity_local_sig(prev_slot, scope, action.args[1])
                         self.substrate._ep_blocked_mod_verts.add((scope.scope_id, la, tsig_m, v_round))
 
-            # 5. Tabu & replanning triggers
+            # 5. Tabu, episode-persistent failed-op guard & replanning triggers
+            from .role_aligner import (
+                OP_ROLE_EGO_TURN,
+                OP_ROLE_REMOTE_MUTATOR,
+                OP_ROLE_TRANS_SINGLE,
+                OP_ROLE_UNKNOWN,
+            )
+            lat_changed = next_slot.latent_beliefs != prev_slot.latent_beliefs
             if signals.w_change < 0.5:
                 self._ep_noop_tabu.add((self.explorer.local_state_sig(prev_slot), action))
                 self._cached_plan.clear()
+                if op_role in (OP_ROLE_UNKNOWN, OP_ROLE_REMOTE_MUTATOR) or lat_changed:
+                    # Silent hidden-state probe/unlatch or V2 belief shift invalidates prior failed-op records!
+                    self.planner._ep_failed_ops.clear()
+                elif (
+                    la >= 0
+                    and v_obs is not None
+                    and op_role not in (OP_ROLE_EGO_TURN, OP_ROLE_TRANS_SINGLE)
+                ):
+                    v_sig_f = self.substrate.entity_local_sig(prev_slot, scope, v_obs)
+                    held_sig_f = self.explorer._current_held_sig_any(prev_slot, scope)
+                    co_loc_f = True
+                    if not prev_slot.coord_fibers and u_obs >= 0:
+                        r_loc_f = self.explorer._find_graph_loc_rel(prev_slot, scope)
+                        if r_loc_f is not None:
+                            u_n = {d for s, r, d in prev_slot.base_edges if s == u_obs and r == r_loc_f}
+                            v_n = {d for s, r, d in prev_slot.base_edges if s == v_obs and r == r_loc_f} | {v_obs}
+                            co_loc_f = bool(u_n & v_n)
+                    self.planner._ep_failed_ops.add((scope.scope_id, la, v_sig_f, held_sig_f, co_loc_f))
             else:
                 self._ep_noop_tabu.clear()
+                if lat_changed:
+                    self.planner._ep_failed_ops.clear()
+                elif signals.assigned_mode >= 0:
+                    sl_done = self.substrate.slots.get(signals.assigned_mode)
+                    if sl_done is not None and sl_done.effect_kind == "disc_overwrite" and sl_done.target_role != "focal":
+                        # A non-focal world entity changed discrete state (e.g. switch flipped) — allow retrying gated ops!
+                        self.planner._ep_failed_ops.clear()
             if signals.s_surprise > 0.5 or signals.trial_reset:
                 self._cached_plan.clear()
                 if signals.s_surprise > 0.5:
                     self._surprises_since_consolidate += 1
             if signals.trial_reset:
                 self.explorer._active_experiment.clear()
+                self.planner._ep_failed_ops.clear()
 
             if done:
                 self.grounder.observe_terminal(prev_slot, next_slot, scope, reward=reward, done=done)
@@ -563,7 +597,12 @@ class PhaseICoreAgent:
 
     def _refresh_mode_replay(self, mode: Any, scope: Any) -> None:
         """Update transition_replay feature vectors `g_dyn` for `mode`'s witnesses after `V1` promotion."""
-        for w in mode.witnesses[-24:]:
+        recent_w = mode.witnesses[-24:]
+        if any(w["y"] == 1 for w in recent_w):
+            self.substrate._slot_pos_replay.get(mode.slot_id, deque()).clear()
+        if any(w["y"] == 0 for w in recent_w):
+            self.substrate._slot_neg_replay.get(mode.slot_id, deque()).clear()
+        for w in recent_w:
             u = w["u"]
             v = w["v"]
             # Re-evaluate all scope-bound V1 predicates on witness snapshot

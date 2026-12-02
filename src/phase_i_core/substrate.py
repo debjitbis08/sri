@@ -502,9 +502,9 @@ class HyperoctahedralBelief:
         self.episodes_seen = 0
         self._persistent_samples: list[tuple[np.ndarray, float]] = []
 
-        # Optional general linear reward readout on a 1D auxiliary scalar fiber (calibrated online via R^2 >= 0.80)
-        self.aux_slope = 0.0
-        self.aux_intercept = 0.0
+        # Optional general monotone/piecewise-linear reward readout on a 1D auxiliary scalar fiber
+        # (PAV isotonic regression, calibrated online via R^2 >= 0.80 — zero domain constants!)
+        self.aux_knots: list[tuple[float, float]] = []
         self.aux_r2 = 0.0
         self.aux_obs_count = 0
         self._aux_samples: list[tuple[float, float]] = []
@@ -571,33 +571,106 @@ class HyperoctahedralBelief:
             self._recompute_posterior()
 
     def predict_aux_reward(self, aux_val: float) -> tuple[float, float]:
-        """Return `(predicted_reward, r2)` from calibrated 1D auxiliary scalar fiber (if R^2 >= 0.80)."""
-        if self.aux_obs_count < 4 or self.aux_r2 < 0.80:
+        """Return `(predicted_reward, r2)` via piecewise-linear interpolation on PAV isotonic knots (if R^2 >= 0.80)."""
+        if self.aux_obs_count < 4 or self.aux_r2 < 0.80 or len(self.aux_knots) < 2:
             return 0.0, 0.0
-        return float(self.aux_slope * float(aux_val) + self.aux_intercept), float(self.aux_r2)
+        x = float(aux_val)
+        knots = self.aux_knots
+        if x <= knots[0][0]:
+            return float(knots[0][1]), float(self.aux_r2)
+        if x >= knots[-1][0]:
+            return float(knots[-1][1]), float(self.aux_r2)
+        for i in range(len(knots) - 1):
+            x0, y0 = knots[i]
+            x1, y1 = knots[i + 1]
+            if x0 <= x <= x1:
+                if abs(x1 - x0) < 1e-8:
+                    return float(0.5 * (y0 + y1)), float(self.aux_r2)
+                t = (x - x0) / (x1 - x0)
+                return float(y0 + t * (y1 - y0)), float(self.aux_r2)
+        return float(knots[-1][1]), float(self.aux_r2)
+
+    @staticmethod
+    def _pav_isotonic(xs: list[float], ys: list[float], ws: list[float], *, increasing: bool = True) -> list[tuple[float, float]]:
+        """Weighted Pool-Adjacent-Violators isotonic regression returning monotone `(x_knot, y_hat)` pairs."""
+        # Blocks: [sum_wy, sum_w, indices]
+        blocks: list[list[Any]] = []
+        sign = 1.0 if increasing else -1.0
+        for idx, (y_i, w_i) in enumerate(zip(ys, ws)):
+            blocks.append([sign * y_i * w_i, w_i, [idx]])
+            while len(blocks) >= 2:
+                m_prev = blocks[-2][0] / max(1e-12, blocks[-2][1])
+                m_cur = blocks[-1][0] / max(1e-12, blocks[-1][1])
+                if m_prev > m_cur:
+                    b2 = blocks.pop()
+                    blocks[-1][0] += b2[0]
+                    blocks[-1][1] += b2[1]
+                    blocks[-1][2].extend(b2[2])
+                else:
+                    break
+        out: list[tuple[float, float]] = []
+        for s_wy, s_w, idxs in blocks:
+            y_val = sign * (s_wy / max(1e-12, s_w))
+            for idx in idxs:
+                out.append((xs[idx], y_val))
+        return out
 
     def _fit_aux_regression(self) -> None:
         if len(self._aux_samples) < 4:
             return
-        xs = np.asarray([x for x, _ in self._aux_samples[-128:]], dtype=np.float64)
-        ys = np.asarray([y for _, y in self._aux_samples[-128:]], dtype=np.float64)
-        vx = float(np.var(xs))
-        vy = float(np.var(ys))
-        if vx < 1e-8 or vy < 1e-8:
+        recent = self._aux_samples[-128:]
+        # Bucket by quantized scalar value (0.01 resolution) to collapse exact repeated observations
+        buckets: dict[float, list[float]] = {}
+        for x_raw, y_raw in recent:
+            xb = round(float(x_raw), 2)
+            buckets.setdefault(xb, []).append(float(y_raw))
+        if len(buckets) < 2:
             self.aux_r2 = 0.0
+            self.aux_knots = []
             return
-        mx = float(np.mean(xs))
-        my = float(np.mean(ys))
-        cov = float(np.mean((xs - mx) * (ys - my)))
-        slope = cov / vx
-        intercept = my - slope * mx
-        preds = slope * xs + intercept
-        ss_res = float(np.sum((ys - preds) ** 2))
-        ss_tot = float(np.sum((ys - my) ** 2))
-        r2 = max(0.0, 1.0 - ss_res / max(1e-8, ss_tot))
-        self.aux_slope = float(slope)
-        self.aux_intercept = float(intercept)
-        self.aux_r2 = float(r2)
+        xs_s = sorted(buckets.keys())
+        ys_s = [sum(buckets[x]) / float(len(buckets[x])) for x in xs_s]
+        ws_s = [float(len(buckets[x])) for x in xs_s]
+        all_y = np.asarray([y for _, y in recent], dtype=np.float64)
+        my = float(np.mean(all_y))
+        ss_tot = float(np.sum((all_y - my) ** 2))
+        if ss_tot < 1e-8:
+            self.aux_r2 = 0.0
+            self.aux_knots = []
+            return
+
+        best_r2 = 0.0
+        best_knots: list[tuple[float, float]] = []
+        for inc in (True, False):
+            knots = self._pav_isotonic(xs_s, ys_s, ws_s, increasing=inc)
+            # Compute piecewise-linear R^2 on all samples
+            k_map = {round(kx, 2): ky for kx, ky in knots}
+            ss_res = sum((y_r - k_map[round(float(x_r), 2)]) ** 2 for x_r, y_r in recent)
+            r2 = max(0.0, 1.0 - ss_res / ss_tot)
+            # Anti-overfitting guard: when every observation has a unique x (no repeated buckets yet),
+            # require at least 5 samples and strong Spearman rank monotonicity (|rho| >= 0.85)!
+            if len(buckets) == len(recent):
+                if len(recent) < 5:
+                    r2 = min(r2, 0.5)
+                else:
+                    xr = np.argsort(np.argsort([x for x, _ in recent])).astype(np.float64)
+                    yr = np.argsort(np.argsort([y for _, y in recent])).astype(np.float64)
+                    cx = xr - np.mean(xr)
+                    cy = yr - np.mean(yr)
+                    denom = math.sqrt(float(np.sum(cx * cx) * np.sum(cy * cy)))
+                    rho = abs(float(np.sum(cx * cy)) / max(1e-8, denom))
+                    if rho < 0.85:
+                        r2 = min(r2, 0.5)
+            if r2 > best_r2:
+                best_r2 = r2
+                best_knots = knots
+
+        # Cap persisted knots to <= 12 evenly spaced summary knots if continuous
+        if len(best_knots) > 12:
+            idxs = np.linspace(0, len(best_knots) - 1, 12, dtype=int)
+            best_knots = [best_knots[int(i)] for i in idxs]
+        self.aux_knots = [(round(float(kx), 4), round(float(ky), 4)) for kx, ky in best_knots]
+        self.aux_r2 = float(best_r2)
         self.aux_obs_count = len(self._aux_samples)
 
     def _refresh_bounds(self) -> None:
@@ -751,11 +824,11 @@ class HyperoctahedralBelief:
             preds = self._predict_canonical_batch(T_all)
             errs = rw - preds
             self.log_post -= (errs * errs) * inv_2s2
-        # Soft pseudo-evidence from calibrated auxiliary scalar fiber (if R^2 >= 0.80 and subspace ready!)
-        if self._ep_aux_points and self.aux_obs_count >= 4 and self.aux_r2 >= 0.80 and self._subspace_axes_fitted >= 2:
-            inv_2s2_aux = 0.5 / (2.5 * 2.5)
+        # Soft pseudo-evidence from calibrated monotone auxiliary scalar fiber (even when 1D axis fitted!)
+        if self._ep_aux_points and self.aux_obs_count >= 4 and self.aux_r2 >= 0.80 and self._subspace_axes_fitted >= 1:
+            inv_2s2_aux = 0.5 / (1.8 * 1.8)
             for p, av in self._ep_aux_points:
-                rw_hat = self.aux_slope * av + self.aux_intercept
+                rw_hat, _ = self.predict_aux_reward(av)
                 T_all = self._reflect_all(self.to_unit_coords(p))
                 preds = self._predict_canonical_batch(T_all)
                 errs = rw_hat - preds
@@ -817,7 +890,7 @@ class HyperoctahedralBelief:
 
     def top_polarity_confidence(self) -> float:
         """Permutation-invariant posterior mass on the most likely top-corner sign polarity."""
-        if self.persistent_obs_count < 3 or (not self._ep_rewards and not (self._ep_aux_points and self.aux_r2 >= 0.80 and self._subspace_axes_fitted >= 2)):
+        if self.persistent_obs_count < 3 or (not self._ep_rewards and not (self._ep_aux_points and self.aux_r2 >= 0.80 and self._subspace_axes_fitted >= 1)):
             return 0.0
         probs = np.exp(self.log_post - float(np.max(self.log_post)))
         probs /= max(1e-12, float(np.sum(probs)))
@@ -829,6 +902,8 @@ class HyperoctahedralBelief:
         if self.persistent_obs_count >= 3:
             top = np.ones((1, self.dim), dtype=np.float64)
             return float(max(1.0, self._predict_canonical_batch(top)[0]))
+        if self.aux_r2 >= 0.80 and self.aux_knots:
+            return float(max(1.0, max(ky for _, ky in self.aux_knots)))
         if self._ep_rewards:
             return float(max(1.0, max(r for _, r in self._ep_rewards)))
         return 15.0
@@ -841,8 +916,7 @@ class HyperoctahedralBelief:
             "persistent_bonus": round(float(self.persistent_bonus), 6),
             "persistent_obs_count": int(self.persistent_obs_count),
             "episodes_seen": int(self.episodes_seen),
-            "aux_slope": round(float(self.aux_slope), 6),
-            "aux_intercept": round(float(self.aux_intercept), 6),
+            "aux_knots": [[round(float(kx), 4), round(float(ky), 4)] for kx, ky in self.aux_knots],
             "aux_r2": round(float(self.aux_r2), 6),
             "aux_obs_count": int(self.aux_obs_count),
         }
@@ -855,8 +929,7 @@ class HyperoctahedralBelief:
         hb.persistent_bonus = float(d["persistent_bonus"])
         hb.persistent_obs_count = int(d["persistent_obs_count"])
         hb.episodes_seen = int(d.get("episodes_seen", 0))
-        hb.aux_slope = float(d.get("aux_slope", 0.0))
-        hb.aux_intercept = float(d.get("aux_intercept", 0.0))
+        hb.aux_knots = [(float(p[0]), float(p[1])) for p in d.get("aux_knots", ())]
         hb.aux_r2 = float(d.get("aux_r2", 0.0))
         hb.aux_obs_count = int(d.get("aux_obs_count", 0))
         return hb
@@ -1389,6 +1462,8 @@ class PhaseISubstrate:
 
         # Ephemeral per-episode blocked episodic-modifier vertices (missing cube edges / boundary faces, RAM only)
         self._ep_blocked_mod_verts: set[tuple[int, int, tuple[Any, ...], tuple[float, ...]]] = set()
+        # O(1) active mode lookup cache: (scope_id, local_act) -> sorted list[OperatorSlot]
+        self._op_modes_cache: dict[tuple[int, int], list[OperatorSlot]] = {}
 
         # Snapshot initial basis norm for telemetry
         self._init_basis_norm = self._compute_basis_vec().copy()
@@ -1441,6 +1516,7 @@ class PhaseISubstrate:
     def _invalidate_cache(self) -> None:
         self._cache_dirty = True
         self._update_ver += 1
+        self._op_modes_cache.clear()
 
     def _ensure_np_cache(self) -> dict[str, Any]:
         if not self._cache_dirty and self._np_cache:
@@ -1689,12 +1765,17 @@ class PhaseISubstrate:
         la = scope.act_to_local.get(int(raw_act))
         if la is None:
             return []
+        ckey = (scope.scope_id, la)
+        cached = self._op_modes_cache.get(ckey)
+        if cached is not None:
+            return cached
         out = [
             sl
             for sl in self.slots.values()
             if sl.kind == "operator" and sl.scope_id == scope.scope_id and sl.local_act == la and sl.effect_kind != "noop"
         ]
         out.sort(key=lambda s: (-s.n_pos, s.slot_id))
+        self._op_modes_cache[ckey] = out
         return out
 
     # -------------------------------------------------------------------------
@@ -2136,6 +2217,7 @@ class PhaseISubstrate:
                     sl.target_role = desc["target_role"]
                     sl.n_pos += 1
                     sl.ep_n_pos += 1
+                    self._op_modes_cache.pop((scope.scope_id, la), None)
                     if desc["effect_kind"] == "translation":
                         sl.translation_roles = desc["translation_roles"]
                         sl.token_sig = desc.get("token_sig")
@@ -2252,10 +2334,13 @@ class PhaseISubstrate:
                                 self.blocked_move_sigs.setdefault(scope.scope_id, set()).add(v_sig)
                         elif prev_slot.coord_fibers and prev_slot.focal_entities:
                             # Empty-front translation blocked => learned grid boundary cell!
+                            # Geometric boundary clipping is NOT translation-invariant operator inapplicability,
+                            # so record the boundary coordinate and skip poisoning `g_dyn` on empty cells (`v=None`).
                             fpos = prev_slot.z_mean.get(prev_slot.focal_entities[0], {}).get(prev_slot.coord_fibers[0])
                             if fpos is not None and float(np.linalg.norm(m.theta_mean[: len(fpos)])) > 0.25:
                                 bcell = tuple(int(round(float(fpos[k]) + float(m.theta_mean[k]))) for k in range(len(fpos)))
                                 self.blocked_empty_cells.setdefault(scope.scope_id, set()).add(bcell)
+                            continue
                     if m.effect_kind == "translation" and len(m.translation_roles) >= 2:
                         if not self._ego_matches_mode(prev_slot, scope, m):
                             continue
@@ -2263,6 +2348,19 @@ class PhaseISubstrate:
                             continue
                         # Only record negative on pushable target sigs (never walls!)
                         if m.pos_target_sigs and self.entity_local_sig(prev_slot, scope, v_m) not in m.pos_target_sigs:
+                            continue
+                    if m.effect_kind == "struct_edge" and m.add_rels_local and not m.del_rels_local and u_eval >= 0:
+                        # Pure attachment addition (`ATTACH_ADD`, e.g. gather/pickup) failing while `u_eval`
+                        # ALREADY holds a degree-1 attachment edge is a structural capacity-1 conflict (enforced
+                        # directly by `planner.py`), NOT operator inapplicability on `v_m`!
+                        already_holding = False
+                        for lr_a in m.add_rels_local:
+                            rr_a = scope.raw_rel_for_local(lr_a)
+                            if rr_a is not None and rr_a >= 0:
+                                if any(s_e == u_eval and r_e == rr_a and d_e != u_eval for s_e, r_e, d_e in prev_slot.base_edges):
+                                    already_holding = True
+                                    break
+                        if already_holding:
                             continue
                     if m.effect_kind == "disc_overwrite" and m.target_role == "focal":
                         if not self._disc_prev_matches_mode(prev_slot, scope, u_eval, m):
@@ -2560,9 +2658,29 @@ class PhaseISubstrate:
             zv_t = torch.tensor(np.stack([b[2] for b in batch], axis=0), dtype=torch.float32)
             g_t = torch.tensor(np.stack([b[3] for b in batch], axis=0), dtype=torch.float32)
             y_t = torch.tensor([b[4] for b in batch], dtype=torch.float32)
-            n_pos = max(1.0, float(y_t.sum().item()))
-            n_neg = max(1.0, float((1.0 - y_t).sum().item()))
-            w_t = torch.where(y_t > 0.5, torch.full_like(y_t, 0.5 * len(batch) / n_pos), torch.full_like(y_t, 0.5 * len(batch) / n_neg))
+            # Per-slot gentle class balancing (capped at 2.5x): avoids global batch skew where
+            # 12 deterministic turn/walk slots (neg=0) inflate a single negative on a push/toggle
+            # slot by 15-30x and crush its positive applicability score below `MIN_MODE_PROB`.
+            slot_pos_c: dict[int, int] = {}
+            slot_neg_c: dict[int, int] = {}
+            for b in batch:
+                if b[4] > 0.5:
+                    slot_pos_c[b[0]] = slot_pos_c.get(b[0], 0) + 1
+                else:
+                    slot_neg_c[b[0]] = slot_neg_c.get(b[0], 0) + 1
+            w_list: list[float] = []
+            for b in batch:
+                ps_b = slot_pos_c.get(b[0], 0)
+                ns_b = slot_neg_c.get(b[0], 0)
+                if ps_b > 0 and ns_b > 0:
+                    tot_b = float(ps_b + ns_b)
+                    if b[4] > 0.5:
+                        w_list.append(min(2.5, tot_b / (2.0 * float(ps_b))))
+                    else:
+                        w_list.append(min(2.5, tot_b / (2.0 * float(ns_b))))
+                else:
+                    w_list.append(1.0)
+            w_t = torch.tensor(w_list, dtype=torch.float32)
 
         has_davi = (not is_episodic_scope) and len(self.davi_replay) >= 4
         if has_davi:

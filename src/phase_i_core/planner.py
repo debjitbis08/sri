@@ -147,6 +147,83 @@ class UnifiedBeliefPlanner:
         self._cur_avail_mod_count: int = 0
         self._cur_adjacent_only: bool = False
         self._cur_inner_exp_rem: int = 192
+        # Episode-persistent memory of failed non-locomotor operator invocations:
+        # `(scope_id, local_act, v_sig, held_sig, co_loc)` — prevents WA* reversible-cycle retry loops
+        # while immediately allowing simulated branches that acquire a witness or mutate a V2 latent.
+        self._ep_failed_ops: set[
+            tuple[
+                int,
+                int,
+                tuple[tuple[int, int], ...] | None,
+                tuple[tuple[int, int], ...] | None,
+                bool,
+            ]
+        ] = set()
+
+    def _find_graph_loc_rel_sim(self, root: BeliefSlotState, scope: StreamSymbolTable, focal: int) -> int | None:
+        if focal < 0:
+            return None
+        for sl in self.substrate.slots.values():
+            if sl.scope_id == scope.scope_id and sl.effect_kind == "struct_edge":
+                shared = set(sl.add_rels_local) & set(sl.del_rels_local)
+                if shared:
+                    rr = scope.raw_rel_for_local(next(iter(shared)))
+                    if rr is not None and any(s != focal and er == rr for s, er, _d in root.base_edges):
+                        return rr
+        focal_rels = {r for s, r, _d in root.base_edges if s == focal}
+        for r in sorted(focal_rels):
+            if any(s != focal and er == r for s, er, _d in root.base_edges):
+                return r
+        return None
+
+    def _current_held_sig_sim(
+        self,
+        root: BeliefSlotState,
+        sim: _SimState,
+        scope: StreamSymbolTable,
+        focal: int,
+        cf0: int,
+    ) -> tuple[tuple[int, int], ...] | None:
+        if focal < 0:
+            return None
+        r_loc = self._find_graph_loc_rel_sim(root, scope, focal) if cf0 < 0 else None
+        for lr in self.substrate.role_aligner.get_attachment_rels(scope):
+            rr = scope.raw_rel_for_local(lr)
+            if rr is None or rr < 0 or rr == r_loc:
+                continue
+            for w_e in root.entities:
+                if w_e != focal and self._has_base_edge(root, sim, focal, rr, w_e):
+                    return self._entity_local_sig_sim(root, sim, scope, w_e)
+        if cf0 >= 0:
+            focal_set = set(root.focal_entities)
+            for e in root.entities:
+                if e not in focal_set and self._get_pres(root, sim, e, cf0) < 0.5:
+                    return self._entity_local_sig_sim(root, sim, scope, e)
+        return None
+
+    def _is_colocated_sim(
+        self,
+        root: BeliefSlotState,
+        sim: _SimState,
+        scope: StreamSymbolTable,
+        u: int,
+        v: int | None,
+        cf0: int,
+    ) -> bool:
+        if cf0 >= 0 or u < 0 or v is None:
+            return True
+        r_loc = self._find_graph_loc_rel_sim(root, scope, u)
+        if r_loc is None:
+            return True
+        u_nodes = {d for d in root.entities if self._has_base_edge(root, sim, u, r_loc, d)}
+        if not u_nodes:
+            return False
+        if v in u_nodes:
+            return True
+        for d in u_nodes:
+            if self._has_base_edge(root, sim, v, r_loc, d):
+                return True
+        return False
 
     def _entity_local_sig_sim(
         self,
@@ -493,6 +570,21 @@ class UnifiedBeliefPlanner:
             occ = self._entity_at_coord(root, sim, behind, exclude=v)
             return occ is None or occ == u
 
+        if kind == "ExistsAttachedWithTag":
+            al = binding["attach_local"]
+            atl = binding["attr_local"]
+            target_lv = binding["val_local"]
+            raw_a = scope.raw_attr_for_local(atl)
+            raw_r = scope.raw_rel_for_local(al)
+            if raw_a is None or raw_r is None or raw_r == VIRTUAL_PRES_ATTACH_REL:
+                return False
+            for w in root.entities:
+                if w != u and w != v and self._has_base_edge(root, sim, u, raw_r, w):
+                    rv = self._get_disc(root, sim, w, raw_a)
+                    if rv is not None and scope.val_to_local.get(atl, {}).get(int(rv), -1) == target_lv:
+                        return True
+            return False
+
         if kind == "ComposeRel":
             if v is None or "r1_raw" not in binding or "r2_raw" not in binding:
                 return False
@@ -765,6 +857,12 @@ class UnifiedBeliefPlanner:
                             zv = self._get_cont(root, sim, he, fid)
                             if zv is not None:
                                 re = hyper_belief.expected_reward(np.asarray(zv, dtype=np.float64))
+                            if _dict_get(sim.cont_ov, (he, fid)) is None and hyper_belief.top_polarity_confidence() < 0.75:
+                                aux_fids = [f for f, vf in cd.items() if f != fid and len(vf) == 1]
+                                if aux_fids:
+                                    apred, ar2 = hyper_belief.predict_aux_reward(float(cd[aux_fids[0]][0]))
+                                    if ar2 >= 0.80:
+                                        re = apred
                         rem_unharv.append(re)
                     rem_unharv.sort(reverse=True)
                     mod_budget = n_uncons_mods
@@ -821,7 +919,13 @@ class UnifiedBeliefPlanner:
                                         else:
                                             h += 4.0 + max(0.0, sum(abs(pos[k] - bpos[k]) for k in range(len(pos))) - 1.0) + d_bg
                                     else:
-                                        h += 2.0 + max(0.0, sum(abs(pos[k] - bpos[k]) for k in range(len(pos))) - 1.0) + d_bg
+                                        need_b_lat = any(
+                                            lsp.scope_id == scope.scope_id
+                                            and lsp.kind == "setter"
+                                            and self._get_lat_belief(root, sim, ls, -1) < LATENT_READY_THRESH
+                                            for ls, lsp in self.latents.specs.items()
+                                        )
+                                        h += (3.0 if need_b_lat else 2.0) + max(0.0, sum(abs(pos[k] - bpos[k]) for k in range(len(pos))) - 1.0) + d_bg
                                 else:
                                     h += d_obj + 3.0
                             elif self._cur_bfs_dist:
@@ -962,6 +1066,28 @@ class UnifiedBeliefPlanner:
                 if self.goal_satisfied_sim(root, sim, scope, (g,)):
                     continue
                 h += 1.0
+                # If focal is currently holding a WRONG item (hand full), penalize so WA* drops it first!
+                if focal >= 0 and g.src == focal and isinstance(g.target, int) and g.target >= 0:
+                    holding_wrong = False
+                    if g.key == VIRTUAL_PRES_ATTACH_REL and cf0 >= 0:
+                        for lr_a in self.substrate.role_aligner.get_attachment_rels(scope):
+                            rr_a = scope.raw_rel_for_local(lr_a)
+                            if rr_a is not None and rr_a != VIRTUAL_PRES_ATTACH_REL:
+                                if any(e_w != focal and e_w != g.target and self._has_base_edge(root, sim, focal, rr_a, e_w) for e_w in root.entities):
+                                    holding_wrong = True
+                                    break
+                        if not holding_wrong and any(
+                            e_w != focal and e_w != g.target and self._get_pres(root, sim, e_w, cf0) < 0.5
+                            for e_w in root.entities
+                        ):
+                            holding_wrong = True
+                    elif g.key >= 0:
+                        lr_g = scope.rel_to_local.get(int(g.key))
+                        if lr_g is not None and scope.rel_max_outdeg.get(lr_g, 1) <= 1:
+                            if any(e_w != focal and e_w != g.target and self._has_base_edge(root, sim, focal, int(g.key), e_w) for e_w in root.entities):
+                                holding_wrong = True
+                    if holding_wrong:
+                        h += 2.0
                 if fpos is not None and isinstance(g.target, int) and g.target >= 0:
                     tpos = self._get_coord(root, sim, g.target, cf0)
                     if tpos is not None:
@@ -1213,8 +1339,16 @@ class UnifiedBeliefPlanner:
                             if delta_d < 0 and out:
                                 break
 
-            elif sk.skill_kind == "activate_enabler_open" and goals and goals[0].kind == "disc_eq" and cf0 >= 0:
-                g_ent = goals[0].src
+            elif sk.skill_kind == "activate_enabler_open" and cf0 >= 0 and focal >= 0:
+                g_ent = -1
+                is_barrier_en = False
+                if goals and goals[0].kind == "disc_eq":
+                    g_ent = goals[0].src
+                elif active_barriers:
+                    g_ent = active_barriers[0]
+                    is_barrier_en = True
+                if g_ent < 0:
+                    continue
                 did_setter = False
                 for ls, lsp in self.latents.specs.items():
                     if lsp.scope_id != scope.scope_id or lsp.kind != "setter":
@@ -1222,6 +1356,10 @@ class UnifiedBeliefPlanner:
                     if self._get_lat_belief(root, sim, ls, -1) >= LATENT_READY_THRESH:
                         continue
                     s_ent = self._find_entity_by_sig(root, scope, lsp.setter_target_sig, exclude=g_ent)
+                    if s_ent is None and lsp.setter_target_sig is not None:
+                        # Handle same-entity setter (e.g. unlatching the barrier door itself!)
+                        if set(lsp.setter_target_sig).issubset(set(self._entity_local_sig_sim(root, sim, scope, g_ent))):
+                            s_ent = g_ent
                     set_acts = avail_by_local.get(lsp.setter_local_act, [])
                     if s_ent is not None and set_acts and not set_acts[0].args:
                         spos = self._get_coord(root, sim, s_ent, cf0)
@@ -1241,17 +1379,26 @@ class UnifiedBeliefPlanner:
                                     out.append((nsim, full_seq, float(len(full_seq)) * 0.85, sk, max(2, len(full_seq) - 1)))
                                     did_setter = True
                                     break
-                # Second leg ("AndOpen"): if setter already active, navigate adjacent-and-facing `g_ent` and apply goal op!
+                # Second leg ("AndOpen"): if setter already active, navigate adjacent-and-facing `g_ent` and apply op!
                 if not did_setter and g_ent >= 0:
                     gpos = self._get_coord(root, sim, g_ent, cf0)
-                    la_key = scope.attr_to_local.get(int(goals[0].key), -1)
-                    goal_acts = [
-                        a for calls in avail_by_local.values() for a in calls
-                        if (not a.args) and any(
-                            m.effect_kind == "disc_overwrite" and m.disc_attr_local == la_key
-                            for m in self.substrate.active_modes_for_action(scope, a.act_id)
-                        )
-                    ]
+                    if is_barrier_en:
+                        goal_acts = [
+                            a for calls in avail_by_local.values() for a in calls
+                            if (not a.args) and any(
+                                m.effect_kind == "disc_overwrite" and m.target_role != "focal"
+                                for m in self.substrate.active_modes_for_action(scope, a.act_id)
+                            )
+                        ]
+                    else:
+                        la_key = scope.attr_to_local.get(int(goals[0].key), -1)
+                        goal_acts = [
+                            a for calls in avail_by_local.values() for a in calls
+                            if (not a.args) and any(
+                                m.effect_kind == "disc_overwrite" and m.disc_attr_local == la_key
+                                for m in self.substrate.active_modes_for_action(scope, a.act_id)
+                            )
+                        ]
                     if gpos is not None and goal_acts:
                         nav_res = self._rollout_nav_macro(
                             root, sim, scope, focal, cf0, gpos, avail_by_local, base_z_cache,
@@ -1264,6 +1411,8 @@ class UnifiedBeliefPlanner:
                                     root, sim_b, scope, ga, base_z_cache, goal_coords=set(), score_cache=score_cache
                                 )
                                 for nsim, _mid, _p in pcands:
+                                    if is_barrier_en and self._entity_local_sig_sim(root, nsim, scope, g_ent) in blocked_sigs:
+                                        continue
                                     full_seq = nav_seq + [ga]
                                     self.stats["skill_macro_expansions"] += 1
                                     out.append((nsim, full_seq, float(len(full_seq)) * 0.85, sk, max(2, len(full_seq) - 1)))
@@ -1636,30 +1785,56 @@ class UnifiedBeliefPlanner:
                 if m.pos_target_sigs and self._entity_local_sig_sim(root, sim, scope, v_m) not in m.pos_target_sigs:
                     continue
             if m.effect_kind == "struct_edge":
-                if v_m is None:
-                    continue
-                if m.pres_change < 0 and cf0 >= 0 and self._get_pres(root, sim, v_m, cf0) < 0.5:
-                    continue
-                if m.pres_change < 0 and m.pos_target_sigs and v_m not in self._cur_edge_goal_targets:
-                    v_sig_se = self._entity_local_sig_sim(root, sim, scope, v_m)
-                    if v_sig_se not in m.pos_target_sigs:
-                        # Allow generalization across WitnessAttrMatch tag values (e.g. newly colored keys)
-                        # while strictly rejecting different object types (e.g. doors / walls)!
-                        w_atls: set[int] = set()
-                        for _ps, psp in self.concepts.specs.items():
-                            if psp.kind == "WitnessAttrMatch" and scope.scope_id in psp.scope_bindings:
-                                b = psp.scope_bindings[scope.scope_id]
-                                if "attr_local" in b:
-                                    w_atls.add(int(b["attr_local"]))
-                                for al_w in b.get("attr_locals", ()):
-                                    w_atls.add(int(al_w))
-                        v_stripped = tuple((la_k, lv_k) for la_k, lv_k in v_sig_se if la_k not in w_atls)
-                        pos_stripped = {
-                            tuple((la_k, lv_k) for la_k, lv_k in psg if la_k not in w_atls)
-                            for psg in m.pos_target_sigs
-                        }
-                        if v_stripped not in pos_stripped:
-                            continue
+                is_zero_arg_spatial_drop = (
+                    (not action.args)
+                    and cf0 >= 0
+                    and focal >= 0
+                    and (m.pres_change > 0 or (bool(m.del_rels_local) and not m.add_rels_local))
+                    and not any(
+                        sm.effect_kind == "struct_edge" and (sm.pres_change < 0 or bool(sm.add_rels_local))
+                        for sm in modes
+                    )
+                )
+                if is_zero_arg_spatial_drop:
+                    # 0-arg spatial drop requires an EMPTY, in-bounds front cell (`v_m is None`) AND a held item!
+                    if v_m is not None:
+                        continue
+                    fd_d = self._facing_delta_sim(root, sim, scope, focal)
+                    fp_d = self._get_coord(root, sim, focal, cf0)
+                    if fd_d is None or fp_d is None or len(fd_d) < len(fp_d):
+                        continue
+                    drop_cell = tuple(int(round(fp_d[k] + float(fd_d[k]))) for k in range(len(fp_d)))
+                    bcells_d = self.substrate.blocked_empty_cells.get(scope.scope_id)
+                    if bcells_d and drop_cell in bcells_d:
+                        continue
+                    held_found = self._find_held_entity_for_drop(root, sim, scope, focal, cf0, m)
+                    if held_found is None:
+                        continue
+                else:
+                    if v_m is None:
+                        continue
+                    if m.pres_change < 0 and cf0 >= 0 and self._get_pres(root, sim, v_m, cf0) < 0.5:
+                        continue
+                    if m.pres_change < 0 and m.pos_target_sigs and v_m not in self._cur_edge_goal_targets:
+                        v_sig_se = self._entity_local_sig_sim(root, sim, scope, v_m)
+                        if v_sig_se not in m.pos_target_sigs:
+                            # Allow generalization across WitnessAttrMatch tag values (e.g. newly colored keys)
+                            # while strictly rejecting different object types (e.g. doors / walls)!
+                            w_atls: set[int] = set()
+                            for _ps, psp in self.concepts.specs.items():
+                                if psp.kind == "WitnessAttrMatch" and scope.scope_id in psp.scope_bindings:
+                                    b = psp.scope_bindings[scope.scope_id]
+                                    if "attr_local" in b:
+                                        w_atls.add(int(b["attr_local"]))
+                                    for al_w in b.get("attr_locals", ()):
+                                        w_atls.add(int(al_w))
+                            v_stripped = tuple((la_k, lv_k) for la_k, lv_k in v_sig_se if la_k not in w_atls)
+                            pos_stripped = {
+                                tuple((la_k, lv_k) for la_k, lv_k in psg if la_k not in w_atls)
+                                for psg in m.pos_target_sigs
+                            }
+                            if v_stripped not in pos_stripped:
+                                continue
 
             # Match previous discrete value & consumed held item (if any) for disc_overwrite modes
             if m.effect_kind == "disc_overwrite":
@@ -1691,6 +1866,21 @@ class UnifiedBeliefPlanner:
                             break
                     if not held_ok:
                         continue
+
+            # Guard against episode-observed failures under the exact same `(v_sig, held_sig, co_loc)`
+            # when no V2 latent was mutated on this simulated trajectory (breaks `turn_left -> turn_right -> fail` loops).
+            if (
+                self._ep_failed_ops
+                and not sim.lat_ov
+                and m.effect_kind in ("disc_overwrite", "struct_edge")
+                and m.target_role != "focal"
+                and v_m is not None
+            ):
+                sim_v_sig = self._entity_local_sig_sim(root, sim, scope, v_m)
+                sim_held_sig = self._current_held_sig_sim(root, sim, scope, focal, cf0)
+                sim_coloc = self._is_colocated_sim(root, sim, scope, u, v_m, cf0)
+                if (scope.scope_id, la, sim_v_sig, sim_held_sig, sim_coloc) in self._ep_failed_ops:
+                    continue
 
             # Check hard V1/V2 requirements bound to this mode
             v1_ok = True
@@ -1965,51 +2155,83 @@ class UnifiedBeliefPlanner:
                             break
 
         elif m.effect_kind == "struct_edge":
-            if v_m is None:
-                return None
-            # Apply BOTH presence updates AND explicit base-edge updates independently
-            # (handles dual `edge_add + pres_del` pickup and `edge_del + pres_add` drop!).
-            if m.pres_change < 0 and cf0 >= 0:
-                if self._get_pres(root, sim, v_m, cf0) < 0.5:
+            is_zero_arg_spatial_drop = (
+                (not action.args)
+                and cf0 >= 0
+                and focal >= 0
+                and (m.pres_change > 0 or (bool(m.del_rels_local) and not m.add_rels_local))
+                and not any(
+                    sm.effect_kind == "struct_edge" and (sm.pres_change < 0 or bool(sm.add_rels_local))
+                    for sm in self.substrate.active_modes_for_action(scope, action.act_id)
+                )
+            )
+            if is_zero_arg_spatial_drop:
+                if v_m is not None:
                     return None
-                pres_ov = _dict_set(pres_ov, v_m, 0.0)
-            elif m.pres_change > 0 and cf0 >= 0:
-                if self._get_pres(root, sim, v_m, cf0) >= 0.5:
+                held_e = self._find_held_entity_for_drop(root, sim, scope, focal, cf0, m)
+                if held_e is None:
                     return None
-                pres_ov = _dict_set(pres_ov, v_m, 1.0)
-            add_set = set(m.add_rels_local)
-            del_set = set(m.del_rels_local)
-            # Functional move (same rel added & deleted on focal, e.g. graph move(node))
-            for lr in add_set & del_set:
-                rr = scope.raw_rel_for_local(lr)
-                if rr is not None and rr != VIRTUAL_PRES_ATTACH_REL:
-                    if self._has_base_edge(root, sim, focal, rr, v_m):
+                fd_d = self._facing_delta_sim(root, sim, scope, focal)
+                fp_d = self._get_coord(root, sim, focal, cf0)
+                if fd_d is None or fp_d is None or len(fd_d) < len(fp_d):
+                    return None
+                drop_cell = tuple(int(round(fp_d[k] + float(fd_d[k]))) for k in range(len(fp_d)))
+                bcells_d = self.substrate.blocked_empty_cells.get(scope.scope_id)
+                if bcells_d and drop_cell in bcells_d:
+                    return None
+                coord_ov = _dict_set(coord_ov, held_e, drop_cell)
+                pres_ov = _dict_set(pres_ov, held_e, 1.0)
+                for lr in m.del_rels_local:
+                    rr = scope.raw_rel_for_local(lr)
+                    if rr is not None and rr != VIRTUAL_PRES_ATTACH_REL:
+                        edges_del = edges_del | {(focal, rr, held_e)}
+                        edges_add = edges_add - {(focal, rr, held_e)}
+            else:
+                if v_m is None:
+                    return None
+                # Apply BOTH presence updates AND explicit base-edge updates independently
+                # (handles dual `edge_add + pres_del` pickup and `edge_del + pres_add` drop!).
+                if m.pres_change < 0 and cf0 >= 0:
+                    if self._get_pres(root, sim, v_m, cf0) < 0.5:
                         return None
-                    for old_d in root.entities:
-                        if old_d != v_m and self._has_base_edge(root, sim, focal, rr, old_d):
-                            edges_del = edges_del | {(focal, rr, old_d)}
-                            edges_add = edges_add - {(focal, rr, old_d)}
-                    edges_add = edges_add | {(focal, rr, v_m)}
-                    edges_del = edges_del - {(focal, rr, v_m)}
-            # Pure edge additions (e.g. gather(item) / pickup(key): enforce functional cap <= 1!)
-            for lr in add_set - del_set:
-                rr = scope.raw_rel_for_local(lr)
-                if rr is not None and rr != VIRTUAL_PRES_ATTACH_REL:
-                    if self._has_base_edge(root, sim, focal, rr, v_m):
+                    pres_ov = _dict_set(pres_ov, v_m, 0.0)
+                elif m.pres_change > 0 and cf0 >= 0:
+                    if self._get_pres(root, sim, v_m, cf0) >= 0.5:
                         return None
-                    if scope.rel_max_outdeg.get(lr, 1) <= 1:
-                        if any(self._has_base_edge(root, sim, focal, rr, other) for other in root.entities if other != focal):
+                    pres_ov = _dict_set(pres_ov, v_m, 1.0)
+                add_set = set(m.add_rels_local)
+                del_set = set(m.del_rels_local)
+                # Functional move (same rel added & deleted on focal, e.g. graph move(node))
+                for lr in add_set & del_set:
+                    rr = scope.raw_rel_for_local(lr)
+                    if rr is not None and rr != VIRTUAL_PRES_ATTACH_REL:
+                        if self._has_base_edge(root, sim, focal, rr, v_m):
                             return None
-                    edges_add = edges_add | {(focal, rr, v_m)}
-                    edges_del = edges_del - {(focal, rr, v_m)}
-            # Pure edge deletions (e.g. drop(item))
-            for lr in del_set - add_set:
-                rr = scope.raw_rel_for_local(lr)
-                if rr is not None and rr != VIRTUAL_PRES_ATTACH_REL:
-                    if not self._has_base_edge(root, sim, focal, rr, v_m):
-                        return None
-                    edges_del = edges_del | {(focal, rr, v_m)}
-                    edges_add = edges_add - {(focal, rr, v_m)}
+                        for old_d in root.entities:
+                            if old_d != v_m and self._has_base_edge(root, sim, focal, rr, old_d):
+                                edges_del = edges_del | {(focal, rr, old_d)}
+                                edges_add = edges_add - {(focal, rr, old_d)}
+                        edges_add = edges_add | {(focal, rr, v_m)}
+                        edges_del = edges_del - {(focal, rr, v_m)}
+                # Pure edge additions (e.g. gather(item) / pickup(key): enforce functional cap <= 1!)
+                for lr in add_set - del_set:
+                    rr = scope.raw_rel_for_local(lr)
+                    if rr is not None and rr != VIRTUAL_PRES_ATTACH_REL:
+                        if self._has_base_edge(root, sim, focal, rr, v_m):
+                            return None
+                        if scope.rel_max_outdeg.get(lr, 1) <= 1:
+                            if any(self._has_base_edge(root, sim, focal, rr, other) for other in root.entities if other != focal):
+                                return None
+                        edges_add = edges_add | {(focal, rr, v_m)}
+                        edges_del = edges_del - {(focal, rr, v_m)}
+                # Pure edge deletions (e.g. drop(item))
+                for lr in del_set - add_set:
+                    rr = scope.raw_rel_for_local(lr)
+                    if rr is not None and rr != VIRTUAL_PRES_ATTACH_REL:
+                        if not self._has_base_edge(root, sim, focal, rr, v_m):
+                            return None
+                        edges_del = edges_del | {(focal, rr, v_m)}
+                        edges_add = edges_add - {(focal, rr, v_m)}
 
         elif m.effect_kind == "reward_terminal":
             if m.effect_sig == "stop_trial" or not action.args:
@@ -2086,6 +2308,29 @@ class UnifiedBeliefPlanner:
     # Single Unified `WA*` Entrypoint (`plan`)
     # -------------------------------------------------------------------------
 
+    def _find_held_entity_for_drop(
+        self,
+        root: BeliefSlotState,
+        sim: _SimState,
+        scope: StreamSymbolTable,
+        focal: int,
+        cf0: int,
+        m: OperatorSlot,
+    ) -> int | None:
+        """Resolve currently held entity for 0-arg spatial `ATTACH_DEL` (`drop` into empty front cell)."""
+        for lr in m.del_rels_local:
+            rr = scope.raw_rel_for_local(lr)
+            if rr is not None and rr != VIRTUAL_PRES_ATTACH_REL:
+                for w_e in root.entities:
+                    if w_e != focal and self._has_base_edge(root, sim, focal, rr, w_e):
+                        return w_e
+        if m.pres_change > 0 and cf0 >= 0:
+            focal_set = set(root.focal_entities)
+            for w_e in root.entities:
+                if w_e not in focal_set and w_e not in sim.consumed and self._get_pres(root, sim, w_e, cf0) < 0.5:
+                    return w_e
+        return None
+
     def _has_potentially_achieving_mode(
         self,
         root: BeliefSlotState,
@@ -2107,7 +2352,19 @@ class UnifiedBeliefPlanner:
                 la = scope.attr_to_local.get(int(g.key))
                 if la is None:
                     return False
-                if not any(sl.effect_kind == "disc_overwrite" and sl.disc_attr_local == la for sl in scope_slots):
+                tgt_lv = scope.val_to_local.get(la, {}).get(int(g.target), -1) if isinstance(g.target, int) else -1
+                want_focal = (g.src == focal) if (g.src >= 0 and focal >= 0) else None
+                ok_disc = False
+                for sl in scope_slots:
+                    if sl.effect_kind != "disc_overwrite" or sl.disc_attr_local != la:
+                        continue
+                    if want_focal is not None and (sl.target_role == "focal") != want_focal:
+                        continue
+                    if tgt_lv >= 0 and sl.disc_next_val_local >= 0 and sl.disc_next_val_local != tgt_lv:
+                        continue
+                    ok_disc = True
+                    break
+                if not ok_disc:
                     return False
             elif g.kind == "edge_present":
                 if g.key == VIRTUAL_PRES_ATTACH_REL:

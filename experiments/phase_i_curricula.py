@@ -828,6 +828,7 @@ def run_stage(
     seed: int,
     *,
     scramble_coords: bool = True,
+    episode_offset: int = 0,
 ) -> dict[str, Any]:
     """Run one stage on `agent` without calling ANY `set_domain(...)` hint!"""
     scrambler: Any = (
@@ -845,7 +846,7 @@ def run_stage(
 
     for ep in range(spec.episodes):
         agent.episode_reset()
-        raw_st = world.reset(ep_seed=seed * 1009 + spec.scrambler_seed_offset * 17 + ep)
+        raw_st = world.reset(ep_seed=seed * 1009 + spec.scrambler_seed_offset * 17 + episode_offset + ep)
         st = scrambler.scramble_state(raw_st)
         exp_before = int(agent.planner.stats["total_expansions"])
         solved = False

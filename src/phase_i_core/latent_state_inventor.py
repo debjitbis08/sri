@@ -28,6 +28,7 @@ from src.general_core.types import ActionCall
 from .concept_inventor import PRECOND_BCE_TRIGGER, V1_FAILED_MAX_MDL_NATS
 from .role_aligner import (
     OP_ROLE_ATTACH_ADD,
+    OP_ROLE_ATTACH_DEL,
     OP_ROLE_EGO_TURN,
     OP_ROLE_REMOTE_MUTATOR,
     OP_ROLE_STATE_TOGGLE,
@@ -335,6 +336,36 @@ class LatentStateInventor:
                         if req_ps not in ap_pair:
                             v1_ok = False
                             break
+                # Also guard spatial coupled-push refutation even BEFORE gated_slot_id is learned:
+                # if pushing a repaired crate failed because the cell behind `v` is occupied by a wall/crate
+                # or grid boundary, do NOT falsely refute the repair operator!
+                if (
+                    v1_ok
+                    and spec.kind == "diagnostic_repair"
+                    and la == spec.gated_local_act
+                    and v is not None
+                    and prev_slot.coord_fibers
+                    and (mode_obj is None or mode_obj.effect_kind == "translation")
+                ):
+                    cf0 = prev_slot.coord_fibers[0]
+                    up = prev_slot.z_mean.get(u, {}).get(cf0)
+                    vp = prev_slot.z_mean.get(v, {}).get(cf0)
+                    if up is not None and vp is not None and len(up) == len(vp):
+                        diff = vp - up
+                        if abs(float(sum(abs(x) for x in diff)) - 1.0) <= 0.35:
+                            behind = vp + diff
+                            bi = tuple(int(round(float(x))) for x in behind)
+                            if bi in substrate.blocked_empty_cells.get(scope.scope_id, set()):
+                                v1_ok = False
+                            else:
+                                for w_e in prev_slot.entities:
+                                    if w_e == u or w_e == v or prev_slot.pres.get(w_e, {}).get(cf0, 0.0) < 0.5:
+                                        continue
+                                    wp = prev_slot.z_mean.get(w_e, {}).get(cf0)
+                                    if wp is not None and len(wp) == len(behind):
+                                        if float(sum(abs(wp[k] - behind[k]) for k in range(len(behind)))) < 0.45:
+                                            v1_ok = False
+                                            break
                 if not v1_ok and la == spec.gated_local_act:
                     continue
 
@@ -468,10 +499,15 @@ class LatentStateInventor:
         excl_tag_attrs: set[int] = set(witness_attr_locals or ())
         excl_tag_attrs.update(substrate.role_aligner.get_mutable_attrs(scope))
         for st_la in substrate.role_aligner.get_static_tag_attrs(scope):
-            # Exclude static tags that vary across entities sharing another static attr (e.g. color vs kind)
+            if st_la in excl_tag_attrs:
+                continue
+            # Exclude static tags that vary across entities sharing another non-excluded static attr (e.g. color vs kind)
             if len(scope.attr_vals_seen.get(st_la, set())) >= 3:
-                # Only exclude if another static attr exists to identify the entity class
-                other_static = [a for a in substrate.role_aligner.get_static_tag_attrs(scope) if a != st_la]
+                # Only exclude if another non-excluded static attr exists to identify the entity class
+                other_static = [
+                    a for a in substrate.role_aligner.get_static_tag_attrs(scope)
+                    if a != st_la and a not in excl_tag_attrs
+                ]
                 if other_static:
                     # Check whether entities sharing `other_static` take multiple values of `st_la`
                     vals_by_other: dict[tuple[int, int], set[int]] = {}
@@ -505,6 +541,8 @@ class LatentStateInventor:
 
             if motif.kind == "setter":
                 if not ap_pair:
+                    continue
+                if v not in goal_ents and gated_mode is None:
                     continue
                 if op_role not in (OP_ROLE_STATE_TOGGLE, OP_ROLE_REMOTE_MUTATOR, OP_ROLE_UNKNOWN):
                     continue
@@ -870,10 +908,15 @@ class LatentStateInventor:
             if s_role in (OP_ROLE_EGO_TURN, OP_ROLE_TRANS_SINGLE):
                 if n_interv_flips < 2 or s_sig is None or s_sig == gated_sig:
                     continue
-            # For attachment-creating actions (`ATTACH_ADD`), require interventional evidence so
-            # ordinary navigation/pre-pickup steps are never misclassified as hidden setters!
-            if gated_role == OP_ROLE_ATTACH_ADD and n_interv_flips < 2:
+            # Exclude observable item attachment (`ATTACH_ADD`, e.g. gather/pickup): holding an item creates
+            # an observable relation (`V1` WitnessAttrMatch / ExistsAttachedWithTag), never a hidden V2 state!
+            if s_role == OP_ROLE_ATTACH_ADD:
                 continue
+            # For attachment-creating actions (`ATTACH_ADD`), never treat observable `ATTACH_DEL` (`drop`)
+            # as a hidden latent setter (hand-full capacity-1 is observable!) and require interventional evidence.
+            if gated_role == OP_ROLE_ATTACH_ADD:
+                if s_role == OP_ROLE_ATTACH_DEL or n_interv_flips < 2:
+                    continue
 
             for is_parity in (False, True):
                 k1 = n1 = k0 = n0 = 0
@@ -931,7 +974,11 @@ class LatentStateInventor:
             if raw_c is None:
                 return False
             r_c = substrate.role_aligner.get_op_role_name(scope, raw_c)
-            return r_c in (OP_ROLE_EGO_TURN, OP_ROLE_TRANS_SINGLE, OP_ROLE_TRANS_COUPLED)
+            if r_c in (OP_ROLE_EGO_TURN, OP_ROLE_TRANS_SINGLE, OP_ROLE_TRANS_COUPLED):
+                return True
+            if gated_role == OP_ROLE_ATTACH_ADD and r_c == OP_ROLE_ATTACH_DEL:
+                return True
+            return False
 
         cand_repairs: set[int] = set()
         cand_diags: set[int] = {la_gated}

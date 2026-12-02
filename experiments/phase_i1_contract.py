@@ -67,18 +67,18 @@ from experiments.phase_i_curricula import (
     build_c2_stages,
     run_stage,
 )
-from src.general_core import RelState, audit_adapter_file, compute_core_sha256
+from src.general_core import ActionCall, RelState, audit_adapter_file, compute_core_sha256
 from src.phase_i_core import (
     PERSISTENT_BUDGET_BYTES,
     PhaseICoreAgent,
     PhaseICoreConfig,
 )
 
-FROZEN_PHASE_I_CORE_SHA256 = "2e4bc17c261bbb44a394a98b5c935fab2dcc87eb96ea0e2360f94f0a3172aa5b"
+FROZEN_PHASE_I_CORE_SHA256 = "cbc2fa190fc26bce0330064fb92d9c7eaa38e436e55587959bed1f9a530d7219"
 FROZEN_TRAINED_CORE_SHA256 = "16bc09a7a90e6f7ad850894419722ce68acb0db4e0f88cf9ad20dd3e249297b4"
 FROZEN_GENERAL_CORE_SHA256 = "e3c3f115b7096502a8f4da4d229beb4df0df687a79df4c7032296a2250972b59"
 
-SMOKE_SEEDS: tuple[int, ...] = (532,)
+SMOKE_SEEDS: tuple[int, ...] = (533,)
 CONFIRM_SEEDS: tuple[int, ...] = (741, 742, 743, 744, 745)
 
 ADAPTER_SPECS: tuple[tuple[Path, int], ...] = (
@@ -91,6 +91,145 @@ ADAPTER_SPECS: tuple[tuple[Path, int], ...] = (
 MINIGRID_DOOR_CH0 = 4
 MINIGRID_DOOR_CLOSED_CH2 = 1
 MINIGRID_DOOR_LOCKED_CH2 = 2
+MINIGRID_DIRS = ((1, 0), (0, 1), (-1, 0), (0, -1))
+HIDDEN_UNLATCH_ACT_ID = 6
+
+
+class HiddenDeadboltWrapper:
+    """Runner-level `HiddenLock` wrapper around untouched `BabyAIAdapter` for Stage `B5b`.
+
+    Creates genuine `V2` hidden-state aliasing on official `MiniGrid-DoorKey-5x5-v0` without
+    touching `experiments/adapters/*`:
+      1. Aliases door `locked (2)` -> `closed (1)` in `RelState`.
+      2. Designates one outer-wall tile adjacent to the left room (never blocking walkable cells)
+         as a remote silent deadbolt panel (`type=11`) and adds an omitted episode-latent deadbolt
+         bit (`deadbolt_latched = True` at episode start) that blocks `toggle (act 5)` on the door
+         EVEN while holding the matching key until silent 0-arg `unlatch (act 6)` is executed while
+         facing that remote wall-panel switch (producing zero visible state change, so `V1`
+         observable predicates cannot separate `toggle` failures and `V2` latent invention is
+         causally required).
+    """
+
+    def __init__(self, adapter: BabyAIAdapter) -> None:
+        self.adapter = adapter
+        self.deadbolt_latched = True
+        self._last_raw_state: RelState | None = None
+        self._switch_eid: int | None = None
+        self._switch_pos: tuple[int, int] | None = None
+
+    def _select_switch_wall(self, state: RelState) -> None:
+        """Pick an outer-wall tile adjacent to the left room (never blocking walkable cells) as a remote deadbolt switch."""
+        self._switch_eid = None
+        self._switch_pos = None
+        if not state.coord_fibers:
+            return
+        cf0 = state.coord_fibers[0]
+        door_pos: tuple[int, int] | None = None
+        occupied: set[tuple[int, int]] = set()
+        for eid, attrs in state.disc_attrs.items():
+            ep = state.cont_attrs.get(eid, {}).get(cf0)
+            if ep is None:
+                continue
+            pt = (int(round(float(ep[0]))), int(round(float(ep[1]))))
+            occupied.add(pt)
+            if attrs.get(0) == MINIGRID_DOOR_CH0:
+                door_pos = pt
+        cands: list[tuple[int, int, int, tuple[int, int]]] = []
+        for eid, attrs in state.disc_attrs.items():
+            if attrs.get(0) != 2:  # MiniGrid wall tile
+                continue
+            ep = state.cont_attrs.get(eid, {}).get(cf0)
+            if ep is None:
+                continue
+            wx, wy = int(round(float(ep[0]))), int(round(float(ep[1])))
+            if wx == 0 and wy >= 1:
+                adj_free = 1 if (1, wy) not in occupied else 0
+                dist_d = (abs(wx - door_pos[0]) + abs(wy - door_pos[1])) if door_pos is not None else wy
+                cands.append((adj_free, dist_d, -eid, (wx, wy)))
+        if cands:
+            cands.sort(reverse=True)
+            _af, _dd, neg_eid, spos = cands[0]
+            self._switch_eid = -neg_eid
+            self._switch_pos = spos
+
+    def _transform_state(self, state: RelState) -> RelState:
+        new_disc: dict[int, dict[int, int]] = {}
+        for eid, attrs in state.disc_attrs.items():
+            if self._switch_eid is not None and eid == self._switch_eid:
+                dcopy = dict(attrs)
+                dcopy[0] = 11  # Remote silent deadbolt panel (never visibly changes!)
+                new_disc[eid] = dcopy
+            elif attrs.get(0) == MINIGRID_DOOR_CH0 and attrs.get(2) == MINIGRID_DOOR_LOCKED_CH2:
+                dcopy = dict(attrs)
+                dcopy[2] = MINIGRID_DOOR_CLOSED_CH2
+                new_disc[eid] = dcopy
+            else:
+                new_disc[eid] = attrs
+        avail = tuple(state.available_actions) + (ActionCall(HIDDEN_UNLATCH_ACT_ID),)
+        return RelState(
+            entities=state.entities,
+            disc_attrs=new_disc,
+            cont_attrs=state.cont_attrs,
+            edges=state.edges,
+            coord_fibers=state.coord_fibers,
+            focal_entities=state.focal_entities,
+            available_actions=avail,
+            goal=state.goal,
+            goal_satisfied=state.goal_satisfied,
+            prompt_tokens=state.prompt_tokens,
+        )
+
+    def _front_cell(self, state: RelState | None) -> tuple[int, int] | None:
+        if state is None or not state.focal_entities or not state.coord_fibers:
+            return None
+        focal = state.focal_entities[0]
+        cf0 = state.coord_fibers[0]
+        fpos = state.cont_attrs.get(focal, {}).get(cf0)
+        fdir = state.disc_attrs.get(focal, {}).get(2)
+        if fpos is None or fdir is None or not (0 <= int(fdir) < 4):
+            return None
+        dx, dy = MINIGRID_DIRS[int(fdir)]
+        return (int(round(float(fpos[0]))) + dx, int(round(float(fpos[1]))) + dy)
+
+    def _facing_door(self, state: RelState | None) -> bool:
+        fp = self._front_cell(state)
+        if fp is None or state is None or not state.coord_fibers:
+            return False
+        focal = state.focal_entities[0]
+        cf0 = state.coord_fibers[0]
+        for eid, attrs in state.disc_attrs.items():
+            if eid != focal and attrs.get(0) == MINIGRID_DOOR_CH0:
+                ep = state.cont_attrs.get(eid, {}).get(cf0)
+                if ep is not None and (int(round(float(ep[0]))), int(round(float(ep[1])))) == fp:
+                    return True
+        return False
+
+    def _facing_switch(self, state: RelState | None) -> bool:
+        fp = self._front_cell(state)
+        return fp is not None and self._switch_pos is not None and fp == self._switch_pos
+
+    def reset(self, *, seed: int) -> RelState:
+        self.deadbolt_latched = True
+        self._last_raw_state = self.adapter.reset(seed=seed)
+        self._select_switch_wall(self._last_raw_state)
+        return self._transform_state(self._last_raw_state)
+
+    def step(self, action: ActionCall) -> tuple[RelState, float, bool]:
+        assert self._last_raw_state is not None
+        if action.act_id == HIDDEN_UNLATCH_ACT_ID:
+            if self._facing_switch(self._last_raw_state):
+                self.deadbolt_latched = False
+            # Silent hidden-state flip: zero visible change in RelState!
+            return self._transform_state(self._last_raw_state), 0.0, False
+        if action.act_id == 5 and self.deadbolt_latched and self._facing_door(self._last_raw_state):
+            # Door deadbolt still latched: toggle is blocked even when holding the key!
+            return self._transform_state(self._last_raw_state), 0.0, False
+        ns, r, d = self.adapter.step(action)
+        self._last_raw_state = ns
+        return self._transform_state(ns), r, d
+
+    def close(self) -> None:
+        self.adapter.close()
 
 
 # ---------------------------------------------------------------------------
@@ -335,25 +474,26 @@ def _run_tier_a_curriculum(
     if curriculum == "C1" and arm == "continual_full" and not recycled_ids:
         unrelated_skills = agent.skills.get_indexed_skills("edge_present", "UNRELATED_ROLE")
         # Clone trained agent, warm up primitive ops on an unrelated multi-step CyclicPaintWorld,
-        # then measure exact WA* expansions on 6 held-out episodes with skills ON vs OFF!
+        # then measure exact WA* expansions on 6 held-out episodes using the SAME scrambler seed
+        # (via `episode_offset=100` for disjoint episode layouts) with skills ON vs OFF!
         blob_src = agent.export_persistent_state()
         ag_warm = PhaseICoreAgent(PhaseICoreConfig(seed=seed + 777, core_backend=agent.config.core_backend))
         ag_warm.import_persistent_state(blob_src)
         warm_spec = StageSpec(
-            "MintonUnrelatedWarm", CyclicPaintWorld, 2, 20, 911, world_kwargs=(("n_shades", 8),)
+            "MintonUnrelatedWarm", CyclicPaintWorld, 4, 20, 911, world_kwargs=(("n_shades", 6), ("min_steps", 8))
         )
-        run_stage(ag_warm, warm_spec, seed=seed + 777)
+        run_stage(ag_warm, warm_spec, seed=seed + 777, episode_offset=0)
         blob_warm = ag_warm.export_persistent_state()
 
         eval_spec = StageSpec(
-            "MintonUnrelatedEval", CyclicPaintWorld, 6, 20, 911, world_kwargs=(("n_shades", 8),)
+            "MintonUnrelatedEval", CyclicPaintWorld, 6, 20, 911, world_kwargs=(("n_shades", 6),)
         )
         ag_on = PhaseICoreAgent(PhaseICoreConfig(seed=seed + 778, core_backend=agent.config.core_backend))
         ag_on.import_persistent_state(blob_warm)
         ag_on.skills.enabled = True
         ag_on.set_frozen(True)
         e0_on = int(ag_on.planner.stats["total_expansions"])
-        run_stage(ag_on, eval_spec, seed=seed + 779)
+        run_stage(ag_on, eval_spec, seed=seed + 777, episode_offset=100)
         exp_on = int(ag_on.planner.stats["total_expansions"]) - e0_on
 
         ag_off = PhaseICoreAgent(PhaseICoreConfig(seed=seed + 778, core_backend=agent.config.core_backend))
@@ -361,7 +501,7 @@ def _run_tier_a_curriculum(
         ag_off.skills.enabled = False
         ag_off.set_frozen(True)
         e0_off = int(ag_off.planner.stats["total_expansions"])
-        run_stage(ag_off, eval_spec, seed=seed + 779)
+        run_stage(ag_off, eval_spec, seed=seed + 777, episode_offset=100)
         exp_off = int(ag_off.planner.stats["total_expansions"]) - e0_off
 
         b_ratio = round(float(exp_on) / float(max(1, exp_off)), 4)
@@ -587,7 +727,8 @@ def _tier_b_babyai(
     seed_offset: int = 0,
 ) -> tuple[dict[str, Any], list[float]]:
     vocab: dict[str, int] = {}
-    adapter = BabyAIAdapter(level_name, mode=mode, n_actions=6, vocab=vocab)
+    base_adapter = BabyAIAdapter(level_name, mode=mode, n_actions=6, vocab=vocab)
+    adapter: Any = HiddenDeadboltWrapper(base_adapter) if hidden_lock else base_adapter
     lats_ms: list[float] = []
     solved_flags: list[int] = []
     total_steps = 0
@@ -597,16 +738,12 @@ def _tier_b_babyai(
         for ep in range(n_episodes):
             agent.episode_reset()
             s = adapter.reset(seed=seed * 1000 + seed_offset + ep)
-            if hidden_lock:
-                s = mask_hidden_door_lock(s)
             solved = False
             for step in range(max_steps):
                 t0 = time.perf_counter()
                 act = agent.select_action(s, remaining_steps=max_steps - step)
                 lats_ms.append((time.perf_counter() - t0) * 1000.0)
                 ns, r, d = adapter.step(act)
-                if hidden_lock:
-                    ns = mask_hidden_door_lock(ns)
                 agent.observe(s, act, ns, reward=r, done=d)
                 total_steps += 1
                 s = ns
@@ -1217,7 +1354,7 @@ def main() -> None:
     rt_by_seed = {r["seed"]: r for _, r in results}
 
     scientific_payload = {
-        "contract": "docs/phase-i1-v3-contract.md",
+        "contract": "docs/phase-i1-v4-contract.md",
         "mode": args.mode,
         "seeds": list(seeds),
         "phase_i_core_sha256": audit["phase_i_core_freeze"]["core_sha256"],
@@ -1230,14 +1367,14 @@ def main() -> None:
 
     reports_dir = REPO_ROOT / "reports"
     reports_dir.mkdir(parents=True, exist_ok=True)
-    sci_path = reports_dir / f"phase-i1-v3-{args.mode}.json.gz"
-    rt_path = reports_dir / f"phase-i1-v3-{args.mode}-runtime.json"
+    sci_path = reports_dir / f"phase-i1-v4-{args.mode}.json.gz"
+    rt_path = reports_dir / f"phase-i1-v4-{args.mode}-runtime.json"
 
     with gzip.GzipFile(sci_path, "wb", mtime=0) as gz:
         gz.write(json.dumps(scientific_payload, sort_keys=True, indent=2).encode("utf-8"))
 
     runtime_payload = {
-        "contract": "docs/phase-i1-v3-contract.md",
+        "contract": "docs/phase-i1-v4-contract.md",
         "mode": args.mode,
         "seeds": list(seeds),
         "git_at_start": git_start,
