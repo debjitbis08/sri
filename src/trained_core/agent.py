@@ -15,7 +15,7 @@ from collections import deque
 from dataclasses import asdict, dataclass
 import hashlib
 import time
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 
@@ -44,6 +44,7 @@ class TrainedCoreConfig:
     h: int = 32
     pz: int = PZ_DIM
     ctx_dim: int = CTX_DIM
+    core_type: Literal["views3", "simple_mlp"] = "views3"
     # Mandatory §4.2 ablations
     freeze_weights: bool = False  # `untrained_random_weights_core` (disables learning updates ONLY)
     enable_meta_relations: bool = True  # False -> `no_meta_relation_discovery`
@@ -67,6 +68,7 @@ class TrainedOperatorAgent:
             pz=self.config.pz,
             ctx_dim=self.config.ctx_dim,
             seed=self.config.seed,
+            core_type=self.config.core_type,
             freeze_weights=self.config.freeze_weights,
             consolidate_steps=self.config.consolidate_steps,
             consolidate_lr=self.config.consolidate_lr,
@@ -546,7 +548,17 @@ class TrainedOperatorAgent:
             self.hyper_belief.persistent_bonus = float(hb_d["persistent_bonus"])
             self.hyper_belief.persistent_obs_count = int(hb_d["persistent_obs_count"])
             self.hyper_belief.episodes_seen = int(hb_d.get("episodes_seen", 0))
-        self.episode_reset()
+        self.explorer.episode_reset()
+        self.grounder.episode_reset()
+        if self.hyper_belief is not None:
+            self.hyper_belief.episode_reset()
+        self._cached_plan.clear()
+        self._active_prompt_cand = None
+        self._last_mode_id = -1
+        self._prev_prev_slot = None
+        self._ep_episodic_updates = 0
+        self._ep_deltas_for_subspace.clear()
+        self._ep_noop_tabu.clear()
 
     def persistent_state_sha256(self) -> str:
         return hashlib.sha256(self.export_persistent_state()).hexdigest()
@@ -569,7 +581,8 @@ class TrainedOperatorAgent:
             "planner": dict(self.planner.stats),
             "explorer": dict(self.explorer.stats),
             "meta_counts": {
-                "inverse_pairs": len(self.meta.inverse_pairs),
+                "inverse_pairs": max(len(self.meta.inverse_pairs), self.meta.peak_inverse_pairs),
+                "active_inverse_pairs": len(self.meta.inverse_pairs),
                 "symmetric_slots": len(self.meta.symmetric_slots),
                 "subsumptions": len(self.meta.subsumptions),
                 "compositions": sum(len(v) for v in self.meta.compositions.values()) + sum(len(v) for v in self.meta.oriented_compositions.values()),

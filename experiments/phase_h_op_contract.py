@@ -1,19 +1,21 @@
-"""Phase H-Op Frozen-Core Evaluation & Ablation Runner (`docs/phase-h-op-contract.md`).
+"""Phase H-Op-v5 Frozen-Core Evaluation & Ablation Runner (`docs/phase-h-op-v5-contract.md`).
 
 Enforces:
-  1. Strict SHA-256 lock on `src/trained_core/` (`FROZEN_TRAINED_CORE_SHA256`, commit 97fc422)
+  1. Strict SHA-256 lock on `src/trained_core/` (`FROZEN_TRAINED_CORE_SHA256`)
      AND untouched `src/general_core/` (`FROZEN_GENERAL_CORE_SHA256`).
   2. Static LOC & AST audit on all four I/O adapters in `experiments/adapters/`.
   3. Full unseen §4.1 benchmark suite (`Alien-H1a BoxPush/AlchemyCraft`, official untouched
      `SymbolicAlchemy`, `MiniGrid DoorKey-5x5/Unlock`, `BabyAI GoToObj/GoToLocal/PickupLoc`,
      `CLUTRR` clean graph `k=2..6`, and `NoisySensoryScrambler(sigma=0.15)` track).
   4. All §4.2 mandatory comparators & ablations (`trained_core_full`,
-     `untrained_random_weights_core`, `no_meta_relation_discovery`,
-     `h1a_v2_neurosymbolic_baseline`, `no_epistemic_prefix_1step_only`,
-     `iid_tube_no_reset_envelope`, `random_legal`, and Oracles).
-  5. Discrete `RelStateScrambler` invariance & `< 5 MiB` uncompressed round-trip audit.
-  6. Separate deterministic `reports/phase-h-op-smoke.json.gz` (`mtime=0`) and
-     `reports/phase-h-op-smoke-runtime.json` per `docs/computation-reporting.md`.
+     `simple_learned_transition_baseline`, `untrained_random_weights_core`,
+     `no_meta_relation_discovery`, `h1a_v2_neurosymbolic_baseline`,
+     `no_epistemic_prefix_1step_only`, `iid_tube_no_reset_envelope`,
+     `random_legal`, and Oracles).
+  5. Discrete `RelStateScrambler` invariance & `< 5 MiB` uncompressed round-trip audit
+     for both `views3` and `simple_mlp` cores.
+  6. Separate deterministic `reports/phase-h-op-v5-{mode}.json.gz` (`mtime=0`) and
+     `reports/phase-h-op-v5-{mode}-runtime.json` per `docs/computation-reporting.md`.
 """
 
 from __future__ import annotations
@@ -67,9 +69,9 @@ from src.trained_core import (
     TrainedOperatorAgent,
 )
 
-FROZEN_TRAINED_CORE_SHA256 = "30f828e003e22ee7e6f7e603a37ee7b2bddc6f71a6d29d264c44dc2d7c63e371"
+FROZEN_TRAINED_CORE_SHA256 = "16bc09a7a90e6f7ad850894419722ce68acb0db4e0f88cf9ad20dd3e249297b4"
 FROZEN_GENERAL_CORE_SHA256 = "e3c3f115b7096502a8f4da4d229beb4df0df687a79df4c7032296a2250972b59"
-SMOKE_SEEDS: tuple[int, ...] = (526,)
+SMOKE_SEEDS: tuple[int, ...] = (527,)
 CONFIRM_SEEDS: tuple[int, ...] = (736, 737, 738, 739, 740)
 
 ADAPTER_SPECS: tuple[tuple[Path, int], ...] = (
@@ -131,6 +133,8 @@ def verify_freeze_and_adapters() -> dict[str, Any]:
 def _make_agent(variant: str, seed: int) -> Any:
     if variant == "trained_core_full":
         return TrainedOperatorAgent(TrainedCoreConfig(seed=seed))
+    if variant == "simple_learned_transition_baseline":
+        return TrainedOperatorAgent(TrainedCoreConfig(seed=seed, core_type="simple_mlp"))
     if variant == "untrained_random_weights_core":
         return TrainedOperatorAgent(TrainedCoreConfig(seed=seed, freeze_weights=True))
     if variant == "no_meta_relation_discovery":
@@ -583,6 +587,7 @@ def run_seed(seed: int, *, workers: int = 1) -> tuple[dict[str, Any], dict[str, 
 
     core_variants = (
         "trained_core_full",
+        "simple_learned_transition_baseline",
         "untrained_random_weights_core",
         "no_meta_relation_discovery",
         "no_epistemic_prefix_1step_only",
@@ -590,18 +595,33 @@ def run_seed(seed: int, *, workers: int = 1) -> tuple[dict[str, Any], dict[str, 
         "h1a_v2_neurosymbolic_baseline",
         "random_legal",
     )
+    alchemy_variants = (
+        "trained_core_full",
+        "simple_learned_transition_baseline",
+        "untrained_random_weights_core",
+        "no_meta_relation_discovery",
+        "h1a_v2_neurosymbolic_baseline",
+        "random_legal",
+    )
+    prompt_variants = (
+        "trained_core_full",
+        "simple_learned_transition_baseline",
+        "untrained_random_weights_core",
+        "h1a_v2_neurosymbolic_baseline",
+        "random_legal",
+    )
+    clutrr_variants = (
+        "trained_core_full",
+        "simple_learned_transition_baseline",
+        "untrained_random_weights_core",
+        "no_meta_relation_discovery",
+    )
 
     jobs: list[tuple[str, dict[str, Any]]] = []
     for v in core_variants:
         jobs.append((f"boxpush/{v}", {"kind": "boxpush", "variant": v, "seed": seed, "n_episodes": 8}))
         jobs.append((f"alchemycraft/{v}", {"kind": "alchemycraft", "variant": v, "seed": seed, "n_episodes": 8}))
-    for v in (
-        "trained_core_full",
-        "untrained_random_weights_core",
-        "no_meta_relation_discovery",
-        "h1a_v2_neurosymbolic_baseline",
-        "random_legal",
-    ):
+    for v in alchemy_variants:
         jobs.append((f"alchemy/{v}", {"kind": "alchemy", "variant": v, "seed": seed, "n_episodes": 6}))
     for lvl_key, lvl_name in (
         ("minigrid_doorkey_5x5", "MiniGrid-DoorKey-5x5-v0"),
@@ -614,9 +634,9 @@ def run_seed(seed: int, *, workers: int = 1) -> tuple[dict[str, Any], dict[str, 
         ("babyai_goto_local", "BabyAI-GoToLocal-v0"),
         ("babyai_pickup_loc", "BabyAI-PickupLoc-v0"),
     ):
-        for v in ("trained_core_full", "untrained_random_weights_core", "h1a_v2_neurosymbolic_baseline", "random_legal"):
+        for v in prompt_variants:
             jobs.append((f"{lvl_key}/{v}", {"kind": "babyai", "variant": v, "seed": seed, "level_name": lvl_name, "mode": "prompt", "n_episodes": 16, "max_steps": 60}))
-    for v in ("trained_core_full", "untrained_random_weights_core", "no_meta_relation_discovery"):
+    for v in clutrr_variants:
         jobs.append((f"clutrr/{v}", {"kind": "clutrr", "variant": v, "seed": seed}))
 
     # Noisy (sigma=0.15) & Discrete Scrambling audits
@@ -650,18 +670,12 @@ def run_seed(seed: int, *, workers: int = 1) -> tuple[dict[str, Any], dict[str, 
         sci["interactive_core"]["alien_alchemycraft"][v] = _strip_runtime(res_map[f"alchemycraft/{v}"])
         sci["interactive_core"]["minigrid_doorkey_5x5"][v] = _strip_runtime(res_map[f"minigrid_doorkey_5x5/{v}"])
         sci["interactive_core"]["minigrid_unlock"][v] = _strip_runtime(res_map[f"minigrid_unlock/{v}"])
-    for v in (
-        "trained_core_full",
-        "untrained_random_weights_core",
-        "no_meta_relation_discovery",
-        "h1a_v2_neurosymbolic_baseline",
-        "random_legal",
-    ):
+    for v in alchemy_variants:
         sci["interactive_core"]["symbolic_alchemy"][v] = _strip_runtime(res_map[f"alchemy/{v}"])
     for lvl_key in ("babyai_goto_obj", "babyai_goto_local", "babyai_pickup_loc"):
-        for v in ("trained_core_full", "untrained_random_weights_core", "h1a_v2_neurosymbolic_baseline", "random_legal"):
+        for v in prompt_variants:
             sci["prompt_suite"][lvl_key][v] = _strip_runtime(res_map[f"{lvl_key}/{v}"])
-    for v in ("trained_core_full", "untrained_random_weights_core", "no_meta_relation_discovery"):
+    for v in clutrr_variants:
         sci["clutrr_meta_slice"][v] = _strip_runtime(res_map[f"clutrr/{v}"])
 
     sci["noisy_sensory_track"]["minigrid_doorkey_5x5"] = _strip_runtime(res_map["noisy/minigrid_doorkey_5x5"])
@@ -674,28 +688,34 @@ def run_seed(seed: int, *, workers: int = 1) -> tuple[dict[str, Any], dict[str, 
         "goto_delta": round(abs(sci["prompt_suite"]["babyai_goto_obj"]["trained_core_full"]["solve_rate_all"] - res_map["scramble/babyai_goto_obj"]["solve_rate_all"]), 6),
     }
 
-    # Uncompressed < 5 MiB Persistence & Exact Round-Trip Prediction Audit
-    ag_rt = TrainedOperatorAgent(TrainedCoreConfig(seed=seed))
-    env_rt = AlchemyCraftEnv(seed=seed * 77)
-    ad_rt = AlienH1aAdapter(env_rt)
-    s_rt = ad_rt.reset(clobber_start=True)
-    for st in range(15):
-        a_rt = ag_rt.select_action(s_rt, remaining_steps=15 - st)
-        ns_rt, r_rt, d_rt = ad_rt.step(a_rt)
-        ag_rt.observe(s_rt, a_rt, ns_rt, reward=r_rt, done=d_rt)
-        s_rt = ns_rt
-        if d_rt:
-            break
-    blob = ag_rt.export_persistent_state()
-    sha1 = hashlib.sha256(blob).hexdigest()
-    clone = TrainedOperatorAgent(TrainedCoreConfig(seed=seed))
-    clone.import_persistent_state(blob)
-    sha2 = clone.persistent_state_sha256()
+    # Uncompressed < 5 MiB Persistence & Exact Round-Trip Prediction Audit (views3 + simple_mlp)
+    rt_audit: dict[str, Any] = {}
+    for ctype, key in (("views3", "trained_core_full"), ("simple_mlp", "simple_learned_transition_baseline")):
+        ag_rt = TrainedOperatorAgent(TrainedCoreConfig(seed=seed, core_type=ctype))
+        env_rt = AlchemyCraftEnv(seed=seed * 77)
+        ad_rt = AlienH1aAdapter(env_rt)
+        s_rt = ad_rt.reset(clobber_start=True)
+        for st in range(15):
+            a_rt = ag_rt.select_action(s_rt, remaining_steps=15 - st)
+            ns_rt, r_rt, d_rt = ad_rt.step(a_rt)
+            ag_rt.observe(s_rt, a_rt, ns_rt, reward=r_rt, done=d_rt)
+            s_rt = ns_rt
+            if d_rt:
+                break
+        blob = ag_rt.export_persistent_state()
+        sha1 = hashlib.sha256(blob).hexdigest()
+        clone = TrainedOperatorAgent(TrainedCoreConfig(seed=seed, core_type=ctype))
+        clone.import_persistent_state(blob)
+        sha2 = clone.persistent_state_sha256()
+        rt_audit[key] = {
+            "persistent_bytes": len(blob),
+            "budget_bytes": PERSISTENT_BUDGET_BYTES,
+            "within_budget": len(blob) < PERSISTENT_BUDGET_BYTES,
+            "roundtrip_sha_exact": sha1 == sha2,
+        }
     sci["persistence_roundtrip_audit"] = {
-        "persistent_bytes": len(blob),
-        "budget_bytes": PERSISTENT_BUDGET_BYTES,
-        "within_budget": len(blob) < PERSISTENT_BUDGET_BYTES,
-        "roundtrip_sha_exact": sha1 == sha2,
+        **rt_audit["trained_core_full"],
+        "by_variant": rt_audit,
     }
 
     rt["wall_seconds"] = round(time.perf_counter() - t_wall0, 4)
@@ -706,22 +726,23 @@ def run_seed(seed: int, *, workers: int = 1) -> tuple[dict[str, Any], dict[str, 
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Phase H-Op Evaluation Runner")
-    parser.add_argument("--mode", choices=("smoke",), default="smoke")
-    parser.add_argument("--workers", type=int, default=1)
+    parser = argparse.ArgumentParser(description="Phase H-Op-v5 Evaluation Runner")
+    parser.add_argument("--mode", choices=("smoke", "confirm"), default="smoke")
+    parser.add_argument("--workers", type=int, default=3)
     args = parser.parse_args()
 
     t_start = time.perf_counter()
     git_start = _git_info()
     audit = verify_freeze_and_adapters()
-    seeds = SMOKE_SEEDS
+    seeds = SMOKE_SEEDS if args.mode == "smoke" else CONFIRM_SEEDS
+    n_workers = max(1, min(3, int(args.workers))) if args.workers > 0 else 1
 
-    results = [run_seed(s, workers=max(1, int(args.workers))) for s in seeds]
+    results = [run_seed(s, workers=n_workers) for s in seeds]
     sci_by_seed = {s["seed"]: s for s, _ in results}
     rt_by_seed = {r["seed"]: r for _, r in results}
 
     scientific_payload = {
-        "contract": "docs/phase-h-op-v4-contract.md",
+        "contract": "docs/phase-h-op-v5-contract.md",
         "mode": args.mode,
         "seeds": list(seeds),
         "trained_core_sha256": audit["trained_core_freeze"]["core_sha256"],
@@ -732,7 +753,7 @@ def main() -> None:
     }
 
     runtime_payload = {
-        "contract": "docs/phase-h-op-v4-contract.md",
+        "contract": "docs/phase-h-op-v5-contract.md",
         "mode": args.mode,
         "seeds": list(seeds),
         "git_at_start": git_start,
@@ -746,7 +767,7 @@ def main() -> None:
         "blas_backend": _blas_backend(),
         "platform": platform.platform(),
         "cpu_count": os.cpu_count(),
-        "workers": int(args.workers),
+        "workers": n_workers,
         "torch_num_threads_per_worker": torch.get_num_threads(),
         "dtype": "float32",
         "total_wall_seconds": round(time.perf_counter() - t_start, 4),
@@ -759,8 +780,8 @@ def main() -> None:
 
     reports_dir = REPO_ROOT / "reports"
     reports_dir.mkdir(parents=True, exist_ok=True)
-    sci_path = reports_dir / "phase-h-op-v4-smoke.json.gz"
-    rt_path = reports_dir / "phase-h-op-v4-smoke-runtime.json"
+    sci_path = reports_dir / f"phase-h-op-v5-{args.mode}.json.gz"
+    rt_path = reports_dir / f"phase-h-op-v5-{args.mode}-runtime.json"
 
     with gzip.GzipFile(sci_path, "wb", mtime=0) as gz:
         gz.write(json.dumps(scientific_payload, sort_keys=True, indent=2).encode("utf-8"))

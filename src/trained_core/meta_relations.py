@@ -437,6 +437,7 @@ class MetaRelationEngine:
         self.types = OperatorResponseTypeClusterer(n_types=n_types, seed=seed)
         self.discovered: list[DiscoveredMetaRelation] = []
         self.inverse_pairs: set[tuple[int, int]] = set()
+        self.peak_inverse_pairs: int = 0
         self.symmetric_slots: set[int] = set()
         self.subsumptions: set[tuple[int, int]] = set()
         self.compositions: dict[tuple[int, int], set[int]] = {}
@@ -459,6 +460,8 @@ class MetaRelationEngine:
 
     @staticmethod
     def _operator_transpose_cosine(substrate: OperatorSubstrate, k1: int, k2: int) -> float:
+        if substrate.config.core_type != "views3":
+            return 0.0
         cos_vals: list[float] = []
         with torch.no_grad():
             for v in substrate.core.views:
@@ -681,6 +684,9 @@ class MetaRelationEngine:
                 self.macros.append((k1, k2, mdl_gain))
                 self.discovered.append(DiscoveredMetaRelation("macro", (k1, k2), cnt, min(1.0, mdl_gain / 8.0)))
 
+        if len(self.inverse_pairs) > self.peak_inverse_pairs:
+            self.peak_inverse_pairs = len(self.inverse_pairs)
+
         return list(self.discovered)
 
     def _discover_episodic_relational_meta(
@@ -689,12 +695,9 @@ class MetaRelationEngine:
         rel_slots: list[int],
     ) -> None:
         """Discover inverse and oriented 2-hop composition laws directly from trained
-        `DynamicViews3Core` operator compositions verified on isolated episodic story graphs!
+        operator compositions verified on isolated episodic story graphs!
         """
-        cache = substrate._ensure_fast_cache()
-        views_np = cache["views"]
-        vw = cache["view_weights"]
-        r_arr = np.asarray(rel_slots, dtype=np.int64)
+        substrate._ensure_fast_cache()
 
         # Gather observed 1-, 2-, and 3-hop chains across episodic training graphs (strictly per-episode!)
         pair_pos_counts: dict[tuple[tuple[int, bool], tuple[int, bool]], dict[int, int]] = {}
@@ -741,25 +744,9 @@ class MetaRelationEngine:
                 elif len(steps) == 3:
                     triple_chains.append((steps[0], steps[1], steps[2], q_sid))
 
-        # Evaluate trained DynamicViews3Core operator composition on probe vectors!
-        rng_np = np.random.RandomState(substrate.config.seed + 4242)
-        probes = _l2_norm_np(rng_np.randn(4, substrate.config.d).astype(np.float32))
-
+        # Evaluate trained operator composition on probe vectors (Views3 OR simple_mlp)!
         def neural_comp_probs(step1: tuple[int, bool], step2: tuple[int, bool]) -> np.ndarray:
-            s1, f1 = step1
-            s2, f2 = step2
-            v_lgs = np.zeros((3, len(rel_slots)), dtype=np.float32)
-            for vi, vd in enumerate(views_np):
-                M_prop = vd["M"].mean(axis=1)  # (R, D, D)
-                M_T_sel = vd["M_T"][r_arr]
-                b_sel = vd["b"][r_arr]
-                e1 = _l2_norm_np(probes @ (M_prop[s1].T if f1 else M_prop[s1]))
-                e2 = _l2_norm_np(e1 @ (M_prop[s2].T if f2 else M_prop[s2]))
-                q = np.einsum("bj,ckjd->bckd", probes, M_T_sel)
-                bs = np.einsum("bckd,bd->bck", q, e2) + b_sel[None, :, :]
-                v_lgs[vi] = _logsumexp_np(bs, axis=-1).mean(axis=0)
-            mix = np.sum(vw[r_arr].T * v_lgs, axis=0)
-            return _sigmoid_np(mix)
+            return substrate.score_episodic_2hop_neural(step1, step2, rel_slots)
 
         # 1. Discover inverses verified by trained Views3 operator transpose + episodic evidence
         for k1, cnt_map in sorted(rev_pos_counts.items()):
@@ -921,6 +908,7 @@ class MetaRelationEngine:
     def to_meta_dict(self) -> dict[str, Any]:
         return {
             "inverse_pairs": [list(p) for p in sorted(self.inverse_pairs)],
+            "peak_inverse_pairs": int(self.peak_inverse_pairs),
             "symmetric_slots": sorted(self.symmetric_slots),
             "subsumptions": [list(p) for p in sorted(self.subsumptions)],
             "compositions": [[k1, k2, sorted(v)] for (k1, k2), v in sorted(self.compositions.items())],
@@ -935,6 +923,7 @@ class MetaRelationEngine:
     def load_meta_dict(self, data: dict[str, Any]) -> None:
         self.meta_rules = FactLevelMetaRuleEngine()
         self.inverse_pairs = {(int(a), int(b)) for a, b in data.get("inverse_pairs", [])}
+        self.peak_inverse_pairs = int(data.get("peak_inverse_pairs", len(self.inverse_pairs)))
         self.symmetric_slots = {int(x) for x in data.get("symmetric_slots", [])}
         self.subsumptions = {(int(a), int(b)) for a, b in data.get("subsumptions", [])}
         self.compositions = {(int(k1), int(k2)): {int(x) for x in vs} for k1, k2, vs in data.get("compositions", [])}

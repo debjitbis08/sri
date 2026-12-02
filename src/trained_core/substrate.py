@@ -75,7 +75,7 @@ def _sigmoid_np(x: np.ndarray) -> np.ndarray:
 
 
 def _l2_norm_np(x: np.ndarray) -> np.ndarray:
-    nrm = np.sqrt(np.sum(x * x, axis=-1, keepdims=True))
+    nrm = np.sqrt((x * x).sum(axis=-1, keepdims=True))
     return x / np.maximum(nrm, 1e-8)
 
 
@@ -145,6 +145,8 @@ class SlotState:
     coord_fibers: tuple[int, ...]
     sigma_obs_sq: dict[int, float]
     raw_state: RelState
+    _sig_cache: dict[int, tuple[tuple[int, int], ...]] = field(default_factory=dict, repr=False, compare=False)
+    _facing_cache: tuple[int, int, int, np.ndarray | None] | None = field(default=None, repr=False, compare=False)
 
 
 @dataclass
@@ -576,6 +578,219 @@ class ContextCombinerAndDeltaHead(nn.Module):
         return int(sum(p.numel() * p.element_size() for p in self.parameters()))
 
 
+class SimpleMLPTransitionCore(nn.Module):
+    """Matched-width 2-layer MLP transition & relation baseline (`core_type="simple_mlp"`).
+
+    Replaces `DynamicViews3Core`'s 3-view shared bilinear operator bank `{B_h}` and
+    `(cf, cb)` algebraic transpose with standard 2-layer MLPs (`d=64`):
+      - Sensory encoder: `pz -> d -> d` (L2-normalized entity embeddings `E_u, E_v, E_h`)
+      - Action applicability MLP: `(E_u, E_v, E_h, z_ctx, op_emb) -> d -> 1` (+ `op_bias`)
+      - Relational scorer (`ER-MLP`): `(E_u, E_v, rel_emb) -> d -> 1` (+ `op_bias`)
+      - Episodic path step MLP: `(e_cur, rel_emb, dir_sign) -> d -> d` (no `B_h`, no `M_r^T`)
+    """
+
+    def __init__(
+        self,
+        d: int = 64,
+        h: int = 32,
+        pz: int = PZ_DIM,
+        ctx_dim: int = CTX_DIM,
+        seed: int = 0,
+    ) -> None:
+        super().__init__()
+        self.d = int(d)
+        self.h = int(h)
+        self.op_dim = 2 * int(h)
+        self.pz = int(pz)
+        self.ctx_dim = int(ctx_dim)
+        self.seed = int(seed)
+        self.rel_obs_count: list[int] = []
+
+        g = torch.Generator().manual_seed(self.seed)
+        self.sens_fc1 = nn.Linear(self.pz, self.d)
+        self.sens_fc2 = nn.Linear(self.d, self.d)
+        self.app_fc1 = nn.Linear(3 * self.d + self.ctx_dim + self.op_dim, self.d)
+        self.app_fc2 = nn.Linear(self.d, 1)
+        self.rel_fc1 = nn.Linear(2 * self.d + self.op_dim, self.d)
+        self.rel_fc2 = nn.Linear(self.d, 1)
+        self.step_fc1 = nn.Linear(self.d + self.op_dim + 1, self.d)
+        self.step_fc2 = nn.Linear(self.d, self.d)
+
+        with torch.no_grad():
+            for mod in (
+                self.sens_fc1,
+                self.sens_fc2,
+                self.app_fc1,
+                self.app_fc2,
+                self.rel_fc1,
+                self.rel_fc2,
+                self.step_fc1,
+                self.step_fc2,
+            ):
+                fan_in = mod.weight.shape[1]
+                mod.weight.copy_(torch.randn(mod.weight.shape, generator=g) / math.sqrt(max(1, fan_in)))
+                mod.bias.zero_()
+
+        self.E_table = nn.Parameter(torch.zeros((0, self.d), dtype=torch.float32))
+        self.op_emb = nn.Parameter(torch.zeros((0, self.op_dim), dtype=torch.float32))
+        self.op_bias = nn.Parameter(torch.zeros((0,), dtype=torch.float32))
+
+    @property
+    def n_ent(self) -> int:
+        return int(self.E_table.shape[0])
+
+    @property
+    def n_rel(self) -> int:
+        return int(self.op_emb.shape[0])
+
+    def ensure_compiled(self) -> None:
+        return
+
+    def _invalidate(self) -> None:
+        return
+
+    def embed_sensory(self, z: torch.Tensor) -> torch.Tensor:
+        return F.normalize(self.sens_fc2(F.relu(self.sens_fc1(z))), dim=-1, eps=1e-8)
+
+    def add_entity_perceptual(self, z: np.ndarray) -> int:
+        zt = torch.as_tensor(z, dtype=torch.float32).reshape(1, self.pz)
+        with torch.no_grad():
+            e_new = self.embed_sensory(zt)
+            if self.E_table.shape[0] == 0:
+                self.E_table = nn.Parameter(e_new.clone())
+            else:
+                self.E_table = nn.Parameter(torch.cat([self.E_table.detach(), e_new], dim=0))
+        return self.n_ent - 1
+
+    def add_relation(
+        self,
+        init_mode: Literal["random", "inverse", "copy"] = "random",
+        partner_rel: int | None = None,
+    ) -> int:
+        idx = self.n_rel
+        g = torch.Generator().manual_seed(self.seed + idx * 137 + 29)
+        with torch.no_grad():
+            if init_mode == "copy" and partner_rel is not None and 0 <= partner_rel < idx:
+                row = self.op_emb.detach()[partner_rel : partner_rel + 1].clone()
+                b_row = self.op_bias.detach()[partner_rel : partner_rel + 1].clone()
+            else:
+                row = torch.randn(1, self.op_dim, generator=g) / math.sqrt(max(1, self.op_dim))
+                b_row = torch.zeros(1, dtype=torch.float32)
+            if idx == 0:
+                self.op_emb = nn.Parameter(row)
+                self.op_bias = nn.Parameter(b_row)
+            else:
+                self.op_emb = nn.Parameter(torch.cat([self.op_emb.detach(), row], dim=0))
+                self.op_bias = nn.Parameter(torch.cat([self.op_bias.detach(), b_row], dim=0))
+        self.rel_obs_count.append(0)
+        return idx
+
+    def forward_action_hidden_and_logit(
+        self,
+        eu: torch.Tensor,
+        ev: torch.Tensor,
+        eh: torch.Tensor,
+        zc: torch.Tensor,
+        slot_ids: torch.Tensor,
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        op = self.op_emb[slot_ids]
+        x = torch.cat([eu, ev, eh, zc, op], dim=-1)
+        hid = F.relu(self.app_fc1(x))
+        logit = self.app_fc2(hid).squeeze(-1) + self.op_bias[slot_ids]
+        return hid, logit
+
+    def forward_rel_hidden_and_logit(
+        self,
+        eu: torch.Tensor,
+        ev: torch.Tensor,
+        slot_ids: torch.Tensor,
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        op = self.op_emb[slot_ids]
+        x = torch.cat([eu, ev, op], dim=-1)
+        hid = F.relu(self.rel_fc1(x))
+        logit = self.rel_fc2(hid).squeeze(-1) + self.op_bias[slot_ids]
+        return hid, logit
+
+    def step_episodic_emb(
+        self,
+        e_cur: torch.Tensor,
+        slot_id: int,
+        is_fwd: bool,
+    ) -> torch.Tensor:
+        b_sz = e_cur.shape[0]
+        op = self.op_emb[slot_id].unsqueeze(0).expand(b_sz, -1)
+        d_flag = torch.full((b_sz, 1), 1.0 if is_fwd else -1.0, dtype=e_cur.dtype, device=e_cur.device)
+        x = torch.cat([e_cur, op, d_flag], dim=-1)
+        return F.normalize(self.step_fc2(F.relu(self.step_fc1(x))), dim=-1, eps=1e-8)
+
+    def pair_logits(self, slot_id: int, ent_indices: list[int]) -> torch.Tensor:
+        if not ent_indices or self.n_ent == 0 or slot_id < 0 or slot_id >= self.n_rel:
+            return torch.zeros((len(ent_indices), self.n_ent), dtype=torch.float32)
+        with torch.no_grad():
+            E = F.normalize(self.E_table, dim=-1, eps=1e-8)
+            src = torch.as_tensor(ent_indices, dtype=torch.long)
+            m = len(ent_indices)
+            n = self.n_ent
+            eu = E[src].unsqueeze(1).expand(m, n, self.d).reshape(m * n, self.d)
+            ev = E.unsqueeze(0).expand(m, n, self.d).reshape(m * n, self.d)
+            sids = torch.full((m * n,), int(slot_id), dtype=torch.long)
+            _, lg = self.forward_rel_hidden_and_logit(eu, ev, sids)
+            return lg.reshape(m, n)
+
+    def score_pair(self, slot_id: int, u_idx: int, v_idx: int) -> float:
+        with torch.no_grad():
+            E = F.normalize(self.E_table, dim=-1, eps=1e-8)
+            sids = torch.tensor([int(slot_id)], dtype=torch.long)
+            _, lg = self.forward_rel_hidden_and_logit(E[u_idx : u_idx + 1], E[v_idx : v_idx + 1], sids)
+            return float(lg[0].item())
+
+    def operator_response_profiles(self) -> np.ndarray:
+        if self.n_rel == 0 or self.n_ent == 0:
+            return np.zeros((self.n_rel, self.n_ent), dtype=np.float32)
+        all_idx = list(range(self.n_ent))
+        profs = np.zeros((self.n_rel, self.n_ent), dtype=np.float32)
+        with torch.no_grad():
+            for r in range(self.n_rel):
+                lgs = self.pair_logits(r, all_idx)
+                profs[r] = torch.sigmoid(lgs).mean(dim=1).numpy()
+        return profs
+
+    def weight_vector(self) -> torch.Tensor:
+        return torch.cat(
+            [
+                p.detach().reshape(-1)
+                for p in (
+                    self.sens_fc1.weight,
+                    self.sens_fc2.weight,
+                    self.app_fc1.weight,
+                    self.app_fc2.weight,
+                    self.rel_fc1.weight,
+                    self.rel_fc2.weight,
+                    self.step_fc1.weight,
+                    self.step_fc2.weight,
+                )
+            ],
+            dim=0,
+        )
+
+    def persistent_bytes_breakdown(self) -> dict[str, int]:
+        sens_b = sum(p.numel() * p.element_size() for m in (self.sens_fc1, self.sens_fc2) for p in m.parameters())
+        mlp_b = sum(
+            p.numel() * p.element_size()
+            for m in (self.app_fc1, self.app_fc2, self.rel_fc1, self.rel_fc2, self.step_fc1, self.step_fc2)
+            for p in m.parameters()
+        )
+        e_b = self.E_table.numel() * self.E_table.element_size()
+        op_b = self.op_emb.numel() * self.op_emb.element_size() + self.op_bias.numel() * self.op_bias.element_size()
+        return {
+            "basis_B": int(mlp_b),
+            "E_table": int(e_b),
+            "kcode_kbias": int(op_b),
+            "sensory_adapters": int(sens_b),
+            "total": int(sens_b + mlp_b + e_b + op_b),
+        }
+
+
 # =============================================================================
 # §2.1.2 Unified Operator Slot Metadata & Substrate
 # =============================================================================
@@ -590,6 +805,7 @@ class SubstrateConfig:
     ctx_dim: int = CTX_DIM
     delta_dim: int = 6
     seed: int = 0
+    core_type: Literal["views3", "simple_mlp"] = "views3"
     freeze_weights: bool = False  # True -> `untrained_random_weights_core` (disables updates ONLY)
     online_lr: float = 0.30
     consolidate_lr: float = 0.018
@@ -676,13 +892,22 @@ class OperatorSubstrate:
         torch.manual_seed(self.config.seed)
         np.random.seed(self.config.seed)
 
-        self.core = DynamicViews3Core(
-            d=self.config.d,
-            k=self.config.k,
-            h=self.config.h,
-            pz=self.config.pz,
-            seed=self.config.seed,
-        )
+        if self.config.core_type == "simple_mlp":
+            self.core: Any = SimpleMLPTransitionCore(
+                d=self.config.d,
+                h=self.config.h,
+                pz=self.config.pz,
+                ctx_dim=self.config.ctx_dim,
+                seed=self.config.seed,
+            )
+        else:
+            self.core = DynamicViews3Core(
+                d=self.config.d,
+                k=self.config.k,
+                h=self.config.h,
+                pz=self.config.pz,
+                seed=self.config.seed,
+            )
         self.store = OpenWorldTransitionStore()
         self.filter = PerceptualThreeSignalFilter()
         self.head = ContextCombinerAndDeltaHead(
@@ -759,6 +984,8 @@ class OperatorSubstrate:
         self._initial_snap_snapshot = self._snap_vector().detach().clone()
 
     def _basis_vector(self) -> torch.Tensor:
+        if self.config.core_type == "simple_mlp":
+            return self.core.weight_vector()
         return torch.cat([v.B.detach().reshape(-1) for v in self.core.views], dim=0)
 
     def _snap_vector(self) -> torch.Tensor:
@@ -795,12 +1022,19 @@ class OperatorSubstrate:
                 self.slot_neg_replay.pop(sid, None)
                 if not self.config.freeze_weights and 0 <= sid < self.core.n_rel:
                     with torch.no_grad():
-                        for vi, v in enumerate(self.core.views):
-                            g = torch.Generator().manual_seed(self.config.seed + ep_c * 997 + sid * 137 + vi * 31)
-                            v.kcode.data[sid].copy_(
-                                torch.randn(v.k, 2 * v.h, generator=g) / math.sqrt(2 * v.h)
+                        if self.config.core_type == "simple_mlp":
+                            g = torch.Generator().manual_seed(self.config.seed + ep_c * 997 + sid * 137 + 19)
+                            self.core.op_emb.data[sid].copy_(
+                                torch.randn(self.core.op_dim, generator=g) / math.sqrt(max(1, self.core.op_dim))
                             )
-                            v.kbias.data[sid].zero_()
+                            self.core.op_bias.data[sid].zero_()
+                        else:
+                            for vi, v in enumerate(self.core.views):
+                                g = torch.Generator().manual_seed(self.config.seed + ep_c * 997 + sid * 137 + vi * 31)
+                                v.kcode.data[sid].copy_(
+                                    torch.randn(v.k, 2 * v.h, generator=g) / math.sqrt(2 * v.h)
+                                )
+                                v.kbias.data[sid].zero_()
                     reset_any = True
         if reset_any:
             # In pure episodic-rotation worlds (no persistent translation slots), also re-seed
@@ -854,10 +1088,15 @@ class OperatorSubstrate:
         return self.rel_to_canon[raw_rel]
 
     def entity_disc_sig(self, slot: SlotState, eid: int) -> tuple[tuple[int, int], ...]:
+        cached = slot._sig_cache.get(eid)
+        if cached is not None:
+            return cached
         dd = slot.disc.get(eid, {})
-        return tuple(
+        sig = tuple(
             sorted((self.canon_attr(a), self.canon_val(self.canon_attr(a), v)) for a, v in dd.items())
         )
+        slot._sig_cache[eid] = sig
+        return sig
 
     def ensure_base_action_slot(self, raw_act_id: int) -> int:
         """Ensure at least one operator slot exists for `raw_act_id` (even before training / when frozen)."""
@@ -886,37 +1125,7 @@ class OperatorSubstrate:
         if self._cache_ver == self._update_ver and self._np_cache:
             return self._np_cache
         self.core.ensure_compiled()
-        views_np = []
-        kcodes = []
         with torch.no_grad():
-            for vi, v in enumerate(self.core.views):
-                _, M_t, b_t = self.core._compiled[vi]
-                sa = v.sensory_adapter
-                B_np = v.B.detach().numpy().astype(np.float32, copy=False)  # (H, D, D)
-                vdict: dict[str, Any] = {
-                    "kind": v.kind,
-                    "M": M_t.numpy().astype(np.float32, copy=False),          # (R, K, D, D)
-                    "M_T": np.swapaxes(M_t.numpy().astype(np.float32, copy=False), -1, -2),
-                    "b": b_t.numpy().astype(np.float32, copy=False),          # (R, K)
-                    "B": B_np,
-                    "B_flat_T": np.ascontiguousarray(B_np.reshape(v.h * v.d, v.d).T),  # (D, H*D) for BLAS SGEMM!
-                    "W": sa.W.detach().numpy().astype(np.float32, copy=False),
-                    "b_sa": sa.b.detach().numpy().astype(np.float32, copy=False),
-                }
-                if v.kind == "nl":
-                    vdict["W1"] = sa.W1.detach().numpy().astype(np.float32, copy=False)
-                    vdict["b1"] = sa.b1.detach().numpy().astype(np.float32, copy=False)
-                    vdict["W2"] = sa.W2.detach().numpy().astype(np.float32, copy=False)
-                    vdict["b2"] = sa.b2.detach().numpy().astype(np.float32, copy=False)
-                views_np.append(vdict)
-                if v.kcode.shape[0] > 0:
-                    kcodes.append(v.kcode.detach().mean(dim=1).numpy().astype(np.float32))
-            kcode_mean = (
-                np.mean(kcodes, axis=0).astype(np.float32)
-                if kcodes
-                else np.zeros((0, 2 * self.config.h), dtype=np.float32)
-            )
-            vw = self.core.view_weights.detach().numpy().astype(np.float32, copy=False)
             head_np = {
                 "W_v": self.head.W_v.weight.detach().numpy().T.astype(np.float32, copy=False),
                 "b_v": self.head.W_v.bias.detach().numpy().astype(np.float32, copy=False),
@@ -941,6 +1150,72 @@ class OperatorSubstrate:
                 "w3": self.davi.fc3.weight.detach().numpy().T.astype(np.float32, copy=False),
                 "b3": self.davi.fc3.bias.detach().numpy().astype(np.float32, copy=False),
             }
+            if self.config.core_type == "simple_mlp":
+                mlp_np = {
+                    "sens_w1": np.ascontiguousarray(self.core.sens_fc1.weight.detach().numpy().T.astype(np.float32, copy=False)),
+                    "sens_b1": self.core.sens_fc1.bias.detach().numpy().astype(np.float32, copy=False),
+                    "sens_w2": np.ascontiguousarray(self.core.sens_fc2.weight.detach().numpy().T.astype(np.float32, copy=False)),
+                    "sens_b2": self.core.sens_fc2.bias.detach().numpy().astype(np.float32, copy=False),
+                    "app_w1": np.ascontiguousarray(self.core.app_fc1.weight.detach().numpy().T.astype(np.float32, copy=False)),
+                    "app_b1": self.core.app_fc1.bias.detach().numpy().astype(np.float32, copy=False),
+                    "app_w2": np.ascontiguousarray(self.core.app_fc2.weight.detach().numpy().T.astype(np.float32, copy=False)),
+                    "app_b2": self.core.app_fc2.bias.detach().numpy().astype(np.float32, copy=False),
+                    "rel_w1": np.ascontiguousarray(self.core.rel_fc1.weight.detach().numpy().T.astype(np.float32, copy=False)),
+                    "rel_b1": self.core.rel_fc1.bias.detach().numpy().astype(np.float32, copy=False),
+                    "rel_w2": np.ascontiguousarray(self.core.rel_fc2.weight.detach().numpy().T.astype(np.float32, copy=False)),
+                    "rel_b2": self.core.rel_fc2.bias.detach().numpy().astype(np.float32, copy=False),
+                    "step_w1": np.ascontiguousarray(self.core.step_fc1.weight.detach().numpy().T.astype(np.float32, copy=False)),
+                    "step_b1": self.core.step_fc1.bias.detach().numpy().astype(np.float32, copy=False),
+                    "step_w2": np.ascontiguousarray(self.core.step_fc2.weight.detach().numpy().T.astype(np.float32, copy=False)),
+                    "step_b2": self.core.step_fc2.bias.detach().numpy().astype(np.float32, copy=False),
+                    "op_emb": np.ascontiguousarray(self.core.op_emb.detach().numpy().astype(np.float32, copy=False)),
+                    "op_bias": np.ascontiguousarray(self.core.op_bias.detach().numpy().astype(np.float32, copy=False)),
+                }
+                views_np: list[dict[str, Any]] = []
+                kcode_mean = mlp_np["op_emb"]
+                vw = np.ones((max(1, self.core.n_rel), 3), dtype=np.float32) / 3.0
+            else:
+                mlp_np = None
+                views_np = []
+                kcodes = []
+                for vi, v in enumerate(self.core.views):
+                    _, M_t, b_t = self.core._compiled[vi]
+                    sa = v.sensory_adapter
+                    B_np = v.B.detach().numpy().astype(np.float32, copy=False)  # (H, D, D)
+                    M_np = M_t.numpy().astype(np.float32, copy=False)          # (R, K, D, D)
+                    M_T_np = np.swapaxes(M_np, -1, -2)                         # (R, K, D, D)
+                    # Contiguous (R, D, K*D) layout for zero-copy grouped BLAS SGEMM!
+                    if M_T_np.shape[0] > 0:
+                        M_T_flat = np.ascontiguousarray(
+                            M_T_np.transpose(0, 2, 1, 3).reshape(M_T_np.shape[0], v.d, v.k * v.d)
+                        )
+                    else:
+                        M_T_flat = np.zeros((0, v.d, v.k * v.d), dtype=np.float32)
+                    vdict: dict[str, Any] = {
+                        "kind": v.kind,
+                        "M": M_np,
+                        "M_T": M_T_np,
+                        "M_T_flat": M_T_flat,
+                        "b": b_t.numpy().astype(np.float32, copy=False),          # (R, K)
+                        "B": B_np,
+                        "B_flat_T": np.ascontiguousarray(B_np.reshape(v.h * v.d, v.d).T),  # (D, H*D) for BLAS SGEMM!
+                        "W": sa.W.detach().numpy().astype(np.float32, copy=False),
+                        "b_sa": sa.b.detach().numpy().astype(np.float32, copy=False),
+                    }
+                    if v.kind == "nl":
+                        vdict["W1"] = sa.W1.detach().numpy().astype(np.float32, copy=False)
+                        vdict["b1"] = sa.b1.detach().numpy().astype(np.float32, copy=False)
+                        vdict["W2"] = sa.W2.detach().numpy().astype(np.float32, copy=False)
+                        vdict["b2"] = sa.b2.detach().numpy().astype(np.float32, copy=False)
+                    views_np.append(vdict)
+                    if v.kcode.shape[0] > 0:
+                        kcodes.append(v.kcode.detach().mean(dim=1).numpy().astype(np.float32))
+                kcode_mean = (
+                    np.mean(kcodes, axis=0).astype(np.float32)
+                    if kcodes
+                    else np.zeros((0, 2 * self.config.h), dtype=np.float32)
+                )
+                vw = self.core.view_weights.detach().numpy().astype(np.float32, copy=False)
 
         # Precompute discrete attribute-value anchor embeddings E_anchor(ca, cv) for SnapHead
         by_ca: dict[int, list[int]] = {}
@@ -953,12 +1228,16 @@ class OperatorSubstrate:
                 Z_a[idx, 0] = 1.0
                 if ca < MAX_ATTR_SLOTS:
                     Z_a[idx, 1 + ca * MAX_VAL_PER_ATTR + (cv % MAX_VAL_PER_ATTR)] = 1.0
-            embs = self._embed_batch_views_np(Z_a, views_np)
-            mean_e = _l2_norm_np(np.mean(embs, axis=0))  # (n_vals, D)
+            if mlp_np is not None:
+                mean_e = self._embed_batch_mlp_np(Z_a, mlp_np)
+            else:
+                embs = self._embed_batch_views_np(Z_a, views_np)
+                mean_e = _l2_norm_np(np.mean(embs, axis=0))  # (n_vals, D)
             anchor_cache[ca] = (cvs, mean_e)
 
         self._np_cache = {
             "views": views_np,
+            "mlp": mlp_np,
             "kcode_mean": kcode_mean,
             "view_weights": vw,
             "head": head_np,
@@ -967,6 +1246,11 @@ class OperatorSubstrate:
         }
         self._cache_ver = self._update_ver
         return self._np_cache
+
+    @staticmethod
+    def _embed_batch_mlp_np(Z: np.ndarray, mlp_np: dict[str, Any]) -> np.ndarray:
+        h = np.maximum(0.0, Z @ mlp_np["sens_w1"] + mlp_np["sens_b1"])
+        return _l2_norm_np(h @ mlp_np["sens_w2"] + mlp_np["sens_b2"]).astype(np.float32)
 
     @staticmethod
     def _embed_batch_views_np(Z: np.ndarray, views_np: list[dict[str, Any]]) -> list[np.ndarray]:
@@ -982,11 +1266,14 @@ class OperatorSubstrate:
         return out
 
     def embed_entities_batch_np(self, Z: np.ndarray) -> np.ndarray:
-        """Return mean L2-normalized Views3 embeddings `(N, D)` for sensory batch `Z: (N, pz)`."""
+        """Return mean L2-normalized entity embeddings `(N, D)` for sensory batch `Z: (N, pz)`."""
         cache = self._ensure_fast_cache()
         if Z.shape[0] == 0:
             return np.zeros((0, self.config.d), dtype=np.float32)
-        embs = self._embed_batch_views_np(Z.astype(np.float32, copy=False), cache["views"])
+        Zf = Z.astype(np.float32, copy=False)
+        if cache["mlp"] is not None:
+            return self._embed_batch_mlp_np(Zf, cache["mlp"])
+        embs = self._embed_batch_views_np(Zf, cache["views"])
         return _l2_norm_np(np.mean(embs, axis=0)).astype(np.float32)
 
     def predict_modes_batch(
@@ -999,7 +1286,7 @@ class OperatorSubstrate:
         *,
         need_lcb: bool = False,
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """Batched compiled Views3 + g_phi applicability inference: `(p_hat, p_lcb, peer_u_max)`."""
+        """Batched compiled applicability inference (`Views3` or `simple_mlp`): `(p_hat, p_lcb, peer_u_max)`."""
         sids = np.asarray(slot_ids, dtype=np.int64)
         n = int(len(sids))
         if n == 0:
@@ -1007,14 +1294,37 @@ class OperatorSubstrate:
             return empty, empty, empty
         self.stats["inference_calls"] += n
         cache = self._ensure_fast_cache()
-        views_np = cache["views"]
-        hd = cache["head"]
-        vw = cache["view_weights"][sids]  # (N, 3)
 
         Zu = np.asarray(Z_u, dtype=np.float32)
         Zv = np.asarray(Z_v, dtype=np.float32)
         Zh = np.asarray(Z_h, dtype=np.float32)
         Zc = np.asarray(Z_ctx, dtype=np.float32)
+
+        # Matched 2-layer MLP baseline path (`core_type="simple_mlp"`)
+        mlp_np = cache["mlp"]
+        if mlp_np is not None:
+            Z_all = np.concatenate([Zu, Zv, Zh], axis=0)
+            e_all = self._embed_batch_mlp_np(Z_all, mlp_np)
+            eu = e_all[:n]
+            ev = e_all[n : 2 * n]
+            eh = e_all[2 * n :]
+            op = mlp_np["op_emb"][sids]
+            X = np.concatenate([eu, ev, eh, Zc, op], axis=-1)
+            hid = np.maximum(0.0, X @ mlp_np["app_w1"] + mlp_np["app_b1"])
+            logits = (hid @ mlp_np["app_w2"] + mlp_np["app_b2"]).squeeze(-1) + mlp_np["op_bias"][sids]
+            p_hat = _sigmoid_np(logits)
+            peer_u = np.zeros(n, dtype=np.float32)
+            if need_lcb:
+                precs = np.stack([self.slots[int(s)].laplace_prec for s in sids], axis=0)
+                var = ((hid * hid) / np.maximum(precs, 1.0)).sum(axis=-1)
+                p_lcb = _sigmoid_np(logits - self.config.beta_lcb * np.sqrt(np.maximum(0.0, var)))
+            else:
+                p_lcb = p_hat
+            return p_hat.astype(np.float32), p_lcb.astype(np.float32), peer_u
+
+        views_np = cache["views"]
+        hd = cache["head"]
+        vw = cache["view_weights"][sids]  # (N, 3)
         zc_proj = (1.8 * Zc) @ hd["W_c"] + hd["b_c"]  # (N, D)
 
         # Fuse (Zu, Zv, Zh) into a single 3N batched projection per view (3x fewer numpy dispatches!)
@@ -1025,17 +1335,39 @@ class OperatorSubstrate:
         view_probs = np.empty((3, n), dtype=np.float32)
         phi_acc = np.zeros((n, 2 * self.config.h), dtype=np.float32) if need_lcb else None
 
+        # Pre-group queries by unique slot_id ONCE before the 3-view loop so we NEVER allocate
+        # or copy `vd["M_T"][sids]` (`N * 64 KB`), keeping hot `(D, K*D)` matrices in L1/L2 cache!
+        K_dim = self.config.k
+        D_dim = self.config.d
+        if n == 1:
+            single_sid: int | None = int(sids[0])
+            sid_groups: list[tuple[int, np.ndarray]] | None = None
+        else:
+            uniq_sids, inv_idx = np.unique(sids, return_inverse=True)
+            if len(uniq_sids) == 1:
+                single_sid = int(uniq_sids[0])
+                sid_groups = None
+            else:
+                single_sid = None
+                sid_groups = [(int(u_sid), np.flatnonzero(inv_idx == u_i)) for u_i, u_sid in enumerate(uniq_sids)]
+
         for vi, vd in enumerate(views_np):
             e_cat = e_all_list[vi]
             eu = e_cat[:n]  # (N, D)
             ev = e_cat[n : 2 * n]
             eh = e_cat[2 * n :]
             eg = _l2_norm_np(ev @ hd["W_v"] + hd["b_v"] + (1.5 * eh) @ hd["W_h"] + hd["b_h"] + zc_proj)  # (N, D)
-            M_sel = vd["M_T"][sids]  # (N, K, D, D)
-            b_sel = vd["b"][sids]    # (N, K)
-            # Pure BLAS batched matmul (5-10x faster than 4-index np.einsum!)
-            q = np.matmul(eu[:, None, None, :], M_sel).squeeze(-2)  # (N, K, D)
-            bs = np.sum(q * eg[:, None, :], axis=-1) + b_sel         # (N, K)
+            M_Tf = vd["M_T_flat"]  # (R, D, K*D)
+            b_all = vd["b"]        # (R, K)
+            if single_sid is not None:
+                q = (eu @ M_Tf[single_sid]).reshape(n, K_dim, D_dim)
+                bs = (q * eg[:, None, :]).sum(axis=-1) + b_all[single_sid]
+            else:
+                assert sid_groups is not None
+                bs = np.empty((n, K_dim), dtype=np.float32)
+                for u_sid, g_idx in sid_groups:
+                    q_g = (eu[g_idx] @ M_Tf[u_sid]).reshape(len(g_idx), K_dim, D_dim)
+                    bs[g_idx] = (q_g * eg[g_idx, None, :]).sum(axis=-1) + b_all[u_sid]
             lg = _logsumexp_np(bs, axis=-1)  # (N,)
             view_logits[vi] = lg
             view_probs[vi] = _sigmoid_np(lg)
@@ -1043,21 +1375,20 @@ class OperatorSubstrate:
                 # Pure BLAS SGEMM for Laplace features (15x faster than 3-index einsum!)
                 B_ft = vd["B_flat_T"]  # (D, H*D)
                 H_dim = self.config.h
-                D_dim = self.config.d
                 Beu = (eu @ B_ft).reshape(n, H_dim, D_dim)
-                ff = np.sum(Beu * eg[:, None, :], axis=-1)  # (N, H)
+                ff = (Beu * eg[:, None, :]).sum(axis=-1)  # (N, H)
                 Beg = (eg @ B_ft).reshape(n, H_dim, D_dim)
-                bf = np.sum(Beg * eu[:, None, :], axis=-1)  # (N, H)
+                bf = (Beg * eu[:, None, :]).sum(axis=-1)  # (N, H)
                 phi_acc += np.concatenate([ff, bf], axis=-1) / 3.0
 
-        logit_mix = np.sum(vw.T * view_logits, axis=0)  # (N,)
+        logit_mix = (vw.T * view_logits).sum(axis=0)  # (N,)
         p_hat = _sigmoid_np(logit_mix)
         peer_u = np.max(view_probs, axis=0) - np.min(view_probs, axis=0)
 
         if phi_acc is not None:
             precs = np.stack([self.slots[int(s)].laplace_prec for s in sids], axis=0)  # (N, 2H)
             # Variance normalized by 2*H matching kcode prior scale O(1/(2H))
-            var = np.sum((phi_acc * phi_acc) / np.maximum(precs, 1.0), axis=-1)
+            var = ((phi_acc * phi_acc) / np.maximum(precs, 1.0)).sum(axis=-1)
             p_lcb = _sigmoid_np(logit_mix - self.config.beta_lcb * np.sqrt(np.maximum(0.0, var)))
         else:
             p_lcb = p_hat
@@ -1092,8 +1423,12 @@ class OperatorSubstrate:
         cache = self._ensure_fast_cache()
         hd = cache["head"]
         op_c = cache["kcode_mean"][sids]  # (N, 2H)
-        eu_list = self._embed_batch_views_np(np.asarray(Z_u, dtype=np.float32), cache["views"])
-        eu = np.mean(eu_list, axis=0)  # (N, D)
+        Zu_f = np.asarray(Z_u, dtype=np.float32)
+        if cache["mlp"] is not None:
+            eu = self._embed_batch_mlp_np(Zu_f, cache["mlp"]).copy()
+        else:
+            eu_list = self._embed_batch_views_np(Zu_f, cache["views"])
+            eu = np.mean(eu_list, axis=0)  # (N, D)
         # Episodic translation shifts depend strictly on the learned operator code `op_c`
         # (translation-invariant across target coordinates, preventing 1-shot overfitting to starting vertex!)
         for row_i, sid_i in enumerate(sids):
@@ -1137,8 +1472,12 @@ class OperatorSubstrate:
                 for i in range(n)
             ]
         op_c = cache["kcode_mean"][sids]  # (N, 2H)
-        eu_list = self._embed_batch_views_np(np.asarray(Z_u, dtype=np.float32), cache["views"])
-        eu = np.mean(eu_list, axis=0)  # (N, D)
+        Zu_f = np.asarray(Z_u, dtype=np.float32)
+        if cache["mlp"] is not None:
+            eu = self._embed_batch_mlp_np(Zu_f, cache["mlp"])
+        else:
+            eu_list = self._embed_batch_views_np(Zu_f, cache["views"])
+            eu = np.mean(eu_list, axis=0)  # (N, D)
         x = np.concatenate([op_c, eu], axis=-1)
         h = np.maximum(0.0, x @ hd["s_w1"] + hd["s_b1"])
         snap_codes = _l2_norm_np(h @ hd["s_w2"] + hd["s_b2"])  # (N, D)
@@ -1365,6 +1704,30 @@ class OperatorSubstrate:
             return {r: 0.5 for r in candidate_raw_rels}
 
         c_arr = np.asarray(cand_sids, dtype=np.int64)
+        mlp_np = cache["mlp"]
+        if mlp_np is not None:
+            # Standard 2-layer MLP path (`simple_mlp`): no bilinear basis B_h, no algebraic M_r^T
+            lg_sum = np.zeros(len(cand_sids), dtype=np.float32)
+            op_all = mlp_np["op_emb"]
+            op_cand = op_all[c_arr]  # (C, op_dim)
+            ob_cand = mlp_np["op_bias"][c_arr]  # (C,)
+            for a_idx in range(anchors.shape[0]):
+                e_src = anchors[a_idx]
+                e_cur = e_src
+                for sid, is_fwd in path_steps:
+                    d_flag = np.array([1.0 if is_fwd else -1.0], dtype=np.float32)
+                    x_st = np.concatenate([e_cur, op_all[sid], d_flag], axis=0)
+                    h_st = np.maximum(0.0, x_st @ mlp_np["step_w1"] + mlp_np["step_b1"])
+                    e_cur = _l2_norm_np((h_st @ mlp_np["step_w2"] + mlp_np["step_b2"]).reshape(1, -1))[0]
+                n_c = len(cand_sids)
+                eu_c = np.repeat(e_src[None, :], n_c, axis=0)
+                ev_c = np.repeat(e_cur[None, :], n_c, axis=0)
+                x_r = np.concatenate([eu_c, ev_c, op_cand], axis=-1)
+                h_r = np.maximum(0.0, x_r @ mlp_np["rel_w1"] + mlp_np["rel_b1"])
+                lg_sum += (h_r @ mlp_np["rel_w2"] + mlp_np["rel_b2"]).squeeze(-1) + ob_cand
+            probs = _sigmoid_np(lg_sum / float(anchors.shape[0]))
+            return {raw_r: float(probs[i]) for i, raw_r in enumerate(candidate_raw_rels)}
+
         view_logits = np.zeros((3, len(cand_sids)), dtype=np.float32)
         for vi, vd in enumerate(views_np):
             M = vd["M"]  # (R, K, D, D)
@@ -1391,6 +1754,56 @@ class OperatorSubstrate:
         probs = _sigmoid_np(mix)
         return {raw_r: float(probs[i]) for i, raw_r in enumerate(candidate_raw_rels)}
 
+    def score_episodic_2hop_neural(
+        self,
+        step1: tuple[int, bool],
+        step2: tuple[int, bool],
+        rel_slots: list[int],
+    ) -> np.ndarray:
+        """Evaluate trained operator 2-hop composition `(step1 ; step2) -> rel_slots` on probe vectors."""
+        cache = self._ensure_fast_cache()
+        r_arr = np.asarray(rel_slots, dtype=np.int64)
+        rng_np = np.random.RandomState(self.config.seed + 4242)
+        probes = _l2_norm_np(rng_np.randn(4, self.config.d).astype(np.float32))
+        s1, f1 = step1
+        s2, f2 = step2
+        mlp_np = cache["mlp"]
+        if mlp_np is not None:
+            op_all = mlp_np["op_emb"]
+            e1_l, e2_l = [], []
+            for sid, is_f, inp in ((s1, f1, probes),):
+                d_col = np.full((inp.shape[0], 1), 1.0 if is_f else -1.0, dtype=np.float32)
+                op_r = np.repeat(op_all[sid][None, :], inp.shape[0], axis=0)
+                h1 = np.maximum(0.0, np.concatenate([inp, op_r, d_col], axis=-1) @ mlp_np["step_w1"] + mlp_np["step_b1"])
+                e1 = _l2_norm_np(h1 @ mlp_np["step_w2"] + mlp_np["step_b2"])
+            d_col2 = np.full((e1.shape[0], 1), 1.0 if f2 else -1.0, dtype=np.float32)
+            op_r2 = np.repeat(op_all[s2][None, :], e1.shape[0], axis=0)
+            h2 = np.maximum(0.0, np.concatenate([e1, op_r2, d_col2], axis=-1) @ mlp_np["step_w1"] + mlp_np["step_b1"])
+            e2 = _l2_norm_np(h2 @ mlp_np["step_w2"] + mlp_np["step_b2"])
+            n_b = probes.shape[0]
+            n_c = len(rel_slots)
+            eu_c = np.repeat(probes[:, None, :], n_c, axis=1).reshape(n_b * n_c, self.config.d)
+            ev_c = np.repeat(e2[:, None, :], n_c, axis=1).reshape(n_b * n_c, self.config.d)
+            op_c = np.repeat(op_all[r_arr][None, :, :], n_b, axis=0).reshape(n_b * n_c, op_all.shape[1])
+            hr = np.maximum(0.0, np.concatenate([eu_c, ev_c, op_c], axis=-1) @ mlp_np["rel_w1"] + mlp_np["rel_b1"])
+            lgs = ((hr @ mlp_np["rel_w2"] + mlp_np["rel_b2"]).reshape(n_b, n_c) + mlp_np["op_bias"][r_arr][None, :]).mean(axis=0)
+            return _sigmoid_np(lgs)
+
+        views_np = cache["views"]
+        vw = cache["view_weights"]
+        v_lgs = np.zeros((3, len(rel_slots)), dtype=np.float32)
+        for vi, vd in enumerate(views_np):
+            M_prop = vd["M"].mean(axis=1)  # (R, D, D)
+            M_T_sel = vd["M_T"][r_arr]
+            b_sel = vd["b"][r_arr]
+            e1 = _l2_norm_np(probes @ (M_prop[s1].T if f1 else M_prop[s1]))
+            e2 = _l2_norm_np(e1 @ (M_prop[s2].T if f2 else M_prop[s2]))
+            q = np.einsum("bj,ckjd->bckd", probes, M_T_sel)
+            bs = np.einsum("bckd,bd->bck", q, e2) + b_sel[None, :, :]
+            v_lgs[vi] = _logsumexp_np(bs, axis=-1).mean(axis=0)
+        mix = np.sum(vw[r_arr].T * v_lgs, axis=0)
+        return _sigmoid_np(mix)
+
     def _pair_basis_features(self, view_idx: int, e_u: torch.Tensor, e_v: torch.Tensor) -> torch.Tensor:
         B = self.core.views[view_idx].B.detach()
         Be_u = torch.einsum("hij,j->hi", B, e_u)
@@ -1403,6 +1816,27 @@ class OperatorSubstrate:
         if self.config.freeze_weights:
             return
         lr = self.config.online_lr
+        if self.config.core_type == "simple_mlp":
+            E = F.normalize(self.core.E_table.detach(), dim=-1, eps=1e-8)
+            eu = E[u_idx : u_idx + 1]
+            ev = E[v_idx : v_idx + 1]
+            sids = torch.tensor([slot_id], dtype=torch.long)
+            hid, lg = self.core.forward_rel_hidden_and_logit(eu, ev, sids)
+            loss = F.binary_cross_entropy_with_logits(lg, torch.tensor([float(label)], dtype=torch.float32))
+            grads = torch.autograd.grad(loss, [self.core.op_emb, self.core.op_bias, self.core.rel_fc2.weight, self.core.rel_fc2.bias])
+            with torch.no_grad():
+                self.core.op_emb.data[slot_id] -= lr * grads[0][slot_id].clamp(-2.0, 2.0)
+                self.core.op_bias.data[slot_id] -= lr * grads[1][slot_id].clamp(-2.0, 2.0)
+                self.core.rel_fc2.weight.data -= (lr * 0.15) * grads[2].clamp(-2.0, 2.0)
+                self.core.rel_fc2.bias.data -= (lr * 0.15) * grads[3].clamp(-2.0, 2.0)
+                prob = float(torch.sigmoid(lg[0]).item())
+                h_np = hid[0].detach().numpy()
+            sl = self.slots[slot_id]
+            sl.laplace_prec += float(prob * (1.0 - prob)) * (h_np * h_np)
+            self.core.rel_obs_count[slot_id] = max(self.core.rel_obs_count[slot_id], sl.n_pos + sl.n_neg)
+            self._mark_dirty()
+            self.stats["online_updates"] += 1
+            return
         phi_acc = np.zeros(2 * self.config.h, dtype=np.float32)
         p_acc = 0.0
         with torch.no_grad():
@@ -1442,6 +1876,18 @@ class OperatorSubstrate:
 
     def score_slot_entities(self, slot_id: int, u_idx: int, v_idx: int) -> tuple[float, float, float]:
         self.core.ensure_compiled()
+        if self.config.core_type == "simple_mlp":
+            with torch.no_grad():
+                E = F.normalize(self.core.E_table, dim=-1, eps=1e-8)
+                sids = torch.tensor([slot_id], dtype=torch.long)
+                hid, lg = self.core.forward_rel_hidden_and_logit(E[u_idx : u_idx + 1], E[v_idx : v_idx + 1], sids)
+                logit_mix = float(lg[0].item())
+                h_np = hid[0].numpy()
+            p_hat = _sigmoid(logit_mix)
+            sl = self.slots[slot_id]
+            var = float(np.sum((h_np * h_np) / np.maximum(sl.laplace_prec, 1e-4)))
+            p_lcb = _sigmoid(logit_mix - self.config.beta_lcb * math.sqrt(max(0.0, var)))
+            return p_hat, p_lcb, 0.0
         view_probs: list[float] = []
         phi_acc = np.zeros(2 * self.config.h, dtype=np.float32)
         with torch.no_grad():
@@ -1514,6 +1960,8 @@ class OperatorSubstrate:
     def embed_entity_live(self, z: np.ndarray) -> list[torch.Tensor]:
         zt = torch.as_tensor(z, dtype=torch.float32).reshape(1, self.config.pz)
         with torch.no_grad():
+            if self.config.core_type == "simple_mlp":
+                return [self.core.embed_sensory(zt).squeeze(0)]
             return [v.sensory_adapter(zt).squeeze(0) for v in self.core.views]
 
     def embed_state_summary(
@@ -1671,11 +2119,16 @@ class OperatorSubstrate:
 
     def _infer_focal_facing_delta(self, slot: SlotState, focal: int, cf: int) -> np.ndarray | None:
         """Infer focal's current facing displacement from trained single-move translation modes."""
+        fc = slot._facing_cache
+        if fc is not None and fc[0] == self._update_ver and fc[1] == focal and fc[2] == cf:
+            return fc[3]
         dsig = tuple(sorted(slot.disc.get(focal, {}).items()))
         held_now = [d for s, _r, d in slot.edges if s == focal and slot.pres.get(d, {}).get(cf, 0.0) < 0.5]
         ck = (self._update_ver, dsig + ((-1, 1 if held_now else 0),))
         if ck in self._facing_delta_cache:
-            return self._facing_delta_cache[ck]
+            res_c = self._facing_delta_cache[ck]
+            slot._facing_cache = (self._update_ver, focal, cf, res_c)
+            return res_c
         if len(self._facing_delta_cache) > 64:
             self._facing_delta_cache.clear()
         trans_acts: list[int] = []
@@ -1695,6 +2148,7 @@ class OperatorSubstrate:
                 trans_acts.append(ca)
         if len(trans_acts) != 1:
             self._facing_delta_cache[ck] = None
+            slot._facing_cache = (self._update_ver, focal, cf, None)
             return None
 
         cand_sids = [
@@ -1707,6 +2161,7 @@ class OperatorSubstrate:
         ]
         if not cand_sids:
             self._facing_delta_cache[ck] = None
+            slot._facing_cache = (self._update_ver, focal, cf, None)
             return None
         z_u = self.encode_entity_features(slot, focal)
         z_zero = np.zeros(self.config.pz, dtype=np.float32)
@@ -1727,14 +2182,17 @@ class OperatorSubstrate:
         best_i = int(np.argmax(p_hats))
         if float(p_hats[best_i]) < 0.40:
             self._facing_delta_cache[ck] = None
+            slot._facing_cache = (self._update_ver, focal, cf, None)
             return None
         dim = len(slot.z_mean[focal][cf])
         d_pred = self.decode_mode_delta(cand_sids[best_i], z_u)[:dim]
         if float(np.linalg.norm(d_pred)) < 0.3:
             self._facing_delta_cache[ck] = None
+            slot._facing_cache = (self._update_ver, focal, cf, None)
             return None
         res = np.round(d_pred).astype(np.float64)
         self._facing_delta_cache[ck] = res
+        slot._facing_cache = (self._update_ver, focal, cf, res)
         return res
 
     def encode_action_context(
@@ -2184,26 +2642,58 @@ class OperatorSubstrate:
         eu_mean_t = torch.zeros(self.config.d, dtype=torch.float32)
         op_mean_t = torch.zeros(2 * self.config.h, dtype=torch.float32)
 
-        with torch.no_grad():
-            for vi, v in enumerate(self.core.views):
-                eu = v.sensory_adapter(zu_t).squeeze(0)
-                ev = v.sensory_adapter(zv_t).squeeze(0)
-                eh = v.sensory_adapter(zh_t).squeeze(0)
-                eg = self.head.combine_context(ev.unsqueeze(0), eh.unsqueeze(0), zc_t).squeeze(0)
-                phi = self._pair_basis_features(vi, eu, eg)
-                c = v.kcode.data[slot_id]
-                b = v.kbias.data[slot_id]
-                branch_l = c @ phi + b
-                logit = torch.logsumexp(branch_l, dim=0)
-                prob = float(torch.sigmoid(logit).item())
-                err = prob - float(label)
-                weights = torch.softmax(branch_l, dim=0)
-                v.kcode.data[slot_id] -= lr * err * weights.unsqueeze(1) * phi.unsqueeze(0)
-                v.kbias.data[slot_id] -= lr * err * weights
-                phi_acc += phi.numpy() / 3.0
-                p_acc += prob / 3.0
-                eu_mean_t += eu / 3.0
-                op_mean_t += v.kcode.data[slot_id].mean(dim=0) / 3.0
+        if self.config.core_type == "simple_mlp":
+            with torch.no_grad():
+                eu_m = self.core.embed_sensory(zu_t)
+                ev_m = self.core.embed_sensory(zv_t)
+                eh_m = self.core.embed_sensory(zh_t)
+            sids_t = torch.tensor([slot_id], dtype=torch.long)
+            hid_m, lg_m = self.core.forward_action_hidden_and_logit(eu_m, ev_m, eh_m, zc_t, sids_t)
+            loss_m = F.binary_cross_entropy_with_logits(lg_m, torch.tensor([float(label)], dtype=torch.float32))
+            grads_m = torch.autograd.grad(
+                loss_m,
+                [
+                    self.core.op_emb,
+                    self.core.op_bias,
+                    self.core.app_fc1.weight,
+                    self.core.app_fc1.bias,
+                    self.core.app_fc2.weight,
+                    self.core.app_fc2.bias,
+                ],
+            )
+            with torch.no_grad():
+                self.core.op_emb.data[slot_id] -= lr * grads_m[0][slot_id].clamp(-2.0, 2.0)
+                self.core.op_bias.data[slot_id] -= lr * grads_m[1][slot_id].clamp(-2.0, 2.0)
+                if self.stats["consolidations"] == 0:
+                    self.core.app_fc1.weight.data -= (lr * 0.15) * grads_m[2].clamp(-2.0, 2.0)
+                    self.core.app_fc1.bias.data -= (lr * 0.15) * grads_m[3].clamp(-2.0, 2.0)
+                    self.core.app_fc2.weight.data -= (lr * 0.25) * grads_m[4].clamp(-2.0, 2.0)
+                    self.core.app_fc2.bias.data -= (lr * 0.25) * grads_m[5].clamp(-2.0, 2.0)
+                p_acc = float(torch.sigmoid(lg_m[0]).item())
+                phi_acc = hid_m[0].detach().numpy().astype(np.float32)
+                eu_mean_t = eu_m.squeeze(0).detach()
+                op_mean_t = self.core.op_emb.data[slot_id].detach()
+        else:
+            with torch.no_grad():
+                for vi, v in enumerate(self.core.views):
+                    eu = v.sensory_adapter(zu_t).squeeze(0)
+                    ev = v.sensory_adapter(zv_t).squeeze(0)
+                    eh = v.sensory_adapter(zh_t).squeeze(0)
+                    eg = self.head.combine_context(ev.unsqueeze(0), eh.unsqueeze(0), zc_t).squeeze(0)
+                    phi = self._pair_basis_features(vi, eu, eg)
+                    c = v.kcode.data[slot_id]
+                    b = v.kbias.data[slot_id]
+                    branch_l = c @ phi + b
+                    logit = torch.logsumexp(branch_l, dim=0)
+                    prob = float(torch.sigmoid(logit).item())
+                    err = prob - float(label)
+                    weights = torch.softmax(branch_l, dim=0)
+                    v.kcode.data[slot_id] -= lr * err * weights.unsqueeze(1) * phi.unsqueeze(0)
+                    v.kbias.data[slot_id] -= lr * err * weights
+                    phi_acc += phi.numpy() / 3.0
+                    p_acc += prob / 3.0
+                    eu_mean_t += eu / 3.0
+                    op_mean_t += v.kcode.data[slot_id].mean(dim=0) / 3.0
 
         # Fast online gradient steps on neural DeltaHead (for continuous translations)
         if label > 0.5 and delta_target is not None:
@@ -2240,11 +2730,14 @@ class OperatorSubstrate:
                 z_anc[0, 1 + snap_target_attr * MAX_VAL_PER_ATTR + (snap_target_val % MAX_VAL_PER_ATTR)] = 1.0
             za_t = torch.as_tensor(z_anc, dtype=torch.float32)
             with torch.no_grad():
-                tgt_e = F.normalize(
-                    torch.stack([v.sensory_adapter(za_t).squeeze(0) for v in self.core.views], dim=0).mean(dim=0),
-                    dim=-1,
-                    eps=1e-8,
-                ).unsqueeze(0)
+                if self.config.core_type == "simple_mlp":
+                    tgt_e = self.core.embed_sensory(za_t)
+                else:
+                    tgt_e = F.normalize(
+                        torch.stack([v.sensory_adapter(za_t).squeeze(0) for v in self.core.views], dim=0).mean(dim=0),
+                        dim=-1,
+                        eps=1e-8,
+                    ).unsqueeze(0)
             x_in = torch.cat([op_mean_t.detach(), eu_mean_t.detach()], dim=-1).unsqueeze(0)
             for _ in range(3):
                 h_act = F.relu(self.head.snap_fc1(x_in))
@@ -2334,6 +2827,17 @@ class OperatorSubstrate:
                 sl = self.slots[mid]
                 exp_d = sl.theta_mean[:2] if (sl.effect_kind == "translation" and prev_slot.coord_fibers) else None
                 z_u, z_v, z_h, z_ctx = self.encode_action_context(prev_slot, action, expected_delta=exp_d)
+                if (
+                    not action.args
+                    and sl.effect_kind == "disc_overwrite"
+                    and sl.target_role == "focal"
+                    and not sl.add_rels
+                    and not sl.del_rels
+                ):
+                    z_v = np.zeros_like(z_v)
+                    z_ctx = z_ctx.copy()
+                    z_ctx[5:8] = 0.0
+                    z_ctx[10:16] = 0.0
                 mode_feats[mid] = (z_u, z_v, z_h, z_ctx)
                 Zu_l.append(z_u)
                 Zv_l.append(z_v)
@@ -2535,6 +3039,17 @@ class OperatorSubstrate:
                                         self.passable_move_sigs.add(psig)
                                         self.blocked_move_sigs.discard(psig)
                     z_u, z_v, z_h, z_ctx = self.encode_action_context(prev_slot, action, expected_delta=exp_d, v_override=v_ov)
+                    if (
+                        not action.args
+                        and sl.effect_kind == "disc_overwrite"
+                        and sl.target_role == "focal"
+                        and not sl.add_rels
+                        and not sl.del_rels
+                    ):
+                        z_v = np.zeros_like(z_v)
+                        z_ctx = z_ctx.copy()
+                        z_ctx[5:8] = 0.0
+                        z_ctx[10:16] = 0.0
                     self._online_update_action_mode(
                         mid,
                         z_u,
@@ -2653,21 +3168,29 @@ class OperatorSubstrate:
         has_rel_data = bool(self.store.pos_pairs or self.store.explicit_neg_pairs)
         if has_rel_data and self.core.n_ent > 0 and self.core.n_rel > 0:
             loss_before += self._eval_relational_loss(out_of_type_neg_mask)
-            sens_pair = None
-            if len(self._sensory_registry) >= 2:
-                eids = [eid for eid, _ in self._sensory_registry]
-                Z = torch.tensor(np.stack([z for _, z in self._sensory_registry], axis=0), dtype=torch.float32)
-                sens_pair = (Z, eids)
-            res = self.core.consolidate(
-                self.store,
-                out_of_type_neg_mask=out_of_type_neg_mask,
-                steps=n_steps,
-                lr=step_lr,
-                sensory_pairs=sens_pair,
-            )
-            if inverse_pairs:
-                self._apply_inverse_coupling(inverse_pairs, alpha=0.25)
-            loss_after += float(res["loss"])
+            if self.config.core_type == "simple_mlp":
+                la_kg = self._consolidate_persistent_kg_mlp(
+                    steps=n_steps,
+                    lr=step_lr,
+                    out_of_type_neg_mask=out_of_type_neg_mask,
+                )
+                loss_after += la_kg
+            else:
+                sens_pair = None
+                if len(self._sensory_registry) >= 2:
+                    eids = [eid for eid, _ in self._sensory_registry]
+                    Z = torch.tensor(np.stack([z for _, z in self._sensory_registry], axis=0), dtype=torch.float32)
+                    sens_pair = (Z, eids)
+                res = self.core.consolidate(
+                    self.store,
+                    out_of_type_neg_mask=out_of_type_neg_mask,
+                    steps=n_steps,
+                    lr=step_lr,
+                    sensory_pairs=sens_pair,
+                )
+                if inverse_pairs:
+                    self._apply_inverse_coupling(inverse_pairs, alpha=0.25)
+                loss_after += float(res["loss"])
             self.stats["adamw_steps"] += n_steps
 
         # 1b. Isolated episodic relational story graphs (CLUTRR / Dev-M2, zero entity collision!)
@@ -2721,6 +3244,11 @@ class OperatorSubstrate:
         if not active:
             return 0.0
         rels_t = torch.tensor(active, dtype=torch.long)
+        if self.config.core_type == "simple_mlp":
+            all_idx = list(range(self.core.n_ent))
+            with torch.no_grad():
+                lgs = torch.stack([self.core.pair_logits(r, all_idx) for r in active], dim=0)
+                return float(open_world_balanced_bce(lgs, pos_mask[rels_t], neg_mask[rels_t]).mean().item())
         all_src = torch.arange(self.core.n_ent, dtype=torch.long)
         with torch.no_grad():
             vals = []
@@ -2728,6 +3256,54 @@ class OperatorSubstrate:
                 lgs = v.logits_all(rels_t, all_src)
                 vals.append(float(open_world_balanced_bce(lgs, pos_mask[rels_t], neg_mask[rels_t]).mean().item()))
         return float(sum(vals) / len(vals))
+
+    def _consolidate_persistent_kg_mlp(
+        self,
+        *,
+        steps: int,
+        lr: float,
+        out_of_type_neg_mask: torch.Tensor | None,
+    ) -> float:
+        from experiments.phase_f_core import open_world_balanced_bce
+
+        pos_mask, neg_mask = self.store.build_pair_masks(
+            self.core.n_rel,
+            self.core.n_ent,
+            out_of_type_neg_mask=out_of_type_neg_mask,
+        )
+        active = [r for r in range(self.core.n_rel) if bool(pos_mask[r].any()) or bool(neg_mask[r].any())]
+        if not active:
+            return 0.0
+        rels_t = torch.tensor(active, dtype=torch.long)
+        pm = pos_mask[rels_t]
+        nm = neg_mask[rels_t]
+        n_ent = self.core.n_ent
+        params: list[nn.Parameter] = [
+            self.core.E_table,
+            self.core.op_emb,
+            self.core.op_bias,
+            *self.core.rel_fc1.parameters(),
+            *self.core.rel_fc2.parameters(),
+        ]
+        opt = torch.optim.AdamW(params, lr=lr, weight_decay=3e-4)
+        last = 0.0
+        for _ in range(steps):
+            opt.zero_grad()
+            E = F.normalize(self.core.E_table, dim=-1, eps=1e-8)
+            eu = E.unsqueeze(1).expand(n_ent, n_ent, self.config.d).reshape(n_ent * n_ent, self.config.d)
+            ev = E.unsqueeze(0).expand(n_ent, n_ent, self.config.d).reshape(n_ent * n_ent, self.config.d)
+            lg_rows = []
+            for r in active:
+                sids = torch.full((n_ent * n_ent,), r, dtype=torch.long)
+                _, lg_r = self.core.forward_rel_hidden_and_logit(eu, ev, sids)
+                lg_rows.append(lg_r.reshape(n_ent, n_ent))
+            lgs = torch.stack(lg_rows, dim=0)
+            loss = open_world_balanced_bce(lgs, pm, nm).mean()
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(params, 5.0)
+            opt.step()
+            last = float(loss.detach().item())
+        return last
 
     def _consolidate_episodic_rel_graphs(
         self,
@@ -2785,10 +3361,59 @@ class OperatorSubstrate:
         if not path_items:
             return 0.0, 0.0
 
-        # Use 4 fixed orthonormal probe vectors on S^{d-1} so M_r learns true algebraic composition
+        # Use 4 fixed orthonormal probe vectors on S^{d-1}
         rng_t = torch.Generator().manual_seed(self.config.seed + 4242)
         P_raw = torch.randn(4, self.config.d, generator=rng_t)
         probes = F.normalize(P_raw, dim=-1, eps=1e-8)  # (4, D)
+
+        if self.config.core_type == "simple_mlp":
+            params_m: list[nn.Parameter] = [
+                self.core.op_emb,
+                self.core.op_bias,
+                *self.core.rel_fc1.parameters(),
+                *self.core.rel_fc2.parameters(),
+                *self.core.step_fc1.parameters(),
+                *self.core.step_fc2.parameters(),
+            ]
+            opt_m = torch.optim.AdamW(params_m, lr=lr, weight_decay=3e-4)
+
+            def ep_loss_mlp() -> torch.Tensor:
+                v_losses: list[torch.Tensor] = []
+                for pkey, pos_list, neg_list in path_items:
+                    e_cur = probes  # (4, D)
+                    for sid, is_fwd in pkey:
+                        e_cur = self.core.step_episodic_emb(e_cur, sid, is_fwd)
+                    cand = pos_list + neg_list
+                    if not cand:
+                        continue
+                    n_b = probes.shape[0]
+                    n_c = len(cand)
+                    ct = torch.tensor(cand, dtype=torch.long)
+                    eu_c = probes.unsqueeze(1).expand(n_b, n_c, self.config.d).reshape(n_b * n_c, self.config.d)
+                    ev_c = e_cur.unsqueeze(1).expand(n_b, n_c, self.config.d).reshape(n_b * n_c, self.config.d)
+                    sids_c = ct.unsqueeze(0).expand(n_b, n_c).reshape(n_b * n_c)
+                    _, lgs_flat = self.core.forward_rel_hidden_and_logit(eu_c, ev_c, sids_c)
+                    lgs = lgs_flat.reshape(n_b, n_c)
+                    np_cnt = len(pos_list)
+                    pl = F.softplus(-lgs[:, :np_cnt]).mean()
+                    if neg_list:
+                        nl = F.softplus(lgs[:, np_cnt:]).mean()
+                        v_losses.append(0.5 * (pl + nl))
+                    else:
+                        v_losses.append(pl)
+                return torch.stack(v_losses).mean() if v_losses else torch.zeros(())
+
+            with torch.no_grad():
+                lb_m = float(ep_loss_mlp().item())
+            la_m = lb_m
+            for _ in range(steps):
+                opt_m.zero_grad()
+                loss_m = ep_loss_mlp()
+                loss_m.backward()
+                torch.nn.utils.clip_grad_norm_(params_m, 5.0)
+                opt_m.step()
+                la_m = float(loss_m.detach().item())
+            return lb_m, la_m
 
         params: list[nn.Parameter] = []
         for v in self.core.views:
@@ -2866,6 +3491,8 @@ class OperatorSubstrate:
         """Apply (cf, cb) transpose coupling strictly to binary `relation` slots (u, r1, v) <=> (v, r2, u).
         Asymmetric `(focal, context)` action modes never swap operands and are NOT transpose-coupled!
         """
+        if self.config.core_type == "simple_mlp":
+            return
         with torch.no_grad():
             for k1, k2 in inverse_pairs:
                 if not (0 <= k1 < self.core.n_rel and 0 <= k2 < self.core.n_rel):
@@ -2968,27 +3595,29 @@ class OperatorSubstrate:
             Z_snap_anc_t = None
 
         params: list[nn.Parameter] = list(self.head.parameters())
-        for v in self.core.views:
-            params.extend([v.B, v.kcode, v.kbias])
-            params.extend(list(v.sensory_adapter.parameters()))
+        if self.config.core_type == "simple_mlp":
+            params.extend(
+                [
+                    self.core.op_emb,
+                    self.core.op_bias,
+                    *self.core.sens_fc1.parameters(),
+                    *self.core.sens_fc2.parameters(),
+                    *self.core.app_fc1.parameters(),
+                    *self.core.app_fc2.parameters(),
+                ]
+            )
+        else:
+            for v in self.core.views:
+                params.extend([v.B, v.kcode, v.kbias])
+                params.extend(list(v.sensory_adapter.parameters()))
         opt = torch.optim.AdamW(params, lr=lr, weight_decay=3e-4)
 
         def compute_loss() -> torch.Tensor:
-            total_bce = torch.zeros(())
-            eu_views: list[torch.Tensor] = []
-            op_views: list[torch.Tensor] = []
-            for v in self.core.views:
-                eu = v.sensory_adapter(Z_u)
-                ev = v.sensory_adapter(Z_v)
-                eh = v.sensory_adapter(Z_h)
-                eg = self.head.combine_context(ev, eh, Z_c)
-                eu_views.append(eu)
-                M_uniq = v.compile_M(uniq_slots_t)
-                M_sel = M_uniq[local_slot_ids]
-                b_sel = v.kbias[slot_ids]
-                q = torch.einsum("nd,nkcd->nkc", eu, M_sel)
-                bs = (q * eg.unsqueeze(1)).sum(dim=-1) + b_sel
-                lgs = torch.logsumexp(bs, dim=-1)
+            if self.config.core_type == "simple_mlp":
+                eu_m = self.core.embed_sensory(Z_u)
+                ev_m = self.core.embed_sensory(Z_v)
+                eh_m = self.core.embed_sensory(Z_h)
+                _, lgs = self.core.forward_action_hidden_and_logit(eu_m, ev_m, eh_m, Z_c, slot_ids)
                 slot_losses = []
                 for p_t, n_t in slot_pos_neg_idx:
                     sl_l = torch.zeros(())
@@ -3001,10 +3630,41 @@ class OperatorSubstrate:
                         cnt += 1.0
                     if cnt > 0.0:
                         slot_losses.append(sl_l / cnt)
-                if slot_losses:
-                    total_bce = total_bce + torch.stack(slot_losses).mean()
-                op_views.append(v.kcode[slot_ids].mean(dim=1))
-            loss = total_bce / 3.0
+                loss = torch.stack(slot_losses).mean() if slot_losses else torch.zeros(())
+                eu_views = [eu_m]
+                op_views = [self.core.op_emb[slot_ids]]
+            else:
+                total_bce = torch.zeros(())
+                eu_views = []
+                op_views = []
+                for v in self.core.views:
+                    eu = v.sensory_adapter(Z_u)
+                    ev = v.sensory_adapter(Z_v)
+                    eh = v.sensory_adapter(Z_h)
+                    eg = self.head.combine_context(ev, eh, Z_c)
+                    eu_views.append(eu)
+                    M_uniq = v.compile_M(uniq_slots_t)
+                    M_sel = M_uniq[local_slot_ids]
+                    b_sel = v.kbias[slot_ids]
+                    q = torch.einsum("nd,nkcd->nkc", eu, M_sel)
+                    bs = (q * eg.unsqueeze(1)).sum(dim=-1) + b_sel
+                    lgs = torch.logsumexp(bs, dim=-1)
+                    slot_losses = []
+                    for p_t, n_t in slot_pos_neg_idx:
+                        sl_l = torch.zeros(())
+                        cnt = 0.0
+                        if p_t is not None:
+                            sl_l = sl_l + F.softplus(-lgs[p_t]).mean()
+                            cnt += 1.0
+                        if n_t is not None:
+                            sl_l = sl_l + F.softplus(lgs[n_t]).mean()
+                            cnt += 1.0
+                        if cnt > 0.0:
+                            slot_losses.append(sl_l / cnt)
+                    if slot_losses:
+                        total_bce = total_bce + torch.stack(slot_losses).mean()
+                    op_views.append(v.kcode[slot_ids].mean(dim=1))
+                loss = total_bce / 3.0
 
             if delta_idx is not None and D_tgt_t is not None and D_mask_t is not None:
                 eu_mean = torch.stack(eu_views, dim=0).mean(dim=0)[delta_idx]
@@ -3035,15 +3695,18 @@ class OperatorSubstrate:
                 op_mean_s = torch.stack(op_views, dim=0).mean(dim=0)[snap_idx]
                 snap_pred = self.head.decode_snap_code(op_mean_s, eu_mean_s)
                 with torch.no_grad():
-                    anc_tgt = F.normalize(
-                        torch.stack([v.sensory_adapter(Z_snap_anc_t) for v in self.core.views], dim=0).mean(dim=0),
-                        dim=-1,
-                        eps=1e-8,
-                    )
+                    if self.config.core_type == "simple_mlp":
+                        anc_tgt = self.core.embed_sensory(Z_snap_anc_t)
+                    else:
+                        anc_tgt = F.normalize(
+                            torch.stack([v.sensory_adapter(Z_snap_anc_t) for v in self.core.views], dim=0).mean(dim=0),
+                            dim=-1,
+                            eps=1e-8,
+                        )
                 s_loss = (1.0 - (snap_pred * anc_tgt).sum(dim=-1)).mean()
                 loss = loss + 0.6 * s_loss
 
-            if inverse_pairs:
+            if inverse_pairs and self.config.core_type != "simple_mlp":
                 # Restrict (cf, cb) transpose coupling strictly to binary `relation` slots:
                 # asymmetric `(focal, context)` action modes never swap operands!
                 reg = torch.zeros(())
@@ -3111,10 +3774,14 @@ class OperatorSubstrate:
 
     def _named_tensors(self) -> list[tuple[str, torch.Tensor]]:
         tensors: list[tuple[str, torch.Tensor]] = []
-        for vi, v in enumerate(self.core.views):
-            for name, param in v.named_parameters():
-                tensors.append((f"view{vi}.{name}", param.detach().contiguous().cpu()))
-        tensors.append(("view_weights", self.core.view_weights.detach().contiguous().cpu()))
+        if self.config.core_type == "simple_mlp":
+            for name, param in self.core.named_parameters():
+                tensors.append((f"mlp.{name}", param.detach().contiguous().cpu()))
+        else:
+            for vi, v in enumerate(self.core.views):
+                for name, param in v.named_parameters():
+                    tensors.append((f"view{vi}.{name}", param.detach().contiguous().cpu()))
+            tensors.append(("view_weights", self.core.view_weights.detach().contiguous().cpu()))
         for name, param in self.head.named_parameters():
             tensors.append((f"head.{name}", param.detach().contiguous().cpu()))
         for name, param in self.davi.named_parameters():
@@ -3186,6 +3853,7 @@ class OperatorSubstrate:
                 "ctx_dim": self.config.ctx_dim,
                 "delta_dim": self.config.delta_dim,
                 "seed": self.config.seed,
+                "core_type": self.config.core_type,
                 "freeze_weights": self.config.freeze_weights,
             },
             "tensors": tensor_specs,
@@ -3205,6 +3873,7 @@ class OperatorSubstrate:
             "mutated_entity_sigs": [[list(p) for p in sg] for sg in sorted(self.mutated_entity_sigs)],
             "rel_ent_to_idx": {str(k): v for k, v in self.rel_ent_to_idx.items()},
             "sigma_obs_sq": {str(k): v for k, v in self.filter.sigma_obs_sq.items()},
+            "episode_counter": int(self._episode_counter),
             "slots": slots_ser,
             "extra": extra_meta or {},
         }
@@ -3235,17 +3904,32 @@ class OperatorSubstrate:
             arr = np.frombuffer(raw, dtype=np.float32).reshape(spec["shape"]).copy()
             loaded[spec["name"]] = torch.from_numpy(arr)
 
+        saved_core_type = str(meta.get("config", {}).get("core_type", "views3"))
+        if saved_core_type != self.config.core_type:
+            raise ValueError(f"Checkpoint core_type={saved_core_type} != agent core_type={self.config.core_type}")
+
         with torch.no_grad():
-            for vi, v in enumerate(self.core.views):
-                v.B = nn.Parameter(loaded[f"view{vi}.B"])
-                v.E_table = nn.Parameter(loaded[f"view{vi}.E_table"])
-                v.kcode = nn.Parameter(loaded[f"view{vi}.kcode"])
-                v.kbias = nn.Parameter(loaded[f"view{vi}.kbias"])
-                for name, _ in list(v.sensory_adapter.named_parameters()):
-                    key = f"view{vi}.sensory_adapter.{name}"
+            if self.config.core_type == "simple_mlp":
+                self.core.E_table = nn.Parameter(loaded["mlp.E_table"])
+                self.core.op_emb = nn.Parameter(loaded["mlp.op_emb"])
+                self.core.op_bias = nn.Parameter(loaded["mlp.op_bias"])
+                for name, param in list(self.core.named_parameters()):
+                    if name in ("E_table", "op_emb", "op_bias"):
+                        continue
+                    key = f"mlp.{name}"
                     if key in loaded:
-                        getattr(v.sensory_adapter, name).copy_(loaded[key])
-            self.core.view_weights = loaded["view_weights"]
+                        param.copy_(loaded[key])
+            else:
+                for vi, v in enumerate(self.core.views):
+                    v.B = nn.Parameter(loaded[f"view{vi}.B"])
+                    v.E_table = nn.Parameter(loaded[f"view{vi}.E_table"])
+                    v.kcode = nn.Parameter(loaded[f"view{vi}.kcode"])
+                    v.kbias = nn.Parameter(loaded[f"view{vi}.kbias"])
+                    for name, _ in list(v.sensory_adapter.named_parameters()):
+                        key = f"view{vi}.sensory_adapter.{name}"
+                        if key in loaded:
+                            getattr(v.sensory_adapter, name).copy_(loaded[key])
+                self.core.view_weights = loaded["view_weights"]
             self.core.rel_obs_count = [int(x) for x in meta["rel_obs_count"]]
             for name, param in self.head.named_parameters():
                 param.copy_(loaded[f"head.{name}"])
@@ -3269,6 +3953,7 @@ class OperatorSubstrate:
         self.rel_ent_to_idx = {int(k): int(v) for k, v in meta["rel_ent_to_idx"].items()}
         self.idx_to_rel_ent = {v: k for k, v in self.rel_ent_to_idx.items()}
         self.filter.sigma_obs_sq = {int(k): float(v) for k, v in meta["sigma_obs_sq"].items()}
+        self._episode_counter = int(meta.get("episode_counter", 0))
 
         self.slots.clear()
         self.raw_key_to_slot.clear()
@@ -3310,7 +3995,11 @@ class OperatorSubstrate:
             self.raw_key_to_slot[rk] = sid
 
         self._mark_dirty()
-        self.episode_reset()
+        self.filter.episode_reset()
+        self._ep_trajectory_embs.clear()
+        self._ep_mode_deltas.clear()
+        self._facing_delta_cache.clear()
+        self.ep_mutated_entities.clear()
         return dict(meta.get("extra", {}))
 
     def persistent_bytes_breakdown(self) -> dict[str, int]:

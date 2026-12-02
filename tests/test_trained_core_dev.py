@@ -37,7 +37,7 @@ from experiments.phase_h_dev_worlds import (
     VectorShiftPromptWorld,
     VectorShiftPushWorld,
 )
-from src.general_core.types import ActionCall, RelState, RelStateScrambler
+from src.general_core.types import ActionCall, GoalLiteral, RelState, RelStateScrambler
 from src.trained_core import (
     HyperoctahedralBelief,
     IntervalStepOp,
@@ -1080,6 +1080,257 @@ class TestTrainedCoreDev(unittest.TestCase):
         a1_diff = float((sub_t.core.views[0].kcode.data[a1] - a1_before).norm().item())
         self.assertGreater(r1_diff, 1e-3, "Relation slots must receive (cf, cb) transpose coupling!")
         self.assertEqual(a1_diff, 0.0, "Action-mode slots must NOT receive asymmetric (cf, cb) transpose coupling!")
+
+    def test_broadened_dev_v5_mechanisms(self) -> None:
+        """Broadened Dev-v5 regression tests BEFORE final freeze gate:
+          (a) Unvisited non-blocking 3-attr goal-entity rollout optimism in `verify_plan_neural_rollout`
+              (aligning verifier optimism with `_wavefront_coord_grid` without bypassing `Views3`);
+          (b) `simple_learned_transition_baseline` (`core_type="simple_mlp"`) genuine training,
+              competence on Dev interactive worlds, exact `< 5 MiB` round-trip SHA, non-bypass
+              under `freeze_weights=True`, and honest `Views3` vs `simple_mlp` separation on `Dev-M2`;
+          (c) Preserved peak verified episodic `inverse_pairs` across resets (with active pairings
+              isolated per episode) and `<= 8.0 ms/step` P50 single-thread CPU Dev latency.
+        """
+        # (a) Unvisited 3-attribute non-blocking goal entity rollout optimism + untrained non-bypass
+        def _patch_3attr_goal(env_obj: VectorShiftGridWorld, st: RelState) -> RelState:
+            d_copy = {k: dict(v) for k, v in st.disc_attrs.items()}
+            if env_obj._goal_eid in d_copy:
+                d_copy[env_obj._goal_eid][env_obj.ATTR_STATE] = 0
+            return RelState(
+                entities=st.entities,
+                disc_attrs=d_copy,
+                cont_attrs=st.cont_attrs,
+                edges=st.edges,
+                coord_fibers=st.coord_fibers,
+                focal_entities=st.focal_entities,
+                available_actions=st.available_actions,
+                goal=st.goal,
+                prompt_tokens=st.prompt_tokens,
+                goal_satisfied=st.goal_satisfied,
+            )
+
+        ag_g3 = TrainedOperatorAgent(TrainedCoreConfig(seed=501))
+        # Explicitly build a state where agent is adjacent to an UNVISITED 3-attr goal entity
+        # after bumping into 3-attr walls (driving raw `front_ent != None` p_hat < 0.35!)
+        env_probe = VectorShiftGridWorld(
+            size=5,
+            with_door_and_key=False,
+            goal_pos=(3, 3),
+            with_goal_entity=True,
+            occlude_on_overlap=True,
+            uniform_wall_attrs=True,
+            seed=501,
+        )
+        s0 = _patch_3attr_goal(env_probe, env_probe.reset())
+        # Learn East & South free moves, bump East wall at (4,2) 6 times so z_ctx[5]=1 gets strong
+        # negative bias, then face South toward unvisited 3-attr goal tile at (3,3)!
+        script = [
+            ActionCall(2, ()),  # (1,1) -> (2,1) East
+            ActionCall(2, ()),  # (2,1) -> (3,1) East
+            ActionCall(1, ()),  # face South
+            ActionCall(2, ()),  # (3,1) -> (3,2) South (learns South move)
+            ActionCall(0, ()),  # face East (wall at (4,2))
+            ActionCall(2, ()),  # bump wall (4,2)
+            ActionCall(2, ()),
+            ActionCall(2, ()),
+            ActionCall(2, ()),
+            ActionCall(2, ()),
+            ActionCall(2, ()),
+            ActionCall(1, ()),  # face South toward unvisited goal tile at (3,3)
+        ]
+        cur_s = s0
+        for act in script:
+            ns_r, r_p, d_p = env_probe.step(act)
+            ns_p = _patch_3attr_goal(env_probe, ns_r)
+            ag_g3.observe(cur_s, act, ns_p, reward=r_p, done=d_p)
+            cur_s = ns_p
+        ag_g3.substrate.consolidate(steps=20, lr=0.018)
+        slot_at_goal = ag_g3.substrate.filter.ingest(cur_s)
+        g_sig = ag_g3.substrate.entity_disc_sig(slot_at_goal, env_probe._goal_eid)
+        self.assertNotIn(g_sig, ag_g3.substrate.blocked_move_sigs)
+        self.assertNotIn(g_sig, ag_g3.substrate.passable_move_sigs)
+        ok_roll, _sc_roll = ag_g3.planner.verify_plan_neural_rollout(
+            slot_at_goal, [ActionCall(2, ())], slot_at_goal.raw_state.goal
+        )
+        self.assertTrue(ok_roll, "Rollout verifier must accept stepping onto an unrefuted goal entity!")
+
+        # Untrained core on the EXACT same state MUST execute Views3 and reject!
+        ag_g3_un = TrainedOperatorAgent(TrainedCoreConfig(seed=501, freeze_weights=True))
+        slot_un = ag_g3_un.substrate.filter.ingest(cur_s)
+        ok_un, _ = ag_g3_un.planner.verify_plan_neural_rollout(
+            slot_un, [ActionCall(2, ())], slot_un.raw_state.goal
+        )
+        self.assertFalse(ok_un, "Untrained core must NOT pass optimistic rollout!")
+        self.assertGreater(ag_g3_un.substrate.stats["inference_calls"], 0, "Untrained core must run Views3!")
+
+        # Full cold-start 3-attr-goal DoorKey + Dev Unlock latency & surprise check (<= 8.0 ms, <= 0.05)
+        ag_dk3 = TrainedOperatorAgent(TrainedCoreConfig(seed=511))
+        late_dk3, ls_dk3, lt_dk3 = 0, 0, 0
+        for ep in range(8):
+            ag_dk3.episode_reset()
+            env_dk3 = VectorShiftGridWorld(
+                size=5,
+                with_door_and_key=True,
+                goal_pos=(3, 3),
+                reversible_door=True,
+                with_goal_entity=True,
+                randomize_color=True,
+                occlude_on_overlap=True,
+                uniform_wall_attrs=True,
+                seed=1500 + ep,
+            )
+            s = _patch_3attr_goal(env_dk3, env_dk3.reset())
+            for st in range(55):
+                a = ag_dk3.select_action(s, remaining_steps=55 - st)
+                ns_r, r, d = env_dk3.step(a)
+                ns = _patch_3attr_goal(env_dk3, ns_r)
+                surp = ag_dk3.observe(s, a, ns, reward=r, done=d)
+                if ep >= 4:
+                    lt_dk3 += 1
+                    ls_dk3 += int(bool(surp))
+                s = ns
+                if d:
+                    if ep >= 4:
+                        late_dk3 += 1
+                    break
+        st_dk3 = ag_dk3.collect_stats()
+        self.assertGreaterEqual(late_dk3 / 4.0, 0.75, f"3-attr-goal DoorKey late solve {late_dk3}/4 < 0.75")
+        self.assertLessEqual(ls_dk3 / max(1, lt_dk3), 0.05, f"3-attr-goal DoorKey late surp {ls_dk3}/{lt_dk3} > 0.05")
+        self.assertLessEqual(st_dk3["p50_latency_ms"], 8.0, f"3-attr-goal DoorKey P50 {st_dk3['p50_latency_ms']} > 8ms")
+
+        # Dev Unlock (disc_eq door open on 3-attr uniform walls)
+        ag_ul = TrainedOperatorAgent(TrainedCoreConfig(seed=526))
+        late_ul, ls_ul, lt_ul = 0, 0, 0
+        for ep in range(8):
+            ag_ul.episode_reset()
+            env_ul = VectorShiftGridWorld(
+                size=5,
+                with_door_and_key=True,
+                goal_pos=(3, 3),
+                reversible_door=True,
+                with_goal_entity=True,
+                randomize_color=True,
+                occlude_on_overlap=True,
+                uniform_wall_attrs=True,
+                seed=526 * 100 + ep,
+            )
+            raw_ul = env_ul.reset()
+
+            def _mk_ul(st_in: RelState) -> RelState:
+                g_ul = (GoalLiteral("disc_eq", env_ul._door_eid, env_ul.ATTR_STATE, 0),)
+                return RelState(
+                    st_in.entities,
+                    st_in.disc_attrs,
+                    st_in.cont_attrs,
+                    st_in.edges,
+                    st_in.coord_fibers,
+                    st_in.focal_entities,
+                    st_in.available_actions,
+                    g_ul,
+                    st_in.prompt_tokens,
+                    env_ul.door_open,
+                )
+
+            s = _mk_ul(raw_ul)
+            for st in range(60):
+                a = ag_ul.select_action(s, remaining_steps=60 - st)
+                ns_r, _, _ = env_ul.step(a)
+                d = env_ul.door_open
+                ns = _mk_ul(ns_r)
+                surp = ag_ul.observe(s, a, ns, reward=(1.0 if d else 0.0), done=d)
+                if ep >= 4:
+                    lt_ul += 1
+                    ls_ul += int(bool(surp))
+                s = ns
+                if d:
+                    if ep >= 4:
+                        late_ul += 1
+                    break
+        st_ul = ag_ul.collect_stats()
+        self.assertGreaterEqual(late_ul / 4.0, 0.75, f"Dev Unlock late solve {late_ul}/4 < 0.75")
+        self.assertLessEqual(ls_ul / max(1, lt_ul), 0.05, f"Dev Unlock late surp {ls_ul}/{lt_ul} > 0.05")
+        self.assertLessEqual(st_ul["p50_latency_ms"], 8.0, f"Dev Unlock P50 {st_ul['p50_latency_ms']} > 8ms")
+
+        # (b) Matched `simple_learned_transition_baseline` (`core_type="simple_mlp"`)
+        ag_mlp = TrainedOperatorAgent(TrainedCoreConfig(seed=101, core_type="simple_mlp"))
+        late_mlp = 0
+        for ep in range(10):
+            ag_mlp.episode_reset()
+            env_m = LockSwitchWorld(seed=300 + ep, start_holding_wrong_key=(ep % 2 == 1), goal_unlock_door=True)
+            s = env_m.reset()
+            for st in range(35):
+                a = ag_mlp.select_action(s, remaining_steps=35 - st)
+                ns, r, d = env_m.step(a)
+                ag_mlp.observe(s, a, ns, reward=r, done=d)
+                s = ns
+                if d:
+                    if ep >= 5:
+                        late_mlp += 1
+                    break
+        st_mlp = ag_mlp.collect_stats()
+        self.assertGreaterEqual(late_mlp / 5.0, 0.80, f"simple_mlp LockSwitch late solve {late_mlp}/5 < 0.80")
+        self.assertGreater(st_mlp["basis_delta_norm"], 0.10, "simple_mlp weights must genuinely train!")
+        self.assertGreater(st_mlp["snap_delta_norm"], 0.01, "simple_mlp SnapHead must genuinely train!")
+        self.assertLessEqual(st_mlp["p50_latency_ms"], 8.0, f"simple_mlp P50 {st_mlp['p50_latency_ms']} > 8ms")
+        blob_mlp = ag_mlp.export_persistent_state()
+        self.assertLess(len(blob_mlp), 5_242_880)
+        clone_mlp = TrainedOperatorAgent(TrainedCoreConfig(seed=101, core_type="simple_mlp"))
+        clone_mlp.import_persistent_state(blob_mlp)
+        self.assertEqual(clone_mlp.persistent_state_sha256(), ag_mlp.persistent_state_sha256())
+
+        # Untrained `simple_mlp` must still execute inference without bypass and collapse
+        ag_mlp_un = TrainedOperatorAgent(TrainedCoreConfig(seed=101, core_type="simple_mlp", freeze_weights=True))
+        late_mlp_un = 0
+        for ep in range(6):
+            ag_mlp_un.episode_reset()
+            env_mu = LockSwitchWorld(seed=300 + ep, start_holding_wrong_key=(ep % 2 == 1), goal_unlock_door=True)
+            s = env_mu.reset()
+            for st in range(25):
+                a = ag_mlp_un.select_action(s, remaining_steps=25 - st)
+                ns, r, d = env_mu.step(a)
+                ag_mlp_un.observe(s, a, ns, reward=r, done=d)
+                s = ns
+                if d:
+                    if ep >= 2:
+                        late_mlp_un += 1
+                    break
+        st_mu = ag_mlp_un.collect_stats()
+        self.assertGreater(st_mu["substrate"]["inference_calls"], 100)
+        self.assertEqual(st_mu["basis_delta_norm"], 0.0)
+        self.assertLessEqual(late_mlp_un / 4.0, 0.25)
+
+        # (c) Preserve verified episodic `inverse_pairs` across episode resets (active isolated per episode!)
+        ag_ep = TrainedOperatorAgent(TrainedCoreConfig(seed=401))
+        env_ep = RotatedCubeStopWorld(seed=1200, continuous_episode=True, n_trials=8, force_first_neg=True)
+        for _ep in range(3):
+            ag_ep.episode_reset()
+            s = env_ep.reset_episode()
+            for st in range(128):
+                a = ag_ep.select_action(
+                    s,
+                    remaining_steps=128 - st,
+                    remaining_trials_in_episode=env_ep.remaining_trials_in_episode,
+                )
+                ns, r, d = env_ep.step(a)
+                ag_ep.observe(s, a, ns, reward=r, done=d)
+                s = ns
+                if d:
+                    break
+        # Simulate final episode reset + discover_all() with cleared episodic theta_mean
+        ag_ep.episode_reset()
+        ag_ep.meta.discover_all(ag_ep.substrate)
+        self.assertEqual(len(ag_ep.meta.inverse_pairs), 0, "Active inverse_pairs must stay isolated after reset!")
+        st_ep = ag_ep.collect_stats()
+        self.assertGreaterEqual(
+            st_ep["meta_counts"]["inverse_pairs"],
+            2,
+            f"Peak verified episodic inverse_pairs must be preserved across reset: {st_ep['meta_counts']}",
+        )
+        blob_ep = ag_ep.export_persistent_state()
+        clone_ep = TrainedOperatorAgent(TrainedCoreConfig(seed=401))
+        clone_ep.import_persistent_state(blob_ep)
+        self.assertEqual(clone_ep.persistent_state_sha256(), ag_ep.persistent_state_sha256())
+        self.assertGreaterEqual(clone_ep.collect_stats()["meta_counts"]["inverse_pairs"], 2)
 
 
 if __name__ == "__main__":
