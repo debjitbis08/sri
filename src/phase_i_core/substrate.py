@@ -1036,7 +1036,11 @@ class OperatorSlot:
             "effect_kind": self.effect_kind,
             "target_role": self.target_role,
             "translation_roles": list(self.translation_roles),
-            "token_sig": list(self.token_sig) if self.token_sig is not None else None,
+            "token_sig": (
+                [list(p) if isinstance(p, (tuple, list)) else int(p) for p in self.token_sig]
+                if self.token_sig is not None
+                else None
+            ),
             "theta_mean": [round(float(x), 5) for x in self.theta_mean.tolist()],
             "theta_var": [round(float(x), 5) for x in self.theta_var.tolist()],
             "aleat_var": [round(float(x), 5) for x in self.aleat_var.tolist()],
@@ -1068,7 +1072,11 @@ class OperatorSlot:
             effect_kind=str(d.get("effect_kind", "noop")),
             target_role=str(d.get("target_role", "focal")),
             translation_roles=tuple(d.get("translation_roles", ())),
-            token_sig=tuple(int(x) for x in d["token_sig"]) if d.get("token_sig") is not None else None,
+            token_sig=(
+                tuple(tuple(int(y) for y in x) if isinstance(x, (list, tuple)) else int(x) for x in d["token_sig"])
+                if d.get("token_sig") is not None
+                else None
+            ),
             theta_mean=np.asarray(d.get("theta_mean", [0.0] * DELTA_DIM), dtype=np.float64),
             theta_var=np.asarray(d.get("theta_var", [0.25] * DELTA_DIM), dtype=np.float64),
             aleat_var=np.asarray(d.get("aleat_var", [0.01] * DELTA_DIM), dtype=np.float64),

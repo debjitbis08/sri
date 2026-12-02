@@ -10,7 +10,7 @@
 
 | Artifact | Path | Files / LOC | SHA-256 / Audit |
 |---|---|---:|---|
-| **Frozen Phase I.1 Core** | `src/phase_i_core/` | `10` `.py` files (`9,612` LOC) | `f7750550d06ee2f3e6fba96acc78e858b4315e38b1c8f25c86df488c00b6b827` |
+| **Frozen Phase I.1 Core** | `src/phase_i_core/` | `10` `.py` files (`9,620` LOC) | `356ee23ea575be035b2e266053e45e83e832cad87e511657b1b0e1a64c0d54c4` |
 | **Frozen Phase H-Op-v5 Core** | `src/trained_core/` | `7` `.py` files (`10,257` LOC) | `16bc09a7a90e6f7ad850894419722ce68acb0db4e0f88cf9ad20dd3e249297b4` |
 | **Frozen H.1a-v2 Baseline** | `src/general_core/` | `9` `.py` files | `e3c3f115b7096502a8f4da4d229beb4df0df687a79df4c7032296a2250972b59` |
 | `Alien-H1a` Adapter | `experiments/adapters/alien_h1a_adapter.py` | `79 / 120` LOC | `passed=True`, `0` AST violations |
@@ -28,7 +28,7 @@ Per-file `src/phase_i_core/` SHA-256 manifest:
 - `planner.py` (`1,723` LOC): `4153b02fbf56700aa3c48ae836d2159fbaa53bf80d2a49bf488e92f339fe1b85`
 - `role_aligner.py` (`1,031` LOC): `cbd1824c2fc63eca93c437187b57fd0cc20205d1586424377110058342801627`
 - `skill_library.py` (`507` LOC): `8fdbe9edce63fe9399b5181a38efd20a4700fdecd638fa71511596a7c364f023`
-- `substrate.py` (`2,823` LOC): `416055c03e8724248d6bd2f64d0f11eefb822eb8d1fdb2355f8e25322eb8a5b8`
+- `substrate.py` (`2,831` LOC): `4655b5f36c1692c3a8ce0015143ddbc67230e75311ea006bcc32471539f727be`
 
 ---
 
