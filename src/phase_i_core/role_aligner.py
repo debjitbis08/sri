@@ -451,6 +451,13 @@ class StreamScopeDetector:
         self._episode_scope_locked: bool = False
         # Track structural signature -> most recent scope_id (important for recycled IDs!)
         self._recent_recycled_split_scope: int = -1
+        # Pending `(parent_scope_id, child_scope_id)` kinematics inheritance for strict action-superset scopes
+        self._pending_superset_inherit: tuple[int, int] | None = None
+
+    def consume_pending_superset_inherit(self) -> tuple[int, int] | None:
+        pair = self._pending_superset_inherit
+        self._pending_superset_inherit = None
+        return pair
 
     def episode_reset(self) -> None:
         self._episode_scope_locked = False
@@ -552,10 +559,9 @@ class StreamScopeDetector:
             # Coordinate fiber geometry must match
             if st.coord_dims != coord_dims:
                 continue
-            # Prompt vs non-prompt must match
-            if st.has_prompts != has_prompts:
-                continue
             # Require exact act_ids & arity-map agreement (prevents B4 BoxPush vs B5a DoorKey collision!)
+            # Note: changing goal_kinds or has_prompts does NOT change world transition physics, so
+            # B3_unlock, B5a_doorkey_5x5, and B5c_pickup_loc reuse one shared MiniGrid physics scope!
             if act_ids and st.raw_act_ids:
                 act_inter = act_ids & st.raw_act_ids
                 if not act_inter:
@@ -609,19 +615,15 @@ class StreamScopeDetector:
                 if attr_jacc < 0.75:
                     continue
 
-            # Goal kind compatibility: disjoint goal kinds (e.g. `cont_target` vs `disc_eq`) indicate distinct tasks!
-            goal_bonus = 0.0
-            if goal_kinds and st.goal_kinds:
-                if goal_kinds & st.goal_kinds:
-                    goal_bonus = 0.25
-                else:
-                    continue
+            # Soft preference for matching goal_kinds / prompt mode (transition physics already matched!)
+            goal_bonus = 0.25 if (goal_kinds and st.goal_kinds and (goal_kinds & st.goal_kinds)) else 0.0
+            prompt_bonus = 0.10 if (st.has_prompts == has_prompts) else 0.0
 
             # Prefer exact symbol overlap + most recently active (handles recycled-ID BOCPD splits!)
             recency = 1e-6 * st.last_active_step
             if sid == self.active_scope_id:
                 recency += 0.05
-            score = 2.0 * act_jacc + 1.0 * attr_jacc + goal_bonus + recency
+            score = 2.0 * act_jacc + 1.0 * attr_jacc + goal_bonus + prompt_bonus + recency
             if score > best_score:
                 best_score = score
                 best_sid = sid
@@ -640,11 +642,54 @@ class StreamScopeDetector:
             self.active_scope_id = best_sid
             st = self.scopes[best_sid]
         else:
+            # Check if this brand-new scope is a strict action-superset of an existing physics scope
+            # (identical coord_dims, attr_ids, fiber_ids, and matching overlapping arities — e.g. B5b {0..6} > B3/B5a {0..5})
+            superset_base: StreamSymbolTable | None = None
+            if coord_dims and act_ids and attr_ids:
+                best_base_len = -1
+                for _bsid, bst in self.scopes.items():
+                    if bst.coord_dims != coord_dims or not bst.raw_act_ids:
+                        continue
+                    ref_b_acts = bst.init_raw_act_ids if bst.init_raw_act_ids else bst.raw_act_ids
+                    ref_b_attrs = bst.init_raw_attr_ids if bst.init_raw_attr_ids else bst.raw_attr_ids
+                    if not (ref_b_acts < act_ids) or ref_b_attrs != attr_ids:
+                        continue
+                    if fiber_ids and bst.raw_fiber_ids and not (fiber_ids & bst.raw_fiber_ids):
+                        continue
+                    if any(
+                        bst.raw_act_arities.get(a) and act_arities.get(a) and bst.raw_act_arities[a] != act_arities[a]
+                        for a in ref_b_acts
+                    ):
+                        continue
+                    if len(ref_b_acts) > best_base_len:
+                        best_base_len = len(ref_b_acts)
+                        superset_base = bst
             st = self._allocate_scope(
                 coord_dims=coord_dims,
                 has_prompts=has_prompts,
                 goal_kinds=goal_kinds,
             )
+            if superset_base is not None:
+                st.parent_scope_id = int(superset_base.scope_id)
+                st.act_to_local = dict(superset_base.act_to_local)
+                st.attr_to_local = dict(superset_base.attr_to_local)
+                st.val_to_local = {k: dict(v) for k, v in superset_base.val_to_local.items()}
+                st.rel_to_local = dict(superset_base.rel_to_local)
+                st.fiber_to_local = dict(superset_base.fiber_to_local)
+                st.uses_pres_attach = bool(superset_base.uses_pres_attach)
+                st.attr_roles = {
+                    k: RoleSignature(kind=v.kind, role_name=v.role_name, vec=v.vec.copy(), obs_count=v.obs_count)
+                    for k, v in superset_base.attr_roles.items()
+                }
+                st.rel_roles = {
+                    k: RoleSignature(kind=v.kind, role_name=v.role_name, vec=v.vec.copy(), obs_count=v.obs_count)
+                    for k, v in superset_base.rel_roles.items()
+                }
+                st.op_roles = {
+                    k: RoleSignature(kind=v.kind, role_name=v.role_name, vec=v.vec.copy(), obs_count=v.obs_count)
+                    for k, v in superset_base.op_roles.items()
+                }
+                self._pending_superset_inherit = (int(superset_base.scope_id), int(st.scope_id))
 
         if not freeze:
             if st.episodes_seen == 0:

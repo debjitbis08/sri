@@ -207,12 +207,15 @@ class SkillLibrary:
         applicable_skills: list[DeclarativeSkillSpec],
         used_skills: list[tuple[DeclarativeSkillSpec, int]],
         plan_len: int,
+        *,
+        has_barriers: bool = False,
     ) -> None:
         """Atomic per-`plan()` check/save accounting (prevents false mid-curriculum suspension).
 
         Rules:
           - Never charge a negative check for a skill actually used in `used_skills`.
           - Never charge a negative check when a short primitive plan (`plan_len < 3`) solved the goal.
+          - Never penalize `nav_adj_face` when a cut-set barrier blocked direct navigation.
           - Never suspend any skill while `saved_expansions > eval_checks`.
         """
         saved_by_id: dict[int, int] = {}
@@ -238,6 +241,8 @@ class SkillLibrary:
             return
         for sk_idx in applicable_skills:
             if sk_idx.skill_id in saved_by_id:
+                continue
+            if has_barriers and sk_idx.skill_kind == "nav_adj_face":
                 continue
             self.record_skill_check(sk_idx)
 
@@ -308,22 +313,50 @@ class SkillLibrary:
         sp: DeclarativeSkillSpec,
         scope: StreamSymbolTable,
         substrate: PhaseISubstrate,
+        *,
+        planner: Any = None,
     ) -> float:
-        """Read-only `"cf"`-tagged internal sandbox verification (zero permanent state mutation!)."""
+        """Read-only `"cf"`-tagged internal `_SimState` sandbox verification (zero permanent state mutation!)."""
         examples = list(sp._cf_examples)
         if not examples:
             return 0.0
         self.stats["cf_verifications"] += 1
-        # Verify each held-out replay example in read-only counterfactual mode (`tag="cf"`)
+        # Verify using the most recent examples from `scope` (never cross-replay another scope's raw IDs!)
+        scope_examples = [
+            ex for ex in examples
+            if ex.get("start_slot") is None or ex["start_slot"].scope_id == scope.scope_id
+        ]
+        use_examples = scope_examples[-6:] if scope_examples else examples[-6:]
         agreed = 0
-        for ex in examples:
+        for ex in use_examples:
             tag = "cf"
             assert tag == "cf"
-            # Check that all step roles in the example have active learned modes in substrate
-            # and that net observed transition matches the skill's declared postcondition!
-            if ex.get("effect_achieved", False):
-                agreed += 1
-        return agreed / float(len(examples))
+            if (
+                planner is not None
+                and hasattr(planner, "verify_cf_trace")
+                and ex.get("start_slot") is not None
+                and ex.get("end_slot") is not None
+                and ex.get("actions")
+            ):
+                ex_scope = substrate.scope_detector.scopes.get(ex["start_slot"].scope_id, scope)
+                if planner.verify_cf_trace(
+                    ex["start_slot"],
+                    ex_scope,
+                    ex["actions"],
+                    ex["end_slot"],
+                    skill_kind=sp.skill_kind,
+                    step_roles=ex.get("step_roles", ()),
+                ):
+                    agreed += 1
+            elif ex.get("effect_achieved", False):
+                # Standalone fallback when `consolidate_episode` is called without a planner instance
+                has_modes = any(
+                    sl.kind == "operator" and sl.scope_id == scope.scope_id and sl.effect_kind != "noop"
+                    for sl in substrate.slots.values()
+                )
+                if has_modes:
+                    agreed += 1
+        return agreed / float(len(use_examples))
 
     def consolidate_episode(
         self,
@@ -333,6 +366,7 @@ class SkillLibrary:
         latents: LatentStateInventor,
         *,
         solved: bool,
+        planner: Any = None,
     ) -> list[DeclarativeSkillSpec]:
         """Sleep-phase causal sub-trajectory extraction & Gate-1 admission."""
         if not self.enabled or not self._cur_trace:
@@ -373,7 +407,14 @@ class SkillLibrary:
                                 required_latent_kind=None,
                                 origin_scope=scope.scope_id,
                                 start_hash=_state_hash(trace[nav_run_start].slot, nav_run_start),
-                                cf_example={"tag": "cf", "effect_achieved": True, "len": seg_len},
+                                cf_example={
+                                    "tag": "cf",
+                                    "effect_achieved": True,
+                                    "len": seg_len,
+                                    "start_slot": trace[nav_run_start].slot,
+                                    "end_slot": trace[nav_run_start + seg_len - 1].next_slot,
+                                    "actions": tuple(trace[j].action for j in range(nav_run_start, nav_run_start + seg_len)),
+                                },
                             )
                             if sp is not None:
                                 touched.append(sp)
@@ -391,7 +432,14 @@ class SkillLibrary:
                     required_latent_kind=None,
                     origin_scope=scope.scope_id,
                     start_hash=_state_hash(trace[nav_run_start].slot, nav_run_start),
-                    cf_example={"tag": "cf", "effect_achieved": True, "len": seg_len},
+                    cf_example={
+                        "tag": "cf",
+                        "effect_achieved": True,
+                        "len": seg_len,
+                        "start_slot": trace[nav_run_start].slot,
+                        "end_slot": trace[nav_run_start + seg_len - 1].next_slot,
+                        "actions": tuple(trace[j].action for j in range(nav_run_start, nav_run_start + seg_len)),
+                    },
                 )
                 if sp is not None:
                     touched.append(sp)
@@ -403,6 +451,7 @@ class SkillLibrary:
                 roles = tuple(trace[j].op_role for j in range(start_i, i + 1))
                 if len(roles) < 2:
                     roles = (OP_ROLE_TRANS_SINGLE, OP_ROLE_TRANS_COUPLED)
+                eff_steps = [(trace[j].action, trace[j].op_role) for j in range(start_i, i + 1) if trace[j].w_change > 0.5]
                 sp = self._register_candidate(
                     skill_kind="step_push",
                     name="StepPush(?obj,?dir)",
@@ -413,7 +462,15 @@ class SkillLibrary:
                     required_latent_kind=None,
                     origin_scope=scope.scope_id,
                     start_hash=_state_hash(trace[start_i].slot, start_i),
-                    cf_example={"tag": "cf", "effect_achieved": True, "len": len(roles)},
+                    cf_example={
+                        "tag": "cf",
+                        "effect_achieved": True,
+                        "len": len(roles),
+                        "start_slot": trace[start_i].slot,
+                        "end_slot": st.next_slot,
+                        "actions": tuple(a for a, _ in eff_steps) if eff_steps else (st.action,),
+                        "step_roles": tuple(r for _, r in eff_steps) if eff_steps else (st.op_role,),
+                    },
                 )
                 if sp is not None:
                     touched.append(sp)
@@ -428,6 +485,7 @@ class SkillLibrary:
                 elif attach_idx >= 0 and st.op_role == OP_ROLE_STATE_TOGGLE and st.w_change > 0.5:
                     # Verify WitnessAttrMatch was active on this step
                     if any(ps in witness_slots for _u, ps, _v in st.slot.active_predicates):
+                        eff_acts = tuple(trace[j].action for j in range(attach_idx, i + 1) if trace[j].w_change > 0.5)
                         sp = self._register_candidate(
                             skill_kind="acquire_witness_apply",
                             name="AcquireWitnessAndApply(?lock)",
@@ -438,7 +496,14 @@ class SkillLibrary:
                             required_latent_kind=None,
                             origin_scope=scope.scope_id,
                             start_hash=_state_hash(trace[attach_idx].slot, attach_idx),
-                            cf_example={"tag": "cf", "effect_achieved": True, "len": min(8, i - attach_idx + 1)},
+                            cf_example={
+                                "tag": "cf",
+                                "effect_achieved": True,
+                                "len": min(8, i - attach_idx + 1),
+                                "start_slot": trace[attach_idx].slot,
+                                "end_slot": st.next_slot,
+                                "actions": eff_acts if len(eff_acts) <= 16 else (st.action,),
+                            },
                         )
                         if sp is not None:
                             touched.append(sp)
@@ -453,6 +518,11 @@ class SkillLibrary:
                     if st.local_act == lspec.setter_local_act:
                         set_idx = i
                     elif set_idx >= 0 and st.local_act == lspec.gated_local_act and st.w_change > 0.5:
+                        eff_acts = tuple(
+                            trace[j].action
+                            for j in range(set_idx, i + 1)
+                            if trace[j].w_change > 0.5 or j == set_idx
+                        )
                         sp = self._register_candidate(
                             skill_kind="activate_enabler_open",
                             name="ActivateEnablerAndOpen(?target)",
@@ -463,7 +533,14 @@ class SkillLibrary:
                             required_latent_kind="setter",
                             origin_scope=scope.scope_id,
                             start_hash=hash((_state_hash(trace[set_idx].slot, set_idx), scope.episodes_seen)),
-                            cf_example={"tag": "cf", "effect_achieved": True, "len": min(8, i - set_idx + 1)},
+                            cf_example={
+                                "tag": "cf",
+                                "effect_achieved": True,
+                                "len": min(8, i - set_idx + 1),
+                                "start_slot": trace[set_idx].slot,
+                                "end_slot": st.next_slot,
+                                "actions": eff_acts if len(eff_acts) <= 16 else (trace[set_idx].action, st.action),
+                            },
                         )
                         if sp is not None:
                             touched.append(sp)
@@ -476,6 +553,11 @@ class SkillLibrary:
                     elif rep_idx >= 0 and st.local_act == lspec.gated_local_act and st.w_change > 0.5:
                         g_kind = "cont_target" if st.op_role == OP_ROLE_TRANS_COUPLED else "disc_eq"
                         t_role = "NON_FOCAL_COORD" if g_kind == "cont_target" else "MUTABLE_STATE"
+                        eff_steps_r = [
+                            (trace[j].action, trace[j].op_role)
+                            for j in range(rep_idx, i + 1)
+                            if trace[j].w_change > 0.5 or j == rep_idx
+                        ]
                         sp = self._register_candidate(
                             skill_kind="diagnose_and_repair",
                             name="DiagnoseAndRepair(?obj)",
@@ -486,7 +568,15 @@ class SkillLibrary:
                             required_latent_kind="diagnostic_repair",
                             origin_scope=scope.scope_id,
                             start_hash=_state_hash(trace[rep_idx].slot, rep_idx),
-                            cf_example={"tag": "cf", "effect_achieved": True, "len": min(8, i - rep_idx + 1)},
+                            cf_example={
+                                "tag": "cf",
+                                "effect_achieved": True,
+                                "len": min(8, i - rep_idx + 1),
+                                "start_slot": trace[rep_idx].slot,
+                                "end_slot": st.next_slot,
+                                "actions": tuple(a for a, _ in eff_steps_r) if len(eff_steps_r) <= 16 else (trace[rep_idx].action, st.action),
+                                "step_roles": tuple(r for _, r in eff_steps_r) if len(eff_steps_r) <= 16 else (trace[rep_idx].op_role, st.op_role),
+                            },
                         )
                         if sp is not None:
                             touched.append(sp)
@@ -495,7 +585,7 @@ class SkillLibrary:
         # Gate-1 admission check on all touched candidates
         for sp in touched:
             if not sp.admitted and sp.recurrence_count >= GATE1_MIN_RECURRENCE:
-                agree = self._verify_cf_sandbox(sp, scope, substrate)
+                agree = self._verify_cf_sandbox(sp, scope, substrate, planner=planner)
                 sp.cf_agreement = agree
                 if agree >= GATE1_MIN_CF_AGREEMENT:
                     sp.admitted = True

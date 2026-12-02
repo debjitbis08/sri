@@ -160,6 +160,9 @@ class PhaseICoreAgent:
 
     def _build_belief_slot(self, state: RelState) -> tuple[BeliefSlotState, Any]:
         scope = self.substrate.scope_detector.detect_scope(state, freeze=self.config.freeze_weights)
+        sup_pair = self.substrate.scope_detector.consume_pending_superset_inherit()
+        if sup_pair is not None:
+            self.substrate._inherit_scope_kinematics(sup_pair[0], sup_pair[1])
         slot = self.substrate.filter.ingest(state, scope_id=scope.scope_id)
         self.substrate.role_aligner.update_from_state(scope, state, freeze=self.config.freeze_weights)
 
@@ -576,10 +579,10 @@ class PhaseICoreAgent:
                 if spec_v2 is not None:
                     vocab_changed = True
 
-        # Mechanism V3: wake-sleep Gate-1 lifted skill compilation
+        # Mechanism V3: wake-sleep Gate-1 lifted skill compilation (with read-only `_SimState` CF verification!)
         if solved or len(self.skills._cur_trace) >= 3:
             self.skills.consolidate_episode(
-                scope, self.substrate, self.concepts, self.latents, solved=solved
+                scope, self.substrate, self.concepts, self.latents, solved=solved, planner=self.planner
             )
         self.compute_stats["vocab_invention_time_s"] += time.perf_counter() - tv0
 

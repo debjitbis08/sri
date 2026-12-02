@@ -71,6 +71,7 @@ class ResidualAndRoleExplorer:
 
         # Per-scope counts & episodic exploration state
         self._scope_act_probes: dict[tuple[int, int], int] = {}
+        self._scope_act_probes_held: dict[tuple[int, int, bool], int] = {}
         self._scope_target_probes: dict[tuple[Any, ...], int] = {}
         self._ep_tried_local: set[tuple[int, ActionCall]] = set()
         self._ep_last_failed_at_sig: dict[int, ActionCall] = {}
@@ -150,6 +151,10 @@ class ResidualAndRoleExplorer:
         la = scope.act_to_local.get(int(action.act_id), -1)
         if la >= 0:
             self._scope_act_probes[(scope.scope_id, la)] = self._scope_act_probes.get((scope.scope_id, la), 0) + 1
+            is_held_obs = self._current_held_sig_any(prev_slot, scope) is not None
+            self._scope_act_probes_held[(scope.scope_id, la, is_held_obs)] = (
+                self._scope_act_probes_held.get((scope.scope_id, la, is_held_obs), 0) + 1
+            )
             if w_change < 0.5:
                 sig_prev = self.local_state_sig(prev_slot)
                 self._ep_tried_local.add((sig_prev, action))
@@ -273,9 +278,12 @@ class ResidualAndRoleExplorer:
                 if rew_cands:
                     best_a = rew_cands[0]
                     # If auxiliary scalar fiber is calibrated, prefer depositing higher-predicted-reward stones
-                    # (while still picking distant vertices if Episode 0 hasn't calibrated aux yet!)
+                    # and skip forcing negative deposits on Episodes >= 1 once PAV is calibrated (R^2 >= 0.85)!
                     if hyper_belief.aux_r2 >= 0.80 and hyper_belief.episodes_seen >= 1:
                         best_a = max(rew_cands, key=lambda a: _stone_pred_reward(a.args[0]) or -1e6)
+                        best_pr = _stone_pred_reward(best_a.args[0])
+                        if hyper_belief.aux_r2 >= 0.85 and best_pr is not None and best_pr <= 0.0:
+                            best_a = None  # type: ignore[assignment]
                     elif hyper_belief._ep_rewards:
                         best_d = -1.0
                         for a in rew_cands:
@@ -286,8 +294,9 @@ class ResidualAndRoleExplorer:
                                 if md > best_d:
                                     best_d = md
                                     best_a = a
-                    self._score_candidates_neural(slot, scope, [best_a])
-                    return best_a
+                    if best_a is not None:
+                        self._score_candidates_neural(slot, scope, [best_a])
+                        return best_a
 
         # 2. Find an unprobed parameterized modifier token_sig, picking a non-top stone maximally distant
         #    from previously failed vertices so every potion delta is identified without ruining a top stone!
@@ -760,13 +769,37 @@ class ResidualAndRoleExplorer:
                                     self._active_experiment.extend(seq[1:])
                                     return seq[0]
 
-        # 2. Priority 2: Fast cross-domain role grounding — probe unprobed primitive actions!
+        # 2. Priority 2: Fast cross-domain role grounding — probe unprobed primitive actions
+        #    (and re-probe 0-arg UNKNOWN/ATTACH_DEL actions once while holding an item facing an empty cell
+        #    so `drop` is discovered on cold starts instead of only being probed empty-handed!)
         unprobed: list[ActionCall] = []
         for a in avail:
             la = scope.act_to_local.get(int(a.act_id), -1)
             if la < 0 or self._scope_act_probes.get((scope.scope_id, la), 0) == 0:
                 if (cur_sig, a) not in self._ep_tried_local:
                     unprobed.append(a)
+        if not unprobed and cf0 >= 0 and focal >= 0:
+            held_now = self._current_held_sig_any(slot, scope)
+            if held_now is not None:
+                has_drop_mode = any(
+                    sl.scope_id == scope.scope_id
+                    and sl.effect_kind == "struct_edge"
+                    and (sl.pres_change > 0 or (bool(sl.del_rels_local) and not sl.add_rels_local))
+                    for sl in self.substrate.slots.values()
+                )
+                if not has_drop_mode and self.substrate.resolve_front_entity(slot, scope) is None:
+                    for a in avail:
+                        if a.args:
+                            continue
+                        la = scope.act_to_local.get(int(a.act_id), -1)
+                        a_r = self.substrate.role_aligner.get_op_role_name(scope, a.act_id)
+                        if (
+                            la >= 0
+                            and a_r in (OP_ROLE_UNKNOWN, OP_ROLE_ATTACH_DEL)
+                            and self._scope_act_probes_held.get((scope.scope_id, la, True), 0) == 0
+                            and (cur_sig, a) not in self._ep_tried_local
+                        ):
+                            unprobed.append(a)
         if unprobed:
             self.stats["role_probes"] += 1
             return self._rng.choice(unprobed)

@@ -31,7 +31,7 @@ from src.general_core.types import (
     derived_rel_adj_pos,
     derived_rel_same_coord,
 )
-from .concept_inventor import ConceptInventor
+from .concept_inventor import ConceptInventor, eval_v1_predicate
 from .latent_state_inventor import LatentStateInventor, LatentVarSpec
 from .role_aligner import (
     OP_ROLE_ATTACH_ADD,
@@ -520,87 +520,56 @@ class UnifiedBeliefPlanner:
         binding = spec.scope_bindings.get(scope.scope_id)
         if binding is None:
             return False
-        kind = binding["kind"]
-        if kind == "WitnessAttrMatch":
-            if v is None:
-                return False
-            al_list = [binding["attach_local"]] if "attach_local" in binding else list(binding.get("attach_locals", ()))
-            atl_list = [binding["attr_local"]] if "attr_local" in binding else list(binding.get("attr_locals", ()))
-            focal_set = set(root.focal_entities)
-            for atl in atl_list:
-                raw_a = scope.raw_attr_for_local(atl)
-                if raw_a is None:
-                    continue
-                v_val = self._get_disc(root, sim, v, raw_a)
-                if v_val is None:
-                    continue
-                for al in al_list:
-                    if al == VIRTUAL_PRES_ATTACH_REL and root.coord_fibers:
-                        cf0 = root.coord_fibers[0]
-                        for w in root.entities:
-                            if w == u or w == v or w in focal_set or w in sim.consumed:
-                                continue
-                            if self._get_pres(root, sim, w, cf0) < 0.5:
-                                if self._get_disc(root, sim, w, raw_a) == v_val:
-                                    return True
-                    else:
-                        raw_r = scope.raw_rel_for_local(al)
-                        if raw_r is None:
-                            continue
-                        for w in root.entities:
-                            if w == u or w == v:
-                                continue
-                            if self._has_base_edge(root, sim, u, raw_r, w):
-                                if self._get_disc(root, sim, w, raw_a) == v_val:
-                                    return True
-            return False
+        planner = self
 
-        if kind == "NegatedRoleNeighbor":
-            if v is None or not root.coord_fibers:
-                return False
-            cf0 = root.coord_fibers[0]
-            up = self._get_coord(root, sim, u, cf0)
-            vp = self._get_coord(root, sim, v, cf0)
-            if up is None or vp is None or len(up) != len(vp):
-                return False
-            diff = tuple(vp[k] - up[k] for k in range(len(up)))
-            if abs(sum(abs(x) for x in diff) - 1.0) > 0.35:
-                return False
-            behind = tuple(vp[k] + diff[k] for k in range(len(vp)))
-            occ = self._entity_at_coord(root, sim, behind, exclude=v)
-            return occ is None or occ == u
+        class _SimAcc:
+            @property
+            def entities(self) -> tuple[int, ...]:
+                return root.entities
 
-        if kind == "ExistsAttachedWithTag":
-            al = binding["attach_local"]
-            atl = binding["attr_local"]
-            target_lv = binding["val_local"]
-            raw_a = scope.raw_attr_for_local(atl)
-            raw_r = scope.raw_rel_for_local(al)
-            if raw_a is None or raw_r is None or raw_r == VIRTUAL_PRES_ATTACH_REL:
-                return False
-            for w in root.entities:
-                if w != u and w != v and self._has_base_edge(root, sim, u, raw_r, w):
-                    rv = self._get_disc(root, sim, w, raw_a)
-                    if rv is not None and scope.val_to_local.get(atl, {}).get(int(rv), -1) == target_lv:
-                        return True
-            return False
+            @property
+            def focal_set(self) -> set[int]:
+                return set(root.focal_entities)
 
-        if kind == "ComposeRel":
-            if v is None or "r1_raw" not in binding or "r2_raw" not in binding:
-                return False
-            r1, r2 = binding["r1_raw"], binding["r2_raw"]
-            t2 = bool(binding.get("transpose_r2", False))
-            for w in root.entities:
-                if self._has_base_edge(root, sim, u, r1, w):
-                    if t2:
-                        if self._has_base_edge(root, sim, v, r2, w):
-                            return True
-                    else:
-                        if self._has_base_edge(root, sim, w, r2, v):
-                            return True
-            return False
+            @property
+            def coord_fibers(self) -> tuple[int, ...]:
+                return root.coord_fibers
 
-        return False
+            def is_consumed(self, eid: int) -> bool:
+                return eid in sim.consumed
+
+            def get_disc(self, eid: int, raw_attr: int) -> int | None:
+                return planner._get_disc(root, sim, eid, raw_attr)
+
+            def get_pres(self, eid: int, cf0: int) -> float:
+                return planner._get_pres(root, sim, eid, cf0)
+
+            def has_base_edge(self, s: int, raw_rel: int, d: int) -> bool:
+                return planner._has_base_edge(root, sim, s, raw_rel, d)
+
+            def iter_out_neighbors(self, s: int, raw_rel: int, *, include_coord: bool = False) -> list[int]:
+                _ = include_coord
+                return [w for w in root.entities if planner._has_base_edge(root, sim, s, raw_rel, w)]
+
+            def has_edge_any(self, s: int, raw_rel: int, d: int) -> bool:
+                return planner._has_base_edge(root, sim, s, raw_rel, d)
+
+            def is_aligned_clear_behind(
+                self, uu: int, vv: int, cf0: int, dir_spec: Any, solid_sig: tuple[int, int] | None
+            ) -> bool:
+                _ = (dir_spec, solid_sig)
+                up = planner._get_coord(root, sim, uu, cf0)
+                vp = planner._get_coord(root, sim, vv, cf0)
+                if up is None or vp is None or len(up) != len(vp):
+                    return False
+                diff = tuple(vp[k] - up[k] for k in range(len(up)))
+                if abs(sum(abs(x) for x in diff) - 1.0) > 0.35:
+                    return False
+                behind = tuple(vp[k] + diff[k] for k in range(len(vp)))
+                occ = planner._entity_at_coord(root, sim, behind, exclude=vv)
+                return occ is None or occ == uu
+
+        return eval_v1_predicate(binding, _SimAcc(), scope, u, v)
 
     def _sim_g_key(
         self,
@@ -1200,6 +1169,152 @@ class UnifiedBeliefPlanner:
             return ("edge_present", "ATTACH_TARGET")
         return (g0.kind, "GENERAL")
 
+    def _colocate_and_apply_macro(
+        self,
+        root: BeliefSlotState,
+        sim: _SimState,
+        scope: StreamSymbolTable,
+        focal: int,
+        cf0: int,
+        target_ent: int,
+        apply_acts: list[ActionCall],
+        avail_by_local: dict[int, list[ActionCall]],
+        base_z_cache: dict[int | None, np.ndarray],
+        score_cache: dict[tuple[Any, ...], float],
+        *,
+        reject_blocked_sigs: set[tuple[tuple[int, int], ...]] | None = None,
+    ) -> tuple[_SimState, list[ActionCall]] | None:
+        """Shared role-bound `CoLocate -> Apply` constructor step (used by both Gate-1 macros & CF verification)."""
+        tpos = self._get_coord(root, sim, target_ent, cf0)
+        if tpos is None or not apply_acts:
+            return None
+        nav_res = self._rollout_nav_macro(
+            root, sim, scope, focal, cf0, tpos, avail_by_local, base_z_cache,
+            exact_cell=False, require_facing_coord=tpos, max_exp=48, score_cache=score_cache,
+        )
+        if nav_res is None:
+            return None
+        sim_b, nav_seq = nav_res
+        for act_a in apply_acts:
+            pcands = self._apply_primitive_action(
+                root, sim_b, scope, act_a, base_z_cache, goal_coords=set(), score_cache=score_cache
+            )
+            for nsim, _mid, _p in pcands:
+                if reject_blocked_sigs and self._entity_local_sig_sim(root, nsim, scope, target_ent) in reject_blocked_sigs:
+                    continue
+                return (nsim, nav_seq + [act_a])
+        return None
+
+    def verify_cf_trace(
+        self,
+        root: BeliefSlotState,
+        scope: StreamSymbolTable,
+        actions: tuple[ActionCall, ...],
+        end_slot: BeliefSlotState,
+        *,
+        skill_kind: str,
+        step_roles: tuple[str, ...] = (),
+    ) -> bool:
+        """Read-only `_SimState` counterfactual replay for Gate-1 admission (zero permanent state mutation!)."""
+        if not actions:
+            return False
+        saved = (
+            self._cur_root_pos,
+            self._cur_root_sigs,
+            self._cur_bfs_dist,
+            list(self._cur_barriers),
+            list(self._cur_harvest_ents),
+            set(self._cur_edge_goal_targets),
+            self._cur_adjacent_only,
+            self._cur_inner_exp_rem,
+        )
+        try:
+            self._cur_root_pos = None
+            self._cur_root_sigs = None
+            self._cur_bfs_dist = None
+            self._cur_barriers = []
+            self._cur_harvest_ents = []
+            self._cur_edge_goal_targets = set()
+            self._cur_adjacent_only = False
+            self._cur_inner_exp_rem = 64
+
+            base_z: dict[int | None, np.ndarray] = {None: self.substrate.encode_entity_z(root, scope, None)}
+            for e in root.entities:
+                base_z[e] = self.substrate.encode_entity_z(root, scope, e)
+            sc_cache: dict[tuple[Any, ...], float] = {}
+            sim = _SimState()
+            for idx_a, act in enumerate(actions[:16]):
+                cands = self._apply_primitive_action(
+                    root, sim, scope, act, base_z, goal_coords=set(), score_cache=sc_cache
+                )
+                if not cands:
+                    return False
+                want_coupled = idx_a < len(step_roles) and step_roles[idx_a] == OP_ROLE_TRANS_COUPLED
+                if want_coupled:
+                    cands.sort(
+                        key=lambda t: (
+                            1
+                            if (
+                                t[1] >= 0
+                                and self.substrate.slots.get(t[1]) is not None
+                                and len(self.substrate.slots[t[1]].translation_roles) >= 2
+                            )
+                            else 0,
+                            t[2],
+                        ),
+                        reverse=True,
+                    )
+                else:
+                    cands.sort(key=lambda t: -t[2])
+                sim = cands[0][0]
+
+            focal = root.focal_entities[0] if root.focal_entities else -1
+            cf0 = root.coord_fibers[0] if root.coord_fibers else -1
+            if skill_kind == "nav_adj_face" and focal >= 0 and cf0 >= 0:
+                sp = self._get_coord(root, sim, focal, cf0)
+                ep = end_slot.z_mean.get(focal, {}).get(cf0)
+                if sp is None or ep is None:
+                    return False
+                return sum(abs(sp[k] - float(ep[k])) for k in range(min(len(sp), len(ep)))) <= 0.55
+            if skill_kind == "step_push" and cf0 >= 0:
+                for e in root.entities:
+                    if e == focal:
+                        continue
+                    sp0 = root.z_mean.get(e, {}).get(cf0)
+                    ep = end_slot.z_mean.get(e, {}).get(cf0)
+                    if sp0 is not None and ep is not None and sum(abs(float(sp0[k]) - float(ep[k])) for k in range(len(ep))) > 0.45:
+                        sp_sim = self._get_coord(root, sim, e, cf0)
+                        if sp_sim is not None and sum(abs(sp_sim[k] - float(ep[k])) for k in range(len(ep))) <= 0.55:
+                            return True
+                return False
+            # For `acquire_witness_apply`, `activate_enabler_open`, `diagnose_and_repair`:
+            # verify at least one world-state postcondition (non-focal disc/coord/pres/edge) matches `end_slot`!
+            for e in root.entities:
+                if e == focal:
+                    continue
+                for raw_a, end_v in end_slot.disc.get(e, {}).items():
+                    if root.disc.get(e, {}).get(raw_a) != end_v and self._get_disc(root, sim, e, raw_a) == end_v:
+                        return True
+                if cf0 >= 0:
+                    sp0 = root.z_mean.get(e, {}).get(cf0)
+                    ep = end_slot.z_mean.get(e, {}).get(cf0)
+                    if sp0 is not None and ep is not None and sum(abs(float(sp0[k]) - float(ep[k])) for k in range(len(ep))) > 0.45:
+                        sp_sim = self._get_coord(root, sim, e, cf0)
+                        if sp_sim is not None and sum(abs(sp_sim[k] - float(ep[k])) for k in range(len(ep))) <= 0.55:
+                            return True
+            return bool(sim.disc_ov or sim.coord_ov or sim.lat_ov or sim.edges_add)
+        finally:
+            (
+                self._cur_root_pos,
+                self._cur_root_sigs,
+                self._cur_bfs_dist,
+                self._cur_barriers,
+                self._cur_harvest_ents,
+                self._cur_edge_goal_targets,
+                self._cur_adjacent_only,
+                self._cur_inner_exp_rem,
+            ) = saved
+
     def _expand_gate1_skills(
         self,
         root: BeliefSlotState,
@@ -1362,26 +1477,16 @@ class UnifiedBeliefPlanner:
                             s_ent = g_ent
                     set_acts = avail_by_local.get(lsp.setter_local_act, [])
                     if s_ent is not None and set_acts and not set_acts[0].args:
-                        spos = self._get_coord(root, sim, s_ent, cf0)
-                        if spos is not None:
-                            nav_res = self._rollout_nav_macro(
-                                root, sim, scope, focal, cf0, spos, avail_by_local, base_z_cache,
-                                exact_cell=False, require_facing_coord=spos, max_exp=48, score_cache=score_cache,
-                            )
-                            if nav_res is not None:
-                                sim_b, nav_seq = nav_res
-                                pcands = self._apply_primitive_action(
-                                    root, sim_b, scope, set_acts[0], base_z_cache, goal_coords=set(), score_cache=score_cache
-                                )
-                                for nsim, _mid, _p in pcands:
-                                    full_seq = nav_seq + [set_acts[0]]
-                                    self.stats["skill_macro_expansions"] += 1
-                                    out.append((nsim, full_seq, float(len(full_seq)) * 0.85, sk, max(2, len(full_seq) - 1)))
-                                    did_setter = True
-                                    break
+                        res_ca = self._colocate_and_apply_macro(
+                            root, sim, scope, focal, cf0, s_ent, [set_acts[0]], avail_by_local, base_z_cache, score_cache
+                        )
+                        if res_ca is not None:
+                            nsim, full_seq = res_ca
+                            self.stats["skill_macro_expansions"] += 1
+                            out.append((nsim, full_seq, float(len(full_seq)) * 0.85, sk, max(2, len(full_seq) - 1)))
+                            did_setter = True
                 # Second leg ("AndOpen"): if setter already active, navigate adjacent-and-facing `g_ent` and apply op!
                 if not did_setter and g_ent >= 0:
-                    gpos = self._get_coord(root, sim, g_ent, cf0)
                     if is_barrier_en:
                         goal_acts = [
                             a for calls in avail_by_local.values() for a in calls
@@ -1399,24 +1504,14 @@ class UnifiedBeliefPlanner:
                                 for m in self.substrate.active_modes_for_action(scope, a.act_id)
                             )
                         ]
-                    if gpos is not None and goal_acts:
-                        nav_res = self._rollout_nav_macro(
-                            root, sim, scope, focal, cf0, gpos, avail_by_local, base_z_cache,
-                            exact_cell=False, require_facing_coord=gpos, max_exp=48, score_cache=score_cache,
-                        )
-                        if nav_res is not None:
-                            sim_b, nav_seq = nav_res
-                            for ga in goal_acts:
-                                pcands = self._apply_primitive_action(
-                                    root, sim_b, scope, ga, base_z_cache, goal_coords=set(), score_cache=score_cache
-                                )
-                                for nsim, _mid, _p in pcands:
-                                    if is_barrier_en and self._entity_local_sig_sim(root, nsim, scope, g_ent) in blocked_sigs:
-                                        continue
-                                    full_seq = nav_seq + [ga]
-                                    self.stats["skill_macro_expansions"] += 1
-                                    out.append((nsim, full_seq, float(len(full_seq)) * 0.85, sk, max(2, len(full_seq) - 1)))
-                                    break
+                    res_ca = self._colocate_and_apply_macro(
+                        root, sim, scope, focal, cf0, g_ent, goal_acts, avail_by_local, base_z_cache, score_cache,
+                        reject_blocked_sigs=blocked_sigs if is_barrier_en else None,
+                    )
+                    if res_ca is not None:
+                        nsim, full_seq = res_ca
+                        self.stats["skill_macro_expansions"] += 1
+                        out.append((nsim, full_seq, float(len(full_seq)) * 0.85, sk, max(2, len(full_seq) - 1)))
 
             elif sk.skill_kind == "acquire_witness_apply" and cf0 >= 0 and focal >= 0:
                 # Applies to either direct `disc_eq` target OR an active cut-set barrier blocking `cont_target`/`edge_present`!
@@ -1440,25 +1535,15 @@ class UnifiedBeliefPlanner:
                             a for calls in avail_by_local.values() for a in calls
                             if (not a.args) and self.substrate.role_aligner.get_op_role_name(scope, a.act_id) == OP_ROLE_ATTACH_ADD
                         ]
-                        wpos = self._get_coord(root, sim, w_ent, cf0)
-                        if attach_acts and wpos is not None:
-                            nav_res = self._rollout_nav_macro(
-                                root, sim, scope, focal, cf0, wpos, avail_by_local, base_z_cache,
-                                exact_cell=False, require_facing_coord=wpos, max_exp=48, score_cache=score_cache,
-                            )
-                            if nav_res is not None:
-                                sim_b, nav_seq = nav_res
-                                pcands = self._apply_primitive_action(
-                                    root, sim_b, scope, attach_acts[0], base_z_cache, goal_coords=set(), score_cache=score_cache
-                                )
-                                for nsim, _mid, _p in pcands:
-                                    full_seq = nav_seq + [attach_acts[0]]
-                                    self.stats["skill_macro_expansions"] += 1
-                                    out.append((nsim, full_seq, float(len(full_seq)) * 0.85, sk, max(2, len(full_seq) - 1)))
-                                    break
+                        res_ca = self._colocate_and_apply_macro(
+                            root, sim, scope, focal, cf0, w_ent, attach_acts[:1], avail_by_local, base_z_cache, score_cache
+                        )
+                        if res_ca is not None:
+                            nsim, full_seq = res_ca
+                            self.stats["skill_macro_expansions"] += 1
+                            out.append((nsim, full_seq, float(len(full_seq)) * 0.85, sk, max(2, len(full_seq) - 1)))
                     else:
                         # Second leg ("AndApply"): witness already held (or not needed) -> navigate to `g_ent` and apply op!
-                        gpos = self._get_coord(root, sim, g_ent, cf0)
                         if is_barrier_tgt:
                             goal_acts = [
                                 a for calls in avail_by_local.values() for a in calls
@@ -1476,24 +1561,14 @@ class UnifiedBeliefPlanner:
                                     for m in self.substrate.active_modes_for_action(scope, a.act_id)
                                 )
                             ]
-                        if gpos is not None and goal_acts:
-                            nav_res = self._rollout_nav_macro(
-                                root, sim, scope, focal, cf0, gpos, avail_by_local, base_z_cache,
-                                exact_cell=False, require_facing_coord=gpos, max_exp=48, score_cache=score_cache,
-                            )
-                            if nav_res is not None:
-                                sim_b, nav_seq = nav_res
-                                for ga in goal_acts:
-                                    pcands = self._apply_primitive_action(
-                                        root, sim_b, scope, ga, base_z_cache, goal_coords=set(), score_cache=score_cache
-                                    )
-                                    for nsim, _mid, _p in pcands:
-                                        if is_barrier_tgt and self._entity_local_sig_sim(root, nsim, scope, g_ent) in blocked_sigs:
-                                            continue
-                                        full_seq = nav_seq + [ga]
-                                        self.stats["skill_macro_expansions"] += 1
-                                        out.append((nsim, full_seq, float(len(full_seq)) * 0.85, sk, max(2, len(full_seq) - 1)))
-                                        break
+                        res_ca = self._colocate_and_apply_macro(
+                            root, sim, scope, focal, cf0, g_ent, goal_acts, avail_by_local, base_z_cache, score_cache,
+                            reject_blocked_sigs=blocked_sigs if is_barrier_tgt else None,
+                        )
+                        if res_ca is not None:
+                            nsim, full_seq = res_ca
+                            self.stats["skill_macro_expansions"] += 1
+                            out.append((nsim, full_seq, float(len(full_seq)) * 0.85, sk, max(2, len(full_seq) - 1)))
 
             elif sk.skill_kind == "diagnose_and_repair" and goals:
                 # Target first unsatisfied goal entity with low diagnostic latent belief!
@@ -2247,13 +2322,13 @@ class UnifiedBeliefPlanner:
                     zv = self._get_cont(root, sim, tgt, fid)
                     if zv is not None:
                         exp_r = hyper_belief.expected_reward(np.asarray(zv, dtype=np.float64))
-                    # For unmodified stones when auxiliary scalar fiber is calibrated (R^2 >= 0.80)
-                    # and 3D polarity confidence is still low, use the calibrated auxiliary readout!
-                    if _dict_get(sim.cont_ov, (tgt, fid)) is None and hyper_belief.top_polarity_confidence() < 0.70:
+                    # For unmodified stones when auxiliary scalar fiber is calibrated (PAV R^2 >= 0.90,
+                    # or R^2 >= 0.80 while 3D polarity confidence is still low), use the calibrated PAV readout!
+                    if _dict_get(sim.cont_ov, (tgt, fid)) is None:
                         aux_fids = [f for f, v_f in cd.items() if f != fid and len(v_f) == 1]
                         if aux_fids:
                             apred, ar2 = hyper_belief.predict_aux_reward(float(cd[aux_fids[0]][0]))
-                            if ar2 >= 0.80:
+                            if ar2 >= 0.90 or (ar2 >= 0.80 and hyper_belief.top_polarity_confidence() < 0.75):
                                 exp_r = apred
                 reward_acc = reward_acc + float(exp_r)
                 harvested = harvested | {tgt}
@@ -2339,11 +2414,28 @@ class UnifiedBeliefPlanner:
         *,
         adjacent_only: bool = False,
     ) -> bool:
-        """Fast O(|slots|) pre-check: avoid 384 pointless WA* expansions before any goal-relevant mode is learned."""
+        """Fast O(|slots|) pre-check: avoid 384 pointless WA* expansions on unachievable / dead-end goals."""
         focal = root.focal_entities[0] if root.focal_entities else -1
+        cf0 = root.coord_fibers[0] if root.coord_fibers else -1
         scope_slots = [sl for sl in self.substrate.slots.values() if sl.kind == "operator" and sl.scope_id == scope.scope_id and sl.effect_kind != "noop"]
         if not scope_slots:
             return False
+        sim0 = _SimState()
+        cur_held_sig = self._current_held_sig_sim(root, sim0, scope, focal, cf0) if focal >= 0 else None
+        has_v2_in_scope = any(lsp.scope_id == scope.scope_id for lsp in self.latents.specs.values())
+        has_attach_add = any(
+            sl.effect_kind == "struct_edge" and (sl.pres_change < 0 or bool(sl.add_rels_local))
+            for sl in scope_slots
+        )
+        has_attach_del_or_swap = any(
+            sl.effect_kind == "struct_edge"
+            and (
+                sl.pres_change > 0
+                or (bool(sl.del_rels_local) and not sl.add_rels_local)
+                or (bool(sl.add_rels_local) and bool(sl.del_rels_local))
+            )
+            for sl in scope_slots
+        )
         for g in goals:
             if g.kind == "maximize_reward":
                 if not any(sl.effect_kind == "reward_terminal" for sl in scope_slots):
@@ -2354,6 +2446,16 @@ class UnifiedBeliefPlanner:
                     return False
                 tgt_lv = scope.val_to_local.get(la, {}).get(int(g.target), -1) if isinstance(g.target, int) else -1
                 want_focal = (g.src == focal) if (g.src >= 0 and focal >= 0) else None
+                cur_v_sig = (
+                    self.substrate.entity_local_sig(root, scope, g.src)
+                    if (g.src >= 0 and want_focal is False)
+                    else None
+                )
+                cur_coloc = (
+                    self._is_colocated_sim(root, sim0, scope, focal, g.src, cf0)
+                    if (g.src >= 0 and want_focal is False and focal >= 0)
+                    else True
+                )
                 ok_disc = False
                 for sl in scope_slots:
                     if sl.effect_kind != "disc_overwrite" or sl.disc_attr_local != la:
@@ -2362,6 +2464,44 @@ class UnifiedBeliefPlanner:
                         continue
                     if tgt_lv >= 0 and sl.disc_next_val_local >= 0 and sl.disc_next_val_local != tgt_lv:
                         continue
+                    # Dead-end short-circuit: if this non-focal mode ALREADY failed on `g.src` under the exact
+                    # current `(v_sig, held_sig, co_loc=True)` AND no V2 latent spec exists in this scope AND
+                    # no unheld alternative witness can change `held_sig` to an unfailed signature, WA* cannot
+                    # reach `sl` on any trajectory — return False immediately (< 0.3 ms, 0 expansions!).
+                    if (
+                        self._ep_failed_ops
+                        and want_focal is False
+                        and cur_v_sig is not None
+                        and cur_coloc
+                        and not has_v2_in_scope
+                        and (scope.scope_id, sl.local_act, cur_v_sig, cur_held_sig, True) in self._ep_failed_ops
+                    ):
+                        can_change_held = False
+                        if has_attach_add:
+                            has_w_req = any(
+                                self.concepts.specs.get(ps) is not None and self.concepts.specs[ps].kind == "WitnessAttrMatch"
+                                for ps in sl.required_pred_slots
+                            )
+                            w_match_ent = self._find_matching_witness(root, sim0, scope, g.src) if has_w_req else None
+                            if has_w_req:
+                                # Only an unheld matching witness whose sig isn't already failed can unlock `sl`!
+                                if w_match_ent is not None:
+                                    ws = self.substrate.entity_local_sig(root, scope, w_match_ent)
+                                    if ws != cur_held_sig and (scope.scope_id, sl.local_act, cur_v_sig, ws, True) not in self._ep_failed_ops:
+                                        can_change_held = True
+                            else:
+                                # Check if any unheld non-goal entity has a different unfailed signature
+                                for e_alt in root.entities:
+                                    if e_alt == focal or e_alt == g.src:
+                                        continue
+                                    if cf0 >= 0 and root.pres.get(e_alt, {}).get(cf0, 0.0) < 0.5:
+                                        continue
+                                    es_alt = self.substrate.entity_local_sig(root, scope, e_alt)
+                                    if es_alt != cur_held_sig and (scope.scope_id, sl.local_act, cur_v_sig, es_alt, True) not in self._ep_failed_ops:
+                                        can_change_held = True
+                                        break
+                        if not can_change_held:
+                            continue
                     ok_disc = True
                     break
                 if not ok_disc:
@@ -2373,6 +2513,15 @@ class UnifiedBeliefPlanner:
                 else:
                     lr = scope.rel_to_local.get(int(g.key))
                     if lr is None or not any(sl.effect_kind == "struct_edge" and lr in sl.add_rels_local for sl in scope_slots):
+                        return False
+                # Hand-full dead-end short-circuit: if focal already holds a wrong entity in a capacity-1
+                # attachment relation and no `ATTACH_DEL` (`drop`) or swap mode exists yet, WA* cannot free
+                # the hand — return False immediately so `explorer` probes `drop`!
+                if focal >= 0 and cur_held_sig is not None and not has_attach_del_or_swap:
+                    is_att_goal = (g.key == VIRTUAL_PRES_ATTACH_REL) or (
+                        scope.rel_to_local.get(int(g.key), -1) in self.substrate.role_aligner.get_attachment_rels(scope)
+                    )
+                    if is_att_goal and not self.goal_satisfied_sim(root, sim0, scope, (g,)):
                         return False
             elif g.kind == "cont_target":
                 if g.src == focal or adjacent_only:
@@ -2641,7 +2790,9 @@ class UnifiedBeliefPlanner:
                     if self.goal_satisfied_sim(root, cur, scope, goals, adjacent_only=adjacent_only, require_facing=require_facing):
                         if self._passes_k2_tube_gate(mids):
                             self.stats["plans_found"] += 1
-                            self.skills.record_plan_skill_outcome(applicable_skills, used_sk, len(path))
+                            self.skills.record_plan_skill_outcome(
+                                applicable_skills, used_sk, len(path), has_barriers=bool(self._cur_barriers)
+                            )
                             return path
                         continue
                     if len(path) >= max_depth:

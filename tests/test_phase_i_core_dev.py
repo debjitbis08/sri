@@ -1130,6 +1130,102 @@ class TestPhaseICoreDev(unittest.TestCase):
         self.assertGreaterEqual(res_c2_mlp["late_solve_rate"], 0.75, f"C2 simple_mlp late={res_c2_mlp}")
         self.assertLessEqual(ag_mlp.collect_stats()["p50_latency_ms"], 8.0)
 
+    def test_20_v5_slot_cap_scope_reuse_pav_topcorner_deadend_cf(self) -> None:
+        """Dev regression suite for all Phase I.1-v5 fixes (192 slots, scope reuse/superset, top-corner fit, dead-end short-circuit, unified V1/V3 CF)."""
+        from src.phase_i_core.substrate import HyperoctahedralBelief, MAX_CORE_SLOTS
+
+        self.assertGreaterEqual(MAX_CORE_SLOTS, 192)
+
+        # 1. Canonical top-corner separation when len(non_top) < 3 (never folds +15 bonus into linear w!)
+        hb = HyperoctahedralBelief(dim=3)
+        hb._persistent_samples = [
+            (np.array([0.0, 0.0, 0.0]), -3.0),
+            (np.array([1.0, 1.0, 0.0]), 1.0),
+            (np.array([1.0, 1.0, 1.0]), 15.0),
+        ]
+        hb.persistent_obs_count = 3
+        hb._fit_canonical_weights()
+        pred_110 = float(hb._predict_canonical_batch(np.array([[1.0, 1.0, 0.0]]))[0])
+        pred_111 = float(hb._predict_canonical_batch(np.array([[1.0, 1.0, 1.0]]))[0])
+        self.assertGreaterEqual(hb.persistent_bonus, 8.0, f"Top-corner bonus collapsed: w={hb.persistent_w} bonus={hb.persistent_bonus}")
+        self.assertLessEqual(abs(pred_110 - 1.0), 2.5, f"Mispredicted [1,1,0] as {pred_110:.2f}")
+        self.assertGreaterEqual(pred_111, 13.0, f"Mispredicted [1,1,1] as {pred_111:.2f}")
+
+        # 2. Transition-interface scope reuse (disc_eq -> cont_target -> prompt share ONE scope)
+        #    AND action-superset inheritance ({0..6} > {0..5} allocates clean child scope inheriting 4 facing deltas!)
+        ag = PhaseICoreAgent(PhaseICoreConfig(seed=61))
+        st_unlock = RelState(
+            entities=(0, 1),
+            disc_attrs={0: {0: 10, 1: 0, 2: 0}, 1: {0: 4, 1: 1, 2: 2}},
+            cont_attrs={0: {0: (1.0, 1.0)}, 1: {0: (2.0, 1.0)}},
+            edges=frozenset(),
+            coord_fibers=(0,),
+            focal_entities=(0,),
+            available_actions=tuple(ActionCall(i) for i in range(6)),
+            goal=(GoalLiteral("disc_eq", 1, 2, 0),),
+        )
+        sc_u = ag.substrate.scope_detector.detect_scope(st_unlock)
+        ag.substrate.facing_delta_by_ego[(sc_u.scope_id, 2, 0)] = np.array([1.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+        ag.substrate.facing_delta_by_ego[(sc_u.scope_id, 2, 2)] = np.array([-1.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+        ag.episode_reset()
+        st_doorkey = RelState(
+            entities=(0, 1),
+            disc_attrs={0: {0: 10, 1: 0, 2: 0}, 1: {0: 8, 1: 1, 2: 0}},
+            cont_attrs={0: {0: (1.0, 1.0)}, 1: {0: (3.0, 3.0)}},
+            edges=frozenset(),
+            coord_fibers=(0,),
+            focal_entities=(0,),
+            available_actions=tuple(ActionCall(i) for i in range(6)),
+            goal=(GoalLiteral("cont_target", 0, 0, (3.0, 3.0)),),
+        )
+        sc_dk = ag.substrate.scope_detector.detect_scope(st_doorkey)
+        self.assertEqual(sc_dk.scope_id, sc_u.scope_id, "Unlock and DoorKey should share one physics scope")
+        ag.episode_reset()
+        st_pickup = RelState(
+            entities=(0, 1),
+            disc_attrs={0: {0: 10, 1: 0, 2: 0}, 1: {0: 5, 1: 1, 2: 0}},
+            cont_attrs={0: {0: (1.0, 1.0)}, 1: {0: (2.0, 1.0)}},
+            edges=frozenset(),
+            coord_fibers=(0,),
+            focal_entities=(0,),
+            available_actions=tuple(ActionCall(i) for i in range(6)),
+            goal=(),
+            prompt_tokens=("pick", "up", "red", "key"),
+        )
+        sc_pk = ag.substrate.scope_detector.detect_scope(st_pickup)
+        self.assertEqual(sc_pk.scope_id, sc_u.scope_id, "Prompted PickupLoc should share MiniGrid physics scope")
+        ag.episode_reset()
+        st_deadbolt = RelState(
+            entities=(0, 1),
+            disc_attrs={0: {0: 10, 1: 0, 2: 0}, 1: {0: 11, 1: 1, 2: 0}},
+            cont_attrs={0: {0: (1.0, 1.0)}, 1: {0: (0.0, 1.0)}},
+            edges=frozenset(),
+            coord_fibers=(0,),
+            focal_entities=(0,),
+            available_actions=tuple(ActionCall(i) for i in range(7)),
+            goal=(GoalLiteral("cont_target", 0, 0, (3.0, 3.0)),),
+        )
+        slot_db, sc_db = ag._build_belief_slot(st_deadbolt)
+        self.assertNotEqual(sc_db.scope_id, sc_u.scope_id, "7-action HiddenDeadbolt must stay isolated from 6-action Unlock")
+        self.assertIn((sc_db.scope_id, 2, 0), ag.substrate.facing_delta_by_ego, "Superset scope must inherit facing deltas")
+        self.assertIn((sc_db.scope_id, 2, 2), ag.substrate.facing_delta_by_ego)
+
+        # 3. Dead-end short-circuit in `_has_potentially_achieving_mode`: 0 expansions on failed V2=False C1!
+        ag_nov2 = PhaseICoreAgent(PhaseICoreConfig(seed=62, enable_v2_latents=False))
+        c1_srcs, c1_tgt = build_c1_stages()
+        run_stage(ag_nov2, c1_srcs[0], seed=62)
+        from dataclasses import replace as _rep
+        run_stage(ag_nov2, _rep(c1_tgt, episodes=6), seed=62)
+        p50_nov2 = ag_nov2.collect_stats()["p50_latency_ms"]
+        self.assertLessEqual(p50_nov2, 8.0, f"C1 no_v2 P50 latency exceeded 8ms: {p50_nov2:.2f} ms")
+
+        # 4. Real read-only `_SimState` counterfactual Gate-1 verification (`cf_verifications > 0`, 0 stats mutation)
+        ag_cf = PhaseICoreAgent(PhaseICoreConfig(seed=63))
+        run_stage(ag_cf, c1_srcs[2], seed=63)  # D3_OrientedCorridor induces NavAdjacentAndFace via real CF replay
+        self.assertGreater(ag_cf.skills.stats["cf_verifications"], 0)
+        admitted_cf = [sk for sk in ag_cf.skills.skills.values() if sk.admitted]
+        self.assertTrue(len(admitted_cf) >= 1, f"Expected real CF-verified skill admitted, got {ag_cf.skills.dump_readable()}")
+
 
 if __name__ == "__main__":
     unittest.main()

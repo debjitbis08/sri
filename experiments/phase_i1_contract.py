@@ -74,11 +74,11 @@ from src.phase_i_core import (
     PhaseICoreConfig,
 )
 
-FROZEN_PHASE_I_CORE_SHA256 = "cbc2fa190fc26bce0330064fb92d9c7eaa38e436e55587959bed1f9a530d7219"
+FROZEN_PHASE_I_CORE_SHA256 = "a5ebdb89158323b901cfb5b302a485c83108bf5712214d7a97ff020d35473bba"
 FROZEN_TRAINED_CORE_SHA256 = "16bc09a7a90e6f7ad850894419722ce68acb0db4e0f88cf9ad20dd3e249297b4"
 FROZEN_GENERAL_CORE_SHA256 = "e3c3f115b7096502a8f4da4d229beb4df0df687a79df4c7032296a2250972b59"
 
-SMOKE_SEEDS: tuple[int, ...] = (533,)
+SMOKE_SEEDS: tuple[int, ...] = (534,)
 CONFIRM_SEEDS: tuple[int, ...] = (741, 742, 743, 744, 745)
 
 ADAPTER_SPECS: tuple[tuple[Path, int], ...] = (
@@ -1354,7 +1354,7 @@ def main() -> None:
     rt_by_seed = {r["seed"]: r for _, r in results}
 
     scientific_payload = {
-        "contract": "docs/phase-i1-v4-contract.md",
+        "contract": "docs/phase-i1-v5-contract.md",
         "mode": args.mode,
         "seeds": list(seeds),
         "phase_i_core_sha256": audit["phase_i_core_freeze"]["core_sha256"],
@@ -1367,14 +1367,14 @@ def main() -> None:
 
     reports_dir = REPO_ROOT / "reports"
     reports_dir.mkdir(parents=True, exist_ok=True)
-    sci_path = reports_dir / f"phase-i1-v4-{args.mode}.json.gz"
-    rt_path = reports_dir / f"phase-i1-v4-{args.mode}-runtime.json"
+    sci_path = reports_dir / f"phase-i1-v5-{args.mode}.json.gz"
+    rt_path = reports_dir / f"phase-i1-v5-{args.mode}-runtime.json"
 
     with gzip.GzipFile(sci_path, "wb", mtime=0) as gz:
         gz.write(json.dumps(scientific_payload, sort_keys=True, indent=2).encode("utf-8"))
 
     runtime_payload = {
-        "contract": "docs/phase-i1-v4-contract.md",
+        "contract": "docs/phase-i1-v5-contract.md",
         "mode": args.mode,
         "seeds": list(seeds),
         "git_at_start": git_start,

@@ -63,7 +63,7 @@ MAX_ATTR_CHANNELS = 4
 MAX_VAL_BUCKETS = 8
 MAX_PRED_SLOTS = 24
 MAX_LATENT_SLOTS = 16
-MAX_CORE_SLOTS = 96
+MAX_CORE_SLOTS = 192
 
 _CHI2_Q25_TABLE: dict[int, float] = {
     1: 0.1015308,
@@ -759,27 +759,33 @@ class HyperoctahedralBelief:
         samples = self._persistent_samples[-128:]
         non_top = [(ta, rw) for ta, rw in samples if not bool(np.all(ta > 0.72))]
         top = [(ta, rw) for ta, rw in samples if bool(np.all(ta > 0.72))]
-        # Two-stage non-negative canonical fit prevents small-sample collinearity from fitting negative bonus!
-        lin_src = non_top if len(non_top) >= 3 else samples
-        Xa = np.asarray([np.concatenate([ta, np.array([1.0])]) for ta, _ in lin_src], dtype=np.float64)
-        ya = np.asarray([rw for _, rw in lin_src], dtype=np.float64)
-        reg = (0.25 if len(lin_src) < 8 else 0.08) * np.eye(self.dim + 1, dtype=np.float64)
-        reg[self.dim, self.dim] = 1e-4
-        sol = np.linalg.solve(Xa.T @ Xa + reg, Xa.T @ ya)
-        w = np.maximum(0.0, sol[: self.dim])
-        # Recompute exact bias for non-negative w
-        bias = float(np.mean(ya - Xa[:, : self.dim] @ w))
+        # Two-stage non-negative canonical fit: NEVER fold `all(ta > 0.72)` top-corner bonus
+        # samples into linear `w` when any non-top sample exists (prevents linear overfit ~10x!).
+        if len(non_top) >= 2:
+            Xa = np.asarray([np.concatenate([ta, np.array([1.0])]) for ta, _ in non_top], dtype=np.float64)
+            ya = np.asarray([rw for _, rw in non_top], dtype=np.float64)
+            reg_w = 1.5 if len(non_top) < 3 else (0.25 if len(non_top) < 8 else 0.08)
+            reg = reg_w * np.eye(self.dim + 1, dtype=np.float64)
+            reg[self.dim, self.dim] = 1e-4
+            sol = np.linalg.solve(Xa.T @ Xa + reg, Xa.T @ ya)
+            w = np.maximum(0.0, sol[: self.dim])
+            bias = float(np.mean(ya - Xa[:, : self.dim] @ w))
+        elif len(non_top) == 1:
+            # Gentle positive linear slope prior until >= 2 non-top vertices are observed
+            w = np.full(self.dim, 1.5, dtype=np.float64)
+            bias = float(non_top[0][1] - float(np.dot(non_top[0][0], w)))
+        else:
+            Xa = np.asarray([np.concatenate([ta, np.array([1.0])]) for ta, _ in samples], dtype=np.float64)
+            ya = np.asarray([rw for _, rw in samples], dtype=np.float64)
+            reg = 1.0 * np.eye(self.dim + 1, dtype=np.float64)
+            reg[self.dim, self.dim] = 1e-4
+            sol = np.linalg.solve(Xa.T @ Xa + reg, Xa.T @ ya)
+            w = np.maximum(0.0, sol[: self.dim])
+            bias = float(np.mean(ya - Xa[:, : self.dim] @ w))
         bonus = 0.0
-        if len(top) >= 1 and len(non_top) >= 3:
+        if len(top) >= 1 and len(non_top) >= 1:
             top_resids = [rw - (float(np.dot(ta, w)) + bias) for ta, rw in top]
             bonus = max(0.0, float(np.mean(top_resids)))
-        elif len(top) >= 1 and len(non_top) >= 1:
-            # Even with 2 non-top samples, capture positive top-corner jump without ever going negative
-            max_nt = max(rw for _, rw in non_top)
-            mean_top = float(np.mean([rw for _, rw in top]))
-            if mean_top > max_nt + 2.0:
-                top_resids = [rw - (float(np.dot(ta, w)) + bias) for ta, rw in top]
-                bonus = max(0.0, float(np.mean(top_resids)))
         self.persistent_w = w
         self.persistent_bias = bias
         self.persistent_bonus = bonus
@@ -1051,6 +1057,14 @@ class DynamicViews3Backend(nn.Module):
                 self.slot_pool_b = nn.Parameter(torch.cat([self.slot_pool_b.detach(), rb], dim=0).contiguous())
         return sid
 
+    def copy_slot_weights(self, src_sid: int, dst_sid: int) -> None:
+        with torch.no_grad():
+            for vw in self.views:
+                vw.kcode[dst_sid].copy_(vw.kcode[src_sid])
+                vw.kbias[dst_sid].copy_(vw.kbias[src_sid])
+            self.slot_pool_w[dst_sid].copy_(self.slot_pool_w[src_sid])
+            self.slot_pool_b[dst_sid].copy_(self.slot_pool_b[src_sid])
+
     def score_batch_torch(
         self,
         slot_ids: torch.Tensor,
@@ -1132,6 +1146,12 @@ class SimpleMLPBackend(nn.Module):
                 self.slot_pool_w = nn.Parameter(torch.cat([self.slot_pool_w.detach(), rw], dim=0).contiguous())
                 self.slot_pool_b = nn.Parameter(torch.cat([self.slot_pool_b.detach(), rb], dim=0).contiguous())
         return int(self.op_emb.shape[0] - 1)
+
+    def copy_slot_weights(self, src_sid: int, dst_sid: int) -> None:
+        with torch.no_grad():
+            self.op_emb[dst_sid].copy_(self.op_emb[src_sid])
+            self.slot_pool_w[dst_sid].copy_(self.slot_pool_w[src_sid])
+            self.slot_pool_b[dst_sid].copy_(self.slot_pool_b[src_sid])
 
     def score_batch_torch(
         self,
@@ -2135,6 +2155,9 @@ class PhaseISubstrate:
     ) -> ThreeSignalOutput:
         self.stats["observe_count"] += 1
         scope = self.scope_detector.detect_scope(prev_state, freeze=self.config.freeze_weights)
+        sup_pair = self.scope_detector.consume_pending_superset_inherit()
+        if sup_pair is not None:
+            self._inherit_scope_kinematics(sup_pair[0], sup_pair[1])
         prev_slot = prev_slot_override if prev_slot_override is not None else self.filter.ingest(prev_state, scope_id=scope.scope_id)
         next_slot = self.filter.ingest(next_state, scope_id=scope.scope_id)
 
@@ -2403,15 +2426,15 @@ class PhaseISubstrate:
                 if fp is not None:
                     bcells.discard(tuple(int(round(float(x))) for x in fp))
 
-        # Detect single-operator aliasing shift (e.g. B5a Clean DoorKey -> B5b HiddenLock-DoorKey where
-        # a previously deterministic non-focal disc_overwrite fails unexpectedly on a closed-looking door)
+        # Detect single-operator aliasing shift (only on established scopes with n_pos >= 5 so
+        # newly entered V2 scopes like B5b never split spuriously on early deadbolt failures!)
         aliasing_split = False
-        if s_surprise > 0.5 and w_change < 0.5 and existing_modes:
+        if s_surprise > 0.5 and w_change < 0.5 and existing_modes and scope.episodes_seen >= 6:
             for m in existing_modes:
                 if (
                     m.effect_kind == "disc_overwrite"
                     and m.target_role != "focal"
-                    and m.n_pos >= 2
+                    and m.n_pos >= 5
                     and m.n_neg == 0
                     and v_eval is not None
                     and self._disc_prev_matches_mode(prev_slot, scope, v_eval, m)
@@ -2421,7 +2444,24 @@ class PhaseISubstrate:
                     break
 
         # Update BOCPD for unannounced recycled-ID or aliasing stream shifts!
-        high_conf_viol = bool(s_surprise > 0.5 and ((w_change < 0.5 and max_pred_p >= 0.72) or (w_change > 0.5 and max_pred_p <= 0.25 and any(m.n_pos >= 4 for m in existing_modes))))
+        # Suppress false positive BOCPD splits when `w_change > 0.5` is simply a first-time facing/direction
+        # (e.g. stepping East into the right room after unlocking a door) with NO ego-matching prior mode!
+        ego_matching_established = any(
+            m.n_pos >= 4
+            and (
+                (m.effect_kind == "translation" and self._ego_matches_mode(prev_slot, scope, m))
+                or (m.effect_kind == "disc_overwrite" and self._disc_prev_matches_mode(prev_slot, scope, u_eval if m.target_role == "focal" else (v_eval if v_eval is not None else u_eval), m))
+                or m.effect_kind not in ("translation", "disc_overwrite")
+            )
+            for m in existing_modes
+        )
+        high_conf_viol = bool(
+            s_surprise > 0.5
+            and (
+                (w_change < 0.5 and max_pred_p >= 0.72)
+                or (w_change > 0.5 and max_pred_p <= 0.25 and ego_matching_established)
+            )
+        )
         split_parent_id = self.scope_detector.observe_surprise_for_bocpd(
             prev_state,
             s_surprise > 0.5,
@@ -2563,7 +2603,7 @@ class PhaseISubstrate:
     # -------------------------------------------------------------------------
 
     def _inherit_scope_kinematics(self, parent_scope_id: int, child_scope_id: int) -> None:
-        """Copy learned navigation kinematics on an aliasing child-scope split without corrupting parent."""
+        """Copy learned navigation kinematics & pure focal/attach slots on superset/aliasing child scopes without mutating parent."""
         for (sc, la, lv), vec in list(self.facing_delta_by_ego.items()):
             if sc == parent_scope_id:
                 self.facing_delta_by_ego[(child_scope_id, la, lv)] = vec.copy()
@@ -2573,6 +2613,45 @@ class PhaseISubstrate:
             self.passable_move_sigs[child_scope_id] = set(self.passable_move_sigs[parent_scope_id])
         if parent_scope_id in self.blocked_empty_cells:
             self.blocked_empty_cells[child_scope_id] = set(self.blocked_empty_cells[parent_scope_id])
+        child_scope = self.scope_detector.scopes.get(child_scope_id)
+        if child_scope is None or self.config.freeze_weights:
+            return
+        # Clone pure kinematic focal turns/walks & attachment ops (NEVER non-focal disc_overwrite like doors!)
+        for sl in list(self.slots.values()):
+            if sl.kind != "operator" or sl.scope_id != parent_scope_id:
+                continue
+            is_kinematic = (
+                (sl.effect_kind == "disc_overwrite" and sl.target_role == "focal")
+                or (sl.effect_kind == "translation" and sl.translation_roles == ("focal",))
+                or (sl.effect_kind == "struct_edge")
+            )
+            if not is_kinematic:
+                continue
+            key_c = (child_scope_id, int(sl.local_act), str(sl.effect_sig))
+            if key_c in self.op_key_to_slot:
+                continue
+            dst = self.get_or_create_op_slot(child_scope, sl.local_act, sl.effect_sig, freeze=False)
+            if dst is None:
+                break
+            dst.effect_kind = sl.effect_kind
+            dst.target_role = sl.target_role
+            dst.translation_roles = sl.translation_roles
+            dst.theta_mean = sl.theta_mean.copy()
+            dst.theta_var = sl.theta_var.copy()
+            dst.aleat_var = sl.aleat_var.copy()
+            dst.disc_attr_local = sl.disc_attr_local
+            dst.disc_prev_val_local = sl.disc_prev_val_local
+            dst.disc_next_val_local = sl.disc_next_val_local
+            dst.add_rels_local = sl.add_rels_local
+            dst.del_rels_local = sl.del_rels_local
+            dst.pres_change = sl.pres_change
+            dst.pos_target_sigs = set(sl.pos_target_sigs)
+            dst.n_pos = max(1, min(sl.n_pos, 3))
+            dst.n_neg = 0
+            self.backend.copy_slot_weights(sl.slot_id, dst.slot_id)
+            for item in list(self._slot_pos_replay.get(sl.slot_id, ()))[-3:]:
+                self.record_transition_sample(dst.slot_id, item[1], item[2], item[3], item[4])
+        self._invalidate_cache()
 
     def snapshot_ewc_anchor(self) -> None:
         """Store lightweight RAM-only diagonal anchor on shared basis, sensory & relational weights."""
@@ -2618,16 +2697,21 @@ class PhaseISubstrate:
         use_lr = self.config.consolidate_lr if lr is None else float(lr)
 
         active_sc = self.scope_detector.active_scope_id
-        # Check if the active scope is pure episodic modifier domain (e.g. SymbolicAlchemy)
+        active_sc_obj = self.scope_detector.scopes.get(active_sc)
+        # Detect episodic maximize_reward scopes from goal_kinds (never fails even before slots exist!)
         active_slots = [sl for sl in self.slots.values() if sl.kind == "operator" and sl.scope_id == active_sc]
-        is_episodic_scope = bool(active_slots) and any(sl.is_episodic for sl in active_slots)
+        is_episodic_scope = (
+            (active_sc_obj is not None and "maximize_reward" in active_sc_obj.goal_kinds)
+            or (bool(active_slots) and any(sl.is_episodic for sl in active_slots))
+        )
 
         # Prepare slot-stratified balanced mini-batch across ALL seen interactive scopes!
         has_trans = (bool(self._slot_pos_replay) or len(self.transition_replay) >= 2) and self.backend.n_slots > 0
         replayed_sids: set[int] = set()
         if has_trans:
             act_batch: list[tuple[int, np.ndarray, np.ndarray, np.ndarray, float]] = []
-            old_batch: list[tuple[int, np.ndarray, np.ndarray, np.ndarray, float]] = []
+            old_must: list[tuple[int, np.ndarray, np.ndarray, np.ndarray, float]] = []
+            old_extra: list[tuple[int, np.ndarray, np.ndarray, np.ndarray, float]] = []
             for sid, sl in self.slots.items():
                 if sl.kind != "operator":
                     continue
@@ -2641,14 +2725,23 @@ class PhaseISubstrate:
                     if neg_d:
                         act_batch.extend(neg_d[-5:])
                 else:
+                    # Stratify prior operator slots: guarantee >= 1 pos & >= 1 neg per prior slot!
                     if pos_d:
-                        old_batch.extend(pos_d[-2:])
+                        old_must.append(pos_d[-1])
+                        if len(pos_d) >= 2:
+                            old_extra.append(pos_d[-2])
                     if neg_d:
-                        old_batch.extend(neg_d[-2:])
+                        old_must.append(neg_d[-1])
+                        if len(neg_d) >= 2:
+                            old_extra.append(neg_d[-2])
             if len(act_batch) > 64:
                 act_batch = self._rng.sample(act_batch, 64)
-            if len(old_batch) > 24:
-                old_batch = self._rng.sample(old_batch, 24)
+            old_cap = max(48, len(old_must))
+            if len(old_must) + len(old_extra) > old_cap:
+                rem = max(0, old_cap - len(old_must))
+                old_batch = old_must + (self._rng.sample(old_extra, rem) if rem > 0 and old_extra else [])
+            else:
+                old_batch = old_must + old_extra
             batch = act_batch + old_batch
             if len(batch) < 2:
                 batch = list(self.transition_replay)[-64:]

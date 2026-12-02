@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import math
-from typing import Any, Literal
+from typing import Any, Literal, Protocol
 
 from src.general_core.types import (
     derived_rel_adj_neg,
@@ -104,6 +104,180 @@ def _bernoulli_group_nll(labels_by_group: dict[Any, list[int]], *, alpha: float 
     return float(nll)
 
 
+class PredicateStateAccessor(Protocol):
+    """Read-only state protocol shared by snapshot auditing (`V1`) and `_SimState` planning (`WA*`)."""
+
+    @property
+    def entities(self) -> tuple[int, ...]: ...
+    @property
+    def focal_set(self) -> set[int]: ...
+    @property
+    def coord_fibers(self) -> tuple[int, ...]: ...
+    def is_consumed(self, eid: int) -> bool: ...
+    def get_disc(self, eid: int, raw_attr: int) -> int | None: ...
+    def get_pres(self, eid: int, cf0: int) -> float: ...
+    def has_base_edge(self, s: int, raw_rel: int, d: int) -> bool: ...
+    def iter_out_neighbors(self, s: int, raw_rel: int, *, include_coord: bool = False) -> list[int]: ...
+    def has_edge_any(self, s: int, raw_rel: int, d: int) -> bool: ...
+    def is_aligned_clear_behind(self, u: int, v: int, cf0: int, dir_spec: Any, solid_sig: tuple[int, int] | None) -> bool: ...
+
+
+class _SnapshotPredicateAccessor:
+    """Adapter exposing a recorded witness dict (`snap`) through `PredicateStateAccessor`."""
+
+    __slots__ = ("_snap", "_entities", "_focal_set", "_coord_fibers", "_disc", "_pres", "_base_edges", "_coord_adj")
+
+    def __init__(self, snap: dict[str, Any]) -> None:
+        self._snap = snap
+        self._entities: tuple[int, ...] = snap["entities"]
+        self._focal_set: set[int] = set(snap["focal_entities"])
+        self._coord_fibers: tuple[int, ...] = snap["coord_fibers"]
+        self._disc: dict[int, dict[int, int]] = snap["disc"]
+        self._pres: dict[int, dict[int, float]] = snap["pres"]
+        self._base_edges: frozenset[tuple[int, int, int]] = snap["base_edges"]
+        self._coord_adj: frozenset[tuple[int, int, int]] = snap["coord_adj_edges"]
+
+    @property
+    def entities(self) -> tuple[int, ...]:
+        return self._entities
+
+    @property
+    def focal_set(self) -> set[int]:
+        return self._focal_set
+
+    @property
+    def coord_fibers(self) -> tuple[int, ...]:
+        return self._coord_fibers
+
+    def is_consumed(self, eid: int) -> bool:
+        return False
+
+    def get_disc(self, eid: int, raw_attr: int) -> int | None:
+        return self._disc.get(eid, {}).get(raw_attr)
+
+    def get_pres(self, eid: int, cf0: int) -> float:
+        return self._pres.get(eid, {}).get(cf0, 0.0)
+
+    def has_base_edge(self, s: int, raw_rel: int, d: int) -> bool:
+        return (s, raw_rel, d) in self._base_edges
+
+    def iter_out_neighbors(self, s: int, raw_rel: int, *, include_coord: bool = False) -> list[int]:
+        edges = (self._base_edges | self._coord_adj) if include_coord else self._base_edges
+        return [d for es, r, d in edges if es == s and r == raw_rel]
+
+    def has_edge_any(self, s: int, raw_rel: int, d: int) -> bool:
+        return (s, raw_rel, d) in self._base_edges or (s, raw_rel, d) in self._coord_adj
+
+    def is_aligned_clear_behind(
+        self, u: int, v: int, cf0: int, dir_spec: Any, solid_sig: tuple[int, int] | None
+    ) -> bool:
+        def _is_solid(w: int) -> bool:
+            if w == u or w == v or self.get_pres(w, cf0) < 0.5:
+                return False
+            if solid_sig is None:
+                return True
+            raw_a, raw_v = solid_sig
+            return self.get_disc(w, raw_a) == raw_v
+
+        if dir_spec == "ALIGNED":
+            step_rels = []
+            for s, r, d in self._coord_adj:
+                if s == u and d == v and r != derived_rel_same_coord(0) and is_derived_rel(r):
+                    rem = (-10_000 - r) % 100
+                    if rem >= 10 and ((rem - 10) % 4) in (0, 1):
+                        step_rels.append(r)
+            if not step_rels:
+                return False
+            for r_dir in step_rels:
+                if not any(s == v and r == r_dir and _is_solid(w) for s, r, w in self._coord_adj):
+                    return True
+            return False
+        r_dir = int(dir_spec)
+        return not any(s == v and r == r_dir and _is_solid(w) for s, r, w in self._coord_adj)
+
+
+def eval_v1_predicate(
+    binding: dict[str, Any],
+    acc: PredicateStateAccessor,
+    scope: StreamSymbolTable,
+    u: int,
+    v: int | None,
+) -> bool:
+    """Single shared typed `V1` predicate AST interpreter (used by both `ConceptInventor` and `UnifiedBeliefPlanner`)."""
+    kind = binding["kind"]
+    if kind == "WitnessAttrMatch":
+        if v is None:
+            return False
+        al_list = [binding["attach_local"]] if "attach_local" in binding else list(binding.get("attach_locals", ()))
+        atl_list = [binding["attr_local"]] if "attr_local" in binding else list(binding.get("attr_locals", ()))
+        focal_set = acc.focal_set
+        for atl in atl_list:
+            raw_a = scope.raw_attr_for_local(atl)
+            if raw_a is None:
+                continue
+            v_val = acc.get_disc(v, raw_a)
+            if v_val is None:
+                continue
+            for al in al_list:
+                if al == VIRTUAL_PRES_ATTACH_REL:
+                    if not acc.coord_fibers:
+                        continue
+                    cf0 = acc.coord_fibers[0]
+                    for w in acc.entities:
+                        if w == u or w == v or w in focal_set or acc.is_consumed(w):
+                            continue
+                        if acc.get_pres(w, cf0) < 0.5 and acc.get_disc(w, raw_a) == v_val:
+                            return True
+                else:
+                    raw_r = scope.raw_rel_for_local(al)
+                    if raw_r is None:
+                        continue
+                    for w in acc.iter_out_neighbors(u, raw_r, include_coord=False):
+                        if w != u and w != v and acc.get_disc(w, raw_a) == v_val:
+                            return True
+        return False
+
+    if kind == "NegatedRoleNeighbor":
+        if v is None or not acc.coord_fibers:
+            return False
+        return acc.is_aligned_clear_behind(
+            u, v, acc.coord_fibers[0], binding.get("dir_spec", "ALIGNED"), binding.get("solid_sig")
+        )
+
+    if kind == "ExistsAttachedWithTag":
+        al = binding["attach_local"]
+        atl = binding["attr_local"]
+        target_lv = binding["val_local"]
+        raw_a = scope.raw_attr_for_local(atl)
+        raw_r = scope.raw_rel_for_local(al)
+        if raw_a is None or raw_r is None or raw_r == VIRTUAL_PRES_ATTACH_REL:
+            return False
+        for w in acc.iter_out_neighbors(u, raw_r, include_coord=False):
+            if w != u and w != v:
+                rv = acc.get_disc(w, raw_a)
+                if rv is not None and scope.val_to_local.get(atl, {}).get(int(rv), -1) == target_lv:
+                    return True
+        return False
+
+    if kind == "ComposeRel":
+        if v is None or "r1_raw" not in binding or "r2_raw" not in binding:
+            return False
+        r1 = binding["r1_raw"]
+        r2 = binding["r2_raw"]
+        t2 = bool(binding.get("transpose_r2", False))
+        mids = acc.iter_out_neighbors(u, r1, include_coord=True)
+        for w in mids:
+            if t2:
+                if acc.has_edge_any(v, r2, w):
+                    return True
+            else:
+                if acc.has_edge_any(w, r2, v):
+                    return True
+        return False
+
+    return False
+
+
 def _eval_candidate_on_snapshot(
     cand: dict[str, Any],
     snap: dict[str, Any],
@@ -111,122 +285,7 @@ def _eval_candidate_on_snapshot(
     u: int,
     v: int | None,
 ) -> int:
-    kind = cand["kind"]
-    base_edges: frozenset[tuple[int, int, int]] = snap["base_edges"]
-    coord_adj: frozenset[tuple[int, int, int]] = snap["coord_adj_edges"]
-    disc: dict[int, dict[int, int]] = snap["disc"]
-    pres: dict[int, dict[int, float]] = snap["pres"]
-    coord_fibers: tuple[int, ...] = snap["coord_fibers"]
-    entities: tuple[int, ...] = snap["entities"]
-    focal_set = set(snap["focal_entities"])
-
-    if kind == "WitnessAttrMatch":
-        if v is None:
-            return 0
-        attach_local = cand["attach_local"]
-        attr_local = cand["attr_local"]
-        raw_attr = scope.raw_attr_for_local(attr_local)
-        if raw_attr is None:
-            return 0
-        v_val = disc.get(v, {}).get(raw_attr)
-        if v_val is None:
-            return 0
-        # Find witnesses w attached to u
-        if attach_local == VIRTUAL_PRES_ATTACH_REL:
-            if not coord_fibers:
-                return 0
-            cf0 = coord_fibers[0]
-            for w in entities:
-                if w == u or w == v or w in focal_set:
-                    continue
-                if pres.get(w, {}).get(cf0, 1.0) < 0.5:
-                    if disc.get(w, {}).get(raw_attr) == v_val:
-                        return 1
-            return 0
-        raw_rel = scope.raw_rel_for_local(attach_local)
-        if raw_rel is None:
-            return 0
-        for s, r, w in base_edges:
-            if s == u and r == raw_rel and w != u and w != v and disc.get(w, {}).get(raw_attr) == v_val:
-                return 1
-        return 0
-
-    if kind == "NegatedRoleNeighbor":
-        if v is None or not coord_fibers:
-            return 0
-        dir_spec = cand["dir_spec"]  # "ALIGNED" or specific derived rel int
-        solid_sig = cand.get("solid_sig")  # None => ANY spatial entity
-        cf0 = coord_fibers[0]
-
-        def _is_solid(w: int) -> bool:
-            if w == u or w == v:
-                return False
-            if pres.get(w, {}).get(cf0, 0.0) < 0.5:
-                return False
-            if solid_sig is None:
-                return True
-            raw_a, raw_v = solid_sig
-            return disc.get(w, {}).get(raw_a) == raw_v
-
-        if dir_spec == "ALIGNED":
-            # Find unit-step spatial relation r_dir with (u, r_dir, v) in coord_adj
-            step_rels = []
-            for s, r, d in coord_adj:
-                if s == u and d == v and r != derived_rel_same_coord(0) and is_derived_rel(r):
-                    # Restrict to directional adj_pos / adj_neg (not adj_any!)
-                    rem = (-10_000 - r) % 100
-                    if rem >= 10 and ((rem - 10) % 4) in (0, 1):
-                        step_rels.append(r)
-            if not step_rels:
-                return 0
-            for r_dir in step_rels:
-                blocked = any(
-                    s == v and r == r_dir and _is_solid(w)
-                    for s, r, w in coord_adj
-                )
-                if not blocked:
-                    return 1
-            return 0
-        else:
-            r_dir = int(dir_spec)
-            blocked = any(s == v and r == r_dir and _is_solid(w) for s, r, w in coord_adj)
-            return 0 if blocked else 1
-
-    if kind == "ExistsAttachedWithTag":
-        al = cand["attach_local"]
-        atl = cand["attr_local"]
-        target_lv = cand["val_local"]
-        raw_a = scope.raw_attr_for_local(atl)
-        raw_r = scope.raw_rel_for_local(al)
-        if raw_a is None or raw_r is None or raw_r == VIRTUAL_PRES_ATTACH_REL:
-            return 0
-        for s, r, w in base_edges:
-            if s == u and r == raw_r and w != u and w != v:
-                rv = disc.get(w, {}).get(raw_a)
-                if rv is not None and scope.val_to_local.get(atl, {}).get(int(rv), -1) == target_lv:
-                    return 1
-        return 0
-
-    if kind == "ComposeRel":
-        if v is None:
-            return 0
-        r1 = cand["r1_raw"]
-        r2 = cand["r2_raw"]
-        t2 = bool(cand.get("transpose_r2", False))
-        all_edges = base_edges | coord_adj
-        mids = {w for s, r, w in all_edges if s == u and r == r1}
-        if not mids:
-            return 0
-        for w in mids:
-            if t2:
-                if (v, r2, w) in all_edges:
-                    return 1
-            else:
-                if (w, r2, v) in all_edges:
-                    return 1
-        return 0
-
-    return 0
+    return 1 if eval_v1_predicate(cand, _SnapshotPredicateAccessor(snap), scope, u, v) else 0
 
 
 class ConceptInventor:
