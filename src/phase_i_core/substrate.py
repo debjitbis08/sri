@@ -502,24 +502,35 @@ class HyperoctahedralBelief:
         self.episodes_seen = 0
         self._persistent_samples: list[tuple[np.ndarray, float]] = []
 
+        # Optional general linear reward readout on a 1D auxiliary scalar fiber (calibrated online via R^2 >= 0.80)
+        self.aux_slope = 0.0
+        self.aux_intercept = 0.0
+        self.aux_r2 = 0.0
+        self.aux_obs_count = 0
+        self._aux_samples: list[tuple[float, float]] = []
+
         self.U_ep = np.eye(self.dim, dtype=np.float64)
+        self._subspace_axes_fitted = 0
         self.stop_min = np.full(self.dim, -1.0, dtype=np.float64)
         self.stop_max = np.full(self.dim, 1.0, dtype=np.float64)
         self.axis_edge_len = np.full(self.dim, 2.0, dtype=np.float64)
         self.log_post = np.zeros(len(self.elements), dtype=np.float64)
         self._ep_points: list[np.ndarray] = []
         self._ep_rewards: list[tuple[np.ndarray, float]] = []
+        self._ep_aux_points: list[tuple[np.ndarray, float]] = []
 
     def episode_reset(self) -> None:
         if self._ep_rewards:
             self.episodes_seen += 1
         self.U_ep = np.eye(self.dim, dtype=np.float64)
+        self._subspace_axes_fitted = 0
         self.stop_min = np.full(self.dim, -1.0, dtype=np.float64)
         self.stop_max = np.full(self.dim, 1.0, dtype=np.float64)
         self.axis_edge_len = np.full(self.dim, 2.0, dtype=np.float64)
         self.log_post = np.zeros(len(self.elements), dtype=np.float64)
         self._ep_points.clear()
         self._ep_rewards.clear()
+        self._ep_aux_points.clear()
 
     def to_unit_coords(self, z_raw: np.ndarray) -> np.ndarray:
         arr = np.asarray(z_raw, dtype=np.float64).reshape(-1)
@@ -538,12 +549,17 @@ class HyperoctahedralBelief:
         is_top = np.all(T_mat > 0.72, axis=-1).astype(np.float64)
         return T_mat @ self.persistent_w + self.persistent_bias + self.persistent_bonus * is_top
 
-    def observe_point(self, z_raw: np.ndarray) -> None:
+    def observe_point(self, z_raw: np.ndarray, *, aux_val: float | None = None) -> None:
         arr = np.asarray(z_raw, dtype=np.float64).reshape(-1)
         if len(arr) < self.dim:
             return
         p = arr[: self.dim]
         self._ep_points.append(p)
+        if aux_val is not None:
+            if not any(float(np.linalg.norm(p - prev_p)) < 0.15 for prev_p, _ in self._ep_aux_points[-24:]):
+                self._ep_aux_points.append((p, float(aux_val)))
+                if len(self._ep_aux_points) > 24:
+                    self._ep_aux_points = self._ep_aux_points[-24:]
         z_rot = self.U_ep.T @ p
         if len(self._ep_points) == 1:
             self.stop_min = z_rot - 1.0
@@ -551,6 +567,38 @@ class HyperoctahedralBelief:
         else:
             self.stop_min = np.minimum(self.stop_min, z_rot)
             self.stop_max = np.maximum(self.stop_max, z_rot)
+        if aux_val is not None and self.aux_obs_count >= 4 and self.aux_r2 >= 0.80 and self.persistent_obs_count >= 3:
+            self._recompute_posterior()
+
+    def predict_aux_reward(self, aux_val: float) -> tuple[float, float]:
+        """Return `(predicted_reward, r2)` from calibrated 1D auxiliary scalar fiber (if R^2 >= 0.80)."""
+        if self.aux_obs_count < 4 or self.aux_r2 < 0.80:
+            return 0.0, 0.0
+        return float(self.aux_slope * float(aux_val) + self.aux_intercept), float(self.aux_r2)
+
+    def _fit_aux_regression(self) -> None:
+        if len(self._aux_samples) < 4:
+            return
+        xs = np.asarray([x for x, _ in self._aux_samples[-128:]], dtype=np.float64)
+        ys = np.asarray([y for _, y in self._aux_samples[-128:]], dtype=np.float64)
+        vx = float(np.var(xs))
+        vy = float(np.var(ys))
+        if vx < 1e-8 or vy < 1e-8:
+            self.aux_r2 = 0.0
+            return
+        mx = float(np.mean(xs))
+        my = float(np.mean(ys))
+        cov = float(np.mean((xs - mx) * (ys - my)))
+        slope = cov / vx
+        intercept = my - slope * mx
+        preds = slope * xs + intercept
+        ss_res = float(np.sum((ys - preds) ** 2))
+        ss_tot = float(np.sum((ys - my) ** 2))
+        r2 = max(0.0, 1.0 - ss_res / max(1e-8, ss_tot))
+        self.aux_slope = float(slope)
+        self.aux_intercept = float(intercept)
+        self.aux_r2 = float(r2)
+        self.aux_obs_count = len(self._aux_samples)
 
     def _refresh_bounds(self) -> None:
         if not self._ep_points:
@@ -562,8 +610,18 @@ class HyperoctahedralBelief:
             el = max(0.5, float(self.axis_edge_len[r]))
             if (pmax[r] - pmin[r]) < 0.4 * el:
                 mid = 0.5 * (pmin[r] + pmax[r])
-                self.stop_min[r] = min(pmin[r], mid - 0.5 * el)
-                self.stop_max[r] = max(pmax[r], mid + 0.5 * el)
+                # For origin-centered rotated cubes where all observed stones share one face on axis r,
+                # snap the face to 0.0 or 1.0 instead of mapping it to 0.5!
+                if abs(mid) >= 0.30 * el:
+                    if mid > 0.0:
+                        self.stop_min[r] = mid - el
+                        self.stop_max[r] = mid
+                    else:
+                        self.stop_min[r] = mid
+                        self.stop_max[r] = mid + el
+                else:
+                    self.stop_min[r] = min(pmin[r], mid - 0.5 * el)
+                    self.stop_max[r] = max(pmax[r], mid + 0.5 * el)
             else:
                 self.stop_min[r] = pmin[r]
                 self.stop_max[r] = pmax[r]
@@ -599,6 +657,8 @@ class HyperoctahedralBelief:
                 lens.append(vn)
                 if len(axes) == self.dim:
                     break
+        n_obs_axes = len(axes)
+        default_len = float(np.mean(lens)) if lens else 2.0
         for k in range(self.dim):
             if len(axes) >= self.dim:
                 break
@@ -609,9 +669,10 @@ class HyperoctahedralBelief:
             rn = float(np.linalg.norm(e))
             if rn > 1e-6:
                 axes.append(e / rn)
-                lens.append(2.0)
+                lens.append(default_len)
         if len(axes) == self.dim:
             self.U_ep = np.stack(axes, axis=1)
+            self._subspace_axes_fitted = max(self._subspace_axes_fitted, n_obs_axes)
             self.axis_edge_len = np.array(lens[: self.dim], dtype=np.float64)
             self._refresh_bounds()
             if (self.episodes_seen == 0 or self.persistent_obs_count < 4) and len(self._ep_rewards) >= 2:
@@ -622,20 +683,33 @@ class HyperoctahedralBelief:
     def _fit_canonical_weights(self) -> None:
         if len(self._persistent_samples) < 3:
             return
-        X = []
-        y = []
-        for ta, rw in self._persistent_samples[-128:]:
-            is_top = 1.0 if bool(np.all(ta > 0.72)) else 0.0
-            X.append(np.concatenate([ta, np.array([1.0, is_top])]))
-            y.append(rw)
-        Xa = np.asarray(X, dtype=np.float64)
-        ya = np.asarray(y, dtype=np.float64)
-        reg = 0.05 * np.eye(self.dim + 2, dtype=np.float64)
+        samples = self._persistent_samples[-128:]
+        non_top = [(ta, rw) for ta, rw in samples if not bool(np.all(ta > 0.72))]
+        top = [(ta, rw) for ta, rw in samples if bool(np.all(ta > 0.72))]
+        # Two-stage non-negative canonical fit prevents small-sample collinearity from fitting negative bonus!
+        lin_src = non_top if len(non_top) >= 3 else samples
+        Xa = np.asarray([np.concatenate([ta, np.array([1.0])]) for ta, _ in lin_src], dtype=np.float64)
+        ya = np.asarray([rw for _, rw in lin_src], dtype=np.float64)
+        reg = (0.25 if len(lin_src) < 8 else 0.08) * np.eye(self.dim + 1, dtype=np.float64)
         reg[self.dim, self.dim] = 1e-4
         sol = np.linalg.solve(Xa.T @ Xa + reg, Xa.T @ ya)
-        self.persistent_w = sol[: self.dim]
-        self.persistent_bias = float(sol[self.dim])
-        self.persistent_bonus = float(sol[self.dim + 1])
+        w = np.maximum(0.0, sol[: self.dim])
+        # Recompute exact bias for non-negative w
+        bias = float(np.mean(ya - Xa[:, : self.dim] @ w))
+        bonus = 0.0
+        if len(top) >= 1 and len(non_top) >= 3:
+            top_resids = [rw - (float(np.dot(ta, w)) + bias) for ta, rw in top]
+            bonus = max(0.0, float(np.mean(top_resids)))
+        elif len(top) >= 1 and len(non_top) >= 1:
+            # Even with 2 non-top samples, capture positive top-corner jump without ever going negative
+            max_nt = max(rw for _, rw in non_top)
+            mean_top = float(np.mean([rw for _, rw in top]))
+            if mean_top > max_nt + 2.0:
+                top_resids = [rw - (float(np.dot(ta, w)) + bias) for ta, rw in top]
+                bonus = max(0.0, float(np.mean(top_resids)))
+        self.persistent_w = w
+        self.persistent_bias = bias
+        self.persistent_bonus = bonus
 
     def _refit_initial_gauge(self) -> None:
         if len(self._ep_rewards) < 2:
@@ -667,7 +741,9 @@ class HyperoctahedralBelief:
 
     def _recompute_posterior(self, sigma_r: float = 1.2) -> None:
         self.log_post = np.zeros(len(self.elements), dtype=np.float64)
-        if self.persistent_obs_count < 3 or not self._ep_rewards:
+        if self.persistent_obs_count < 3:
+            return
+        if not self._ep_rewards and not (self._ep_aux_points and self.aux_obs_count >= 4 and self.aux_r2 >= 0.80):
             return
         inv_2s2 = 0.5 / (sigma_r * sigma_r)
         for p, rw in self._ep_rewards:
@@ -675,14 +751,28 @@ class HyperoctahedralBelief:
             preds = self._predict_canonical_batch(T_all)
             errs = rw - preds
             self.log_post -= (errs * errs) * inv_2s2
+        # Soft pseudo-evidence from calibrated auxiliary scalar fiber (if R^2 >= 0.80 and subspace ready!)
+        if self._ep_aux_points and self.aux_obs_count >= 4 and self.aux_r2 >= 0.80 and self._subspace_axes_fitted >= 2:
+            inv_2s2_aux = 0.5 / (2.5 * 2.5)
+            for p, av in self._ep_aux_points:
+                rw_hat = self.aux_slope * av + self.aux_intercept
+                T_all = self._reflect_all(self.to_unit_coords(p))
+                preds = self._predict_canonical_batch(T_all)
+                errs = rw_hat - preds
+                self.log_post -= (errs * errs) * inv_2s2_aux
         self.log_post -= float(np.max(self.log_post))
 
-    def observe_reward(self, z_raw: np.ndarray, reward: float) -> None:
+    def observe_reward(self, z_raw: np.ndarray, reward: float, *, aux_val: float | None = None) -> None:
         arr = np.asarray(z_raw, dtype=np.float64).reshape(-1)
         if len(arr) < self.dim:
             return
         p = arr[: self.dim]
-        self.observe_point(p)
+        if aux_val is not None:
+            self._aux_samples.append((float(aux_val), float(reward)))
+            if len(self._aux_samples) > 128:
+                self._aux_samples = self._aux_samples[-128:]
+            self._fit_aux_regression()
+        self.observe_point(p, aux_val=aux_val)
         self._ep_rewards.append((p, float(reward)))
         if self.episodes_seen == 0 or self.persistent_obs_count < 4:
             self._refit_initial_gauge()
@@ -694,7 +784,8 @@ class HyperoctahedralBelief:
             # Permutation-invariant top-corner polarity confidence (handles symmetric w = [w, w, w]!)
             best_signs = self.elements[best_i][1]
             pol_mass = float(sum(probs[idx] for idx, (_p, s) in enumerate(self.elements) if s == best_signs))
-            if pol_mass >= 0.45 or float(probs[best_i]) >= 0.15:
+            # Only update persistent canonical samples once this episode's orthogonal cube axes are fitted!
+            if self._subspace_axes_fitted >= 2 and (pol_mass >= 0.45 or float(probs[best_i]) >= 0.15):
                 tu = self.to_unit_coords(p)
                 perm, signs = self.elements[best_i]
                 ta = np.array([0.5 * (1.0 - signs[r]) + signs[r] * tu[perm[r]] for r in range(self.dim)], dtype=np.float64)
@@ -726,7 +817,7 @@ class HyperoctahedralBelief:
 
     def top_polarity_confidence(self) -> float:
         """Permutation-invariant posterior mass on the most likely top-corner sign polarity."""
-        if self.persistent_obs_count < 3 or not self._ep_rewards:
+        if self.persistent_obs_count < 3 or (not self._ep_rewards and not (self._ep_aux_points and self.aux_r2 >= 0.80 and self._subspace_axes_fitted >= 2)):
             return 0.0
         probs = np.exp(self.log_post - float(np.max(self.log_post)))
         probs /= max(1e-12, float(np.sum(probs)))
@@ -750,6 +841,10 @@ class HyperoctahedralBelief:
             "persistent_bonus": round(float(self.persistent_bonus), 6),
             "persistent_obs_count": int(self.persistent_obs_count),
             "episodes_seen": int(self.episodes_seen),
+            "aux_slope": round(float(self.aux_slope), 6),
+            "aux_intercept": round(float(self.aux_intercept), 6),
+            "aux_r2": round(float(self.aux_r2), 6),
+            "aux_obs_count": int(self.aux_obs_count),
         }
 
     @classmethod
@@ -760,6 +855,10 @@ class HyperoctahedralBelief:
         hb.persistent_bonus = float(d["persistent_bonus"])
         hb.persistent_obs_count = int(d["persistent_obs_count"])
         hb.episodes_seen = int(d.get("episodes_seen", 0))
+        hb.aux_slope = float(d.get("aux_slope", 0.0))
+        hb.aux_intercept = float(d.get("aux_intercept", 0.0))
+        hb.aux_r2 = float(d.get("aux_r2", 0.0))
+        hb.aux_obs_count = int(d.get("aux_obs_count", 0))
         return hb
 
 
@@ -1288,6 +1387,9 @@ class PhaseISubstrate:
         self._cache_dirty: bool = True
         self._update_ver: int = 0
 
+        # Ephemeral per-episode blocked episodic-modifier vertices (missing cube edges / boundary faces, RAM only)
+        self._ep_blocked_mod_verts: set[tuple[int, int, tuple[Any, ...], tuple[float, ...]]] = set()
+
         # Snapshot initial basis norm for telemetry
         self._init_basis_norm = self._compute_basis_vec().copy()
 
@@ -1316,6 +1418,7 @@ class PhaseISubstrate:
         self.filter.episode_reset()
         self.scope_detector.episode_reset()
         self._recent_history.clear()
+        self._ep_blocked_mod_verts.clear()
         self._ep_reset_counter += 1
         ep_mod_reset = False
         for sid, sl in self.slots.items():
@@ -1415,7 +1518,7 @@ class PhaseISubstrate:
     ) -> np.ndarray:
         """Purely local entity feature vector `z in R^{40}` (ZERO neighbor/held/context peeking!)."""
         z = np.zeros(PZ_DIM, dtype=np.float32)
-        if eid is None:
+        if eid is None or eid < 0:
             return z
         dd = slot_state.disc.get(eid, {})
         for raw_a, raw_v in dd.items():
@@ -1430,10 +1533,10 @@ class PhaseISubstrate:
             cf0 = slot_state.coord_fibers[0]
             if slot_state.pres.get(eid, {}).get(cf0, 0.0) > 0.5:
                 z[33] = 1.0
-        # Bounded continuous summary (up to 6 floats)
+        # Bounded continuous summary (up to 6 floats, prioritizing highest-dim fiber)
         cd = slot_state.z_mean.get(eid, {})
         if cd:
-            vec = next(iter(cd.values()))
+            vec = max(cd.values(), key=len)
             ln = min(6, len(vec))
             z[34 : 34 + ln] = np.tanh(vec[:ln] * 0.25).astype(np.float32)
         return z
@@ -1754,11 +1857,13 @@ class PhaseISubstrate:
             moved = [(e, fid, dvec) for e, fid, dvec, _m in cont_c if float(np.linalg.norm(dvec)) > 0.20]
             if moved:
                 roles = []
-                primary_dvec = moved[0][2]
+                # Prefer highest-dimensional moved fiber (e.g. 3D coordinate vector over 1D scalar aux fiber)
+                primary_dvec = max(moved, key=lambda x: (len(x[2]), float(np.linalg.norm(x[2]))))[2]
                 for e, fid, dvec in moved:
                     if e == focal:
                         roles.append("focal")
-                        primary_dvec = dvec
+                        if len(dvec) >= len(primary_dvec):
+                            primary_dvec = dvec
                     elif action.args and e == action.args[0]:
                         roles.append("arg0")
                     else:
@@ -1875,13 +1980,23 @@ class PhaseISubstrate:
                 eff_sig = f"edge_add:r{add_rels_f[0]}"
             else:
                 eff_sig = f"edge_del:r{del_rels_f[0]}"
+            # Also capture simultaneous spatial presence deletion/restoration (e.g. BabyAI pickup/drop
+            # which BOTH adds/deletes `(focal, hold_rel, item)` AND removes/restores `cont[item]`)!
+            pres_ch = 0
+            for kind_p, payload_p in struct_c:
+                if kind_p == "pres_del" and payload_p[0] != focal:
+                    pres_ch = -1
+                    break
+                if kind_p == "pres_add" and payload_p[0] != focal:
+                    pres_ch = 1
+                    break
             return {
                 "effect_kind": "struct_edge",
                 "effect_sig": eff_sig,
                 "target_role": t_role_s,
                 "add_rels": tuple(add_rels_f),
                 "del_rels": tuple(del_rels_f),
-                "pres_change": 0,
+                "pres_change": pres_ch,
             }
 
         for kind, payload in struct_c:
@@ -1907,11 +2022,19 @@ class PhaseISubstrate:
         action: ActionCall,
         mode: OperatorSlot | None = None,
     ) -> tuple[int, int | None]:
-        focal = slot_state.focal_entities[0] if slot_state.focal_entities else (slot_state.entities[0] if slot_state.entities else 0)
+        focal = slot_state.focal_entities[0] if slot_state.focal_entities else -1
         if action.args:
-            if len(action.args) >= 2 and action.args[0] == focal:
-                return focal, action.args[1]
-            return focal, action.args[0]
+            if len(action.args) >= 2:
+                if focal >= 0 and action.args[0] == focal:
+                    return focal, action.args[1]
+                # Explicitly parameterized binary operator (e.g. `DIP(stone, potion)` with focal_entities=()):
+                # operand 0 is `u`, operand 1 is `v` — completely symmetric across all entity IDs including 0!
+                return action.args[0], action.args[1]
+            if focal >= 0:
+                return focal, action.args[0]
+            return action.args[0], None
+        if focal < 0:
+            return -1, None
         # 0-arg action: resolve v_front via learned translation delta if spatial!
         delta_ov = None
         if mode is not None and mode.effect_kind == "translation" and float(np.linalg.norm(mode.theta_mean[:2])) > 0.25:

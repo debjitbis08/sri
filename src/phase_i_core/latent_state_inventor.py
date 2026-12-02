@@ -760,6 +760,13 @@ class LatentStateInventor:
         if current_bce <= PRECOND_BCE_TRIGGER or v1_max_delta_mdl >= V1_FAILED_MAX_MDL_NATS:
             return None
 
+        # Never invent hidden latent state variables for pure 1-entity focal locomotion or ego-turns
+        # (hitting a wall -> turning -> moving is 2D spatial geometry, not a hidden latent variable!).
+        if mode.effect_kind == "translation" and mode.translation_roles == ("focal",):
+            return None
+        if mode.effect_kind == "disc_overwrite" and mode.target_role == "focal":
+            return None
+
         # Skip if a confirmed LatentVarSpec already gates this mode
         for sp in self.specs.values():
             if sp.scope_id == scope.scope_id and sp.gated_local_act == mode.local_act and not sp.provisional:
@@ -919,18 +926,25 @@ class LatentStateInventor:
         # -----------------------------------------------------------------
         # Hypothesis Class 2: `DiagnosticTestSplit` (1-Step PSR Core Test + Repair)
         # -----------------------------------------------------------------
+        def _is_locomotor_act(la_cand: int) -> bool:
+            raw_c = scope.raw_act_for_local(la_cand)
+            if raw_c is None:
+                return False
+            r_c = substrate.role_aligner.get_op_role_name(scope, raw_c)
+            return r_c in (OP_ROLE_EGO_TURN, OP_ROLE_TRANS_SINGLE, OP_ROLE_TRANS_COUPLED)
+
         cand_repairs: set[int] = set()
         cand_diags: set[int] = {la_gated}
         for _, _, rec, prefix in attempts:
             for pr in prefix:
-                if pr.local_act >= 0 and pr.local_act != la_gated:
+                if pr.local_act >= 0 and pr.local_act != la_gated and not _is_locomotor_act(pr.local_act):
                     if rec.target_ent is None or pr.target_ent == rec.target_ent:
                         cand_repairs.add(pr.local_act)
                         cand_diags.add(pr.local_act)
-        # Also include any non-gated local actions seen across episodes on same entity
+        # Also include any non-gated, non-locomotor local actions seen across episodes on same entity
         for ep in trajs:
             for rec in ep:
-                if rec.local_act >= 0 and rec.local_act != la_gated:
+                if rec.local_act >= 0 and rec.local_act != la_gated and not _is_locomotor_act(rec.local_act):
                     cand_repairs.add(rec.local_act)
                     cand_diags.add(rec.local_act)
 

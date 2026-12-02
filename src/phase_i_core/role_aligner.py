@@ -934,7 +934,7 @@ class RoleAligner:
                 v[0] = 1.0
             if nf_seen > 0:
                 v[1] = 1.0
-            if f_mut > 0 and nf_mut == 0:
+            if f_mut > 0:
                 v[2] = 1.0
                 v[10] = 1.0
             if nf_mut > 0:
@@ -1110,7 +1110,17 @@ class RoleAligner:
         return res
 
     def get_mutable_attrs(self, scope: StreamSymbolTable) -> list[int]:
-        return self.align_role(scope, "attr", ATTR_ROLE_MUTABLE_STATE)
+        res = self.align_role(scope, "attr", ATTR_ROLE_MUTABLE_STATE)
+        for la, nf_mut in sorted(scope.attr_nonfocal_mutated.items()):
+            if nf_mut > 0 and la not in res:
+                res.append(la)
+        return res
 
     def get_ego_cyclic_attrs(self, scope: StreamSymbolTable) -> list[int]:
-        return self.align_role(scope, "attr", ATTR_ROLE_EGO_CYCLIC)
+        res = self.align_role(scope, "attr", ATTR_ROLE_EGO_CYCLIC)
+        # Preserve focal-mutated ego-orientation channels even when non-focal entities
+        # share the same raw attribute channel for mutable state (e.g., agent_dir & door_state in ch2)!
+        for la, f_mut in sorted(scope.attr_focal_mutated.items()):
+            if f_mut > 0 and la not in res:
+                res.append(la)
+        return res

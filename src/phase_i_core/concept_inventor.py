@@ -147,7 +147,7 @@ def _eval_candidate_on_snapshot(
         if raw_rel is None:
             return 0
         for s, r, w in base_edges:
-            if s == u and r == raw_rel and disc.get(w, {}).get(raw_attr) == v_val:
+            if s == u and r == raw_rel and w != u and w != v and disc.get(w, {}).get(raw_attr) == v_val:
                 return 1
         return 0
 
@@ -191,23 +191,6 @@ def _eval_candidate_on_snapshot(
             r_dir = int(dir_spec)
             blocked = any(s == v and r == r_dir and _is_solid(w) for s, r, w in coord_adj)
             return 0 if blocked else 1
-
-    if kind == "AttachedAttrEq":
-        al = cand["attach_local"]
-        atl = cand["attr_local"]
-        target_lv = cand["val_local"]
-        raw_a = scope.raw_attr_for_local(atl)
-        if raw_a is None:
-            return 0
-        raw_r = scope.raw_rel_for_local(al)
-        if raw_r is None or raw_r == VIRTUAL_PRES_ATTACH_REL:
-            return 0
-        for s, r, w in base_edges:
-            if s == u and r == raw_r and w != u:
-                rv = disc.get(w, {}).get(raw_a)
-                if rv is not None and scope.val_to_local.get(atl, {}).get(int(rv), -1) == target_lv:
-                    return 1
-        return 0
 
     if kind == "ComposeRel":
         if v is None:
@@ -340,8 +323,6 @@ class ConceptInventor:
             if spec.role_args and spec.role_args[0] == "SPATIAL_ADJ_ALIGNED":
                 return bool(_eval_candidate_on_snapshot(binding, snap, scope, u, v))
             return bool(_eval_candidate_on_snapshot(binding, snap, scope, u, v))
-        if kind == "AttachedAttrEq":
-            return bool(_eval_candidate_on_snapshot(binding, snap, scope, u, v))
         if kind == "ComposeRel":
             if "r1_raw" in binding and "r2_raw" in binding:
                 return bool(_eval_candidate_on_snapshot(binding, snap, scope, u, v))
@@ -407,42 +388,6 @@ class ConceptInventor:
                         "cost_bits": 3.5,
                         "role_args": (REL_ROLE_ATTACHMENT_DEG1, ATTR_ROLE_STATIC_TAG),
                         "name": f"WitnessAttrMatch(attach={al},attr={atl})",
-                    }
-                )
-
-        # 1b. AttachedAttrEq(r_attach, attr_local, val_local): exists w: r_attach(u, w) & attr(w) == c
-        #     Strictly non-spatial graph attachment-type precondition (e.g., crafting reagent / held item type).
-        if not scope.coord_dims and attach_rels:
-            pos_attached_vals: set[tuple[int, int, int]] = set()
-            for w in witnesses:
-                if w["y"] != 1:
-                    continue
-                u_w = w["u"]
-                for al in attach_rels:
-                    raw_r = scope.raw_rel_for_local(al)
-                    if raw_r is None or raw_r == VIRTUAL_PRES_ATTACH_REL:
-                        continue
-                    for s_e, r_e, d_e in w["base_edges"]:
-                        if s_e == u_w and r_e == raw_r and d_e != u_w:
-                            for atl in attr_locals:
-                                raw_a = scope.raw_attr_for_local(atl)
-                                if raw_a is None:
-                                    continue
-                                rv = w["disc"].get(d_e, {}).get(raw_a)
-                                if rv is not None:
-                                    lv = scope.val_to_local.get(atl, {}).get(int(rv), -1)
-                                    if lv >= 0:
-                                        pos_attached_vals.add((al, atl, lv))
-            for al, atl, lv in sorted(pos_attached_vals):
-                cands.append(
-                    {
-                        "kind": "AttachedAttrEq",
-                        "attach_local": al,
-                        "attr_local": atl,
-                        "val_local": lv,
-                        "cost_bits": 3.5,
-                        "role_args": (REL_ROLE_ATTACHMENT_DEG1, ATTR_ROLE_STATIC_TAG, f"v={lv}"),
-                        "name": f"AttachedAttrEq(attach={al},attr={atl},val={lv})",
                     }
                 )
 
@@ -527,26 +472,58 @@ class ConceptInventor:
         if n_pos < 2 or n_neg < 2:
             return None, 0.0, 0.0
 
-        # Compute current precondition BCE using existing active predicates + latent beliefs + direct edges
-        base_groups: dict[tuple[int, ...], list[int]] = {}
-        for w in witnesses:
+        def _base_key_bits(w: dict[str, Any]) -> list[int]:
             u = w["u"]
             v = w["v"]
             vt = u if v is None else v
-            # Existing active_predicates + binary latent bucket + direct base edge presence
-            key_bits: list[int] = [1 if v is not None else 0]
+            kb: list[int] = [1 if v is not None else 0]
             ap = w["active_predicates"]
-            for ps in sorted(mode.required_pred_slots):
-                key_bits.append(1 if ((u, ps, vt) in ap or (u, ps, -1) in ap) else 0)
+            for ps_ex in sorted(mode.required_pred_slots):
+                kb.append(1 if ((u, ps_ex, vt) in ap or (u, ps_ex, -1) in ap) else 0)
             lb = w["latent_beliefs"]
             for ls in mode.required_lat_slots:
                 val = lb.get((ls, vt), lb.get((ls, -1), 0.5))
-                key_bits.append(1 if val >= 0.65 else 0)
-            base_groups.setdefault(tuple(key_bits), []).append(w["y"])
+                kb.append(1 if val >= 0.65 else 0)
+            if mode.del_rels_local and mode.req_held_sigs:
+                held_ok = 0
+                for lr_d in mode.del_rels_local:
+                    rr_d = scope.raw_rel_for_local(lr_d)
+                    if rr_d is None or rr_d == VIRTUAL_PRES_ATTACH_REL:
+                        continue
+                    for s_e, r_e, d_e in w["base_edges"]:
+                        if s_e == u and r_e == rr_d and d_e != u:
+                            dd_e = w["disc"].get(d_e, {})
+                            sig_e = tuple(
+                                sorted(
+                                    (scope.attr_to_local[int(ra)], scope.val_to_local.get(scope.attr_to_local[int(ra)], {}).get(int(rv), -1))
+                                    for ra, rv in dd_e.items()
+                                    if int(ra) in scope.attr_to_local
+                                )
+                            )
+                            if sig_e in mode.req_held_sigs:
+                                held_ok = 1
+                                break
+                    if held_ok:
+                        break
+                kb.append(held_ok)
+            return kb
+
+        # Compute current precondition BCE using existing active predicates + latent beliefs + consumed operands
+        base_groups: dict[tuple[int, ...], list[int]] = {}
+        for w in witnesses:
+            base_groups.setdefault(tuple(_base_key_bits(w)), []).append(w["y"])
 
         base_nll = _bernoulli_group_nll(base_groups, alpha=0.15)
         cur_bce = base_nll / float(len(witnesses))
-        if cur_bce <= PRECOND_BCE_TRIGGER:
+        eff_bce = cur_bce
+        for ys in base_groups.values():
+            if len(ys) >= 3:
+                kp = sum(ys)
+                if kp >= 1 and (len(ys) - kp) >= 1:
+                    gb = _bernoulli_group_nll({0: ys}, alpha=0.15) / float(len(ys))
+                    if gb > eff_bce:
+                        eff_bce = gb
+        if eff_bce <= PRECOND_BCE_TRIGGER:
             return None, 0.0, cur_bce
 
         if not self.enabled:
@@ -562,15 +539,14 @@ class ConceptInventor:
                 continue
             if ps in mode.required_pred_slots:
                 continue
-            # Never attach WitnessAttrMatch onto an attachment-creating (`pres_change < 0` / pickup) mode!
-            if spec.kind == "WitnessAttrMatch" and mode.effect_kind == "struct_edge" and mode.pres_change < 0:
+            # Never attach WitnessAttrMatch or NegatedRoleNeighbor (ClearInDir) onto structural edge modes (pickup/drop/move)!
+            if spec.kind in ("WitnessAttrMatch", "NegatedRoleNeighbor") and mode.effect_kind == "struct_edge":
                 continue
             aug_groups: dict[tuple[int, ...], list[int]] = {}
             pos_true = 0
             for w in witnesses:
                 u = w["u"]
                 v = w["v"]
-                vt = u if v is None else v
                 # Evaluate directly on snapshot (in case witness was recorded before binding)
                 b_spec = spec.scope_bindings[scope.scope_id]
                 if b_spec["kind"] == "WitnessAttrMatch" and "attach_locals" in b_spec:
@@ -591,17 +567,10 @@ class ConceptInventor:
                     pval = _eval_candidate_on_snapshot(b_spec, w, scope, u, v)
                 if w["y"] == 1 and pval == 1:
                     pos_true += 1
-                key_bits = [1 if v is not None else 0]
-                ap = w["active_predicates"]
-                for ps_ex in sorted(mode.required_pred_slots):
-                    key_bits.append(1 if ((u, ps_ex, vt) in ap or (u, ps_ex, -1) in ap) else 0)
-                lb = w["latent_beliefs"]
-                for ls in mode.required_lat_slots:
-                    val = lb.get((ls, vt), lb.get((ls, -1), 0.5))
-                    key_bits.append(1 if val >= 0.65 else 0)
+                key_bits = _base_key_bits(w)
                 key_bits.append(pval)
                 aug_groups.setdefault(tuple(key_bits), []).append(w["y"])
-            if spec.kind in ("WitnessAttrMatch", "NegatedRoleNeighbor", "AttachedAttrEq") and pos_true < max(2, int(0.65 * n_pos)):
+            if pos_true < max(2, int(0.65 * n_pos)):
                 continue
             aug_nll = _bernoulli_group_nll(aug_groups, alpha=0.15)
             dmdl = (base_nll - aug_nll) - LAMBDA_PRED * 1.0  # Reuse cost is lower!
@@ -611,38 +580,33 @@ class ConceptInventor:
                 # Refine WitnessAttrMatch binding to the exact winning attr if multi-attr
                 if b_spec["kind"] == "WitnessAttrMatch" and "attach_locals" in b_spec:
                     self._refine_witness_binding(spec, scope, witnesses, base_nll)
-                return spec, dmdl, cur_bce
+                return spec, dmdl, eff_bce
 
         # Enumerate fresh depth-2 combinator candidates (require >= 3 pos & >= 3 neg for brand-new invention)
         if n_pos < 3 or n_neg < 3:
-            return None, 0.0, cur_bce
+            return None, 0.0, eff_bce
         cands = self._enumerate_candidates(scope, substrate.role_aligner, witnesses)
         best_cand: dict[str, Any] | None = None
         best_dmdl = -1e9
 
         for cand in cands:
+            # Never promote WitnessAttrMatch or NegatedRoleNeighbor (ClearInDir) onto structural edge modes (pickup/drop/move)!
+            if cand["kind"] in ("WitnessAttrMatch", "NegatedRoleNeighbor") and mode.effect_kind == "struct_edge":
+                continue
             self.stats["candidates_scored"] += 1
             aug_groups = {}
             pos_true = 0
             for w in witnesses:
                 u = w["u"]
                 v = w["v"]
-                vt = u if v is None else v
                 pval = _eval_candidate_on_snapshot(cand, w, scope, u, v)
                 if w["y"] == 1 and pval == 1:
                     pos_true += 1
-                key_bits = [1 if v is not None else 0]
-                ap = w["active_predicates"]
-                for ps in sorted(mode.required_pred_slots):
-                    key_bits.append(1 if ((u, ps, vt) in ap or (u, ps, -1) in ap) else 0)
-                lb = w["latent_beliefs"]
-                for ls in mode.required_lat_slots:
-                    val = lb.get((ls, vt), lb.get((ls, -1), 0.5))
-                    key_bits.append(1 if val >= 0.65 else 0)
+                key_bits = _base_key_bits(w)
                 key_bits.append(pval)
                 aug_groups.setdefault(tuple(key_bits), []).append(w["y"])
             # A genuine positive precondition must hold on most positive witnesses!
-            if cand["kind"] in ("WitnessAttrMatch", "NegatedRoleNeighbor", "AttachedAttrEq") and pos_true < max(2, int(0.65 * n_pos)):
+            if pos_true < max(2, int(0.65 * n_pos)):
                 continue
             aug_nll = _bernoulli_group_nll(aug_groups, alpha=0.15)
             dmdl = (base_nll - aug_nll) - LAMBDA_PRED * float(cand["cost_bits"])
@@ -655,15 +619,15 @@ class ConceptInventor:
             for ps, existing in self.specs.items():
                 if existing.kind == best_cand["kind"] and existing.role_args == best_cand["role_args"]:
                     prev_b = existing.scope_bindings.get(scope.scope_id)
-                    if prev_b is None or "attr_local" not in prev_b:
+                    if prev_b is None or (best_cand["kind"] == "WitnessAttrMatch" and "attr_local" not in prev_b):
                         existing.scope_bindings[scope.scope_id] = dict(best_cand)
                     if ps not in mode.required_pred_slots:
                         mode.required_pred_slots.append(ps)
-                    return existing, best_dmdl, cur_bce
+                    return existing, best_dmdl, eff_bce
 
             slot_idx = self._next_slot()
             if slot_idx < 0:
-                return None, best_dmdl, cur_bce
+                return None, best_dmdl, eff_bce
             op_role = substrate.role_aligner.get_op_role_name(
                 scope, scope.raw_act_for_local(mode.local_act) or -1
             )
@@ -682,9 +646,9 @@ class ConceptInventor:
             if slot_idx not in mode.required_pred_slots:
                 mode.required_pred_slots.append(slot_idx)
             self.stats["promoted"] += 1
-            return spec, best_dmdl, cur_bce
+            return spec, best_dmdl, eff_bce
 
-        return None, max(0.0, best_dmdl), cur_bce
+        return None, max(0.0, best_dmdl), eff_bce
 
     def _refine_witness_binding(
         self,

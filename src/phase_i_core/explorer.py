@@ -147,12 +147,12 @@ class ResidualAndRoleExplorer:
                 st_set = self._ep_token_stone_tries.setdefault(tk, set())
                 cd_st = prev_slot.z_mean.get(action.args[0], {})
                 if cd_st:
-                    v_st = tuple(int(round(float(x))) for x in max(cd_st.values(), key=len))
+                    v_st = tuple(round(float(x), 1) for x in max(cd_st.values(), key=len))
                 else:
-                    v_st = (int(action.args[0]),)
+                    v_st = (float(action.args[0]),)
                 st_set.add(v_st)
                 # Only mark episodic modifier token probed once an episodic slot actually observed
-                # a continuous shift (`ep_n_pos >= 1`) in this episode (or tried >= 4 distinct vertices)!
+                # a continuous shift (`ep_n_pos >= 1`) in this episode (or tried >= 3 distinct vertices)!
                 shifted_ok = any(
                     sl.scope_id == scope.scope_id
                     and sl.local_act == la
@@ -161,7 +161,7 @@ class ResidualAndRoleExplorer:
                     and sl.ep_n_pos >= 1
                     for sl in self.substrate.slots.values()
                 )
-                if shifted_ok or len(st_set) >= 4:
+                if shifted_ok or len(st_set) >= 3:
                     self._ep_probed_tokens.add(tk)
             if abs(reward) > 1e-6 or la in self.substrate.reward_local_acts.get(scope.scope_id, set()):
                 self._ep_probed_reward_act = True
@@ -191,20 +191,38 @@ class ResidualAndRoleExplorer:
         scope: StreamSymbolTable,
         *,
         hyper_belief: HyperoctahedralBelief | None = None,
+        remaining_trials: int = 10,
     ) -> ActionCall | None:
         """Probe unprobed continuous modifiers in multi-trial `maximize_reward` worlds (routed via neural scoring!)."""
         avail = slot.raw_state.available_actions
         if not avail:
             return None
+
+        def _stone_pred_reward(eid: int) -> float | None:
+            if hyper_belief is None:
+                return None
+            cd = slot.z_mean.get(eid, {})
+            if not cd:
+                return None
+            main_fid = max(cd.keys(), key=lambda f: len(cd[f]))
+            aux_fids = [f for f, vf in cd.items() if f != main_fid and len(vf) == 1]
+            if aux_fids:
+                ap, ar2 = hyper_belief.predict_aux_reward(float(cd[aux_fids[0]][0]))
+                if ar2 >= 0.80:
+                    return ap
+            if hyper_belief.top_polarity_confidence() >= 0.70:
+                return hyper_belief.expected_reward(np.asarray(cd[main_fid], dtype=np.float64))
+            return None
+
         # 1. Calibrate B_m hyperoctahedral reward frame:
-        #    Episode 0: collect >= 3 reward samples (and 1 stop_trial probe) to fit canonical weights;
-        #    Later episodes: collect >= 1 reward sample in Trial 0 to lock the episode's B_m rotation!
+        #    Episode 0: collect >= 4 reward samples to fit canonical weights;
+        #    Later episodes: collect >= 1 reward sample (unless calibrated aux fiber + subspace already lock polarity!)
         if hyper_belief is not None:
             need_rew_probe = (
                 (hyper_belief.persistent_obs_count < 4 and len(hyper_belief._ep_rewards) < 4)
                 or (
                     hyper_belief.persistent_obs_count >= 3
-                    and len(hyper_belief._ep_rewards) < 3
+                    and len(hyper_belief._ep_rewards) < 2
                     and hyper_belief.top_polarity_confidence() < 0.72
                 )
             )
@@ -213,7 +231,11 @@ class ResidualAndRoleExplorer:
                 rew_cands = [a for a in avail if scope.act_to_local.get(int(a.act_id), -1) in rew_acts and a.args]
                 if rew_cands:
                     best_a = rew_cands[0]
-                    if hyper_belief._ep_rewards:
+                    # If auxiliary scalar fiber is calibrated, prefer depositing higher-predicted-reward stones
+                    # (while still picking distant vertices if Episode 0 hasn't calibrated aux yet!)
+                    if hyper_belief.aux_r2 >= 0.80 and hyper_belief.episodes_seen >= 1:
+                        best_a = max(rew_cands, key=lambda a: _stone_pred_reward(a.args[0]) or -1e6)
+                    elif hyper_belief._ep_rewards:
                         best_d = -1.0
                         for a in rew_cands:
                             cd = slot.z_mean.get(a.args[0], {})
@@ -226,8 +248,17 @@ class ResidualAndRoleExplorer:
                     self._score_candidates_neural(slot, scope, [best_a])
                     return best_a
 
-        # 2. Find an unprobed parameterized modifier token_sig, picking the stone maximally distant from
-        #    previously boundary-clipped vertices so every potion delta is identified in 1-2 tries!
+        # 2. Find an unprobed parameterized modifier token_sig, picking a non-top stone maximally distant
+        #    from previously failed vertices so every potion delta is identified without ruining a top stone!
+        n_known_ep_mods = sum(
+            1 for sl in self.substrate.slots.values()
+            if sl.scope_id == scope.scope_id and sl.is_episodic and sl.effect_kind == "translation" and sl.ep_n_pos >= 1
+        )
+        if remaining_trials <= 4 and n_known_ep_mods >= 3:
+            # Late in episode with >= 3 known modifiers: prioritize harvesting over probing missing-edge potions!
+            return None
+
+        r_max_est = hyper_belief.max_possible_reward() if hyper_belief is not None else 15.0
         by_tk: dict[tuple[int, tuple[tuple[int, int], ...]], list[ActionCall]] = {}
         for a in avail:
             if len(a.args) < 2:
@@ -242,11 +273,15 @@ class ResidualAndRoleExplorer:
         for tk, acts_tk in by_tk.items():
             tried_verts = self._ep_token_stone_tries.get(tk, set())
             best_a_tk: ActionCall | None = None
-            best_d_tk = -1.0
+            best_key_tk: tuple[int, float] = (-1, -1e9)
             for a in acts_tk:
                 cd_st = slot.z_mean.get(a.args[0], {})
-                v_st = tuple(int(round(float(x))) for x in max(cd_st.values(), key=len)) if cd_st else (int(a.args[0]),)
+                v_st = tuple(round(float(x), 1) for x in max(cd_st.values(), key=len)) if cd_st else (float(a.args[0]),)
                 if v_st in tried_verts:
+                    continue
+                pred_r = _stone_pred_reward(a.args[0])
+                # Never sacrifice a stone already predicted near top reward to probe an unknown potion!
+                if pred_r is not None and pred_r >= 0.75 * r_max_est:
                     continue
                 if tried_verts:
                     d_min = min(
@@ -255,8 +290,11 @@ class ResidualAndRoleExplorer:
                     )
                 else:
                     d_min = 0.0
-                if d_min > best_d_tk:
-                    best_d_tk = d_min
+                # Prefer low-reward stones first, breaking ties by maximum distance from tried vertices
+                low_prio = 1 if (pred_r is not None and pred_r <= 0.5) else 0
+                cand_key = (low_prio, d_min)
+                if cand_key > best_key_tk:
+                    best_key_tk = cand_key
                     best_a_tk = a
             if best_a_tk is not None:
                 cands.append(best_a_tk)

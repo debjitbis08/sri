@@ -709,24 +709,33 @@ class MagneticCratePushWorld:
 
 
 class CyclicPaintWorld:
-    """Orthogonal multi-armed cyclic attribute-painting world (no witness, no hidden state, no clearance)."""
+    """Orthogonal multi-armed cyclic attribute-painting world (no witness, no hidden state, no clearance).
+
+    When `min_steps > 0`, issues fresh random cyclic target shades within the same episode until
+    `min_steps` interaction steps are reached, matching `D_perp` episode and step budgets to `C1`/`C2`.
+    """
 
     ATTR_SHADE = 0
 
-    def __init__(self, seed: int = 0, *, n_shades: int = 4) -> None:
+    def __init__(self, seed: int = 0, *, n_shades: int = 4, min_steps: int = 0) -> None:
         self._rng = random.Random(int(seed))
         self.n_shades = int(n_shades)
+        self.min_steps = int(min_steps)
+        self._steps = 0
+        self._hits = 0
         self.reset()
 
     def reset(self, ep_seed: int | None = None) -> RelState:
         if ep_seed is not None:
             self._rng = random.Random(int(ep_seed))
+        self._steps = 0
+        self._hits = 0
         self.cur = self._rng.randrange(self.n_shades)
         self.tgt = (self.cur + self._rng.randint(1, self.n_shades - 1)) % self.n_shades
         return self._state()
 
-    def _state(self) -> RelState:
-        done = self.cur == self.tgt
+    def _state(self, *, ep_done: bool = False) -> RelState:
+        done = ep_done if self.min_steps > 0 else (self.cur == self.tgt)
         return RelState(
             entities=(0, 1),
             disc_attrs={0: {self.ATTR_SHADE: 0}, 1: {self.ATTR_SHADE: self.cur}},
@@ -740,12 +749,21 @@ class CyclicPaintWorld:
         )
 
     def step(self, action: ActionCall) -> tuple[RelState, float, bool]:
+        self._steps += 1
         if action.act_id == 0:
             self.cur = (self.cur + 1) % self.n_shades
         elif action.act_id == 1:
             self.cur = (self.cur - 1) % self.n_shades
-        done = self.cur == self.tgt
-        return self._state(), (1.0 if done else 0.0), done
+        hit = self.cur == self.tgt
+        if hit:
+            self._hits += 1
+        if self.min_steps > 0:
+            done = self._steps >= self.min_steps
+            if hit and not done:
+                self.tgt = (self.cur + self._rng.randint(1, self.n_shades - 1)) % self.n_shades
+            rew = 1.0 if (done and self._hits > 0) else 0.0
+            return self._state(ep_done=done), rew, done
+        return self._state(), (1.0 if hit else 0.0), hit
 
 
 # =============================================================================
@@ -761,6 +779,7 @@ class StageSpec:
     max_steps: int
     scrambler_seed_offset: int
     recycled_ids: bool = False
+    world_kwargs: tuple[tuple[str, Any], ...] = ()
 
 
 def build_c1_stages(*, recycled_ids: bool = False) -> tuple[list[StageSpec], StageSpec]:
@@ -774,10 +793,11 @@ def build_c1_stages(*, recycled_ids: bool = False) -> tuple[list[StageSpec], Sta
 
 
 def build_c1_incompat_stages() -> tuple[list[StageSpec], StageSpec]:
+    # Matched episodes (30) AND interaction steps (300 >= C1 continual_full ~240 source steps)!
     sources = [
-        StageSpec("D_perp_1", CyclicPaintWorld, 10, 30, 501),
-        StageSpec("D_perp_2", CyclicPaintWorld, 10, 30, 502),
-        StageSpec("D_perp_3", CyclicPaintWorld, 10, 35, 503),
+        StageSpec("D_perp_1", CyclicPaintWorld, 10, 30, 501, world_kwargs=(("n_shades", 6), ("min_steps", 12))),
+        StageSpec("D_perp_2", CyclicPaintWorld, 10, 30, 502, world_kwargs=(("n_shades", 6), ("min_steps", 6))),
+        StageSpec("D_perp_3", CyclicPaintWorld, 10, 35, 503, world_kwargs=(("n_shades", 6), ("min_steps", 12))),
     ]
     target = StageSpec("VaultHeistWorld", VaultHeistWorld, 16, 50, 404)
     return sources, target
@@ -793,9 +813,10 @@ def build_c2_stages() -> tuple[list[StageSpec], StageSpec]:
 
 
 def build_c2_incompat_stages() -> tuple[list[StageSpec], StageSpec]:
+    # Matched episodes (20) AND interaction steps (160 >= C2 continual_full ~105 source steps)!
     sources = [
-        StageSpec("D_perp_1", CyclicPaintWorld, 10, 30, 801),
-        StageSpec("D_perp_2", CyclicPaintWorld, 10, 30, 802),
+        StageSpec("D_perp_1", CyclicPaintWorld, 10, 30, 801, world_kwargs=(("n_shades", 6), ("min_steps", 10))),
+        StageSpec("D_perp_2", CyclicPaintWorld, 10, 30, 802, world_kwargs=(("n_shades", 6), ("min_steps", 6))),
     ]
     target = StageSpec("MagneticCratePushWorld", MagneticCratePushWorld, 16, 55, 704)
     return sources, target
@@ -814,7 +835,7 @@ def run_stage(
         if spec.recycled_ids
         else RelStateScrambler(seed * 97 + spec.scrambler_seed_offset, scramble_coords=scramble_coords)
     )
-    world = spec.world_cls(seed=seed * 31 + spec.scrambler_seed_offset)
+    world = spec.world_cls(seed=seed * 31 + spec.scrambler_seed_offset, **dict(spec.world_kwargs))
 
     ep_solved: list[int] = []
     ep_steps: list[int] = []

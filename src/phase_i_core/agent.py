@@ -201,7 +201,10 @@ class PhaseICoreAgent:
             for e in slot.entities:
                 cd = slot.z_mean.get(e, {})
                 if cd:
-                    hb.observe_point(max(cd.values(), key=len))
+                    main_fid = max(cd.keys(), key=lambda f: len(cd[f]))
+                    aux_fids = [f for f, vf in cd.items() if f != main_fid and len(vf) == 1]
+                    av = float(cd[aux_fids[0]][0]) if aux_fids else None
+                    hb.observe_point(cd[main_fid], aux_val=av)
 
         goals, adj_only, req_face = self._resolve_goals(slot, scope)
 
@@ -247,7 +250,12 @@ class PhaseICoreAgent:
             and not self.config.freeze_weights
             and self.substrate.reward_local_acts.get(scope.scope_id)
         ):
-            mod_act = self.explorer.select_unprobed_episodic_modifier(slot, scope, hyper_belief=hb)
+            mod_act = self.explorer.select_unprobed_episodic_modifier(
+                slot,
+                scope,
+                hyper_belief=hb,
+                remaining_trials=remaining_trials_in_episode,
+            )
             if mod_act is not None:
                 dt_ms = (time.perf_counter() - t0) * 1000.0
                 self.compute_stats["inference_time_s"] += dt_ms / 1000.0
@@ -339,24 +347,34 @@ class PhaseICoreAgent:
                 if sl_m is not None and sl_m.effect_kind in ("disc_overwrite", "translation"):
                     if v_obs is not None:
                         for ps, psp in self.concepts.specs.items():
-                            if psp.origin_scope != scope.scope_id and scope.scope_id in psp.scope_bindings:
-                                if (u_obs, ps, v_obs) in prev_slot.active_predicates:
-                                    if psp.kind == "WitnessAttrMatch" and sl_m.effect_kind == "disc_overwrite" and sl_m.target_role != "focal":
-                                        if ps not in sl_m.required_pred_slots:
-                                            sl_m.required_pred_slots.append(ps)
-                                        # Narrow WitnessAttrMatch binding to exact matching attr(s)!
-                                        exact_atls = self.concepts.infer_witness_matching_attr(prev_slot, scope, u_obs, v_obs)
-                                        if len(exact_atls) == 1:
-                                            b = psp.scope_bindings[scope.scope_id]
-                                            al0 = b.get("attach_local", b.get("attach_locals", [-9001])[0])
-                                            psp.scope_bindings[scope.scope_id] = {
-                                                "kind": "WitnessAttrMatch",
-                                                "attach_local": al0,
-                                                "attr_local": next(iter(exact_atls)),
-                                            }
-                                    elif psp.kind == "NegatedRoleNeighbor" and sl_m.effect_kind == "translation" and len(sl_m.translation_roles) >= 2:
-                                        if ps not in sl_m.required_pred_slots:
-                                            sl_m.required_pred_slots.append(ps)
+                            if scope.scope_id not in psp.scope_bindings:
+                                continue
+                            sibling_requires_ps = any(
+                                other.scope_id == scope.scope_id
+                                and other.local_act == sl_m.local_act
+                                and ps in other.required_pred_slots
+                                for other in self.substrate.slots.values()
+                            )
+                            if (psp.origin_scope != scope.scope_id or sibling_requires_ps) and (u_obs, ps, v_obs) in prev_slot.active_predicates:
+                                if psp.kind == "WitnessAttrMatch" and sl_m.effect_kind == "disc_overwrite" and sl_m.target_role != "focal":
+                                    if ps not in sl_m.required_pred_slots:
+                                        sl_m.required_pred_slots.append(ps)
+                                    # Narrow WitnessAttrMatch binding to exact matching attr(s)!
+                                    exact_atls = self.concepts.infer_witness_matching_attr(prev_slot, scope, u_obs, v_obs)
+                                    if len(exact_atls) == 1:
+                                        b = psp.scope_bindings[scope.scope_id]
+                                        al0 = b.get("attach_local", b.get("attach_locals", [-9001])[0])
+                                        psp.scope_bindings[scope.scope_id] = {
+                                            "kind": "WitnessAttrMatch",
+                                            "attach_local": al0,
+                                            "attr_local": next(iter(exact_atls)),
+                                        }
+                                elif psp.kind == "NegatedRoleNeighbor" and sl_m.effect_kind == "translation" and len(sl_m.translation_roles) >= 2:
+                                    if ps not in sl_m.required_pred_slots:
+                                        sl_m.required_pred_slots.append(ps)
+                                elif psp.kind == "ComposeRel" and sibling_requires_ps and sl_m.effect_kind == "disc_overwrite" and sl_m.target_role != "focal":
+                                    if ps not in sl_m.required_pred_slots:
+                                        sl_m.required_pred_slots.append(ps)
                     for ls, lsp in self.latents.specs.items():
                         if lsp.scope_id == scope.scope_id and lsp.gated_local_act == sl_m.local_act:
                             # Never link an entity-scoped latent var (e.g., crate magnetism) onto free-space walking!
@@ -432,7 +450,10 @@ class PhaseICoreAgent:
                 ):
                     cd = prev_slot.z_mean.get(action.args[0], {})
                     if cd:
-                        hb.observe_reward(max(cd.values(), key=len), reward)
+                        main_fid = max(cd.keys(), key=lambda f: len(cd[f]))
+                        aux_fids = [f for f, vf in cd.items() if f != main_fid and len(vf) == 1]
+                        av = float(cd[aux_fids[0]][0]) if aux_fids else None
+                        hb.observe_reward(cd[main_fid], reward, aux_val=av)
                 elif signals.observed_delta["cont"] and not signals.trial_reset:
                     self._ep_episodic_updates += 1
                     for _e, _fid, dvec, _maha in signals.observed_delta["cont"]:
@@ -443,6 +464,14 @@ class PhaseICoreAgent:
                             self._ep_deltas_for_subspace,
                             antipodal_pairs=self.substrate.current_antipodal_deltas(),
                         )
+                elif len(action.args) >= 2 and not signals.trial_reset and not signals.observed_delta["cont"]:
+                    # Record episodic blocked vertex (missing cube edge or boundary face!) so WA* routes around it!
+                    cd_st = prev_slot.z_mean.get(action.args[0], {})
+                    if cd_st and la >= 0:
+                        main_fid = max(cd_st.keys(), key=lambda f: len(cd_st[f]))
+                        v_round = tuple(round(float(x), 1) for x in cd_st[main_fid])
+                        tsig_m = self.substrate.entity_local_sig(prev_slot, scope, action.args[1])
+                        self.substrate._ep_blocked_mod_verts.add((scope.scope_id, la, tsig_m, v_round))
 
             # 5. Tabu & replanning triggers
             if signals.w_change < 0.5:

@@ -19,6 +19,7 @@ Tests every core mechanism strictly against Dev fixtures and Tier A worlds
 from __future__ import annotations
 
 import hashlib
+import math
 import os
 import random
 import unittest
@@ -270,22 +271,50 @@ class TestPhaseICoreDev(unittest.TestCase):
         self.assertLessEqual(res_nov2["late_solve_rate"], 0.35, f"C2 no_v2={res_nov2}")
 
     def test_12_v2_causal_non_confounding_ego_turn(self) -> None:
-        """`V2` `SetterSplit` must NOT hallucinate `LatentSetter(EGO_TURN -> ATTACH_ADD)` from temporal precedence."""
+        """`V2` (`SetterSplit` & `DiagnosticTestSplit`) must NOT hallucinate locomotor vars; `V1` must NOT clobber `ACT_PICKUP`."""
+        # 1. Cold-start VaultHeist: verify zero locomotor V2 specs (both setter & diagnostic_repair!)
         ag = PhaseICoreAgent(PhaseICoreConfig(seed=31))
-        _, target = build_c1_stages()
+        sources, target = build_c1_stages()
         run_stage(ag, target, seed=31)
         for sp in ag.latents.specs.values():
+            sc = ag.substrate.scope_detector.scopes.get(sp.scope_id)
+            if sc is None:
+                continue
             if sp.kind == "setter":
-                sc = ag.substrate.scope_detector.scopes.get(sp.scope_id)
-                if sc is not None:
-                    raw_s = sc.raw_act_for_local(sp.setter_local_act)
-                    if raw_s is not None:
-                        s_role = ag.substrate.role_aligner.get_op_role_name(sc, raw_s)
+                raw_s = sc.raw_act_for_local(sp.setter_local_act)
+                if raw_s is not None:
+                    s_role = ag.substrate.role_aligner.get_op_role_name(sc, raw_s)
+                    self.assertNotIn(
+                        s_role,
+                        ("EGO_TURN", "TRANS_SINGLE"),
+                        f"Hallucinated locomotor setter: {sp.name} (role={s_role})",
+                    )
+            elif sp.kind == "diagnostic_repair":
+                for la_chk in (sp.repair_local_act, sp.diag_local_act):
+                    raw_c = sc.raw_act_for_local(la_chk)
+                    if raw_c is not None and la_chk != sp.gated_local_act:
+                        r_role = ag.substrate.role_aligner.get_op_role_name(sc, raw_c)
                         self.assertNotIn(
-                            s_role,
-                            ("EGO_TURN", "TRANS_SINGLE"),
-                            f"Hallucinated locomotor setter: {sp.name} (role={s_role})",
+                            r_role,
+                            ("EGO_TURN", "TRANS_SINGLE", "TRANS_COUPLED"),
+                            f"Hallucinated locomotor PSR: {sp.name} (role={r_role})",
                         )
+        # 2. Full C1 continual curriculum: key-swaps on VaultHeist must NEVER attach WitnessAttrMatch to pickup!
+        ag_c1 = PhaseICoreAgent(PhaseICoreConfig(seed=31))
+        for sp_src in sources:
+            run_stage(ag_c1, sp_src, seed=31)
+        res_c1 = run_stage(ag_c1, target, seed=31)
+        for sl in ag_c1.substrate.slots.values():
+            if sl.effect_kind == "struct_edge":
+                for ps in sl.required_pred_slots:
+                    psp = ag_c1.concepts.specs.get(ps)
+                    self.assertNotEqual(
+                        psp.kind if psp else None,
+                        "WitnessAttrMatch",
+                        f"WitnessAttrMatch clobbered onto struct_edge slot {sl.slot_id} ({sl.effect_sig})!",
+                    )
+        self.assertGreaterEqual(res_c1["late_solve_rate"], 0.75, f"C1 continual_full VaultHeist late={res_c1}")
+        self.assertGreaterEqual(res_c1["early_aulc_1_6"], 0.50, f"C1 continual_full VaultHeist early={res_c1}")
 
     def test_13_scope_non_collision_and_relational_retention(self) -> None:
         """Distinct 2D grids (`acts={0..4},attrs={0,1}` vs `acts={0..5},attrs={0,1,2}`) never collide; relational retention >= 0.90."""
@@ -379,10 +408,10 @@ class TestPhaseICoreDev(unittest.TestCase):
                 if self.held is not None:
                     edges.add((0, 1, self.held))
                 avail = [ActionCall(0, (1,)), ActionCall(0, (2,)), ActionCall(0, (3,)), ActionCall(3, (6,))]
+                # Mirror always-available drop(it) even when empty-handed / not holding it!
                 for it in (4, 5, 7):
                     avail.append(ActionCall(1, (it,)))
-                if self.held is not None:
-                    avail.append(ActionCall(2, (self.held,)))
+                    avail.append(ActionCall(2, (it,)))
                 return RelState(
                     entities=ents,
                     disc_attrs=disc,
@@ -433,6 +462,30 @@ class TestPhaseICoreDev(unittest.TestCase):
         late = sum(solved[5:]) / 5.0
         self.assertGreaterEqual(late, 0.80, f"DevGraphCraft late={late:.2f} eps={solved}")
         self.assertGreater(ag.explorer.stats["prep_prefixes_planned"], 0)
+        # Strictly only the 3 declared §2.3 V1 combinators, and drop never gets WitnessAttrMatch!
+        for psp in ag.concepts.specs.values():
+            self.assertIn(psp.kind, ("ComposeRel", "WitnessAttrMatch", "NegatedRoleNeighbor"))
+        for sl in ag.substrate.slots.values():
+            if sl.effect_kind == "struct_edge":
+                for ps in sl.required_pred_slots:
+                    self.assertNotEqual(ag.concepts.specs[ps].kind, "WitnessAttrMatch")
+        # Verify frozen backward retention on 4 held-out episodes (both clobber=False and clobber=True)
+        ag.set_frozen(True)
+        ret_solved = []
+        for ep in range(4):
+            ag.episode_reset()
+            s = w.reset(clobber=(ep % 2 == 1))
+            ok = False
+            for step in range(30):
+                a = ag.select_action(s, remaining_steps=30 - step)
+                ns, r, d = w.step(a)
+                ag.observe(s, a, ns, reward=r, done=d)
+                s = ns
+                if d:
+                    ok = r > 0
+                    break
+            ret_solved.append(1 if ok else 0)
+        self.assertGreaterEqual(sum(ret_solved) / 4.0, 0.75, f"DevGraphCraft frozen retention={ret_solved}")
 
     def test_15_barrier_blocked_cont_target_and_latency(self) -> None:
         """Oriented grid with locked door blocking a `cont_target` goal solves cleanly at `<= 8.0 ms` P50."""
@@ -459,8 +512,9 @@ class TestPhaseICoreDev(unittest.TestCase):
             def _state(self) -> RelState:
                 ents = [0, 1, 2, 3]
                 vis_door_state = 1 if (self.hidden_lock and self.door_state == 2) else self.door_state
+                # Mirror shared ch2 channel (focal agent_dir AND non-focal door_state both in raw_attr=2!)
                 disc: dict[int, dict[int, int]] = {
-                    0: {0: self.agent_dir},
+                    0: {0: 10, 1: 0, 2: self.agent_dir},
                     1: {0: 5, 1: 2, 2: 0},  # key (color=2)
                     2: {0: 4, 1: 2, 2: vis_door_state},  # door (color=2)
                     3: {0: 8, 1: 1, 2: 0},  # goal tile
@@ -470,8 +524,12 @@ class TestPhaseICoreDev(unittest.TestCase):
                     2: {0: (float(self.door_pos[0]), float(self.door_pos[1]))},
                     3: {0: (float(self.goal_pos[0]), float(self.goal_pos[1]))},
                 }
+                edges = set()
                 if self.key_pos is not None:
                     cont[1] = {0: (float(self.key_pos[0]), float(self.key_pos[1]))}
+                else:
+                    # Mirror simultaneous edge_add (0, 0, key) + pres_del on pickup!
+                    edges.add((0, 0, 1))
                 eid = 4
                 for wx, wy in sorted(self.walls):
                     ents.append(eid)
@@ -483,7 +541,7 @@ class TestPhaseICoreDev(unittest.TestCase):
                     entities=tuple(ents),
                     disc_attrs=disc,
                     cont_attrs=cont,
-                    edges=frozenset(),
+                    edges=frozenset(edges),
                     coord_fibers=(0,),
                     focal_entities=(0,),
                     available_actions=tuple(ActionCall(i) for i in range(6)),
@@ -566,7 +624,7 @@ class TestPhaseICoreDev(unittest.TestCase):
         """Multi-trial rotated 3D hypercube `maximize_reward` achieves high eval reward, <= 8 ms P50, and exact `PI01` round-trip."""
 
         class _DevRotatedCubeWorld:
-            """3 stones x 6 potions (+/- axis shifts in random signed-permutation frame), 10 trials/episode."""
+            """3 stones (eid=0,1,2, focal_entities=()) x 6 potions under continuous 3D SO(3) rotation + missing edges + aux fiber."""
 
             def __init__(self, seed: int = 46) -> None:
                 self.rng = random.Random(seed)
@@ -574,49 +632,65 @@ class TestPhaseICoreDev(unittest.TestCase):
 
             def reset_episode(self, ep_seed: int) -> RelState:
                 self.rng = random.Random(ep_seed)
-                # Random signed permutation of 3 axes (unknown to agent!)
+                # Random 3D rotation (45-deg Z/X rotations composed with random signed axis permutation!)
                 axes = [0, 1, 2]
                 self.rng.shuffle(axes)
                 signs = [self.rng.choice((-1.0, 1.0)) for _ in range(3)]
-                self.U = np.zeros((3, 3), dtype=np.float64)
+                P = np.zeros((3, 3), dtype=np.float64)
                 for i in range(3):
-                    self.U[axes[i], i] = signs[i]
-                # 6 potion colors map to +/-2 along the 3 canonical axes
-                self.potion_deltas = [
-                    self.U[:, 0] * 2.0,
-                    self.U[:, 0] * -2.0,
-                    self.U[:, 1] * 2.0,
-                    self.U[:, 1] * -2.0,
-                    self.U[:, 2] * 2.0,
-                    self.U[:, 2] * -2.0,
+                    P[axes[i], i] = signs[i]
+                ang_z = self.rng.choice((0.0, math.pi / 4.0, -math.pi / 4.0))
+                ang_x = self.rng.choice((0.0, math.pi / 4.0))
+                cz, sz = math.cos(ang_z), math.sin(ang_z)
+                cx, sx = math.cos(ang_x), math.sin(ang_x)
+                Rz = np.array([[cz, -sz, 0.0], [sz, cz, 0.0], [0.0, 0.0, 1.0]], dtype=np.float64)
+                Rx = np.array([[1.0, 0.0, 0.0], [0.0, cx, -sx], [0.0, sx, cx]], dtype=np.float64)
+                self.U = Rz @ Rx @ P
+                # Scale cube edge length to sqrt(2) (matching 45-deg continuous cube scales)
+                self.half_edge = math.sqrt(0.5)
+                self.edge_len = 2.0 * self.half_edge
+                # Randomly drop 2 directed cube edges per episode (chemistry-graph bottlenecks!)
+                self.missing_edges: set[tuple[tuple[int, int, int], int]] = set()
+                all_verts = [(a, b, c) for a in (-1, 1) for b in (-1, 1) for c in (-1, 1)]
+                for _ in range(2):
+                    mv = self.rng.choice(all_verts)
+                    mc = self.rng.randrange(6)
+                    self.missing_edges.add((mv, mc))
+                self.potion_dirs = [
+                    (0, 1), (0, -1), (1, 1), (1, -1), (2, 1), (2, -1),
                 ]
                 self.trial = 0
                 self.num_trials = 10
                 return self._reset_trial()
 
             def _reset_trial(self) -> RelState:
+                # Stones numbered eid=0, 1, 2 with EMPTY focal_entities=()!
                 self.stones: dict[int, np.ndarray] = {}
-                for sid in (1, 2, 3):
-                    canon = np.array([self.rng.choice((-1.0, 1.0)) for _ in range(3)], dtype=np.float64)
+                for sid in (0, 1, 2):
+                    canon = np.array([self.rng.choice((-1.0, 1.0)) * self.half_edge for _ in range(3)], dtype=np.float64)
                     self.stones[sid] = (self.U @ canon).copy()
                 self.potions: dict[int, int] = {10 + i: i for i in range(6)}
                 self.steps_in_trial = 0
                 return self._state()
 
             def _stone_reward(self, z: np.ndarray) -> float:
-                canon = self.U.T @ z
+                canon = (self.U.T @ z) / self.half_edge
                 if np.all(canon > 0.5):
                     return 15.0
                 s = float(np.sum(canon))
                 return 1.0 if s >= 1.0 else (-1.0 if s >= -1.0 else -3.0)
 
             def _state(self) -> RelState:
-                ents = [0] + sorted(self.stones.keys()) + sorted(self.potions.keys())
-                disc: dict[int, dict[int, int]] = {0: {0: 0}}
+                ents = sorted(self.stones.keys()) + sorted(self.potions.keys())
+                disc: dict[int, dict[int, int]] = {}
                 cont: dict[int, dict[int, tuple[float, ...]]] = {}
                 for sid, vec in self.stones.items():
                     disc[sid] = {0: 1}
-                    cont[sid] = {0: (float(vec[0]), float(vec[1]), float(vec[2]))}
+                    rew_norm = (self._stone_reward(vec) + 3.0) / 18.0
+                    cont[sid] = {
+                        0: (float(vec[0]), float(vec[1]), float(vec[2])),
+                        1: (float(rew_norm),),
+                    }
                 for pid, col in self.potions.items():
                     disc[pid] = {0: 2, 1: col}
                 avail = [ActionCall(2, ())]  # STOP_TRIAL
@@ -630,7 +704,7 @@ class TestPhaseICoreDev(unittest.TestCase):
                     cont_attrs=cont,
                     edges=frozenset(),
                     coord_fibers=(),
-                    focal_entities=(0,),
+                    focal_entities=(),
                     available_actions=tuple(avail),
                     goal=(GoalLiteral("maximize_reward", -1, -1, 1),),
                     goal_satisfied=False,
@@ -643,11 +717,13 @@ class TestPhaseICoreDev(unittest.TestCase):
                 if a.act_id == 0 and len(a.args) == 2 and a.args[0] in self.stones and a.args[1] in self.potions:
                     sid, pid = a.args
                     col = self.potions.pop(pid)
-                    dvec = self.potion_deltas[col]
-                    cur_c = self.U.T @ self.stones[sid]
-                    dc = self.U.T @ dvec
-                    nxt_c = np.clip(cur_c + dc, -1.0, 1.0)
-                    self.stones[sid] = (self.U @ nxt_c).copy()
+                    ax, sgn = self.potion_dirs[col]
+                    cur_c = (self.U.T @ self.stones[sid]) / self.half_edge
+                    v_key = tuple(1 if x > 0 else -1 for x in cur_c)
+                    if (v_key, col) not in self.missing_edges:
+                        nxt_c = cur_c.copy()
+                        nxt_c[ax] = max(-1.0, min(1.0, nxt_c[ax] + 2.0 * sgn))
+                        self.stones[sid] = (self.U @ (nxt_c * self.half_edge)).copy()
                 elif a.act_id == 1 and len(a.args) == 1 and a.args[0] in self.stones:
                     sid = a.args[0]
                     rew = self._stone_reward(self.stones.pop(sid))
@@ -683,7 +759,10 @@ class TestPhaseICoreDev(unittest.TestCase):
                     break
             ep_rews.append(tot)
         eval_mean = sum(ep_rews[2:]) / 4.0
-        self.assertGreaterEqual(eval_mean, 120.0, f"DevRotatedCube eval_mean={eval_mean:.1f} ep_rews={ep_rews}")
+        self.assertGreaterEqual(eval_mean, 165.0, f"DevRotatedCube eval_mean={eval_mean:.1f} ep_rews={ep_rews}")
+        # HyperoctahedralBelief must NEVER overfit a negative persistent_bonus!
+        for hb in ag.hyper_beliefs.values():
+            self.assertGreaterEqual(hb.persistent_bonus, 0.0, f"Negative persistent_bonus={hb.persistent_bonus}")
         stats = ag.collect_stats()
         self.assertLessEqual(stats["p50_latency_ms"], 8.0, f"P50 latency={stats['p50_latency_ms']:.2f} ms")
         # Exact PI01 round-trip with episodic slots & HyperoctahedralBelief!
@@ -692,6 +771,113 @@ class TestPhaseICoreDev(unittest.TestCase):
         clone = PhaseICoreAgent(PhaseICoreConfig(seed=999))
         clone.import_persistent_state(blob)
         self.assertEqual(sha1, clone.persistent_state_sha256(), "Episodic PI01 round-trip SHA mismatch!")
+
+    def test_18_v3_disabled_no_macros_and_d_perp_step_matching(self) -> None:
+        """`enable_v3_skills=False` emits zero macro rollouts; `D_perp` matches source step counts; multi-type PickupLoc works."""
+        # 1. V3=False produces strictly 0 skill_macro_expansions even on spatial curricula
+        ag_nov3 = PhaseICoreAgent(PhaseICoreConfig(seed=48, enable_v3_skills=False))
+        sources_c1, _ = build_c1_stages()
+        run_stage(ag_nov3, sources_c1[2], seed=48)
+        self.assertEqual(ag_nov3.planner.stats["skill_macro_expansions"], 0)
+        self.assertEqual(len(ag_nov3.skills.skills), 0)
+
+        # 2. D_perp step-matching verification (C1_incompat >= 240 steps, C2_incompat >= 105 steps)
+        from experiments.phase_i_curricula import build_c1_incompat_stages, build_c2_incompat_stages
+        ag_ic1 = PhaseICoreAgent(PhaseICoreConfig(seed=49))
+        c1_ic_srcs, _ = build_c1_incompat_stages()
+        c1_ic_steps = sum(run_stage(ag_ic1, sp, seed=49)["total_steps"] for sp in c1_ic_srcs)
+        self.assertGreaterEqual(c1_ic_steps, 240, f"C1_incompat under-stepped: {c1_ic_steps}")
+
+        ag_ic2 = PhaseICoreAgent(PhaseICoreConfig(seed=50))
+        c2_ic_srcs, _ = build_c2_incompat_stages()
+        c2_ic_steps = sum(run_stage(ag_ic2, sp, seed=50)["total_steps"] for sp in c2_ic_srcs)
+        self.assertGreaterEqual(c2_ic_steps, 105, f"C2_incompat under-stepped: {c2_ic_steps}")
+
+        # 3. Dual edge_add + pres_del prompt-grounded PickupLoc across multiple object types (key, ball, box)
+        dirs = ((1, 0), (0, 1), (-1, 0), (0, -1))
+
+        class _DevPickupPromptWorld:
+            def __init__(self) -> None:
+                self.rng = random.Random(51)
+
+            def reset(self, ep_seed: int) -> RelState:
+                self.rng = random.Random(ep_seed)
+                self.agent_pos = (2, 2)
+                self.agent_dir = self.rng.randrange(4)
+                # 3 items of distinct types (5=key, 6=ball, 7=box) and colors
+                self.items = {
+                    1: {"type": 5, "color": 0, "pos": (0, 2)},
+                    2: {"type": 6, "color": 1, "pos": (4, 2)},
+                    3: {"type": 7, "color": 2, "pos": (2, 0)},
+                }
+                self.target_id = self.rng.choice((1, 2, 3))
+                self.held: int | None = None
+                return self._state()
+
+            def _state(self) -> RelState:
+                ents = [0, 1, 2, 3]
+                disc = {0: {0: 10, 1: 0, 2: self.agent_dir}}
+                cont: dict[int, dict[int, tuple[float, ...]]] = {0: {0: (float(self.agent_pos[0]), float(self.agent_pos[1]))}}
+                edges = set()
+                for iid, info in self.items.items():
+                    disc[iid] = {0: info["type"], 1: info["color"], 2: 0}
+                    if self.held == iid:
+                        edges.add((0, 0, iid))
+                    else:
+                        cont[iid] = {0: (float(info["pos"][0]), float(info["pos"][1]))}
+                t_info = self.items[self.target_id]
+                prompt = (100, 200 + t_info["color"], 300 + t_info["type"])
+                done = self.held == self.target_id
+                return RelState(
+                    entities=tuple(ents),
+                    disc_attrs=disc,
+                    cont_attrs=cont,
+                    edges=frozenset(edges),
+                    coord_fibers=(0,),
+                    focal_entities=(0,),
+                    available_actions=tuple(ActionCall(i) for i in range(6)),
+                    goal=(),
+                    goal_satisfied=done,
+                    prompt_tokens=prompt,
+                )
+
+            def step(self, a: ActionCall) -> tuple[RelState, float, bool]:
+                dx, dy = dirs[self.agent_dir]
+                fp = (self.agent_pos[0] + dx, self.agent_pos[1] + dy)
+                if a.act_id == 0:
+                    self.agent_dir = (self.agent_dir - 1) % 4
+                elif a.act_id == 1:
+                    self.agent_dir = (self.agent_dir + 1) % 4
+                elif a.act_id == 2:
+                    if 0 <= fp[0] < 5 and 0 <= fp[1] < 5:
+                        occ = any(info["pos"] == fp and self.held != iid for iid, info in self.items.items())
+                        if not occ:
+                            self.agent_pos = fp
+                elif a.act_id == 3 and self.held is None:
+                    for iid, info in self.items.items():
+                        if info["pos"] == fp:
+                            self.held = iid
+                            break
+                done = self.held == self.target_id
+                return self._state(), (1.0 if done else 0.0), done
+
+        ag_p = PhaseICoreAgent(PhaseICoreConfig(seed=51))
+        wp = _DevPickupPromptWorld()
+        p_solved = []
+        for ep in range(12):
+            ag_p.episode_reset()
+            s = wp.reset(ep_seed=510 + ep)
+            ok = False
+            for step in range(40):
+                a = ag_p.select_action(s, remaining_steps=40 - step)
+                ns, r, d = wp.step(a)
+                ag_p.observe(s, a, ns, reward=r, done=d)
+                s = ns
+                if d:
+                    ok = r > 0
+                    break
+            p_solved.append(1 if ok else 0)
+        self.assertGreaterEqual(sum(p_solved[6:]) / 6.0, 0.80, f"DevPickupPrompt late={p_solved}")
 
 
 if __name__ == "__main__":

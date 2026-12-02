@@ -1,4 +1,4 @@
-"""Phase I.1-v2 Frozen-Core Evaluation & Continual-Transfer Runner (`docs/phase-i1-v2-contract.md`).
+"""Phase I.1-v3 Frozen-Core Evaluation & Continual-Transfer Runner (`docs/phase-i1-v3-contract.md`).
 
 Enforces:
   1. Strict SHA-256 locks on `src/phase_i_core/` (`FROZEN_PHASE_I_CORE_SHA256`),
@@ -59,6 +59,7 @@ from experiments.adapters.clutrr_graph_adapter import ClutrrGraphAdapter
 from experiments.adapters.symbolic_alchemy_adapter import SymbolicAlchemyAdapter
 from experiments.phase_h1a_alien_envs import AlchemyCraftEnv, BoxPushEnv
 from experiments.phase_i_curricula import (
+    CyclicPaintWorld,
     StageSpec,
     build_c1_incompat_stages,
     build_c1_stages,
@@ -73,11 +74,11 @@ from src.phase_i_core import (
     PhaseICoreConfig,
 )
 
-FROZEN_PHASE_I_CORE_SHA256 = "e0a658b168d5cbd6eeea0e01e1ff2926d5a0ca267db1566abe0d20717f6c54f2"
+FROZEN_PHASE_I_CORE_SHA256 = "2e4bc17c261bbb44a394a98b5c935fab2dcc87eb96ea0e2360f94f0a3172aa5b"
 FROZEN_TRAINED_CORE_SHA256 = "16bc09a7a90e6f7ad850894419722ce68acb0db4e0f88cf9ad20dd3e249297b4"
 FROZEN_GENERAL_CORE_SHA256 = "e3c3f115b7096502a8f4da4d229beb4df0df687a79df4c7032296a2250972b59"
 
-SMOKE_SEEDS: tuple[int, ...] = (531,)
+SMOKE_SEEDS: tuple[int, ...] = (532,)
 CONFIRM_SEEDS: tuple[int, ...] = (741, 742, 743, 744, 745)
 
 ADAPTER_SPECS: tuple[tuple[Path, int], ...] = (
@@ -247,11 +248,14 @@ def _amortized_costs(
     target_wall_s: float,
     target_cpu_s: float,
 ) -> dict[str, Any]:
+    # Note: `source_wall_s` already encloses source-curriculum sleep/invention (`sleep_inv_s`),
+    # so we disclose `source_online_wall_s` and `sleep_invention_wall_s` separately WITHOUT double-counting!
     out: dict[str, Any] = {
         "source_curriculum_steps": int(source_steps),
+        "source_online_wall_s": round(max(0.0, float(source_wall_s) - float(sleep_inv_s)), 4),
+        "sleep_invention_wall_s": round(float(sleep_inv_s), 4),
         "source_curriculum_wall_s": round(float(source_wall_s), 4),
         "source_curriculum_cpu_s": round(float(source_cpu_s), 4),
-        "sleep_invention_wall_s": round(float(sleep_inv_s), 4),
         "marginal_target_steps": int(target_steps),
         "marginal_target_wall_s": round(float(target_wall_s), 4),
         "marginal_target_cpu_s": round(float(target_cpu_s), 4),
@@ -261,8 +265,8 @@ def _amortized_costs(
         out["by_Q"][str(q)] = {
             "total_steps": int(source_steps + q * target_steps),
             "per_target_steps": round((source_steps + q * target_steps) / float(q), 2),
-            "total_wall_s": round(source_wall_s + sleep_inv_s + q * target_wall_s, 4),
-            "per_target_wall_s": round((source_wall_s + sleep_inv_s + q * target_wall_s) / float(q), 4),
+            "total_wall_s": round(source_wall_s + q * target_wall_s, 4),
+            "per_target_wall_s": round((source_wall_s + q * target_wall_s) / float(q), 4),
             "total_cpu_s": round(source_cpu_s + q * target_cpu_s, 4),
             "per_target_cpu_s": round((source_cpu_s + q * target_cpu_s) / float(q), 4),
         }
@@ -326,15 +330,47 @@ def _run_tier_a_curriculum(
     sleep_total = float(agent.compute_stats["consolidation_time_s"] + agent.compute_stats["vocab_invention_time_s"])
     inf_target = int(agent.substrate.stats["inference_calls"]) - inf_before
 
-    # Measure Anti-Minton unrelated branching ratio on C1 continual_full
+    # Measure real Anti-Minton WA* node-expansion branching ratio on an unrelated task (skills ON vs OFF)!
     minton_audit: dict[str, Any] | None = None
     if curriculum == "C1" and arm == "continual_full" and not recycled_ids:
         unrelated_skills = agent.skills.get_indexed_skills("edge_present", "UNRELATED_ROLE")
-        # Compare expansions on a fresh unrelated 2-hop non-spatial goal with skills ON vs OFF
+        # Clone trained agent, warm up primitive ops on an unrelated multi-step CyclicPaintWorld,
+        # then measure exact WA* expansions on 6 held-out episodes with skills ON vs OFF!
+        blob_src = agent.export_persistent_state()
+        ag_warm = PhaseICoreAgent(PhaseICoreConfig(seed=seed + 777, core_backend=agent.config.core_backend))
+        ag_warm.import_persistent_state(blob_src)
+        warm_spec = StageSpec(
+            "MintonUnrelatedWarm", CyclicPaintWorld, 2, 20, 911, world_kwargs=(("n_shades", 8),)
+        )
+        run_stage(ag_warm, warm_spec, seed=seed + 777)
+        blob_warm = ag_warm.export_persistent_state()
+
+        eval_spec = StageSpec(
+            "MintonUnrelatedEval", CyclicPaintWorld, 6, 20, 911, world_kwargs=(("n_shades", 8),)
+        )
+        ag_on = PhaseICoreAgent(PhaseICoreConfig(seed=seed + 778, core_backend=agent.config.core_backend))
+        ag_on.import_persistent_state(blob_warm)
+        ag_on.skills.enabled = True
+        ag_on.set_frozen(True)
+        e0_on = int(ag_on.planner.stats["total_expansions"])
+        run_stage(ag_on, eval_spec, seed=seed + 779)
+        exp_on = int(ag_on.planner.stats["total_expansions"]) - e0_on
+
+        ag_off = PhaseICoreAgent(PhaseICoreConfig(seed=seed + 778, core_backend=agent.config.core_backend))
+        ag_off.import_persistent_state(blob_warm)
+        ag_off.skills.enabled = False
+        ag_off.set_frozen(True)
+        e0_off = int(ag_off.planner.stats["total_expansions"])
+        run_stage(ag_off, eval_spec, seed=seed + 779)
+        exp_off = int(ag_off.planner.stats["total_expansions"]) - e0_off
+
+        b_ratio = round(float(exp_on) / float(max(1, exp_off)), 4)
         minton_audit = {
             "unrelated_indexed_skills": len(unrelated_skills),
-            "branching_ratio": 1.0 if len(unrelated_skills) == 0 else float(1.0 + len(unrelated_skills)),
-            "passed": len(unrelated_skills) == 0,
+            "expansions_skills_on": exp_on,
+            "expansions_skills_off": exp_off,
+            "branching_ratio": b_ratio,
+            "passed": bool(exp_off > 0 and b_ratio <= 1.10 and len(unrelated_skills) == 0),
         }
 
     rt_audit = _roundtrip_audit(agent)
@@ -396,8 +432,9 @@ def _tier_b_clutrr_train_eval(
     seed: int,
     *,
     train: bool = True,
+    adapter: ClutrrGraphAdapter | None = None,
 ) -> tuple[dict[str, Any], list[float]]:
-    adapter = ClutrrGraphAdapter()
+    adapter = adapter if adapter is not None else ClutrrGraphAdapter()
     train_rows: list[dict[str, Any]] = []
     if train:
         for k_tr in (2, 3):
@@ -666,9 +703,12 @@ def _run_tier_b_continual_stream(arm: str, seed: int) -> dict[str, Any]:
     stage_lats: dict[str, list[float]] = {}
     stage_wall_s: dict[str, float] = {}
 
-    # Stage B1: CLUTRR
+    # Stage B1: CLUTRR (reuse single ClutrrGraphAdapter in Stage B6 to preserve relation-ID table!)
+    clutrr_adapter = ClutrrGraphAdapter()
     t0 = time.perf_counter()
-    stages["B1_clutrr"], stage_lats["B1_clutrr"] = _tier_b_clutrr_train_eval(agent, seed, train=True)
+    stages["B1_clutrr"], stage_lats["B1_clutrr"] = _tier_b_clutrr_train_eval(
+        agent, seed, train=True, adapter=clutrr_adapter
+    )
     stage_wall_s["B1_clutrr"] = round(time.perf_counter() - t0, 4)
 
     # Stage B2: Alien-AlchemyCraft (10 eps)
@@ -730,7 +770,7 @@ def _run_tier_b_continual_stream(arm: str, seed: int) -> dict[str, Any]:
     # Stage B6: Frozen Post-Stream Backward Retention Audit (freeze weights & vocabulary!)
     t0 = time.perf_counter()
     agent.set_frozen(True)
-    b6_clutrr, lats_b6_c = _tier_b_clutrr_train_eval(agent, seed, train=False)
+    b6_clutrr, lats_b6_c = _tier_b_clutrr_train_eval(agent, seed, train=False, adapter=clutrr_adapter)
     b6_alc, lats_b6_a = _tier_b_alchemycraft(agent, seed, n_episodes=4, seed_offset=500)
     b6_unl, lats_b6_u = _tier_b_babyai(
         agent, seed, level_name="MiniGrid-Unlock-v0", mode="structural", n_episodes=4, max_steps=60, seed_offset=500
@@ -974,8 +1014,10 @@ def _evaluate_pass_bars(sci: dict[str, Any], rt: dict[str, Any]) -> dict[str, An
     # 3. Anti-Minton, C1_recycled_ids, P50 latency, PI01 footprint & roundtrip, untrained inference
     minton = c1["continual_full"]["minton_audit"]
     checks["anti_minton_le_1_10x"] = {
-        "passed": bool(minton is not None and minton["branching_ratio"] <= 1.10),
+        "passed": bool(minton is not None and minton.get("passed", False) and minton["branching_ratio"] <= 1.10),
         "branching_ratio": minton["branching_ratio"] if minton else None,
+        "expansions_skills_on": minton.get("expansions_skills_on") if minton else None,
+        "expansions_skills_off": minton.get("expansions_skills_off") if minton else None,
     }
     c1_late = c1["continual_full"]["target"]["late_solve_rate"]
     c1_rec_late = c1_rec["target"]["late_solve_rate"]
@@ -997,15 +1039,32 @@ def _evaluate_pass_bars(sci: dict[str, Any], rt: dict[str, Any]) -> dict[str, An
         "max_p50_ms": round(max_p50, 4),
     }
 
+    # Full-suite PI01 budget & exact roundtrip SHA audit across ALL Tier A & Tier B runs!
+    all_rt_audits: dict[str, dict[str, Any]] = {}
+    for curr_k in ("C1", "C2"):
+        for arm_k, arm_v in sci["tier_a"][curr_k].items():
+            if isinstance(arm_v, dict) and "roundtrip_audit" in arm_v:
+                all_rt_audits[f"tier_a/{curr_k}/{arm_k}"] = arm_v["roundtrip_audit"]
+    if "roundtrip_audit" in c1_rec:
+        all_rt_audits["tier_a/C1_recycled_ids/continual_full"] = c1_rec["roundtrip_audit"]
+    for tb_k in ("continual_full", "matched_simple_transition_baseline", "untrained_random_weights_core"):
+        all_rt_audits[f"tier_b/stream/{tb_k}"] = sci["tier_b"][tb_k]["roundtrip_audit"]
+    for tk, tv in sci["tier_b"]["cold_start_targets"].items():
+        all_rt_audits[f"tier_b/cold/{tk}"] = tv["roundtrip_audit"]
+    for hk, hv in sci["tier_b"]["hiddenlock_controls"].items():
+        all_rt_audits[f"tier_b/hiddenlock/{hk}"] = hv["roundtrip_audit"]
+
+    failed_rt = [
+        k for k, a in sorted(all_rt_audits.items())
+        if not (a.get("within_budget") and a.get("roundtrip_sha_exact"))
+    ]
     rt_full = sci["tier_b"]["continual_full"]["roundtrip_audit"]
     rt_mlp = sci["tier_b"]["matched_simple_transition_baseline"]["roundtrip_audit"]
     checks["pi01_budget_and_roundtrip_sha_exact"] = {
-        "passed": bool(
-            rt_full["within_budget"]
-            and rt_full["roundtrip_sha_exact"]
-            and rt_mlp["within_budget"]
-            and rt_mlp["roundtrip_sha_exact"]
-        ),
+        "passed": bool(len(all_rt_audits) > 0 and not failed_rt),
+        "n_audited_runs": len(all_rt_audits),
+        "max_persistent_bytes": max(int(a["persistent_bytes"]) for a in all_rt_audits.values()),
+        "failed_runs": failed_rt,
         "views3_bytes": rt_full["persistent_bytes"],
         "views3_sha_exact": rt_full["roundtrip_sha_exact"],
         "simple_mlp_bytes": rt_mlp["persistent_bytes"],
@@ -1158,7 +1217,7 @@ def main() -> None:
     rt_by_seed = {r["seed"]: r for _, r in results}
 
     scientific_payload = {
-        "contract": "docs/phase-i1-v2-contract.md",
+        "contract": "docs/phase-i1-v3-contract.md",
         "mode": args.mode,
         "seeds": list(seeds),
         "phase_i_core_sha256": audit["phase_i_core_freeze"]["core_sha256"],
@@ -1171,14 +1230,14 @@ def main() -> None:
 
     reports_dir = REPO_ROOT / "reports"
     reports_dir.mkdir(parents=True, exist_ok=True)
-    sci_path = reports_dir / f"phase-i1-v2-{args.mode}.json.gz"
-    rt_path = reports_dir / f"phase-i1-v2-{args.mode}-runtime.json"
+    sci_path = reports_dir / f"phase-i1-v3-{args.mode}.json.gz"
+    rt_path = reports_dir / f"phase-i1-v3-{args.mode}-runtime.json"
 
     with gzip.GzipFile(sci_path, "wb", mtime=0) as gz:
         gz.write(json.dumps(scientific_payload, sort_keys=True, indent=2).encode("utf-8"))
 
     runtime_payload = {
-        "contract": "docs/phase-i1-v2-contract.md",
+        "contract": "docs/phase-i1-v3-contract.md",
         "mode": args.mode,
         "seeds": list(seeds),
         "git_at_start": git_start,
