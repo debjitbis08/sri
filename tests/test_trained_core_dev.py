@@ -29,6 +29,7 @@ import torch
 
 from experiments.phase_h_dev_worlds import (
     LockSwitchWorld,
+    OrientedPrompt8World,
     RotatedCubeStopWorld,
     TwoStageCraftWorld,
     VectorShiftEpisodicWorld,
@@ -804,6 +805,168 @@ class TestTrainedCoreDev(unittest.TestCase):
         )
         self.assertFalse(res_k2.passed, f"Correlated K^2 tube should reject uncertain 5-step repeat: {res_k2}")
         self.assertTrue(res_iid.passed, f"i.i.d. tube ablation should accept the same 5-step repeat: {res_iid}")
+
+    def test_broadened_dev_v3_mechanisms(self) -> None:
+        """Broadened Dev-v3 regression tests covering all 4 Phase H-Op-v2 failure modes BEFORE re-freezing:
+          1. Continuous multi-trial `RotatedCubeStopWorld` (`done=False` across trials + `force_first_neg=True`
+             reproducing `probe_risk_budget` deadlock & inter-trial reset corruption) + `untrained` `inf > 0`;
+          2. Orientation-gated `VectorShiftPushWorld(oriented=True)` clean AND `NoisySensoryScrambler(sigma=0.15)`;
+          3. Cell-occluding `VectorShiftGridWorld(occlude_on_overlap=True, reversible_door=True)` in a
+             1-cell-wide left room (`late_surprise_rate <= 0.05`, `late_solve >= 0.80`);
+          4. `OrientedPrompt8World` (8x8 grid, 0-arg `drop` with cell-indexed entity re-indexing,
+             egocentric twins `"pickup"`, facing-gated `"goto"`, clean AND `sigma=0.15` noisy);
+          5. P50 single-thread CPU `select_action` latency <= 8.0 ms/step across ALL Dev-v3 tracks.
+        """
+        # 1. Continuous multi-trial RotatedCubeStopWorld with forced negative Step 0 harvest
+        agent_cc = TrainedOperatorAgent(TrainedCoreConfig(seed=301))
+        env_cc = RotatedCubeStopWorld(seed=800, continuous_episode=True, n_trials=8, force_first_neg=True)
+        cc_rews: list[float] = []
+        for _ep in range(6):
+            agent_cc.episode_reset()
+            s = env_cc.reset_episode()
+            tot_r = 0.0
+            for step in range(128):
+                a = agent_cc.select_action(
+                    s,
+                    remaining_steps=128 - step,
+                    remaining_trials_in_episode=env_cc.remaining_trials_in_episode,
+                )
+                ns, r, d = env_cc.step(a)
+                agent_cc.observe(s, a, ns, reward=r, done=d)
+                tot_r += r
+                s = ns
+                if d:
+                    break
+            cc_rews.append(tot_r)
+        st_cc = agent_cc.collect_stats()
+        eval_cc = sum(cc_rews[2:]) / len(cc_rews[2:])
+        self.assertGreater(eval_cc, 60.0, f"Continuous-episode RotatedCube eval reward too low: {cc_rews}")
+        self.assertGreaterEqual(st_cc["meta_counts"]["inverse_pairs"], 2)
+        self.assertLessEqual(st_cc["p50_latency_ms"], 8.0, f"ContCube P50 {st_cc['p50_latency_ms']} > 8ms")
+
+        # Untrained core on continuous RotatedCube MUST execute Views3 (`inference_calls > 0`)!
+        agent_cc_un = TrainedOperatorAgent(TrainedCoreConfig(seed=301, freeze_weights=True))
+        env_cc_un = RotatedCubeStopWorld(seed=850, continuous_episode=True, n_trials=4, force_first_neg=True)
+        agent_cc_un.episode_reset()
+        s = env_cc_un.reset_episode()
+        for step in range(30):
+            a = agent_cc_un.select_action(
+                s,
+                remaining_steps=30 - step,
+                remaining_trials_in_episode=env_cc_un.remaining_trials_in_episode,
+            )
+            ns, r, d = env_cc_un.step(a)
+            agent_cc_un.observe(s, a, ns, reward=r, done=d)
+            s = ns
+            if d:
+                break
+        st_cc_un = agent_cc_un.collect_stats()
+        self.assertGreater(st_cc_un["substrate"]["inference_calls"], 20, "Untrained Alchemy/Cube must run Views3!")
+
+        # 2. Orientation-gated VectorShiftPushWorld (clean AND noisy sigma=0.15)
+        for noisy_sigma in (0.0, 0.15):
+            agent_op = TrainedOperatorAgent(TrainedCoreConfig(seed=311))
+            scram = NoisySensoryScrambler(sigma=noisy_sigma, seed=311) if noisy_sigma > 0 else None
+            late_op = 0
+            for ep in range(10):
+                agent_op.episode_reset()
+                env_op = VectorShiftPushWorld(seed=900 + ep, size=6, oriented=True)
+                raw_s = env_op.reset()
+                s = scram.scramble_state(raw_s) if scram else raw_s
+                for step in range(60):
+                    a = agent_op.select_action(s, remaining_steps=60 - step)
+                    raw_ns, r, d = env_op.step(a)
+                    ns = scram.scramble_state(raw_ns) if scram else raw_ns
+                    agent_op.observe(s, a, ns, reward=r, done=d)
+                    s = ns
+                    if d:
+                        if ep >= 5:
+                            late_op += 1
+                        break
+            st_op = agent_op.collect_stats()
+            self.assertGreaterEqual(
+                late_op / 5.0,
+                0.80,
+                f"OrientedPush (sigma={noisy_sigma}) late solve {late_op}/5 < 0.80",
+            )
+            self.assertLessEqual(st_op["p50_latency_ms"], 8.0, f"OrientedPush P50 {st_op['p50_latency_ms']} > 8ms")
+
+        # 3. Cell-occluding 5x5 DoorKey (1-cell-wide left room + reversible 3-state door + occlude_on_overlap)
+        agent_occ = TrainedOperatorAgent(TrainedCoreConfig(seed=321))
+        late_occ = 0
+        late_surp_occ = 0
+        late_steps_occ = 0
+        for ep in range(10):
+            agent_occ.episode_reset()
+            env_occ = VectorShiftGridWorld(
+                size=5,
+                with_door_and_key=True,
+                goal_pos=(3, 3),
+                reversible_door=True,
+                with_goal_entity=True,
+                randomize_color=True,
+                occlude_on_overlap=True,
+                seed=1000 + ep,
+            )
+            s = env_occ.reset()
+            for step in range(55):
+                a = agent_occ.select_action(s, remaining_steps=55 - step)
+                ns, r, d = env_occ.step(a)
+                surp = agent_occ.observe(s, a, ns, reward=r, done=d)
+                if ep >= 5:
+                    late_steps_occ += 1
+                    if surp:
+                        late_surp_occ += 1
+                s = ns
+                if d:
+                    if ep >= 5:
+                        late_occ += 1
+                    break
+        st_occ = agent_occ.collect_stats()
+        self.assertGreaterEqual(late_occ / 5.0, 0.80, f"OccludingDoorKey late solve {late_occ}/5 < 0.80")
+        self.assertLessEqual(
+            late_surp_occ / max(1, late_steps_occ),
+            0.05,
+            f"OccludingDoorKey late surprise {late_surp_occ}/{late_steps_occ} > 0.05",
+        )
+        self.assertLessEqual(st_occ["p50_latency_ms"], 8.0, f"OccludingDoorKey P50 {st_occ['p50_latency_ms']} > 8ms")
+
+        # 4. OrientedPrompt8World: 8x8 facing-gated 'goto' (clean + noisy sigma=0.15) & 'pickup' with 0-arg drop
+        for mode_name, noisy_sigma, n_eps, bar in (
+            ("goto", 0.0, 14, 0.80),
+            ("goto", 0.15, 14, 0.80),
+            ("pickup", 0.0, 20, 0.75),
+        ):
+            agent_p8 = TrainedOperatorAgent(TrainedCoreConfig(seed=331))
+            scram = NoisySensoryScrambler(sigma=noisy_sigma, seed=331) if noisy_sigma > 0 else None
+            env_p8 = OrientedPrompt8World(seed=1100, size=8)
+            late_p8 = 0
+            n_late = 5 if mode_name == "goto" else 8
+            for ep in range(n_eps):
+                agent_p8.episode_reset()
+                raw_s = env_p8.reset(mode=mode_name)
+                s = scram.scramble_state(raw_s) if scram else raw_s
+                for step in range(60):
+                    a = agent_p8.select_action(s, remaining_steps=60 - step)
+                    raw_ns, r, d = env_p8.step(a)
+                    ns = scram.scramble_state(raw_ns) if scram else raw_ns
+                    agent_p8.observe(s, a, ns, reward=r, done=d)
+                    s = ns
+                    if d:
+                        if ep >= n_eps - n_late:
+                            late_p8 += 1
+                        break
+            st_p8 = agent_p8.collect_stats()
+            self.assertGreaterEqual(
+                late_p8 / float(n_late),
+                bar,
+                f"OrientedPrompt8 ({mode_name}, sigma={noisy_sigma}) late solve {late_p8}/{n_late} < {bar}",
+            )
+            self.assertLessEqual(
+                st_p8["p50_latency_ms"],
+                8.0,
+                f"OrientedPrompt8 ({mode_name}, sigma={noisy_sigma}) P50 {st_p8['p50_latency_ms']} > 8ms",
+            )
 
 
 if __name__ == "__main__":

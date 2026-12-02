@@ -238,7 +238,10 @@ class HyperoctahedralBelief:
             self.axis_known = np.array([i < n_known for i in range(self.dim)], dtype=bool)
             self.axis_edge_len = np.array(edge_lens[: self.dim], dtype=np.float64)
             self._refresh_stop_bounds()
-            self._recompute_episodic_posterior()
+            if (self.episodes_seen == 0 or self.persistent_obs_count < 4) and len(self._ep_rewards) >= 2:
+                self._refit_initial_gauge()
+            else:
+                self._recompute_episodic_posterior()
 
     def _refresh_stop_bounds(self) -> None:
         if not self._ep_points:
@@ -307,6 +310,33 @@ class HyperoctahedralBelief:
         self.persistent_bias = float(sol[self.dim])
         self.persistent_bonus = float(sol[self.dim + 1])
 
+    def _refit_initial_gauge(self, *, sigma_r: float = 1.2) -> None:
+        if len(self._ep_rewards) < 2:
+            return
+        ts = np.stack([self.to_unit_coords(pt) for pt, _ in self._ep_rewards], axis=0)
+        rs = np.asarray([rw for _, rw in self._ep_rewards], dtype=np.float64)
+        Xa = np.concatenate([ts, np.ones((len(ts), 1), dtype=np.float64)], axis=1)
+        reg = 0.1 * np.eye(self.dim + 1, dtype=np.float64)
+        reg[-1, -1] = 1e-4
+        w_raw = np.linalg.solve(Xa.T @ Xa + reg, Xa.T @ rs)[: self.dim]
+        best_pt_t = ts[int(np.argmax(rs))]
+        perm_0 = tuple(int(i) for i in np.argsort(-np.abs(w_raw)))
+        signs_0 = tuple(
+            1 if (w_raw[perm_0[r]] > 0.15 or (abs(w_raw[perm_0[r]]) <= 0.15 and best_pt_t[perm_0[r]] >= 0.5)) else -1
+            for r in range(self.dim)
+        )
+        aligned_ep = [
+            (self.reflect_unit_coords(self.to_unit_coords(pt), perm_0, signs_0), float(rw))
+            for pt, rw in self._ep_rewards
+        ]
+        if self.episodes_seen == 0 or not self._persistent_samples:
+            self._persistent_samples = aligned_ep
+        else:
+            self._persistent_samples.append(aligned_ep[-1])
+        self.persistent_obs_count = len(self._persistent_samples)
+        self._fit_canonical_weights_from_samples(self._persistent_samples)
+        self._recompute_episodic_posterior(sigma_r=sigma_r)
+
     def observe_reward(self, z_raw: np.ndarray, reward: float, *, sigma_r: float = 1.2) -> None:
         """Update B_m posterior and refine persistent canonical weights with canonical Episode-0 gauge."""
         arr = np.asarray(z_raw, dtype=np.float64).reshape(-1)
@@ -318,39 +348,20 @@ class HyperoctahedralBelief:
 
         # Initial canonical gauge fixing: align highest-reward corner to canonical (1, ..., 1)
         # so persistent_w >= 0 and persistent_bonus attaches to the TRUE top corner!
-        # Keep calibrating while episodes_seen == 0 OR persistent_obs_count < 4 (prevents 2-sample deadlock!).
-        if (self.episodes_seen == 0 or self.persistent_obs_count < 4) and len(self._ep_rewards) >= 2:
-            ts = np.stack([self.to_unit_coords(pt) for pt, _ in self._ep_rewards], axis=0)
-            rs = np.asarray([rw for _, rw in self._ep_rewards], dtype=np.float64)
-            # Fit linear slope in raw t_u to determine canonical sign orientation
-            Xa = np.concatenate([ts, np.ones((len(ts), 1), dtype=np.float64)], axis=1)
-            reg = 0.1 * np.eye(self.dim + 1, dtype=np.float64)
-            reg[-1, -1] = 1e-4
-            w_raw = np.linalg.solve(Xa.T @ Xa + reg, Xa.T @ rs)[: self.dim]
-            # Also check the highest observed reward corner
-            best_pt_t = ts[int(np.argmax(rs))]
-            perm_0 = tuple(int(i) for i in np.argsort(-np.abs(w_raw)))
-            signs_0 = tuple(
-                1 if (w_raw[perm_0[r]] > 0.15 or (abs(w_raw[perm_0[r]]) <= 0.15 and best_pt_t[perm_0[r]] >= 0.5)) else -1
-                for r in range(self.dim)
-            )
-            aligned_ep = [
-                (self.reflect_unit_coords(self.to_unit_coords(pt), perm_0, signs_0), float(rw))
-                for pt, rw in self._ep_rewards
-            ]
-            if self.episodes_seen == 0:
-                self._persistent_samples = aligned_ep
-            else:
-                self._persistent_samples.extend(aligned_ep[-1:])
-            self.persistent_obs_count = len(self._persistent_samples)
-            self._fit_canonical_weights_from_samples(self._persistent_samples)
-            self._recompute_episodic_posterior(sigma_r=sigma_r)
+        # Keep calibrating while episodes_seen == 0 OR persistent_obs_count < 4 (prevents deadlock!).
+        if (self.episodes_seen == 0 or self.persistent_obs_count < 4):
+            if len(self._ep_rewards) == 1:
+                self.persistent_obs_count = max(self.persistent_obs_count, 1)
+                self._recompute_episodic_posterior(sigma_r=sigma_r)
+                return
+            self._refit_initial_gauge(sigma_r=sigma_r)
             return
 
         self._recompute_episodic_posterior(sigma_r=sigma_r)
-        probs = self.posterior_probs()
-        # Only refine persistent canonical weights once episodic frame & B_m orientation are confident!
-        if bool(np.all(self.axis_known)) and (self.persistent_obs_count < 4 or float(np.max(probs)) >= 0.45):
+        # Only refine persistent canonical weights once episodic frame & B_m polarity class are confident!
+        # Use `top_corner_confidence()` rather than `max(probs)` so symmetric cubes (`3! = 6` equivalent
+        # axis permutations with `max(probs) = 1/6`) still refine `persistent_bonus` cleanly!
+        if bool(np.all(self.axis_known)) and (self.persistent_obs_count < 4 or self.top_corner_confidence() >= 0.55):
             t_u = self.to_unit_coords(p)
             best_idx = int(np.argmax(self.log_post)) if self.persistent_obs_count >= 3 else 0
             perm_b, signs_b = self.elements[best_idx]
@@ -366,6 +377,19 @@ class HyperoctahedralBelief:
         lp = self.log_post - float(np.max(self.log_post))
         ex = np.exp(np.clip(lp, -40.0, 0.0))
         return ex / max(1e-12, float(np.sum(ex)))
+
+    def top_corner_confidence(self) -> float:
+        """Posterior probability mass on the MAP top-corner polarity class (invariant to axis permutations)."""
+        probs = self.posterior_probs()
+        by_top: dict[tuple[int, ...], float] = {}
+        for idx, (perm, signs) in enumerate(self.elements):
+            # Raw-axis sign of canonical (1, ..., 1) under this element
+            top_raw = [0] * self.dim
+            for r in range(self.dim):
+                top_raw[perm[r]] = signs[r]
+            key = tuple(top_raw)
+            by_top[key] = by_top.get(key, 0.0) + float(probs[idx])
+        return max(by_top.values()) if by_top else 0.0
 
     def predict_reward(self, z_raw: np.ndarray) -> tuple[float, float]:
         """Vectorized `(expected_reward, epistemic_std)` weighted over the B_m posterior."""

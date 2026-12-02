@@ -233,6 +233,7 @@ class VectorShiftGridWorld:
         reversible_door: bool = False,
         with_goal_entity: bool = False,
         randomize_color: bool = False,
+        occlude_on_overlap: bool = False,
         seed: int = 0,
     ) -> None:
         self.size = size
@@ -242,6 +243,7 @@ class VectorShiftGridWorld:
         self.reversible_door = reversible_door
         self.with_goal_entity = with_goal_entity
         self.randomize_color = randomize_color
+        self.occlude_on_overlap = occlude_on_overlap
         self._rng = random.Random(seed)
         self.reset()
 
@@ -286,14 +288,15 @@ class VectorShiftGridWorld:
 
         if self.door_pos is not None:
             self._door_eid = eid
-            entities.append(eid)
-            d_st = self.door_state_val if self.reversible_door else (1 if self.door_open else 0)
-            disc[eid] = {
-                self.ATTR_TYPE: 2,
-                self.ATTR_COLOR: self.key_color,
-                self.ATTR_STATE: d_st,
-            }
-            cont[eid] = {self.FIBER_COORD: (float(self.door_pos[0]), float(self.door_pos[1]))}
+            if not (self.occlude_on_overlap and self.agent_pos == self.door_pos):
+                entities.append(eid)
+                d_st = self.door_state_val if self.reversible_door else (1 if self.door_open else 0)
+                disc[eid] = {
+                    self.ATTR_TYPE: 2,
+                    self.ATTR_COLOR: self.key_color,
+                    self.ATTR_STATE: d_st,
+                }
+                cont[eid] = {self.FIBER_COORD: (float(self.door_pos[0]), float(self.door_pos[1]))}
             eid += 1
         else:
             self._door_eid = -1
@@ -314,9 +317,10 @@ class VectorShiftGridWorld:
 
         if self.with_goal_entity:
             self._goal_eid = eid
-            entities.append(eid)
-            disc[eid] = {self.ATTR_TYPE: 5, self.ATTR_COLOR: 2}
-            cont[eid] = {self.FIBER_COORD: (float(self.goal_pos[0]), float(self.goal_pos[1]))}
+            if not (self.occlude_on_overlap and self.agent_pos == self.goal_pos):
+                entities.append(eid)
+                disc[eid] = {self.ATTR_TYPE: 5, self.ATTR_COLOR: 2}
+                cont[eid] = {self.FIBER_COORD: (float(self.goal_pos[0]), float(self.goal_pos[1]))}
             eid += 1
         else:
             self._goal_eid = -1
@@ -800,15 +804,18 @@ class TwoStageCraftWorld:
 # ---------------------------------------------------------------------------
 
 class VectorShiftPushWorld:
-    """6x6 grid with 4 cardinal 0-arg moves where moving onto crate (eid=1) pushes BOTH agent and crate."""
+    """6x6 grid with either 4 cardinal 0-arg moves or orientation-gated turn/forward pushing."""
 
     ATTR_TYPE = 0
+    ATTR_DIR = 1
     FIBER_COORD = 0
     DELTAS = ((1, 0), (0, 1), (-1, 0), (0, -1))
 
-    def __init__(self, seed: int = 0, *, size: int = 6) -> None:
+    def __init__(self, seed: int = 0, *, size: int = 6, oriented: bool = False) -> None:
         self.rng = random.Random(seed)
         self.size = size
+        self.oriented = oriented
+        self.agent_dir = 0
         self.reset()
 
     def reset(self) -> RelState:
@@ -833,12 +840,16 @@ class VectorShiftPushWorld:
         # Agent starts on a distinct interior cell
         agent_cands = [p for p in interior if p != self.goal_pos]
         self.agent_pos = self.rng.choice(agent_cands)
+        self.agent_dir = self.rng.randrange(4) if self.oriented else 0
         self.steps = 0
         return self.to_relstate()
 
     def to_relstate(self) -> RelState:
         entities: list[int] = [0, 1]
-        disc: dict[int, dict[int, int]] = {0: {self.ATTR_TYPE: 0}, 1: {self.ATTR_TYPE: 2}}
+        agent_disc: dict[int, int] = {self.ATTR_TYPE: 0}
+        if self.oriented:
+            agent_disc[self.ATTR_DIR] = self.agent_dir
+        disc: dict[int, dict[int, int]] = {0: agent_disc, 1: {self.ATTR_TYPE: 2}}
         cont: dict[int, dict[int, tuple[float, ...]]] = {
             0: {self.FIBER_COORD: (float(self.agent_pos[0]), float(self.agent_pos[1]))},
             1: {self.FIBER_COORD: (float(self.crate_pos[0]), float(self.crate_pos[1]))},
@@ -849,7 +860,8 @@ class VectorShiftPushWorld:
             disc[eid] = {self.ATTR_TYPE: 1}
             cont[eid] = {self.FIBER_COORD: (float(wx), float(wy))}
             eid += 1
-        avail = tuple(ActionCall(a, ()) for a in range(4))
+        n_acts = 3 if self.oriented else 4
+        avail = tuple(ActionCall(a, ()) for a in range(n_acts))
         done = self.crate_pos == self.goal_pos
         return RelState(
             entities=tuple(entities),
@@ -865,8 +877,20 @@ class VectorShiftPushWorld:
 
     def step(self, action: ActionCall) -> tuple[RelState, float, bool]:
         self.steps += 1
-        if 0 <= action.act_id < 4:
+        dx, dy = 0, 0
+        do_move = False
+        if self.oriented:
+            if action.act_id == 0:
+                self.agent_dir = (self.agent_dir - 1) % 4
+            elif action.act_id == 1:
+                self.agent_dir = (self.agent_dir + 1) % 4
+            elif action.act_id == 2:
+                dx, dy = self.DELTAS[self.agent_dir]
+                do_move = True
+        elif 0 <= action.act_id < 4:
             dx, dy = self.DELTAS[action.act_id]
+            do_move = True
+        if do_move:
             nx, ny = self.agent_pos[0] + dx, self.agent_pos[1] + dy
             if (nx, ny) not in self.walls:
                 if (nx, ny) == self.crate_pos:
@@ -903,8 +927,19 @@ class RotatedCubeStopWorld:
     ACT_HARVEST = 1  # args=(stone_eid,)
     ACT_STOP = 2     # args=()
 
-    def __init__(self, seed: int = 0) -> None:
+    def __init__(
+        self,
+        seed: int = 0,
+        *,
+        continuous_episode: bool = False,
+        n_trials: int = 8,
+        force_first_neg: bool = False,
+    ) -> None:
         self.rng = random.Random(seed)
+        self.continuous_episode = continuous_episode
+        self.n_trials = n_trials
+        self.force_first_neg = force_first_neg
+        self.trial_idx = 0
         self.R: list[list[float]] = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
         self.signs: tuple[int, int, int] = (1, 1, 1)
         self.color_to_delta: dict[int, tuple[float, float, float]] = {}
@@ -942,7 +977,14 @@ class RotatedCubeStopWorld:
             v = self.rng.choice(verts)
             ax = self.rng.randrange(3)
             self.missing_edges.add((v, ax))
+        self.trial_idx = 0
         return self.reset_trial()
+
+    @property
+    def remaining_trials_in_episode(self) -> int:
+        if not self.continuous_episode:
+            return 1
+        return max(0, self.n_trials - self.trial_idx)
 
     def reset_trial(self) -> RelState:
         verts = [(x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]
@@ -951,6 +993,8 @@ class RotatedCubeStopWorld:
             1: self.rng.choice(verts),
             2: self.rng.choice(verts),
         }
+        if self.force_first_neg and self.trial_idx == 0:
+            self.stones[0] = (-self.signs[0], -self.signs[1], -self.signs[2])
         # 8 consumable modifiers covering all 6 colors
         cols = [0, 1, 2, 3, 4, 5, self.rng.randrange(6), self.rng.randrange(6)]
         self.mods: dict[int, int] = {10 + i: c for i, c in enumerate(cols)}
@@ -1019,5 +1063,223 @@ class RotatedCubeStopWorld:
                     and (self.stones[sid], ax) not in self.missing_edges
                 ):
                     self.stones[sid] = (nx, ny, nz)
-        done = self.stopped or len(self.stones) == 0 or self.steps >= 16
-        return self.to_relstate(), reward, done
+        trial_done = self.stopped or len(self.stones) == 0 or self.steps >= 16
+        if self.continuous_episode:
+            if trial_done:
+                self.trial_idx += 1
+                if self.trial_idx < self.n_trials:
+                    return self.reset_trial(), reward, False
+                return self.to_relstate(), reward, True
+            return self.to_relstate(), reward, False
+        return self.to_relstate(), reward, trial_done
+
+
+# ---------------------------------------------------------------------------
+# Dev-D2f: 8x8 Oriented Prompt World with 0-arg Drop, Cell-Indexed IDs & Twins
+# ---------------------------------------------------------------------------
+
+class OrientedPrompt8World:
+    """8x8 oriented grid testing 0-arg drop, cell-indexed entity re-indexing,
+    facing-gated 'goto' (cardinal + facing, NOT diagonal), and egocentric twins."""
+
+    ATTR_TYPE = 0
+    ATTR_COLOR = 1
+    ATTR_DIR = 2
+    FIBER_COORD = 0
+    REL_HOLDS = 0
+
+    DIRS = ((1, 0), (0, 1), (-1, 0), (0, -1))
+
+    TOK_GOTO = 500
+    TOK_PICKUP = 501
+    TOK_RED = 510
+    TOK_BLUE = 511
+    TOK_GREEN = 512
+    TOK_BOX = 520
+    TOK_KEY = 521
+    TOK_BALL = 522
+    TOK_THE = 540
+    TOK_UP = 541
+    TOK_EGO_FRONT = 550
+    TOK_EGO_BEHIND = 551
+    TOK_EGO_LEFT = 552
+    TOK_EGO_RIGHT = 553
+
+    ACT_LEFT = 0
+    ACT_RIGHT = 1
+    ACT_FWD = 2
+    ACT_PICKUP = 3
+    ACT_DROP = 4
+
+    def __init__(self, seed: int = 0, *, size: int = 8) -> None:
+        self.rng = random.Random(seed)
+        self.size = size
+        self.reset(mode="pickup")
+
+    def _cell_eid(self, x: int, y: int) -> int:
+        return 100 + x * self.size + y
+
+    def reset(self, *, mode: str = "pickup") -> RelState:
+        self.mode = mode
+        self.walls: set[tuple[int, int]] = set()
+        for i in range(self.size):
+            self.walls.add((i, 0))
+            self.walls.add((i, self.size - 1))
+            self.walls.add((0, i))
+            self.walls.add((self.size - 1, i))
+        self.agent_pos = (self.size // 2, self.size // 2)
+        self.agent_dir = self.rng.randrange(4)
+        self.holding: tuple[int, int, int] | None = None  # (eid, type, color)
+        self.steps = 0
+
+        # Place 5-6 objects in interior with cell-indexed entity IDs
+        self.grid_objs: dict[tuple[int, int], tuple[int, int, int]] = {}
+        ax, ay = self.agent_pos
+        fx, fy = self.DIRS[self.agent_dir]
+        # Right vector for (fx, fy) in screen coords (E=(1,0), S=(0,1), W=(-1,0), N=(0,-1)):
+        # dir+1 is right, dir-1 is left
+        rx, ry = self.DIRS[(self.agent_dir + 1) % 4]
+        lx, ly = self.DIRS[(self.agent_dir - 1) % 4]
+        bx, by = -fx, -fy
+
+        t_type = self.rng.choice([1, 2, 3])
+        t_col = self.rng.choice([1, 2, 3])
+        col_tok = {1: self.TOK_RED, 2: self.TOK_BLUE, 3: self.TOK_GREEN}[t_col]
+        tp_tok = {1: self.TOK_BOX, 2: self.TOK_KEY, 3: self.TOK_BALL}[t_type]
+
+        def _clamp(px: int, py: int) -> tuple[int, int]:
+            return (max(1, min(self.size - 2, px)), max(1, min(self.size - 2, py)))
+
+        if mode == "pickup":
+            # Egocentric twins: target in chosen egocentric direction, identical twin opposite!
+            dir_choices = [
+                (self.TOK_EGO_FRONT, _clamp(ax + 2 * fx, ay + 2 * fy), _clamp(ax + 2 * bx, ay + 2 * by)),
+                (self.TOK_EGO_BEHIND, _clamp(ax + 2 * bx, ay + 2 * by), _clamp(ax + 2 * fx, ay + 2 * fy)),
+                (self.TOK_EGO_LEFT, _clamp(ax + 2 * lx, ay + 2 * ly), _clamp(ax + 2 * rx, ay + 2 * ry)),
+                (self.TOK_EGO_RIGHT, _clamp(ax + 2 * rx, ay + 2 * ry), _clamp(ax + 2 * lx, ay + 2 * ly)),
+            ]
+            dtok, tpos, dpos = self.rng.choice(dir_choices)
+            self.target_eid = self._cell_eid(*tpos)
+            self.grid_objs[tpos] = (self.target_eid, t_type, t_col)
+            self.grid_objs[dpos] = (self._cell_eid(*dpos), t_type, t_col)
+            self.prompt = (self.TOK_PICKUP, self.TOK_UP, self.TOK_THE, col_tok, tp_tok, dtok)
+            self.task_verb = self.TOK_PICKUP
+        else:
+            # Unique target for facing-gated goto
+            interior = [
+                (x, y)
+                for x in range(1, self.size - 1)
+                for y in range(1, self.size - 1)
+                if abs(x - ax) + abs(y - ay) >= 2
+            ]
+            tpos = self.rng.choice(interior)
+            self.target_eid = self._cell_eid(*tpos)
+            self.grid_objs[tpos] = (self.target_eid, t_type, t_col)
+            self.prompt = (self.TOK_GOTO, self.TOK_THE, col_tok, tp_tok)
+            self.task_verb = self.TOK_GOTO
+
+        # Add 4 distractors of different (type, color)
+        used = set(self.grid_objs.keys()) | {self.agent_pos}
+        cands = [
+            (x, y)
+            for x in range(1, self.size - 1)
+            for y in range(1, self.size - 1)
+            if (x, y) not in used
+        ]
+        self.rng.shuffle(cands)
+        n_added = 0
+        for pos in cands:
+            if n_added >= 4:
+                break
+            dt = self.rng.choice([1, 2, 3])
+            dc = self.rng.choice([1, 2, 3])
+            if dt == t_type and dc == t_col:
+                dc = (dc % 3) + 1
+            self.grid_objs[pos] = (self._cell_eid(*pos), dt, dc)
+            n_added += 1
+
+        self.target_pos: tuple[int, int] | None = None
+        for pos, (eid, _dt, _dc) in self.grid_objs.items():
+            if eid == self.target_eid:
+                self.target_pos = pos
+                break
+        return self.to_relstate()
+
+    def _front_pos(self) -> tuple[int, int]:
+        dx, dy = self.DIRS[self.agent_dir]
+        return (self.agent_pos[0] + dx, self.agent_pos[1] + dy)
+
+    def _is_done(self) -> bool:
+        if self.task_verb == self.TOK_PICKUP:
+            return self.holding is not None and self.holding[0] == self.target_eid
+        return self.target_pos is not None and self._front_pos() == self.target_pos
+
+    def to_relstate(self) -> RelState:
+        entities: list[int] = [0]
+        disc: dict[int, dict[int, int]] = {0: {self.ATTR_TYPE: 0, self.ATTR_DIR: self.agent_dir}}
+        cont: dict[int, dict[int, tuple[float, ...]]] = {
+            0: {self.FIBER_COORD: (float(self.agent_pos[0]), float(self.agent_pos[1]))}
+        }
+        edges: set[tuple[int, int, int]] = set()
+
+        weid = 1
+        for wx, wy in sorted(self.walls):
+            entities.append(weid)
+            disc[weid] = {self.ATTR_TYPE: 9}
+            cont[weid] = {self.FIBER_COORD: (float(wx), float(wy))}
+            weid += 1
+
+        for pos, (eid, tp, col) in sorted(self.grid_objs.items()):
+            entities.append(eid)
+            disc[eid] = {self.ATTR_TYPE: tp, self.ATTR_COLOR: col}
+            cont[eid] = {self.FIBER_COORD: (float(pos[0]), float(pos[1]))}
+
+        if self.holding is not None:
+            heid, htp, hcol = self.holding
+            entities.append(heid)
+            disc[heid] = {self.ATTR_TYPE: htp, self.ATTR_COLOR: hcol}
+            cont[heid] = {}
+            edges.add((0, self.REL_HOLDS, heid))
+
+        avail = tuple(ActionCall(a, ()) for a in range(5))
+        return RelState(
+            entities=tuple(entities),
+            disc_attrs=disc,
+            cont_attrs=cont,
+            edges=frozenset(edges),
+            coord_fibers=(self.FIBER_COORD,),
+            focal_entities=(0,),
+            available_actions=avail,
+            goal=(),
+            prompt_tokens=self.prompt,
+            goal_satisfied=self._is_done(),
+        )
+
+    def step(self, action: ActionCall) -> tuple[RelState, float, bool]:
+        self.steps += 1
+        aid = action.act_id
+        front = self._front_pos()
+        if aid == self.ACT_LEFT:
+            self.agent_dir = (self.agent_dir - 1) % 4
+        elif aid == self.ACT_RIGHT:
+            self.agent_dir = (self.agent_dir + 1) % 4
+        elif aid == self.ACT_FWD:
+            if front not in self.walls and front not in self.grid_objs:
+                self.agent_pos = front
+        elif aid == self.ACT_PICKUP:
+            if self.holding is None and front in self.grid_objs:
+                self.holding = self.grid_objs.pop(front)
+                if self.holding[0] == self.target_eid:
+                    self.target_pos = None
+        elif aid == self.ACT_DROP:
+            if self.holding is not None and front not in self.walls and front not in self.grid_objs:
+                old_eid, htp, hcol = self.holding
+                new_eid = self._cell_eid(*front)
+                self.grid_objs[front] = (new_eid, htp, hcol)
+                if old_eid == self.target_eid:
+                    self.target_eid = new_eid
+                    self.target_pos = front
+                self.holding = None
+
+        done = self._is_done()
+        return self.to_relstate(), (1.0 if done else 0.0), done

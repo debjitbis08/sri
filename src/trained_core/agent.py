@@ -166,11 +166,12 @@ class TrainedOperatorAgent:
 
         goals = self._resolve_goals(slot)
 
-        # If a grounded prompt goal is already satisfied without `done=True`, eliminate candidate!
+        # If a grounded prompt goal is already satisfied without `done=True` (and not mid-plan), eliminate candidate!
         if (
             self._active_prompt_cand is not None
             and not state.goal
             and goals
+            and not self._cached_plan
             and self._prompt_candidate_satisfied(slot, self._active_prompt_cand)
         ):
             self.grounder.mark_target_failed(
@@ -211,13 +212,29 @@ class TrainedOperatorAgent:
                 and goals[0].kind == "cont_target"
                 and isinstance(goals[0].target, tuple)
             ):
+                has_turns = any(
+                    (not a.args)
+                    and any(
+                        m.effect_kind == "disc_overwrite" and m.target_role == "focal"
+                        for m in self.planner._active_modes_for_action(a.act_id)
+                    )
+                    for a in state.available_actions
+                )
                 nav = self.planner.plan_navigation_wavefront(
                     slot,
                     target_coord=goals[0].target,
                     adjacent_only=True,
-                    require_facing=False,
+                    require_facing=has_turns,
                     max_steps=remaining_steps,
                 )
+                if nav is None and has_turns:
+                    nav = self.planner.plan_navigation_wavefront(
+                        slot,
+                        target_coord=goals[0].target,
+                        adjacent_only=True,
+                        require_facing=False,
+                        max_steps=remaining_steps,
+                    )
                 if nav:
                     plan = nav
             else:
@@ -246,18 +263,26 @@ class TrainedOperatorAgent:
         self.compute_stats["step_latencies_ms"].append(dt_ms)
         return act
 
-    @staticmethod
-    def _prompt_candidate_satisfied(slot: SlotState, cand: GroundedPromptCandidate) -> bool:
+    def _prompt_candidate_satisfied(self, slot: SlotState, cand: GroundedPromptCandidate) -> bool:
         if cand.effect_key != "adjacent":
             return TrainedOperatorPlanner.goal_satisfied(slot, cand.goal_literals)
         if not slot.focal_entities or not slot.coord_fibers:
             return False
+        focal = slot.focal_entities[0]
         cf = slot.coord_fibers[0]
-        fp = slot.z_mean.get(slot.focal_entities[0], {}).get(cf)
+        fp = slot.z_mean.get(focal, {}).get(cf)
         tp = slot.z_mean.get(cand.target_entity, {}).get(cf)
         if fp is None or tp is None:
             return False
-        return abs(float(np.linalg.norm(fp - tp)) - 1.0) <= 0.45
+        # Strict cardinal adjacency (rejects diagonal distance sqrt(2) ~= 1.414!)
+        if abs(float(np.linalg.norm(fp - tp)) - 1.0) > 0.25:
+            return False
+        # When facing orientation is known, also require facing the target entity!
+        fd = self.substrate._infer_focal_facing_delta(slot, focal, cf)
+        if fd is not None and len(fd) >= len(fp):
+            if float(np.linalg.norm((fp + fd[: len(fp)]) - tp)) > 0.40:
+                return False
+        return True
 
     def _current_antipodal_delta_pairs(self) -> list[tuple[np.ndarray, np.ndarray]]:
         pairs: list[tuple[np.ndarray, np.ndarray]] = []
@@ -316,7 +341,7 @@ class TrainedOperatorAgent:
             hb = self._ensure_hyper_belief(prev_slot)
             if hb is not None:
                 ca = self.substrate.act_to_canon.get(action.act_id)
-                if ca in self.substrate.reward_canon_acts and action.args and abs(reward) > 1e-9:
+                if ca in self.substrate.reward_canon_acts and action.args and (abs(reward) > 1e-9 or signals.w_change > 0.5 or signals.trial_reset):
                     oid = action.args[0]
                     cd = prev_slot.z_mean.get(oid, {})
                     if cd:
@@ -351,15 +376,18 @@ class TrainedOperatorAgent:
                 self._ep_noop_tabu.add((self.explorer._local_state_sig(prev_slot), action))
             else:
                 self._ep_noop_tabu.clear()
-            if signals.s_surprise > 0.5:
+            if signals.s_surprise > 0.5 or signals.trial_reset:
                 self._cached_plan.clear()
-                self._surprises_since_consolidate += 1
+                if signals.s_surprise > 0.5:
+                    self._surprises_since_consolidate += 1
+            if signals.trial_reset:
+                self.explorer._active_experiment.clear()
 
             if done:
                 self.grounder.observe_terminal(prev_slot, next_slot, reward=reward, done=done)
                 self._cached_plan.clear()
         else:
-            if done:
+            if done or signals.trial_reset:
                 self._cached_plan.clear()
 
         self.compute_stats["online_update_time_s"] += time.perf_counter() - t0

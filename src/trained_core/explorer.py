@@ -52,6 +52,9 @@ class TwoPartEpistemicExplorer:
         self._probed_entity_cells: dict[
             tuple[int, tuple[tuple[int, int], ...], tuple[tuple[int, int], ...] | None], int
         ] = {}
+        self._probed_push_dirs: dict[
+            tuple[int, tuple[tuple[int, int], ...], tuple[int, ...]], int
+        ] = {}
         self._act_neg_reward: dict[int, tuple[float, int]] = {}
         self._active_experiment: deque[ActionCall] = deque()
         # Episodic probed modifier signatures: (canon_act, modifier_disc_sig)
@@ -69,6 +72,7 @@ class TwoPartEpistemicExplorer:
         self._ep_action_counts.clear()
         self._ep_noop_actions.clear()
         self._active_experiment.clear()
+        self._probed_push_dirs.clear()
         self._ep_mod_probed.clear()
         self._ep_mod_attempts.clear()
         self._ep_mod_failed_vecs.clear()
@@ -147,17 +151,9 @@ class TwoPartEpistemicExplorer:
         hyper_belief: HyperoctahedralBelief | None,
     ) -> ActionCall | None:
         """Select an unprobed episodic modifier action (learned affordances, NO `< 4` cap!)."""
+        if not self.substrate.reward_canon_acts:
+            return None
         avail = slot.raw_state.available_actions
-        # Cold-start: if any distinct action ID has NEVER been tried globally, try it once to learn its affordance!
-        unseen_act_ids: list[ActionCall] = []
-        seen_ca: set[int] = set()
-        for act in avail:
-            ca = self.substrate.canon_act(act.act_id)
-            if ca not in seen_ca and self._global_act_counts.get(ca, 0) == 0:
-                seen_ca.add(ca)
-                unseen_act_ids.append(act)
-        if unseen_act_ids and not self.substrate.reward_canon_acts:
-            return unseen_act_ids[0]
 
         # Find all available transform/modifier actions (not stop, not harvest, having modifier arg)
         unprobed: list[ActionCall] = []
@@ -235,7 +231,7 @@ class TwoPartEpistemicExplorer:
 
         # 4. 0-step Cold-Start Fallback: batched Views3 view-disagreement + novelty within probe risk budget
         self.stats["cold_start_fallbacks"] += 1
-        return self._select_cold_start_action(slot)
+        return self._select_cold_start_action(slot, hyper_belief=hyper_belief)
 
     def _build_two_part_experiment(
         self,
@@ -248,6 +244,72 @@ class TwoPartEpistemicExplorer:
         interesting_ents = self.planner._non_background_entities(slot, exclude={focal})
         if not interesting_ents:
             return None
+
+        # Fast single-pass reachability flood-fill on coordinate grids (~0.03 ms) to skip
+        # unreachable entities in sealed rooms without running redundant 512-node wavefronts!
+        reachable_coords: set[tuple[int, ...]] | None = None
+        if slot.coord_fibers:
+            cf0 = slot.coord_fibers[0]
+            fraw0 = slot.z_mean.get(focal, {}).get(cf0)
+            if fraw0 is not None:
+                dim0 = len(fraw0)
+                kin0 = self.planner._compile_grid_kinematics(slot, focal, cf0, dim0)
+                if kin0 is not None and kin0["dir_move_map"]:
+                    s_pos0 = tuple(int(round(float(x))) for x in fraw0)
+                    s_dir0 = kin0["start_dir"]
+                    occ0 = kin0["occ_ent_at"]
+                    d_turn0 = kin0["dir_turn_map"]
+                    d_move0 = kin0["dir_move_map"]
+                    d_msl0 = kin0["dir_move_slot"]
+                    pass0 = kin0["passable_by_slot_sig"]
+                    m_acts0 = kin0["move_actions"]
+                    all_c0 = [s_pos0] + list(occ0.keys())
+                    min_c0 = [min(p[k] for p in all_c0) - 2 for k in range(dim0)]
+                    max_c0 = [max(p[k] for p in all_c0) + 2 for k in range(dim0)]
+                    vis0: set[tuple[tuple[int, ...], int]] = {(s_pos0, s_dir0)}
+                    q0: deque[tuple[tuple[int, ...], int, int]] = deque([(s_pos0, s_dir0, 0)])
+                    lim0 = min(16, max(1, remaining_steps - 1))
+                    while q0 and len(vis0) < 384:
+                        cp0, cd0, dp0 = q0.popleft()
+                        if dp0 >= lim0:
+                            continue
+                        for (dv, _ta), nd in d_turn0.items():
+                            if dv == cd0 and nd != cd0 and (cp0, nd) not in vis0:
+                                vis0.add((cp0, nd))
+                                q0.append((cp0, nd, dp0 + 1))
+                        for ma in m_acts0:
+                            st0 = d_move0.get((cd0, ma))
+                            msl0 = d_msl0.get((cd0, ma))
+                            if st0 is None or msl0 is None:
+                                continue
+                            np0 = tuple(a + b for a, b in zip(cp0, st0))
+                            if (np0, cd0) in vis0:
+                                continue
+                            if any(np0[k] < min_c0[k] or np0[k] > max_c0[k] for k in range(dim0)):
+                                continue
+                            oe0 = occ0.get(np0)
+                            if oe0 is not None:
+                                sg0 = self.substrate.entity_disc_sig(slot, oe0)
+                                if not pass0.get((cd0, msl0.slot_id, sg0), False):
+                                    continue
+                            vis0.add((np0, cd0))
+                            q0.append((np0, cd0, dp0 + 1))
+                    reachable_coords = {p for p, _d in vis0}
+                    filtered_ents: list[int] = []
+                    for ent_i in interesting_ents:
+                        ep_i = slot.z_mean.get(ent_i, {}).get(cf0)
+                        if ep_i is None or len(ep_i) != dim0:
+                            continue
+                        ec_i = tuple(int(round(float(x))) for x in ep_i)
+                        if any(
+                            ec_i[:ax] + (ec_i[ax] + sgn,) + ec_i[ax + 1 :] in reachable_coords
+                            for ax in range(dim0)
+                            for sgn in (-1, 1)
+                        ):
+                            filtered_ents.append(ent_i)
+                    interesting_ents = filtered_ents
+                    if not interesting_ents:
+                        return None
 
         held_now = self.planner._held_entities(slot, focal)
         cur_held_ent = held_now[0] if held_now else None
@@ -271,18 +333,21 @@ class TwoPartEpistemicExplorer:
                 return True
             if all(m.effect_kind == "translation" and m.target_role == "focal" for m in modes):
                 # Keep move actions eligible for probing an entity whose signature has NEVER been
-                # tested with movement OR has already shown mutability (discovers ALL 4 push directions
-                # even after one wall-blocked push adds the entity sig to blocked_move_sigs!)
+                # tested with movement OR has already shown mutability — across ALL directional modes
+                # (so oriented `forward` with 4 directional modes discovers all 4 push directions!).
+                n_single = sum(1 for m in modes if len(m.translation_roles) <= 1)
+                min_pos_push = 2 if n_single >= 2 else 1
+                n_multi_conf = sum(1 for m in modes if len(m.translation_roles) >= 2 and m.n_pos >= min_pos_push)
                 if (
                     (
                         target_ent_sig not in self.substrate.blocked_move_sigs
                         or target_ent_sig in self.substrate.mutated_entity_sigs
                     )
                     and target_ent_sig not in self.substrate.passable_move_sigs
-                    and not any(len(m.translation_roles) >= 2 for m in modes)
+                    and n_multi_conf < max(1, n_single)
                 ):
                     return False
-                if slot.coord_fibers and len(modes) < 4:
+                if slot.coord_fibers and n_single < 4:
                     return False
                 return True
             return False
@@ -300,13 +365,25 @@ class TwoPartEpistemicExplorer:
                     max_steps=max_st,
                 )
                 if p is None and req_facing:
-                    p = self.planner.plan_navigation_wavefront(
-                        cur_slot,
-                        target_coord=tuple(float(x) for x in ep),
-                        adjacent_only=True,
-                        require_facing=False,
-                        max_steps=max_st,
-                    )
+                    # Only fall back to require_facing=False when a cardinal neighbor IS reachable
+                    # (avoids wasted wavefronts on sealed rooms while still reaching doors whose
+                    # facing step direction has not been learned yet!)
+                    can_reach_adj = True
+                    if cur_slot is slot and reachable_coords is not None:
+                        ec_ep = tuple(int(round(float(x))) for x in ep)
+                        can_reach_adj = any(
+                            ec_ep[:ax] + (ec_ep[ax] + sgn,) + ec_ep[ax + 1 :] in reachable_coords
+                            for ax in range(len(ec_ep))
+                            for sgn in (-1, 1)
+                        )
+                    if can_reach_adj:
+                        p = self.planner.plan_navigation_wavefront(
+                            cur_slot,
+                            target_coord=tuple(float(x) for x in ep),
+                            adjacent_only=True,
+                            require_facing=False,
+                            max_steps=max_st,
+                        )
                 return p
             enode = self.planner._focal_graph_node(cur_slot, ent)
             if enode is None:
@@ -344,10 +421,31 @@ class TwoPartEpistemicExplorer:
                 ca = self.substrate.canon_act(act.act_id)
                 cell_key = (ca, esig, cur_held_sig)
                 p_cnt = self._probed_entity_cells.get(cell_key, 0)
-                if p_cnt >= 2:
-                    continue
                 modes = self.planner._active_modes_for_action(act.act_id)
-                unseen_bonus = 2.5 if not modes else 0.0
+                n_trans_single = sum(
+                    1 for m in modes if m.effect_kind == "translation" and len(m.translation_roles) <= 1
+                )
+                n_trans_multi = sum(
+                    1 for m in modes if m.effect_kind == "translation" and len(m.translation_roles) >= 2
+                )
+                n_trans_multi_conf = sum(
+                    1 for m in modes if m.effect_kind == "translation" and len(m.translation_roles) >= 2 and m.n_pos >= 2
+                )
+                has_untested_push_dir = (
+                    bool(slot.coord_fibers)
+                    and not act.args
+                    and n_trans_single >= 2
+                    and n_trans_multi >= 1
+                    and n_trans_multi_conf < n_trans_single
+                    and (
+                        esig not in self.substrate.blocked_move_sigs
+                        or esig in self.substrate.mutated_entity_sigs
+                    )
+                    and esig not in self.substrate.passable_move_sigs
+                )
+                if not has_untested_push_dir and p_cnt >= 2:
+                    continue
+                unseen_bonus = 2.5 if not modes else (1.5 if has_untested_push_dir else 0.0)
                 c_idx = len(raw_cands)
                 sids = [m.slot_id for m in modes]
                 raw_cands.append((ent, act, p_cnt, unseen_bonus, sids))
@@ -416,40 +514,66 @@ class TwoPartEpistemicExplorer:
         cand_cells.sort(key=lambda t: (-t[0], self.substrate.canon_act(t[2].act_id)))
         for _sc, ent, probe_act in cand_cells[:8]:
             prep: list[ActionCall] | None = None
-            # If probe_act is a single-direction cardinal translation on a grid, navigate directly
-            # to the exact push-from cell `(ep - pred_d)` so every push direction is probed cleanly!
-            is_cardinal_move_probe = False
+            # If probe_act is a 0-arg translation action (either 1-mode cardinal OR multi-mode oriented `forward`),
+            # navigate directly to `(ep - step_i, req_dir)` for an untested push direction with clear behind cell!
+            is_move_probe = False
             if slot.coord_fibers and not probe_act.args:
                 p_modes = self.planner._active_modes_for_action(probe_act.act_id)
-                if len(p_modes) == 1 and p_modes[0].effect_kind == "translation":
+                if p_modes and all(m.effect_kind == "translation" and m.target_role == "focal" for m in p_modes):
                     cf = slot.coord_fibers[0]
                     ep = slot.z_mean.get(ent, {}).get(cf)
                     if ep is not None:
-                        z_uf0 = self.substrate.encode_entity_features(slot, focal)
-                        pred_d = np.round(self.substrate.decode_mode_delta(p_modes[0].slot_id, z_uf0)[: len(ep)])
-                        if float(np.linalg.norm(pred_d)) > 0.5:
-                            is_cardinal_move_probe = True
-                            from_i = tuple(int(round(float(a - b))) for a, b in zip(np.round(ep), pred_d))
-                            # Skip full wavefront if `from_i` is already occupied by a known-blocked entity (e.g. wall)
-                            blocked_from = False
-                            for oe in slot.entities:
-                                if oe == focal or oe == ent:
+                        dim = len(ep)
+                        ep_i = tuple(int(round(float(x))) for x in ep)
+                        kin = self.planner._compile_grid_kinematics(slot, focal, cf, dim)
+                        if kin is not None:
+                            is_move_probe = True
+                            occ_ent_at = kin["occ_ent_at"]
+                            # Already-discovered & confirmed push directions for this action
+                            n_sing_mp = sum(1 for pm in p_modes if len(pm.translation_roles) <= 1)
+                            min_pos_mp = 2 if n_sing_mp >= 2 else 1
+                            known_push_steps: set[tuple[int, ...]] = set()
+                            for pm in p_modes:
+                                if len(pm.translation_roles) >= 2 and pm.n_pos >= min_pos_mp:
+                                    ps = tuple(int(round(float(x))) for x in pm.theta_mean[:dim])
+                                    if any(x != 0 for x in ps):
+                                        known_push_steps.add(ps)
+                            # Candidate (req_dir, step_i) for this move action from compiled kinematics,
+                            # prioritizing directions never probed yet on this entity signature!
+                            esig_mp = self._canonical_entity_disc_sig(slot, ent)
+                            ca_mp = self.substrate.canon_act(probe_act.act_id)
+                            dir_steps: list[tuple[int, int, tuple[int, ...]]] = []
+                            for (dv, ma), st_i in kin["dir_move_map"].items():
+                                if ma == probe_act and st_i not in known_push_steps:
+                                    pc_d = self._probed_push_dirs.get((ca_mp, esig_mp, st_i), 0)
+                                    if pc_d < 2:
+                                        dir_steps.append((pc_d, dv, st_i))
+                            dir_steps.sort(key=lambda t: (t[0], t[2]))
+                            chosen_step_i: tuple[int, ...] | None = None
+                            for _pcd, req_dir, step_i in dir_steps:
+                                from_i = tuple(a - b for a, b in zip(ep_i, step_i))
+                                behind_i = tuple(a + b for a, b in zip(ep_i, step_i))
+                                occ_from = occ_ent_at.get(from_i)
+                                if occ_from is not None and self.substrate.entity_disc_sig(slot, occ_from) in self.substrate.blocked_move_sigs:
                                     continue
-                                oep = slot.z_mean.get(oe, {}).get(cf)
-                                if oep is not None and tuple(int(round(float(x))) for x in oep) == from_i:
-                                    if self.substrate.entity_disc_sig(slot, oe) in self.substrate.blocked_move_sigs:
-                                        blocked_from = True
-                                        break
-                            if not blocked_from:
-                                from_coord = tuple(float(x) for x in from_i)
+                                occ_behind = occ_ent_at.get(behind_i)
+                                if occ_behind is not None and self.substrate.entity_disc_sig(slot, occ_behind) in self.substrate.blocked_move_sigs:
+                                    continue
                                 prep = self.planner.plan_navigation_wavefront(
                                     slot,
-                                    target_coord=from_coord,
+                                    target_coord=tuple(float(x) for x in from_i),
                                     adjacent_only=False,
                                     require_facing=False,
+                                    target_dir=req_dir if kin["orient_attr"] is not None else None,
                                     max_steps=min(16, remaining_steps - 1),
                                 )
-            if not is_cardinal_move_probe:
+                                if prep is not None:
+                                    chosen_step_i = step_i
+                                    break
+                            if chosen_step_i is not None:
+                                dk_mp = (ca_mp, esig_mp, chosen_step_i)
+                                self._probed_push_dirs[dk_mp] = self._probed_push_dirs.get(dk_mp, 0) + 1
+            if not is_move_probe:
                 if ent not in nav_a_cache:
                     nav_a_cache[ent] = nav_to(slot, ent, min(16, remaining_steps - 1), req_facing=True)
                 prep = nav_a_cache[ent]
@@ -463,7 +587,7 @@ class TwoPartEpistemicExplorer:
                     if not conf:
                         self.stats["provisional_capacity_challenges"] += 1
                         break
-            return prep + (append_probe_with_orient_sweep(probe_act) if not is_cardinal_move_probe else [probe_act])
+            return prep + (append_probe_with_orient_sweep(probe_act) if not is_move_probe else [probe_act])
 
         # --- Stage B: 2-stage Acquire-Tool + Carry + Probe ---
         pickup_acts: list[ActionCall] = []
@@ -489,15 +613,44 @@ class TwoPartEpistemicExplorer:
         drop_pref: list[ActionCall] = []
         base_slot = slot
         if cur_held_ent is not None and drop_acts:
-            d_act = drop_acts[0]
-            st_d = sim_prefix(slot, [d_act])
-            if st_d is not None:
-                drop_pref = [d_act]
-                base_slot = st_d
+            for d_act in drop_acts:
+                st_d = sim_prefix(slot, [d_act])
+                if st_d is not None and len(self.planner._held_entities(st_d, focal)) < len(held_now):
+                    drop_pref = [d_act]
+                    base_slot = st_d
+                    break
 
-        for tool_ent in interesting_ents[:6]:
+        for tool_ent in interesting_ents[:5]:
             tool_sig = self._canonical_entity_disc_sig(base_slot, tool_ent)
             if tool_sig == cur_held_sig:
+                continue
+            # Pre-check if ANY target entity still has an unprobed cell with `tool_sig` BEFORE
+            # paying for wavefront navigation + pickup simulation!
+            target_probe_pairs: list[tuple[int, tuple[tuple[int, int], ...], ActionCall]] = []
+            for tgt_ent in interesting_ents[:5]:
+                if tgt_ent == tool_ent:
+                    continue
+                tgt_sig = self._canonical_entity_disc_sig(base_slot, tgt_ent)
+                for p_act in avail:
+                    if (
+                        (not p_act.args or p_act.args[0] == tgt_ent)
+                        and not is_pure_nav_action(p_act, tgt_sig)
+                        and self._estimated_probe_risk(p_act.act_id) <= self.probe_risk_budget
+                        and (
+                            self._probed_entity_cells.get((self.substrate.canon_act(p_act.act_id), tgt_sig, tool_sig), 0) < 1
+                            or (
+                                tgt_ent not in self.substrate.ep_mutated_entities
+                                and self._probed_entity_cells.get((self.substrate.canon_act(p_act.act_id), tgt_sig, tool_sig), 0) < 4
+                                and any(
+                                    m.effect_kind == "disc_overwrite" and m.target_role != "focal"
+                                    for m in self.planner._active_modes_for_action(p_act.act_id)
+                                )
+                            )
+                        )
+                    ):
+                        target_probe_pairs.append((tgt_ent, tgt_sig, p_act))
+                        break
+            if not target_probe_pairs:
                 continue
             # Hoist nav_tool + pickup simulation ONCE per tool_ent (avoids O(T*G*A) redundant wavefronts!)
             nav_tool = nav_to(base_slot, tool_ent, min(10, remaining_steps // 2), req_facing=True)
@@ -524,38 +677,51 @@ class TwoPartEpistemicExplorer:
             if rem < 1:
                 continue
 
-            for tgt_ent in interesting_ents[:6]:
-                if tgt_ent == tool_ent:
-                    continue
-                tgt_sig = self._canonical_entity_disc_sig(base_slot, tgt_ent)
-                cand_probes = [
-                    p_act
-                    for p_act in avail
-                    if (not p_act.args or p_act.args[0] == tgt_ent)
-                    and not is_pure_nav_action(p_act, tgt_sig)
-                    and self._estimated_probe_risk(p_act.act_id) <= self.probe_risk_budget
-                    and self._probed_entity_cells.get((self.substrate.canon_act(p_act.act_id), tgt_sig, tool_sig), 0) < 1
-                ]
-                if not cand_probes:
-                    continue
+            for tgt_ent, tgt_sig, p_act in target_probe_pairs:
                 nav_tgt = nav_to(st_hold, tgt_ent, rem, req_facing=True)
                 if nav_tgt is None:
                     continue
-                p_act = cand_probes[0]
                 ck2 = (self.substrate.canon_act(p_act.act_id), tgt_sig, tool_sig)
                 self._probed_entity_cells[ck2] = self._probed_entity_cells.get(ck2, 0) + 1
                 return drop_pref + nav_tool + [pick_a] + nav_tgt + append_probe_with_orient_sweep(p_act)
 
         return None
 
-    def _select_cold_start_action(self, slot: SlotState) -> ActionCall:
+    def _select_cold_start_action(
+        self,
+        slot: SlotState,
+        *,
+        hyper_belief: HyperoctahedralBelief | None = None,
+    ) -> ActionCall:
         """0-step fallback: batched `DynamicViews3Core` view-disagreement + novelty within B_probe.
         Executes identically on trained AND `untrained_random_weights_core`!
         """
         avail = slot.raw_state.available_actions
         sh = self._local_state_sig(slot)
+        is_max_rew = hyper_belief is not None or any(
+            g.kind == "maximize_reward" for g in slot.raw_state.goal
+        )
 
-        # Filter by risk budget and collect batched Views3 queries for ALL legal actions!
+        # Deduplicate large combinatorial 2-arg action spaces (e.g. stone x potion pairs) by
+        # (canon_act, modifier_sig, arity) while keeping all 0/1-arg actions intact!
+        cand_indices: list[int] = []
+        if len(avail) > 12:
+            seen_keys: set[tuple[int, tuple[tuple[int, int], ...] | None, int]] = set()
+            for idx, act in enumerate(avail):
+                if len(act.args) < 2:
+                    cand_indices.append(idx)
+                    continue
+                ca = self.substrate.canon_act(act.act_id)
+                msig = self._canonical_entity_disc_sig(slot, act.args[1])
+                key = (ca, msig, len(act.args))
+                if key not in seen_keys:
+                    seen_keys.add(key)
+                    cand_indices.append(idx)
+        else:
+            cand_indices = list(range(len(avail)))
+
+        # Filter by risk budget (exempt maximize_reward harvest actions so negative initial samples
+        # never deadlock HyperoctahedralBelief!) and collect batched Views3 queries!
         elig_indices: list[int] = []
         q_act_pos: list[int] = []
         q_sids: list[int] = []
@@ -564,13 +730,24 @@ class TwoPartEpistemicExplorer:
         q_zh: list[np.ndarray] = []
         q_zc: list[np.ndarray] = []
 
-        for idx, act in enumerate(avail):
-            if self._estimated_probe_risk(act.act_id) > self.probe_risk_budget:
+        for idx in cand_indices:
+            act = avail[idx]
+            if (not is_max_rew) and self._estimated_probe_risk(act.act_id) > self.probe_risk_budget:
                 self.stats["risk_budget_rejections"] += 1
                 continue
             pos = len(elig_indices)
             elig_indices.append(idx)
             modes = self.planner._active_modes_for_action(act.act_id)
+            msig = (
+                self._canonical_entity_disc_sig(slot, act.args[1])
+                if len(act.args) >= 2
+                else None
+            )
+            if modes and msig is not None:
+                matched_modes = [
+                    m for m in modes if m.token_sig is None or m.token_sig == msig
+                ]
+                modes = matched_modes if matched_modes else modes[:1]
             z_u, z_v, z_h, z_ctx = self.substrate.encode_action_context(slot, act)
             if not modes:
                 # Always run Views3 over base slot even on step 0 / frozen random weights!
@@ -609,6 +786,11 @@ class TwoPartEpistemicExplorer:
             if val > epist_by_pos[pos]:
                 epist_by_pos[pos] = val
 
+        need_rew_cal = (
+            hyper_belief is not None
+            and bool(self.substrate.reward_canon_acts)
+            and (hyper_belief.persistent_obs_count < 4 or len(hyper_belief._ep_rewards) < 2)
+        )
         scored: list[tuple[float, int, ActionCall]] = []
         for pos, idx in enumerate(elig_indices):
             act = avail[idx]
@@ -619,8 +801,22 @@ class TwoPartEpistemicExplorer:
             unseen_b = 0.6 if not modes else 0.0
             noop_pen = -2.5 if (sh, act) in self._ep_noop_actions else 0.0
             novelty = 2.0 / math.sqrt(1.0 + local_cnt) + 0.8 / math.sqrt(1.0 + glob_cnt)
+            cal_bonus = 0.0
+            if need_rew_cal:
+                if ca in self.substrate.reward_canon_acts and act.args:
+                    cal_bonus = 3.0
+                    cd = slot.z_mean.get(act.args[0], {})
+                    if cd and hyper_belief is not None and hyper_belief._ep_rewards:
+                        v_cand = max(cd.values(), key=len)[: hyper_belief.dim]
+                        min_d = min(
+                            float(np.linalg.norm(v_cand - pt[: len(v_cand)]))
+                            for pt, _ in hyper_belief._ep_rewards
+                        )
+                        cal_bonus += min(2.0, min_d)
+                elif ca in self.substrate.stop_canon_acts:
+                    cal_bonus = -3.0
             jitter = self._rng.uniform(0.0, 0.05)
-            scored.append((novelty + unseen_b + noop_pen + epist_by_pos[pos] + jitter, idx, act))
+            scored.append((novelty + unseen_b + noop_pen + cal_bonus + epist_by_pos[pos] + jitter, idx, act))
 
         scored.sort(key=lambda t: (-t[0], t[1]))
         return scored[0][2]

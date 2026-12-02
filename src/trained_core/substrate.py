@@ -157,6 +157,7 @@ class ThreeSignalOutput:
     s_surprise: float
     changed_entities: tuple[int, ...]
     observed_delta: dict[str, Any]
+    trial_reset: bool = False
 
 
 class PerceptualThreeSignalFilter:
@@ -451,10 +452,11 @@ class PerceptualThreeSignalFilter:
             o_multi = len(obs_cont) >= 2
             if p_multi != o_multi:
                 ll -= 4.0
-            p_cons = pred.get("consumes_arg", False)
-            obs_cons = any(k == "alive_del" for k, _ in obs_struct)
-            if p_cons != obs_cons:
-                ll -= 3.0
+            if not pred.get("is_spatial_coord", False):
+                p_cons = pred.get("consumes_arg", False)
+                obs_cons = any(k == "alive_del" for k, _ in obs_struct)
+                if p_cons != obs_cons:
+                    ll -= 3.0
             return max(-12.0, ll)
 
         if p_kind == "disc_overwrite":
@@ -997,18 +999,19 @@ class OperatorSubstrate:
         Zc = np.asarray(Z_ctx, dtype=np.float32)
         zc_proj = (1.8 * Zc) @ hd["W_c"] + hd["b_c"]  # (N, D)
 
-        eu_list = self._embed_batch_views_np(Zu, views_np)
-        ev_list = self._embed_batch_views_np(Zv, views_np)
-        eh_list = self._embed_batch_views_np(Zh, views_np)
+        # Fuse (Zu, Zv, Zh) into a single 3N batched projection per view (3x fewer numpy dispatches!)
+        Z_all = np.concatenate([Zu, Zv, Zh], axis=0)
+        e_all_list = self._embed_batch_views_np(Z_all, views_np)
 
         view_logits = np.empty((3, n), dtype=np.float32)
         view_probs = np.empty((3, n), dtype=np.float32)
         phi_acc = np.zeros((n, 2 * self.config.h), dtype=np.float32) if need_lcb else None
 
         for vi, vd in enumerate(views_np):
-            eu = eu_list[vi]  # (N, D)
-            ev = ev_list[vi]
-            eh = eh_list[vi]
+            e_cat = e_all_list[vi]
+            eu = e_cat[:n]  # (N, D)
+            ev = e_cat[n : 2 * n]
+            eh = e_cat[2 * n :]
             eg = _l2_norm_np(ev @ hd["W_v"] + hd["b_v"] + (1.5 * eh) @ hd["W_h"] + hd["b_h"] + zc_proj)  # (N, D)
             M_sel = vd["M_T"][sids]  # (N, K, D, D)
             b_sel = vd["b"][sids]    # (N, K)
@@ -1829,41 +1832,85 @@ class OperatorSubstrate:
         consumes_arg = bool(alive_del_roles)
 
         # 1. Continuous translation(s) — capture ALL moving entities (including co-pushed adj_front!)
+        # Under observation noise on coord_fibers, ignore sub-grid jitter (< 0.60) so noisy noops
+        # never spawn phantom translation slots on non-move actions!
         relevant_cont = [
             item for item in obs_cont
-            if item[0] == focal or (action.args and item[0] in action.args)
+            if (item[0] == focal or (action.args and item[0] in action.args))
+            and not (
+                prev_slot.coord_fibers
+                and item[1] in prev_slot.coord_fibers
+                and self.filter.sigma_obs_sq.get(item[1], 0.0) > 1e-4
+                and float(np.linalg.norm(item[2])) < 0.60
+            )
         ]
         if relevant_cont and not (obs_disc and any(e == focal for e, _a, _o, _n in obs_disc)):
             primary = max(relevant_cont, key=lambda it: float(np.linalg.norm(it[2])))
             e_prim, fid, delta, _ = primary
             prim_role = "focal" if e_prim == focal else ("arg0" if (arg0 is not None and e_prim == arg0) else "focal")
 
-            # Detect any co-moving non-focal entity on the same fiber (e.g. pushed box!)
+            # For 0-arg focal spatial translations on coord_fibers, an entity vanishing at the
+            # destination cell (e.g. open door or goal tile occluded under the agent) is cell
+            # occlusion, NOT argument consumption!
+            is_zero_arg_spatial_move = (
+                e_prim == focal
+                and not action.args
+                and bool(prev_slot.coord_fibers)
+                and fid in prev_slot.coord_fibers
+            )
+            trans_alive_del_roles = () if is_zero_arg_spatial_move else alive_del_roles
+            trans_consumes_arg = False if is_zero_arg_spatial_move else consumes_arg
+
+            # Detect any co-moving non-focal entity on the same fiber (e.g. pushed box!).
+            # On coord_fibers, require BOTH spatial front-alignment AND consistent displacement
+            # so Gaussian noise on distant walls never spawns phantom `trans_multi` slots!
             trans_roles: list[tuple[str, int]] = [(prim_role, fid)]
             seen_moved = {e_prim}
+            r_sq_f = self.filter.sigma_obs_sq.get(fid, 0.0)
+            push_disp_tol = max(0.45, 2.5 * math.sqrt(max(0.0, 2.0 * r_sq_f)))
+            f_prev_c = (
+                prev_slot.z_mean.get(focal, {}).get(fid)
+                if (e_prim == focal and prev_slot.coord_fibers and fid in prev_slot.coord_fibers)
+                else None
+            )
+            dest_p = (f_prev_c + delta) if f_prev_c is not None else None
+            d_norm_sq = float(np.dot(delta, delta))
             for e_other, fid_o, d_o, _ in obs_cont:
-                if e_other != e_prim and fid_o == fid and float(np.linalg.norm(d_o)) > 0.25:
-                    trans_roles.append((role_of(e_other), fid_o))
-                    seen_moved.add(e_other)
+                if e_other == e_prim or fid_o != fid or float(np.linalg.norm(d_o)) <= 0.25:
+                    continue
+                if dest_p is not None:
+                    p0_o = prev_slot.z_mean.get(e_other, {}).get(fid)
+                    if p0_o is None or len(p0_o) != len(dest_p):
+                        continue
+                    if float(np.linalg.norm(p0_o - dest_p)) > 0.65:
+                        continue
+                    if float(np.linalg.norm(d_o - delta)) > push_disp_tol:
+                        continue
+                    if d_norm_sq > 1e-6 and float(np.dot(d_o, delta)) < 0.45 * d_norm_sq:
+                        continue
+                trans_roles.append((role_of(e_other), fid_o))
+                seen_moved.add(e_other)
             # Noisy co-motion check: if focal moved onto an entity's cell and that entity displaced in the same direction
-            if e_prim == focal and prev_slot.coord_fibers and fid in prev_slot.coord_fibers and focal in prev_slot.z_mean:
-                f_prev = prev_slot.z_mean[focal].get(fid)
-                if f_prev is not None:
-                    dest_p = f_prev + delta
-                    for e_o in prev_slot.entities:
-                        if e_o in seen_moved or e_o not in next_slot.z_mean:
-                            continue
-                        p0 = prev_slot.z_mean.get(e_o, {}).get(fid)
-                        p1 = next_slot.z_mean.get(e_o, {}).get(fid)
-                        if p0 is not None and p1 is not None and len(p0) == len(dest_p):
-                            if float(np.linalg.norm(p0 - dest_p)) <= 0.55 and float(np.dot(p1 - p0, delta)) >= 0.45 * float(np.dot(delta, delta)):
-                                trans_roles.append((role_of(e_o), fid))
-                                seen_moved.add(e_o)
+            if dest_p is not None and d_norm_sq > 1e-6:
+                for e_o in prev_slot.entities:
+                    if e_o in seen_moved or e_o not in next_slot.z_mean:
+                        continue
+                    p0 = prev_slot.z_mean.get(e_o, {}).get(fid)
+                    p1 = next_slot.z_mean.get(e_o, {}).get(fid)
+                    if p0 is not None and p1 is not None and len(p0) == len(dest_p):
+                        d_eo = p1 - p0
+                        if (
+                            float(np.linalg.norm(p0 - dest_p)) <= 0.60
+                            and float(np.linalg.norm(d_eo - delta)) <= push_disp_tol
+                            and float(np.dot(d_eo, delta)) >= 0.45 * d_norm_sq
+                        ):
+                            trans_roles.append((role_of(e_o), fid))
+                            seen_moved.add(e_o)
             trans_roles_t = tuple(sorted(set(trans_roles)))
             is_multi_cont = len(trans_roles_t) >= 2
 
             # Modifier-conditioned episodic shift (e.g. 2-arg token/potion consumption)
-            if len(action.args) >= 2 and consumes_arg:
+            if len(action.args) >= 2 and trans_consumes_arg:
                 t_ent = action.args[1]
                 t_sig = self.entity_disc_sig(prev_slot, t_ent)
                 return {
@@ -1871,8 +1918,8 @@ class OperatorSubstrate:
                     "fiber_id": fid,
                     "delta": delta.astype(np.float32),
                     "translation_roles": trans_roles_t,
-                    "consumes_arg": consumes_arg,
-                    "alive_del_roles": alive_del_roles,
+                    "consumes_arg": trans_consumes_arg,
+                    "alive_del_roles": trans_alive_del_roles,
                     "target_role": prim_role,
                     "token_sig": t_sig,
                     "is_episodic": True,
@@ -1899,8 +1946,8 @@ class OperatorSubstrate:
                                 "fiber_id": fid,
                                 "delta": delta.astype(np.float32),
                                 "translation_roles": trans_roles_t,
-                                "consumes_arg": consumes_arg,
-                                "alive_del_roles": alive_del_roles,
+                                "consumes_arg": trans_consumes_arg,
+                                "alive_del_roles": trans_alive_del_roles,
                                 "target_role": prim_role,
                                 "sig": esl.raw_key[2],
                             }
@@ -1918,10 +1965,10 @@ class OperatorSubstrate:
                 "fiber_id": fid,
                 "delta": delta.astype(np.float32),
                 "translation_roles": trans_roles_t,
-                "consumes_arg": consumes_arg,
-                "alive_del_roles": alive_del_roles,
+                "consumes_arg": trans_consumes_arg,
+                "alive_del_roles": trans_alive_del_roles,
                 "target_role": prim_role,
-                "sig": ("trans_multi" if is_multi_cont else "trans", self.canon_fiber(fid), trans_roles_t, consumes_arg, sig_vec),
+                "sig": ("trans_multi" if is_multi_cont else "trans", self.canon_fiber(fid), trans_roles_t, trans_consumes_arg, sig_vec),
             }
 
         # 2. Discrete attribute overwrite — RETAINS simultaneous edge_del / alive_del (compound craft!)
@@ -1952,6 +1999,34 @@ class OperatorSubstrate:
 
         # 3. Structural edge/presence/consumption change
         if obs_struct:
+            # Unify cell-indexed entity re-indexing on 0-arg spatial drop:
+            # deleting a held item (`del_rels` + `alive_del` of held) while spawning an identical-disc
+            # spatial entity (`alive_add` with `pres > 0.5`) is the same `pres_add` drop operator!
+            eff_pres_add = pres_add
+            eff_alive_del_roles = alive_del_roles
+            eff_consumes_arg = consumes_arg
+            if (
+                not action.args
+                and prev_slot.coord_fibers
+                and del_rels
+                and not add_rels
+                and "held" in alive_del_roles
+            ):
+                cf0 = prev_slot.coord_fibers[0]
+                del_held_sigs = {
+                    self.entity_disc_sig(prev_slot, val)
+                    for k, val in obs_struct
+                    if k == "alive_del" and val in held_prev
+                }
+                add_spatial_sigs = {
+                    self.entity_disc_sig(next_slot, val)
+                    for k, val in obs_struct
+                    if k == "alive_add" and next_slot.pres.get(val, {}).get(cf0, 0.0) > 0.5
+                }
+                if del_held_sigs and (del_held_sigs & add_spatial_sigs):
+                    eff_pres_add = True
+                    eff_alive_del_roles = tuple(r for r in alive_del_roles if r != "held")
+                    eff_consumes_arg = bool(eff_alive_del_roles)
             c_add = tuple(self.canon_rel(r) for r in add_rels)
             c_del = tuple(self.canon_rel(r) for r in del_rels)
             return {
@@ -1961,10 +2036,10 @@ class OperatorSubstrate:
                 "add_endpoints": add_eps,
                 "del_endpoints": del_eps,
                 "pres_del": pres_del,
-                "pres_add": pres_add,
-                "consumes_arg": consumes_arg,
-                "alive_del_roles": alive_del_roles,
-                "sig": ("struct", c_add, c_del, pres_del, pres_add, alive_del_roles),
+                "pres_add": eff_pres_add,
+                "consumes_arg": eff_consumes_arg,
+                "alive_del_roles": eff_alive_del_roles,
+                "sig": ("struct", c_add, c_del, pres_del, eff_pres_add, eff_alive_del_roles),
             }
 
         return {"kind": "noop", "sig": ("noop",)}
@@ -2240,6 +2315,11 @@ class OperatorSubstrate:
                     "pres_add": sl.pres_add,
                     "consumes_arg": sl.consumes_arg,
                     "multi_cont": len(sl.translation_roles) >= 2,
+                    "is_spatial_coord": bool(
+                        prev_slot.coord_fibers
+                        and sl.fiber_id in prev_slot.coord_fibers
+                        and not action.args
+                    ),
                 }
                 if sl.effect_kind == "translation":
                     nn_delta = self.decode_mode_delta(mid, z_u)
@@ -2248,6 +2328,77 @@ class OperatorSubstrate:
                     pred_dict["delta"] = nn_delta[:dim]
                     pred_dict["var"] = float(np.mean(sl.theta_var[:dim] + sl.aleat_var[:dim]))
                 mode_preds[mid] = (float(p_apps[idx]), pred_dict)
+
+        # Detect inter-trial reset boundary in continuous multi-trial episodes (`done=False`
+        # while fresh random entities respawn simultaneously outside `action.args`!)
+        is_trial_reset = False
+        if (not prev_slot.focal_entities) or any(g.kind == "maximize_reward" for g in prev_slot.raw_state.goal):
+            arg_set = set(action.args)
+            prev_e = set(prev_slot.entities)
+            next_e = set(next_slot.entities)
+            added_e = next_e - prev_e
+            removed_e = prev_e - next_e
+            unrelated_ch = 0
+            for e in added_e | removed_e:
+                if e not in arg_set:
+                    unrelated_ch += 1
+            for e in prev_e & next_e:
+                if e in arg_set:
+                    continue
+                if prev_slot.disc.get(e) != next_slot.disc.get(e):
+                    unrelated_ch += 1
+                    continue
+                pc = prev_slot.z_mean.get(e, {})
+                nc = next_slot.z_mean.get(e, {})
+                if set(pc.keys()) != set(nc.keys()) or any(
+                    len(pc[f]) != len(nc[f]) or float(np.linalg.norm(pc[f] - nc[f])) > 1e-3
+                    for f in pc
+                ):
+                    unrelated_ch += 1
+            if len(added_e) >= 2 or unrelated_ch >= 2:
+                is_trial_reset = True
+
+        if is_trial_reset:
+            signals = ThreeSignalOutput(
+                w_change=0.0,
+                q_assign={},
+                assigned_mode=-1,
+                s_surprise=0.0,
+                changed_entities=(),
+                observed_delta={
+                    "disc": [],
+                    "cont": [],
+                    "edges_add": [],
+                    "edges_del": [],
+                    "alive_add": [],
+                    "alive_del": [],
+                },
+                trial_reset=True,
+            )
+            if not self.config.freeze_weights:
+                has_max_rew = any(g.kind == "maximize_reward" for g in prev_slot.raw_state.goal)
+                if abs(reward) > 1e-6 and has_max_rew:
+                    self.reward_canon_acts.add(ca)
+                    self.stop_canon_acts.discard(ca)
+                elif (
+                    abs(reward) <= 1e-9
+                    and not action.args
+                    and ca not in self.reward_canon_acts
+                    and has_max_rew
+                    and not any(
+                        self.slots[sid].n_pos > 0 and self.slots[sid].effect_kind != "none"
+                        for sid in self.act_canon_to_slots.get(ca, ())
+                    )
+                ):
+                    self.stop_canon_acts.add(ca)
+                if done:
+                    self._harvest_davi_pairs()
+                    for mid, dlist in self._ep_mode_deltas.items():
+                        if dlist:
+                            self._prev_episode_deltas[mid] = np.mean(dlist, axis=0).astype(np.float32)
+                if self._cache_ver != self._update_ver:
+                    self._ensure_fast_cache()
+            return signals
 
         signals = self.filter.compute_three_signals(prev_slot, next_slot, mode_preds)
         if signals.s_surprise > 0.5:
@@ -2298,7 +2449,19 @@ class OperatorSubstrate:
                                 exp_d = raw_ed
                     v_ov = None
                     if not action.args and eff["kind"] in ("disc_overwrite", "struct_edge"):
-                        other_ch = [e for e in signals.changed_entities if e != focal_id and e in prev_slot.alive]
+                        if prev_slot.coord_fibers:
+                            cf0 = prev_slot.coord_fibers[0]
+                            # Only bind `v_override` to entities SPATIALLY PRESENT in `prev_slot`
+                            # (NEVER a held item with pres==0 on 0-arg `drop`, which requires an EMPTY front cell!)
+                            other_ch = [
+                                e
+                                for e in signals.changed_entities
+                                if e != focal_id
+                                and e in prev_slot.alive
+                                and prev_slot.pres.get(e, {}).get(cf0, 0.0) > 0.5
+                            ]
+                        else:
+                            other_ch = [e for e in signals.changed_entities if e != focal_id and e in prev_slot.alive]
                         if other_ch:
                             v_ov = other_ch[0]
                     elif not action.args and eff["kind"] == "translation" and len(sl.translation_roles) >= 2:
@@ -2306,7 +2469,15 @@ class OperatorSubstrate:
                         if pushed_ents:
                             v_ov = pushed_ents[0]
                     # Track passable entity stepped onto (e.g. open door or goal tile!)
-                    if eff["kind"] == "translation" and prev_slot.coord_fibers and focal_id in prev_slot.z_mean and exp_d is not None:
+                    # Strictly 1-entity translations (`len(sl.translation_roles) <= 1`): a co-pushed
+                    # crate (`len(translation_roles) >= 2`) is PUSHABLE, NOT passable!
+                    if (
+                        eff["kind"] == "translation"
+                        and len(sl.translation_roles) <= 1
+                        and prev_slot.coord_fibers
+                        and focal_id in prev_slot.z_mean
+                        and exp_d is not None
+                    ):
                         cf = prev_slot.coord_fibers[0]
                         if cf in prev_slot.z_mean[focal_id]:
                             dest = prev_slot.z_mean[focal_id][cf] + exp_d[: len(prev_slot.z_mean[focal_id][cf])]
@@ -2333,16 +2504,24 @@ class OperatorSubstrate:
                     sl.reward_cnt += 1
                     if abs(reward) > 1e-6:
                         sl.is_reward_action = True
+                    is_push_mid = sl.effect_kind == "translation" and len(sl.translation_roles) >= 2
                     for other_mid in active_modes:
-                        if other_mid != mid and mode_preds[other_mid][0] > 0.35:
+                        if other_mid == mid:
+                            continue
+                        thr_neg = (
+                            0.10
+                            if (is_push_mid and self.slots[other_mid].effect_kind == "translation" and len(self.slots[other_mid].translation_roles) <= 1)
+                            else 0.35
+                        )
+                        if mode_preds[other_mid][0] > thr_neg:
                             oz_u, oz_v, oz_h, oz_ctx = mode_feats[other_mid]
                             self._online_update_action_mode(other_mid, oz_u, oz_v, oz_h, oz_ctx, 0.0)
             else:
                 # Noop observed -> explicit negative for applicable modes + ALWAYS record blocked entity sigs!
                 for mid in active_modes:
                     sl_m = self.slots[mid]
-                    if sl_m.effect_kind == "translation" and sl_m.consumes_arg:
-                        if len(action.args) >= 2 and sl_m.token_sig is not None:
+                    if sl_m.effect_kind == "translation" and sl_m.consumes_arg and sl_m.token_sig is not None:
+                        if len(action.args) >= 2:
                             if self.entity_disc_sig(prev_slot, action.args[1]) == sl_m.token_sig:
                                 z_u, z_v, z_h, z_ctx = mode_feats[mid]
                                 self._online_update_action_mode(mid, z_u, z_v, z_h, z_ctx, 0.0)
