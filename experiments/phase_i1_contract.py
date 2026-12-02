@@ -413,8 +413,6 @@ def _tier_b_clutrr_train_eval(
     n_rules = 0
 
     if train:
-        for r in all_rels:
-            agent.substrate.ensure_relation_slot(r)
         for row in train_rows:
             qs, qd, tgt = int(row["query_src"]), int(row["query_dst"]), int(row["target_rel"])
             q_triples: list[tuple[int, int, int, bool]] = [(qs, tgt, qd, True)]
