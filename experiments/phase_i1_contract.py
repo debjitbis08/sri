@@ -313,7 +313,7 @@ def _run_tier_a_curriculum(
 
     # Clear latency list before target to measure clean target P50 as well as overall P50
     all_lats_before = list(agent.compute_stats["step_latencies_ms"])
-    sleep_before = float(agent.compute_stats["consolidation_time_s"] + agent.compute_stats["invention_time_s"])
+    sleep_before = float(agent.compute_stats["consolidation_time_s"] + agent.compute_stats["vocab_invention_time_s"])
     inf_before = int(agent.substrate.stats["inference_calls"])
 
     tgt_wall0 = time.perf_counter()
@@ -323,7 +323,7 @@ def _run_tier_a_curriculum(
     tgt_cpu = time.process_time() - tgt_cpu0
 
     tgt_lats = list(agent.compute_stats["step_latencies_ms"][len(all_lats_before) :])
-    sleep_total = float(agent.compute_stats["consolidation_time_s"] + agent.compute_stats["invention_time_s"])
+    sleep_total = float(agent.compute_stats["consolidation_time_s"] + agent.compute_stats["vocab_invention_time_s"])
     inf_target = int(agent.substrate.stats["inference_calls"]) - inf_before
 
     # Measure Anti-Minton unrelated branching ratio on C1 continual_full
