@@ -29,9 +29,12 @@ import torch
 
 from experiments.phase_h_dev_worlds import (
     LockSwitchWorld,
+    RotatedCubeStopWorld,
+    TwoStageCraftWorld,
     VectorShiftEpisodicWorld,
     VectorShiftGridWorld,
     VectorShiftPromptWorld,
+    VectorShiftPushWorld,
 )
 from src.general_core.types import ActionCall, RelState, RelStateScrambler
 from src.trained_core import (
@@ -560,6 +563,247 @@ class TestTrainedCoreDev(unittest.TestCase):
         r_scr, st_scr, _ = _run_scram(True)
         self.assertAlmostEqual(r_clean, r_scr, places=6)
         self.assertEqual(st_clean, st_scr)
+
+    def test_broadened_dev_v2_mechanisms(self) -> None:
+        """Broadened Dev-v2 tests covering all Phase H-Op v1 failure modes BEFORE re-freezing:
+          1. Honest `freeze_weights=True` executes neural Views3 (`inference_calls > 0`) while collapsing;
+          2. `SnapHead` is genuinely trained (`snap_delta_norm > 0`) and load-bearing;
+          3. 2-step sequential consume + state-change (`TwoStageCraftWorld`, incl. clobber start);
+          4. Multi-entity push (`VectorShiftPushWorld`, clean AND sigma=0.15 noisy);
+          5. Reversible 3-state door + randomized 6 colors + goal entity (`VectorShiftGridWorld`);
+          6. 3D rotated cube with 6 antipodal modifiers, missing edges & STOP_TRIAL (`RotatedCubeStopWorld`);
+          7. 5-token unary prompts & egocentric spatial prompts (`VectorShiftPromptWorld`);
+          8. Isolated multi-episode relational graphs (`Dev-M2`, k=2,3 train -> unseen k=3..6 test);
+          9. P50 single-step CPU inference latency <= 8.0 ms/step.
+        """
+        # 1 & 3. TwoStageCraftWorld (2-step sequential consume + stage 0->1->2 + wrong-item clobber)
+        agent_cr = TrainedOperatorAgent(TrainedCoreConfig(seed=101))
+        late_cr = 0
+        for ep in range(10):
+            agent_cr.episode_reset()
+            env = TwoStageCraftWorld(seed=400 + ep, clobber_start=(ep % 2 == 1))
+            s = env.reset()
+            for step in range(35):
+                a = agent_cr.select_action(s, remaining_steps=35 - step)
+                ns, r, d = env.step(a)
+                agent_cr.observe(s, a, ns, reward=r, done=d)
+                s = ns
+                if d:
+                    if ep >= 5:
+                        late_cr += 1
+                    break
+        st_cr = agent_cr.collect_stats()
+        self.assertGreaterEqual(late_cr / 5.0, 0.80, f"TwoStageCraft late solve {late_cr}/5 < 0.80")
+        self.assertGreater(st_cr["snap_delta_norm"], 0.01, "SnapHead must be genuinely trained!")
+        self.assertLessEqual(st_cr["p50_latency_ms"], 8.0, f"TwoStageCraft P50 latency {st_cr['p50_latency_ms']} > 8ms")
+
+        # Verify honest untrained_random_weights_core runs Views3 (`inference_calls > 0`) and collapses!
+        agent_un = TrainedOperatorAgent(TrainedCoreConfig(seed=101, freeze_weights=True))
+        late_un = 0
+        for ep in range(6):
+            agent_un.episode_reset()
+            env = TwoStageCraftWorld(seed=400 + ep, clobber_start=(ep % 2 == 1))
+            s = env.reset()
+            for step in range(25):
+                a = agent_un.select_action(s, remaining_steps=25 - step)
+                ns, r, d = env.step(a)
+                agent_un.observe(s, a, ns, reward=r, done=d)
+                s = ns
+                if d:
+                    if ep >= 2:
+                        late_un += 1
+                    break
+        st_un = agent_un.collect_stats()
+        self.assertGreater(st_un["substrate"]["inference_calls"], 100, "Untrained core must execute Views3, not short-circuit!")
+        self.assertEqual(st_un["basis_delta_norm"], 0.0)
+        self.assertEqual(st_un["snap_delta_norm"], 0.0)
+        self.assertLessEqual(late_un / 4.0, 0.25)
+
+        # 4. Multi-entity push (`VectorShiftPushWorld`, clean AND noisy sigma=0.15)
+        for noisy_sigma in (0.0, 0.15):
+            agent_push = TrainedOperatorAgent(TrainedCoreConfig(seed=111))
+            scram = NoisySensoryScrambler(sigma=noisy_sigma, seed=111) if noisy_sigma > 0 else None
+            late_push = 0
+            for ep in range(10):
+                agent_push.episode_reset()
+                env = VectorShiftPushWorld(seed=500 + ep, size=6)
+                raw_s = env.reset()
+                s = scram.scramble_state(raw_s) if scram else raw_s
+                for step in range(45):
+                    a = agent_push.select_action(s, remaining_steps=45 - step)
+                    raw_ns, r, d = env.step(a)
+                    ns = scram.scramble_state(raw_ns) if scram else raw_ns
+                    agent_push.observe(s, a, ns, reward=r, done=d)
+                    s = ns
+                    if d:
+                        if ep >= 5:
+                            late_push += 1
+                        break
+            st_push = agent_push.collect_stats()
+            self.assertGreaterEqual(
+                late_push / 5.0,
+                0.80,
+                f"VectorShiftPush (sigma={noisy_sigma}) late solve {late_push}/5 < 0.80",
+            )
+            self.assertLessEqual(st_push["p50_latency_ms"], 8.0, f"Push P50 latency {st_push['p50_latency_ms']} > 8ms")
+
+        # 5. Reversible 3-state door + randomized 6 colors + goal entity on target cell
+        agent_rev = TrainedOperatorAgent(TrainedCoreConfig(seed=121))
+        late_rev = 0
+        for ep in range(10):
+            agent_rev.episode_reset()
+            env = VectorShiftGridWorld(
+                size=5,
+                with_door_and_key=True,
+                goal_pos=(3, 3),
+                reversible_door=True,
+                with_goal_entity=True,
+                randomize_color=True,
+                seed=600 + ep,
+            )
+            s = env.reset()
+            for step in range(55):
+                a = agent_rev.select_action(s, remaining_steps=55 - step)
+                ns, r, d = env.step(a)
+                agent_rev.observe(s, a, ns, reward=r, done=d)
+                s = ns
+                if d:
+                    if ep >= 5:
+                        late_rev += 1
+                    break
+        st_rev = agent_rev.collect_stats()
+        self.assertGreaterEqual(late_rev / 5.0, 0.80, f"Reversible 3-state DoorKey late solve {late_rev}/5 < 0.80")
+        self.assertLessEqual(st_rev["p50_latency_ms"], 8.0, f"RevDoorKey P50 latency {st_rev['p50_latency_ms']} > 8ms")
+
+        # 6. 3D RotatedCubeStopWorld (6 antipodal modifiers, missing edges, negative stones + STOP_TRIAL)
+        agent_cube = TrainedOperatorAgent(TrainedCoreConfig(seed=131))
+        env_cube = RotatedCubeStopWorld(seed=700)
+        cube_rews: list[float] = []
+        for ep in range(6):
+            agent_cube.episode_reset()
+            env_cube.reset_episode()
+            tot_r = 0.0
+            for tr in range(8):
+                s = env_cube.reset_trial()
+                for step in range(16):
+                    a = agent_cube.select_action(s, remaining_steps=16 - step, remaining_trials_in_episode=8 - tr)
+                    ns, r, d = env_cube.step(a)
+                    agent_cube.observe(s, a, ns, reward=r, done=d)
+                    tot_r += r
+                    s = ns
+                    if d:
+                        break
+            cube_rews.append(tot_r)
+        st_cube = agent_cube.collect_stats()
+        eval_cube = sum(cube_rews[2:]) / len(cube_rews[2:])
+        self.assertGreater(eval_cube, 60.0, f"RotatedCubeStopWorld eval reward too low: {cube_rews}")
+        self.assertGreaterEqual(st_cube["meta_counts"]["inverse_pairs"], 2, "Must discover >= 2 antipodal modifier pairs!")
+        self.assertLessEqual(st_cube["p50_latency_ms"], 8.0, f"Cube P50 latency {st_cube['p50_latency_ms']} > 8ms")
+
+        # 7. 5-token unary prompts & egocentric spatial prompts
+        agent_u5 = TrainedOperatorAgent(TrainedCoreConfig(seed=141))
+        env_u5 = VectorShiftPromptWorld(seed=141)
+        u5_late = 0
+        for ep in range(20):
+            agent_u5.episode_reset()
+            s = env_u5.reset(mode="unary_5tok")
+            for step in range(25):
+                a = agent_u5.select_action(s, remaining_steps=25 - step)
+                ns, r, d = env_u5.step(a)
+                agent_u5.observe(s, a, ns, reward=r, done=d)
+                s = ns
+                if d:
+                    if ep >= 15:
+                        u5_late += 1
+                    break
+        self.assertGreaterEqual(u5_late / 5.0, 0.80, f"5-token unary prompt late solve {u5_late}/5 < 0.80")
+
+        agent_ego = TrainedOperatorAgent(TrainedCoreConfig(seed=151))
+        env_ego = VectorShiftPromptWorld(seed=151)
+        ego_late = 0
+        for ep in range(24):
+            agent_ego.episode_reset()
+            s = env_ego.reset(mode="egocentric")
+            for step in range(25):
+                a = agent_ego.select_action(s, remaining_steps=25 - step)
+                ns, r, d = env_ego.step(a)
+                agent_ego.observe(s, a, ns, reward=r, done=d)
+                s = ns
+                if d:
+                    if ep >= 19:
+                        ego_late += 1
+                    break
+        self.assertGreaterEqual(ego_late / 5.0, 0.80, f"Egocentric spatial prompt late solve {ego_late}/5 < 0.80")
+
+        # 8. Dev-M2: Multi-episode isolated relational graphs (strictly associative non-group kinship
+        #    semigroup `(gen_up in {0..3}, collateral in {0,1}) \ {(0,0)}`, k=2 train -> unseen k=3..6 test,
+        #    local node IDs 0..k reused across ALL stories!)
+        #    0=(1,0) parent, 1=(0,1) sibling, 2=(2,0) grandparent, 3=(1,1) aunt_uncle,
+        #    4=(3,0) great_gp, 5=(2,1) great_aunt, 6=(3,1) great_great_aunt
+        rel_sem = {0: (1, 0), 1: (0, 1), 2: (2, 0), 3: (1, 1), 4: (3, 0), 5: (2, 1), 6: (3, 1)}
+        sem_to_rel = {v: k for k, v in rel_sem.items()}
+        comp_table: dict[tuple[int, int], int] = {}
+        for r1, (g1, c1) in rel_sem.items():
+            for r2, (g2, c2) in rel_sem.items():
+                if g1 + g2 <= 3:
+                    comp_table[(r1, r2)] = sem_to_rel[(g1 + g2, c1 | c2)]
+        all_rels = list(range(7))
+        rng_m2 = random.Random(202)
+        train_eps: list[tuple[list[tuple[int, int, int]], list[tuple[int, int, int, bool]]]] = []
+        for (r1, r2), tgt in sorted(comp_table.items()):
+            for _rep in range(2):
+                edges = [(0, r1, 1), (1, r2, 2)]
+                q_tr = [(0, tgt, 2, True)] + [(0, wr, 2, False) for wr in all_rels if wr != tgt]
+                train_eps.append((edges, q_tr))
+        test_eps: list[tuple[list[tuple[int, int, int]], int, int, int]] = []
+        for k_hop in (3, 4, 5, 6):
+            made = 0
+            while made < 15:
+                cur_r = rng_m2.choice([0, 1, 3])
+                chain = [cur_r]
+                ok_c = True
+                for _ in range(k_hop - 1):
+                    nxt_cands = [r2 for (r1, r2) in comp_table if r1 == cur_r and r2 in (0, 1, 3)]
+                    if not nxt_cands:
+                        ok_c = False
+                        break
+                    r2 = rng_m2.choice(nxt_cands)
+                    chain.append(r2)
+                    cur_r = comp_table[(cur_r, r2)]
+                if ok_c:
+                    edges = [(i, chain[i], i + 1) for i in range(k_hop)]
+                    test_eps.append((edges, 0, k_hop, cur_r))
+                    made += 1
+
+        def eval_m2(cfg: TrainedCoreConfig) -> tuple[float, int]:
+            ag = TrainedOperatorAgent(cfg)
+            for edges, q_tr in train_eps:
+                ag.observe_relational_episode(edges, q_tr)
+            ag.consolidate_relational_and_discover(steps=55, lr=0.025)
+            hits = sum(1 for edges, s_e, d_e, tgt in test_eps if ag.predict_relational_query(edges, s_e, d_e, all_rels) == tgt)
+            return hits / len(test_eps), int(ag.substrate.stats["inference_calls"])
+
+        acc_full, inf_full = eval_m2(TrainedCoreConfig(seed=161))
+        acc_nometa, _ = eval_m2(TrainedCoreConfig(seed=161, enable_meta_relations=False))
+        acc_untr, inf_untr = eval_m2(TrainedCoreConfig(seed=161, freeze_weights=True))
+        self.assertGreaterEqual(acc_full, 0.90, f"Dev-M2 k=3..6 full acc {acc_full} < 0.90")
+        self.assertGreaterEqual(acc_full - acc_nometa, 0.25, f"Dev-M2 meta margin {acc_full} - {acc_nometa} < 0.25")
+        self.assertLessEqual(acc_untr, 0.30, f"Dev-M2 untrained acc {acc_untr} > 0.30")
+        self.assertGreater(inf_untr, 0)
+        self.assertGreater(inf_full, 0)
+
+        # 9. Verify `iid_tube_no_reset_envelope` genuinely diverges from `trained_core_full`
+        #    on a correlated K^2 rollout (fixing the v1 no-op tube ablation!)
+        z0_t = np.array([0.0, 0.0], dtype=np.float64)
+        k2_steps = [(1, np.array([1.0, 0.0]), np.array([0.02, 0.001]), np.array([0.001, 0.001]), 0.99) for _ in range(5)]
+        res_k2 = propagate_correlated_tube(
+            z0_t, k2_steps, enable_k2_sensitivity=True, goal_target=np.array([5.0, 0.0]), goal_eps=0.75, tau_exec=0.15
+        )
+        res_iid = propagate_correlated_tube(
+            z0_t, k2_steps, enable_k2_sensitivity=False, goal_target=np.array([5.0, 0.0]), goal_eps=0.75, tau_exec=0.15
+        )
+        self.assertFalse(res_k2.passed, f"Correlated K^2 tube should reject uncertain 5-step repeat: {res_k2}")
+        self.assertTrue(res_iid.passed, f"i.i.d. tube ablation should accept the same 5-step repeat: {res_iid}")
 
 
 if __name__ == "__main__":

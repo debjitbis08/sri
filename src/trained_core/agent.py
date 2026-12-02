@@ -1,13 +1,12 @@
-"""Unified `TrainedOperatorAgent` integrating §2.1–§2.4 with `< 5 MiB` persistent serialization.
+"""Unified `TrainedOperatorAgent` integrating §2.1–§2.4 with `< 5 MiB` persistent serialization (v2).
 
-Exposes the exact evaluation protocol:
-  - `episode_reset()`
-  - `select_action(state, remaining_steps=..., remaining_trials_in_episode=...)`
-  - `observe(prev_state, action, next_state, reward=0.0, done=False)`
-  - `export_persistent_state() -> bytes`  (strictly `< 5,242,880 B` uncompressed!)
-  - `import_persistent_state(blob: bytes)`
-  - Plus relational triple / episode graph inference API (`observe_triple`, `consolidate`,
-    `predict_episode_query`) using the exact same frozen `src/trained_core/`!
+Fixes from Phase H-Op v1 audit:
+  - ZERO `if freeze_weights:` short-circuits in `select_action` (freezing disables updates only!).
+  - ZERO arity hardcoding (`len(args) == 2`, `len(args) == 1`, `< 4` color cap): uses learned
+    action affordances (`reward_canon_acts`, `stop_canon_acts`), `rho_inv` antipodal coupling
+    in `HyperoctahedralBelief`, and `Views3` state-conditioned transitions.
+  - Episodic relational graphs (`CLUTRR`) strictly isolated from persistent `E_table`
+    (no cross-story aliasing and no test-time `E_table` leakage).
 """
 
 from __future__ import annotations
@@ -26,7 +25,9 @@ from .grounder import GroundedPromptCandidate, PreActionPromptGrounder
 from .meta_relations import HyperoctahedralBelief, MetaRelationEngine
 from .planner import TrainedOperatorPlanner
 from .substrate import (
+    CTX_DIM,
     PERSISTENT_BUDGET_BYTES,
+    PZ_DIM,
     OperatorSubstrate,
     SlotState,
     SubstrateConfig,
@@ -41,15 +42,16 @@ class TrainedCoreConfig:
     d: int = 64
     k: int = 4
     h: int = 32
-    pz: int = 32
+    pz: int = PZ_DIM
+    ctx_dim: int = CTX_DIM
     # Mandatory §4.2 ablations
-    freeze_weights: bool = False  # `untrained_random_weights_core`
+    freeze_weights: bool = False  # `untrained_random_weights_core` (disables learning updates ONLY)
     enable_meta_relations: bool = True  # False -> `no_meta_relation_discovery`
     enable_two_part_prefix: bool = True  # False -> `no_epistemic_prefix_1step_only`
     enable_k2_and_reset_envelope: bool = True  # False -> `iid_tube_no_reset_envelope`
     # Training cadence
-    consolidate_steps: int = 18
-    consolidate_lr: float = 0.015
+    consolidate_steps: int = 20
+    consolidate_lr: float = 0.018
     consolidate_every_surprises: int = 6
 
 
@@ -63,6 +65,7 @@ class TrainedOperatorAgent:
             k=self.config.k,
             h=self.config.h,
             pz=self.config.pz,
+            ctx_dim=self.config.ctx_dim,
             seed=self.config.seed,
             freeze_weights=self.config.freeze_weights,
             consolidate_steps=self.config.consolidate_steps,
@@ -88,7 +91,6 @@ class TrainedOperatorAgent:
         self.grounder = PreActionPromptGrounder(self.substrate)
         self.hyper_belief: HyperoctahedralBelief | None = None
 
-        # Episodic plan cache & tracking (0 disk bytes, cleared on episode_reset)
         self._cached_plan: deque[ActionCall] = deque()
         self._active_prompt_cand: GroundedPromptCandidate | None = None
         self._last_mode_id: int = -1
@@ -97,7 +99,6 @@ class TrainedOperatorAgent:
         self._ep_deltas_for_subspace: list[np.ndarray] = []
         self._ep_noop_tabu: set[tuple[int, ActionCall]] = set()
 
-        # Transparent timing telemetry (separated from scientific results per computation-reporting.md)
         self.compute_stats: dict[str, Any] = {
             "inference_time_s": 0.0,
             "online_update_time_s": 0.0,
@@ -107,7 +108,6 @@ class TrainedOperatorAgent:
         }
 
     def episode_reset(self) -> None:
-        """Reset all episodic working memory cleanly (keeping persistent trained weights)."""
         self.substrate.episode_reset()
         self.explorer.episode_reset()
         self.grounder.episode_reset()
@@ -151,14 +151,14 @@ class TrainedOperatorAgent:
         remaining_steps: int = 20,
         remaining_trials_in_episode: int = 1,
     ) -> ActionCall:
-        """Select one legal primitive `ActionCall` for `state`."""
+        """Select one legal primitive `ActionCall` for `state` (ZERO `if freeze_weights:` bypass!)."""
         t0 = time.perf_counter()
         if not state.available_actions:
             raise ValueError("RelState.available_actions must be non-empty")
 
         slot = self.substrate.filter.ingest(state)
         hb = self._ensure_hyper_belief(slot)
-        if hb is not None:
+        if hb is not None and not self.config.freeze_weights:
             for e in slot.entities:
                 cd = slot.z_mean.get(e, {})
                 if cd:
@@ -166,7 +166,7 @@ class TrainedOperatorAgent:
 
         goals = self._resolve_goals(slot)
 
-        # If a grounded prompt goal is already satisfied without episode `done=True`, eliminate candidate!
+        # If a grounded prompt goal is already satisfied without `done=True`, eliminate candidate!
         if (
             self._active_prompt_cand is not None
             and not state.goal
@@ -175,7 +175,8 @@ class TrainedOperatorAgent:
         ):
             self.grounder.mark_target_failed(
                 self._active_prompt_cand.target_entity,
-                self._active_prompt_cand.verb_kind,
+                self._active_prompt_cand.effect_key,
+                slot=slot,
             )
             self._cached_plan.clear()
             self._active_prompt_cand = None
@@ -191,31 +192,25 @@ class TrainedOperatorAgent:
                 return nxt
             self._cached_plan.clear()
 
-        # 2. For `maximize_reward` worlds: probe unprobed episodic colors first when trials remain
-        if hb is not None and remaining_trials_in_episode >= 2:
-            shift_acts = [a for a in state.available_actions if len(a.args) == 2]
-            if shift_acts:
-                unprobed = [
-                    sa for sa in shift_acts
-                    if self.explorer._canonical_entity_disc_sig(slot, sa.args[1]) not in self.explorer._ep_color_probed
-                ]
-                if unprobed and len(self.explorer._ep_color_probed) < 4:
-                    act = unprobed[0]
-                    dt_ms = (time.perf_counter() - t0) * 1000.0
-                    self.compute_stats["inference_time_s"] += dt_ms / 1000.0
-                    self.compute_stats["step_latencies_ms"].append(dt_ms)
-                    return act
+        # 2. For continuous episodic worlds with multiple trials left: probe unprobed modifiers
+        #    (strictly gated by learned reward affordances, NO arity hardcoding and NO < 4 cap!)
+        if hb is not None and remaining_trials_in_episode >= 2 and self.substrate.reward_canon_acts:
+            mod_act = self.explorer.select_unprobed_episodic_modifier(slot, hyper_belief=hb)
+            if mod_act is not None:
+                dt_ms = (time.perf_counter() - t0) * 1000.0
+                self.compute_stats["inference_time_s"] += dt_ms / 1000.0
+                self.compute_stats["step_latencies_ms"].append(dt_ms)
+                return mod_act
 
-        # 3. Try trained-operator planner (§2.3)
+        # 3. Try trained-operator planner (§2.3) — executes identically even when freeze_weights=True!
         plan: list[ActionCall] | None = None
-        if goals and not self.config.freeze_weights:
+        if goals:
             if (
                 self._active_prompt_cand is not None
-                and self._active_prompt_cand.verb_kind == "goto"
+                and self._active_prompt_cand.effect_key == "adjacent"
                 and goals[0].kind == "cont_target"
                 and isinstance(goals[0].target, tuple)
             ):
-                # Prompt `goto` requires adjacency to target object (not stepping on top of it)
                 nav = self.planner.plan_navigation_wavefront(
                     slot,
                     target_coord=goals[0].target,
@@ -226,14 +221,20 @@ class TrainedOperatorAgent:
                 if nav:
                     plan = nav
             else:
-                plan = self.planner.plan(slot, goals, horizon=remaining_steps, hyper_belief=hb)
+                plan = self.planner.plan(
+                    slot,
+                    goals,
+                    horizon=remaining_steps,
+                    hyper_belief=hb,
+                    remaining_trials=remaining_trials_in_episode,
+                )
 
         cur_sig = self.explorer._local_state_sig(slot)
         if plan and plan[0] in state.available_actions and (cur_sig, plan[0]) not in self._ep_noop_tabu:
             self._cached_plan.extend(plan[1:])
             act = plan[0]
         else:
-            # 4. Two-Part Epistemic Exploration & Cold-Start Fallback (§2.4.1)
+            # 4. Two-Part Epistemic Exploration & Batched Views3 Cold-Start Fallback (§2.4.1)
             act = self.explorer.select_exploration_action(
                 slot,
                 remaining_steps=remaining_steps,
@@ -247,9 +248,8 @@ class TrainedOperatorAgent:
 
     @staticmethod
     def _prompt_candidate_satisfied(slot: SlotState, cand: GroundedPromptCandidate) -> bool:
-        if cand.verb_kind == "pickup":
+        if cand.effect_key != "adjacent":
             return TrainedOperatorPlanner.goal_satisfied(slot, cand.goal_literals)
-        # For `goto`, satisfied when focal is adjacent to target entity
         if not slot.focal_entities or not slot.coord_fibers:
             return False
         cf = slot.coord_fibers[0]
@@ -259,6 +259,22 @@ class TrainedOperatorAgent:
             return False
         return abs(float(np.linalg.norm(fp - tp)) - 1.0) <= 0.45
 
+    def _current_antipodal_delta_pairs(self) -> list[tuple[np.ndarray, np.ndarray]]:
+        pairs: list[tuple[np.ndarray, np.ndarray]] = []
+        for k1, k2 in sorted(self.meta.inverse_pairs):
+            s1 = self.substrate.slots.get(k1)
+            s2 = self.substrate.slots.get(k2)
+            if (
+                s1 is not None
+                and s2 is not None
+                and s1.effect_kind == "translation"
+                and s2.effect_kind == "translation"
+                and (s1.ep_n_pos >= 1 or (not s1.is_episodic and s1.n_pos >= 1))
+                and (s2.ep_n_pos >= 1 or (not s2.is_episodic and s2.n_pos >= 1))
+            ):
+                pairs.append((s1.theta_mean, s2.theta_mean))
+        return pairs
+
     def observe(
         self,
         prev_state: RelState,
@@ -267,7 +283,6 @@ class TrainedOperatorAgent:
         reward: float = 0.0,
         done: bool = False,
     ) -> bool:
-        """Observe one transition, update trained substrate, meta-relations, and prompt grounder."""
         t0 = time.perf_counter()
         prev_slot = (
             self.substrate.filter._last_slot_state
@@ -280,59 +295,75 @@ class TrainedOperatorAgent:
         next_slot = self.substrate.filter._last_slot_state
         assert next_slot is not None
 
-        # Update (L4) capacity hypotheses & explorer statistics
-        blocked_rel = None
-        if signals.w_change < 0.5:
-            # If a struct_edge action was blocked, pass its added relation to confirm capacity bound
-            for m in self.planner._active_modes_for_action(action.act_id):
-                if m.effect_kind == "struct_edge" and m.add_rels:
-                    blocked_rel = m.add_rels[0]
-                    break
-        self.planner.update_capacity_hypotheses(next_slot, blocked_add_rel=blocked_rel)
-        self.explorer.record_outcome(prev_slot, action, reward, surprise=signals.s_surprise)
-
-        # Update HyperoctahedralBelief for continuous episodic reward worlds
-        hb = self._ensure_hyper_belief(prev_slot)
-        if hb is not None and not self.config.freeze_weights:
-            if len(action.args) == 1 and abs(reward) > 1e-9:
-                oid = action.args[0]
-                cd = prev_slot.z_mean.get(oid, {})
-                if cd:
-                    hb.observe_reward(max(cd.values(), key=len), reward)
-            elif signals.observed_delta["cont"]:
-                for _e, _fid, dvec, _maha in signals.observed_delta["cont"]:
-                    if len(dvec) >= hb.dim and float(np.linalg.norm(dvec[: hb.dim])) > 0.15:
-                        self._ep_deltas_for_subspace.append(dvec[: hb.dim].copy())
-                        hb.fit_orthogonal_subspace_from_deltas(self._ep_deltas_for_subspace)
-
-        # Track consecutive action reversals for §2.2 inverse-action discovery!
-        cur_mode = signals.assigned_mode
-        if cur_mode >= 0 and self._last_mode_id >= 0 and self._prev_prev_slot is not None:
-            # Check if next_slot returned to _prev_prev_slot (reversible step!)
-            rev = (
-                next_slot.disc == self._prev_prev_slot.disc
-                and next_slot.edges == self._prev_prev_slot.edges
+        if not self.config.freeze_weights:
+            blocked_rel = None
+            if signals.w_change < 0.5:
+                for m in self.planner._active_modes_for_action(action.act_id):
+                    if m.effect_kind == "struct_edge" and m.add_rels:
+                        blocked_rel = m.add_rels[0]
+                        break
+            self.planner.update_capacity_hypotheses(next_slot, blocked_add_rel=blocked_rel)
+            self.explorer.record_outcome(
+                prev_slot,
+                action,
+                reward,
+                surprise=signals.s_surprise,
+                w_change=signals.w_change,
+                cont_changed=bool(signals.observed_delta["cont"]),
             )
-            self.meta.record_action_pair(self._last_mode_id, cur_mode, reversed_state=rev)
-        self._prev_prev_slot = prev_slot
-        if cur_mode >= 0:
-            self._last_mode_id = cur_mode
 
-        if signals.w_change < 0.5:
-            self._ep_noop_tabu.add((self.explorer._local_state_sig(prev_slot), action))
+            # Update HyperoctahedralBelief using learned reward affordances & rho_inv antipodal pairs!
+            hb = self._ensure_hyper_belief(prev_slot)
+            if hb is not None:
+                ca = self.substrate.act_to_canon.get(action.act_id)
+                if ca in self.substrate.reward_canon_acts and action.args and abs(reward) > 1e-9:
+                    oid = action.args[0]
+                    cd = prev_slot.z_mean.get(oid, {})
+                    if cd:
+                        hb.observe_reward(max(cd.values(), key=len), reward)
+                elif signals.observed_delta["cont"]:
+                    for _e, _fid, dvec, _maha in signals.observed_delta["cont"]:
+                        if len(dvec) >= hb.dim and float(np.linalg.norm(dvec[: hb.dim])) > 0.15:
+                            self._ep_deltas_for_subspace.append(dvec[: hb.dim].copy())
+                    if self._ep_deltas_for_subspace:
+                        # Discover online antipodal rho_inv pairs for rotated-frame coupling!
+                        if self.config.enable_meta_relations:
+                            tm0 = time.perf_counter()
+                            self.meta.discover_all(self.substrate)
+                            self.compute_stats["meta_discovery_time_s"] += time.perf_counter() - tm0
+                        hb.fit_orthogonal_subspace_from_deltas(
+                            self._ep_deltas_for_subspace,
+                            antipodal_pairs=self._current_antipodal_delta_pairs() if self.config.enable_meta_relations else None,
+                        )
+
+            cur_mode = signals.assigned_mode
+            if cur_mode >= 0 and self._last_mode_id >= 0 and self._prev_prev_slot is not None:
+                rev = (
+                    next_slot.disc == self._prev_prev_slot.disc
+                    and next_slot.edges == self._prev_prev_slot.edges
+                )
+                self.meta.record_action_pair(self._last_mode_id, cur_mode, reversed_state=rev)
+            self._prev_prev_slot = prev_slot
+            if cur_mode >= 0:
+                self._last_mode_id = cur_mode
+
+            if signals.w_change < 0.5:
+                self._ep_noop_tabu.add((self.explorer._local_state_sig(prev_slot), action))
+            else:
+                self._ep_noop_tabu.clear()
+            if signals.s_surprise > 0.5:
+                self._cached_plan.clear()
+                self._surprises_since_consolidate += 1
+
+            if done:
+                self.grounder.observe_terminal(prev_slot, next_slot, reward=reward, done=done)
+                self._cached_plan.clear()
         else:
-            self._ep_noop_tabu.clear()
-        if signals.s_surprise > 0.5:
-            self._cached_plan.clear()
-            self._surprises_since_consolidate += 1
-
-        if done:
-            self.grounder.observe_terminal(prev_slot, next_slot, reward=reward, done=done)
-            self._cached_plan.clear()
+            if done:
+                self._cached_plan.clear()
 
         self.compute_stats["online_update_time_s"] += time.perf_counter() - t0
 
-        # Trigger replay consolidation + meta-relation audit at episode end or surprise threshold
         should_consolidate = (
             (not self.config.freeze_weights)
             and (done or self._surprises_since_consolidate >= self.config.consolidate_every_surprises)
@@ -353,7 +384,7 @@ class TrainedOperatorAgent:
         return bool(signals.s_surprise > 0.5)
 
     # -------------------------------------------------------------------------
-    # Relational Meta-Induction API (CLUTRR / Dev-M1 in the Exact Same Frozen Core!)
+    # Relational Meta-Induction API (CLUTRR / Dev-M2 Isolated Episodic Graphs!)
     # -------------------------------------------------------------------------
 
     def observe_relational_episode(
@@ -363,14 +394,11 @@ class TrainedOperatorAgent:
         *,
         online_update: bool = False,
     ) -> None:
-        """Ingest a relational story graph + labeled target triples into `DynamicViews3Core`."""
-        for u, r, v in story_edges:
-            self.substrate.observe_triple(u, r, v, positive=True, online_update=online_update)
-        for u, r, v, is_pos in query_triples:
-            self.substrate.observe_triple(u, r, v, positive=is_pos, online_update=online_update)
+        """Ingest one isolated relational story graph (ZERO cross-story entity collisions!)."""
+        _ = online_update
+        self.substrate.observe_episodic_rel_graph(story_edges, query_triples)
 
     def consolidate_relational_and_discover(self, *, steps: int = 55, lr: float = 0.025) -> dict[str, Any]:
-        """Train `DynamicViews3Core` on relational triples and run §2.2 unsupervised meta-discovery."""
         tc0 = time.perf_counter()
         c_stats = self.substrate.consolidate(
             steps=steps,
@@ -393,26 +421,27 @@ class TrainedOperatorAgent:
     ) -> int:
         """Predict relation between `(src_ent, dst_ent)` on an unseen episode graph.
 
-        Routes strictly through `MetaRelationEngine.saturate_episode_slate` (using rules
-        discovered from trained `DynamicViews3Core`) and `DynamicViews3Core` pair scores.
+        Combines `MetaRelationEngine.saturate_episode_slate` (derived from trained `Views3`)
+        and pure operator-propagation `score_episodic_query_neural` (ZERO `E_table` leakage!).
         """
         t0 = time.perf_counter()
-        e2i, sat = self.meta.saturate_episode_slate(story_edges, self.substrate, max_rounds=10)
+        e2i, sat_conf = self.meta.saturate_episode_slate(story_edges, self.substrate, max_rounds=10)
+        neural_probs = self.substrate.score_episodic_query_neural(
+            story_edges, src_ent, dst_ent, candidate_raw_rels
+        )
+
         best_rel = candidate_raw_rels[0]
         best_score = -1e9
-
         si = e2i.get(int(src_ent))
         di = e2i.get(int(dst_ent))
         for raw_r in candidate_raw_rels:
             cr = self.substrate.rel_to_canon.get(int(raw_r))
             sid = self.substrate.rel_canon_to_slot.get(cr) if cr is not None else None
-            sc = 0.0
-            if sid is not None and si is not None and di is not None and sid in sat:
-                if bool(sat[sid][si, di]):
-                    sc += 10.0
-            # Tie-break / fallback through DynamicViews3Core neural score
-            p_hat, _, _ = self.substrate.score_rel_pair(raw_r, src_ent, dst_ent)
-            sc += p_hat
+            sc = float(neural_probs.get(raw_r, 0.5))
+            if sid is not None and si is not None and di is not None and sid in sat_conf:
+                c_val = float(sat_conf[sid][si, di])
+                if c_val > 0.05:
+                    sc += 10.0 * c_val
             if sc > best_score:
                 best_score = sc
                 best_rel = raw_r
@@ -440,6 +469,7 @@ class TrainedOperatorAgent:
                 "persistent_bias": self.hyper_belief.persistent_bias,
                 "persistent_bonus": self.hyper_belief.persistent_bonus,
                 "persistent_obs_count": self.hyper_belief.persistent_obs_count,
+                "episodes_seen": self.hyper_belief.episodes_seen,
             }
         blob = self.substrate.export_binary(extra_meta=extra)
         if len(blob) >= PERSISTENT_BUDGET_BYTES:
@@ -460,6 +490,7 @@ class TrainedOperatorAgent:
             self.hyper_belief.persistent_bias = float(hb_d["persistent_bias"])
             self.hyper_belief.persistent_bonus = float(hb_d["persistent_bonus"])
             self.hyper_belief.persistent_obs_count = int(hb_d["persistent_obs_count"])
+            self.hyper_belief.episodes_seen = int(hb_d.get("episodes_seen", 0))
         self.episode_reset()
 
     def persistent_state_sha256(self) -> str:
@@ -478,6 +509,7 @@ class TrainedOperatorAgent:
             "persistent_sha256": hashlib.sha256(blob).hexdigest(),
             "bytes_breakdown": self.substrate.persistent_bytes_breakdown(),
             "basis_delta_norm": self.substrate.basis_delta_norm(),
+            "snap_delta_norm": self.substrate.snap_delta_norm(),
             "substrate": dict(self.substrate.stats),
             "planner": dict(self.planner.stats),
             "explorer": dict(self.explorer.stats),
@@ -485,7 +517,7 @@ class TrainedOperatorAgent:
                 "inverse_pairs": len(self.meta.inverse_pairs),
                 "symmetric_slots": len(self.meta.symmetric_slots),
                 "subsumptions": len(self.meta.subsumptions),
-                "compositions": sum(len(v) for v in self.meta.compositions.values()),
+                "compositions": sum(len(v) for v in self.meta.compositions.values()) + sum(len(v) for v in self.meta.oriented_compositions.values()),
                 "transitive_slots": len(self.meta.transitive_slots),
                 "macros": len(self.meta.macros),
             },

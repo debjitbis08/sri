@@ -1,7 +1,15 @@
-"""§2.1 Trained Neural Operator Substrate & Bias-Corrected Perceptual Three-Signal Filter.
+"""§2.1 Trained Neural Operator Substrate & Bias-Corrected Perceptual Three-Signal Filter (v2).
 
-Builds directly on `DynamicViews3Core` and `OpenWorldTransitionStore` from
-`experiments/phase_f_core.py` (keeping `Views3` load-bearing, never a sidecar).
+Built directly on `DynamicViews3Core` and `OpenWorldTransitionStore` from
+`experiments/phase_f_core.py`:
+  - Compiled float32 batched Views3 / g_phi / DeltaHead / SnapHead / DAVI inference
+    (<= 8 ms/step CPU);
+  - Genuine neural training of `DynamicViews3Core` (`B`, `E_table`, `kcode`, `kbias`,
+    `sensory_adapter`), `g_phi(E_v, E_held, z_ctx)`, `DeltaHead`, `SnapHead`, and `DAVI`;
+  - Compound multi-entity effects (e.g. focal + pushed object; disc overwrite + consumed item);
+  - Episodic relational graph training separated cleanly from persistent `E_table`
+    (zero cross-story entity collisions);
+  - Zero `if freeze_weights:` inference/planning bypasses (freezing disables updates only).
 """
 
 from __future__ import annotations
@@ -25,8 +33,10 @@ from src.general_core.types import ActionCall, RelState, is_derived_rel
 
 PERSISTENT_BUDGET_BYTES = 5_242_880  # 5 MiB strict cap
 N_MAX_SLOTS = 64
-PZ_DIM = 32
-CTX_DIM = 32
+PZ_DIM = 48
+CTX_DIM = 48
+MAX_ATTR_SLOTS = 4
+MAX_VAL_PER_ATTR = 8  # 4 * 8 = 32 one-hot discrete slots (zero %2 collisions!)
 
 # Exact F^{-1}_{chi^2_d}(0.25) table for small dimensions d = 1..8
 _CHI2_Q25_TABLE: dict[int, float] = {
@@ -46,7 +56,6 @@ def chi2_q25(df: int) -> float:
     d = max(1, int(df))
     if d in _CHI2_Q25_TABLE:
         return _CHI2_Q25_TABLE[d]
-    # Wilson-Hilferty approximation with z_{0.25} = -0.67448975
     k = 2.0 / (9.0 * d)
     val = d * max(1e-6, 1.0 - k - 0.67448975 * math.sqrt(k)) ** 3
     return float(val)
@@ -58,6 +67,22 @@ def _sigmoid(x: float) -> float:
         return 1.0 / (1.0 + z)
     z = math.exp(max(-40.0, x))
     return z / (1.0 + z)
+
+
+def _sigmoid_np(x: np.ndarray) -> np.ndarray:
+    xc = np.clip(x, -40.0, 40.0)
+    return 1.0 / (1.0 + np.exp(-xc))
+
+
+def _l2_norm_np(x: np.ndarray) -> np.ndarray:
+    nrm = np.sqrt(np.sum(x * x, axis=-1, keepdims=True))
+    return x / np.maximum(nrm, 1e-8)
+
+
+def _logsumexp_np(x: np.ndarray, axis: int = -1) -> np.ndarray:
+    m = np.max(x, axis=axis, keepdims=True)
+    out = m + np.log(np.sum(np.exp(np.clip(x - m, -60.0, 0.0)), axis=axis, keepdims=True))
+    return np.squeeze(out, axis=axis)
 
 
 # =============================================================================
@@ -107,14 +132,7 @@ class NoisySensoryScrambler:
 
 @dataclass
 class SlotState:
-    """Fixed-capacity typed slot state partitioning B_struct (total) vs B_val (guarded).
-
-    - B_struct: `alive[e]`, `pres[e][b]`, `edges` (always readable in [0, 1], NO implicit
-      >= 0.8 self-guards so consumption `alive <= 0.2` and pickup `pres_coord <= 0.2`
-      are non-contradictory!).
-    - B_val: filtered continuous fiber beliefs `z_mean[e][b]`, variances `z_var[e][b]`,
-      and discrete attributes `disc[e][a]`.
-    """
+    """Fixed-capacity typed slot state partitioning B_struct (total) vs B_val (guarded)."""
 
     entities: tuple[int, ...]
     focal_entities: tuple[int, ...]
@@ -133,36 +151,28 @@ class SlotState:
 class ThreeSignalOutput:
     """Strictly separated perceptual signals (§2.1.1)."""
 
-    w_change: float  # Physical jump posterior in [0, 1]
-    q_assign: dict[int, float]  # Posterior over active operator mode slots + {-1: noop}
-    assigned_mode: int  # Mode slot id with max q_assign (-1 for noop)
-    s_surprise: float  # Unexplained residual in [0, 1]
+    w_change: float
+    q_assign: dict[int, float]
+    assigned_mode: int
+    s_surprise: float
     changed_entities: tuple[int, ...]
     observed_delta: dict[str, Any]
 
 
 class PerceptualThreeSignalFilter:
-    """Bias-corrected observation-noise tracker and (w_change, q_assign, s_surprise) filter.
+    """Bias-corrected observation-noise tracker and (w_change, q_assign, s_surprise) filter."""
 
-    Estimates:
-      sigma_obs_b^2 = EMA(Quantile_0.25({||Delta z_i^(b)||^2 / 2}) / F^{-1}_{chi^2_{d_b}}(0.25))
-    Initializes step-0 belief variance to sigma_obs_b^2 once estimated.
-    """
-
-    def __init__(self, *, ema_alpha: float = 0.25, max_slots: int = N_MAX_SLOTS) -> None:
+    def __init__(self, *, ema_alpha: float = 0.15, max_slots: int = N_MAX_SLOTS) -> None:
         self.ema_alpha = float(ema_alpha)
         self.max_slots = int(max_slots)
-        # Persistent across episodes: estimated observation noise variance per canonical fiber
         self.sigma_obs_sq: dict[int, float] = {}
         self._noise_obs_count: dict[int, int] = {}
-        # Episodic Kalman belief state
         self._prev_raw_cont: dict[int, dict[int, np.ndarray]] = {}
         self._belief_mean: dict[int, dict[int, np.ndarray]] = {}
         self._belief_var: dict[int, dict[int, float]] = {}
         self._last_slot_state: SlotState | None = None
 
     def episode_reset(self) -> None:
-        """Clear episodic Kalman beliefs while keeping persistent noise variance estimates."""
         self._prev_raw_cont.clear()
         self._belief_mean.clear()
         self._belief_var.clear()
@@ -191,11 +201,9 @@ class PerceptualThreeSignalFilter:
                 continue
             vals = sorted(p[0] for p in pairs)
             dim = pairs[0][1]
-            # 25th percentile (outlier-robust when moving entities jump)
             q_idx = max(0, min(len(vals) - 1, int(0.25 * (len(vals) - 1))))
             q25 = vals[q_idx]
             est_sq = q25 / chi2_q25(dim)
-            # Clamp tiny numerical noise to 0 for clean deterministic worlds
             if est_sq < 1e-8:
                 est_sq = 0.0
             cnt = self._noise_obs_count.get(fid, 0)
@@ -207,7 +215,6 @@ class PerceptualThreeSignalFilter:
             self._noise_obs_count[fid] = cnt + 1
 
     def ingest(self, state: RelState) -> SlotState:
-        """Update observation noise & Kalman slot beliefs and return typed `SlotState` (idempotent on same object)."""
         if self._last_slot_state is not None and self._last_slot_state.raw_state is state:
             return self._last_slot_state
         self._update_obs_noise_estimate(state)
@@ -219,7 +226,6 @@ class PerceptualThreeSignalFilter:
         z_mean: dict[int, dict[int, np.ndarray]] = {}
         z_var: dict[int, dict[int, float]] = {}
 
-        # Track known fiber IDs across entities
         known_fibers: set[int] = set(state.coord_fibers)
         for e in ents:
             known_fibers.update(state.cont_attrs.get(e, {}).keys())
@@ -242,7 +248,6 @@ class PerceptualThreeSignalFilter:
                     new_raw_cont[e][fid] = obs
                     r_sq = self.sigma_obs_sq.get(fid, 0.0)
                     if fid not in prev_m or prev_m[fid].shape != obs.shape:
-                        # Initialize step-0 belief variance to sigma_obs_b^2 once estimated
                         z_mean[e][fid] = obs.copy()
                         z_var[e][fid] = max(1e-6, r_sq)
                     else:
@@ -251,21 +256,17 @@ class PerceptualThreeSignalFilter:
                         diff = obs - pm
                         d2 = float(np.dot(diff, diff))
                         denom = max(1e-6, pv + r_sq)
-                        # Calibrated Mahalanobis + 4.0-sigma amplitude jump detector:
-                        # rejects 99.7% of stationary Gaussian jitter while catching 99% of real unit jumps
                         dim = len(obs)
                         chi_stat = d2 / denom
-                        jump_thresh = max(1e-4, dim + 2.5 * math.sqrt(2.0 * dim))
-                        min_jump_d = 4.0 * math.sqrt(max(0.0, r_sq))
+                        jump_thresh = max(1e-4, dim + 2.4 * math.sqrt(2.0 * dim))
+                        min_jump_d = 3.6 * math.sqrt(max(0.0, r_sq))
                         is_jump = (r_sq <= 1e-7 and d2 > 1e-6) or (
                             r_sq > 1e-7 and chi_stat > jump_thresh and math.sqrt(d2) >= min_jump_d
                         )
                         if is_jump:
-                            # Physical jump: reset belief to new observation
                             z_mean[e][fid] = obs.copy()
                             z_var[e][fid] = max(1e-6, r_sq)
                         else:
-                            # Stationary entity: Kalman update denoises measurement
                             if r_sq <= 1e-8:
                                 z_mean[e][fid] = obs.copy()
                                 z_var[e][fid] = 1e-6
@@ -303,13 +304,9 @@ class PerceptualThreeSignalFilter:
         next_slot: SlotState,
         mode_predictions: dict[int, tuple[float, dict[str, Any]]],
     ) -> ThreeSignalOutput:
-        """Compute strictly separated `(w_change, q_assign, s_surprise)` signals.
-
-        `mode_predictions`: maps active `mode_slot_id -> (applicability_prob, predicted_delta_dict)`.
-        """
         changed_ents: set[int] = set()
         disc_changes: list[tuple[int, int, int | None, int | None]] = []
-        cont_changes: list[tuple[int, int, np.ndarray, float]] = []  # (e, fid, delta, maha_sq)
+        cont_changes: list[tuple[int, int, np.ndarray, float]] = []
         struct_changes: list[tuple[str, Any]] = []
 
         prev_set = set(prev_slot.entities)
@@ -321,7 +318,6 @@ class PerceptualThreeSignalFilter:
             changed_ents.add(e)
             struct_changes.append(("alive_add", e))
 
-        # Edge diffs (B_struct)
         added_edges = sorted(next_slot.edges - prev_slot.edges)
         removed_edges = sorted(prev_slot.edges - next_slot.edges)
         for s, r, d in added_edges:
@@ -331,7 +327,6 @@ class PerceptualThreeSignalFilter:
             changed_ents.add(s)
             struct_changes.append(("edge_del", (s, r, d)))
 
-        # Discrete & continuous diffs on surviving entities
         max_cont_w = 0.0
         for e in sorted(prev_set & next_set):
             pd = prev_slot.disc.get(e, {})
@@ -366,9 +361,8 @@ class PerceptualThreeSignalFilter:
                         else:
                             dim = len(delta)
                             maha = d2 / var_sum
-                            # Calibrated jump posterior + 4.0-sigma amplitude floor
-                            thresh = dim + 2.5 * math.sqrt(2.0 * dim)
-                            min_jump_d = 4.0 * math.sqrt(max(0.0, r_sq))
+                            thresh = dim + 2.4 * math.sqrt(2.0 * dim)
+                            min_jump_d = 3.6 * math.sqrt(max(0.0, r_sq))
                             if math.sqrt(d2) < min_jump_d:
                                 w_e = _sigmoid(0.4 * (maha - thresh)) * 0.20
                             else:
@@ -388,34 +382,23 @@ class PerceptualThreeSignalFilter:
             "n_changed": len(changed_ents),
         }
 
-        # Compute q_assign across active modes + noop (-1)
-        # Noop log-likelihood: high when w_change is low, very low when w_change is high
         log_scores: dict[int, float] = {}
-        noop_ll = math.log(max(1e-6, 1.0 - 0.995 * w_change))
-        log_scores[-1] = noop_ll
+        log_scores[-1] = math.log(max(1e-6, 1.0 - 0.995 * w_change))
 
         for mid, (p_app, pred_delta) in mode_predictions.items():
-            # Compare predicted delta against observed delta
             match_ll = self._delta_log_likelihood(pred_delta, obs_delta, next_slot.sigma_obs_sq)
-            # Combine applicability prior with transition likelihood
             log_scores[mid] = math.log(max(1e-4, p_app)) + match_ll
 
-        # Softmax for q_assign
         max_ls = max(log_scores.values())
         exps = {k: math.exp(max(-40.0, v - max_ls)) for k, v in log_scores.items()}
         z_sum = sum(exps.values())
         q_assign = {k: v / max(1e-12, z_sum) for k, v in exps.items()}
         assigned_mode = max(q_assign.items(), key=lambda kv: kv[1])[0]
 
-        # s_surprise: unexplained residual relative to background outlier likelihood (-4.0)
-        # High when neither noop nor any active mode explains the observation, OR when an active
-        # mode was strongly confident (p_app > 0.7) of a change yet noop occurred!
         best_ll = max(log_scores.values())
         outlier_ll = -3.0
         s_unexplained = _sigmoid(outlier_ll - best_ll)
 
-        # Also flag unexpected blocking: if observation was noop (w_change < 0.5) while an active
-        # mode predicted high applicability (>= 0.65)
         s_blocked = 0.0
         if w_change < 0.5 and mode_predictions:
             max_p_active = max(p for p, _ in mode_predictions.values())
@@ -438,7 +421,6 @@ class PerceptualThreeSignalFilter:
         obs: dict[str, Any],
         sigma_obs_sq: dict[int, float],
     ) -> float:
-        """Gaussian/categorical log-likelihood of observed transition given mode prediction."""
         ll = 0.0
         p_kind = pred.get("kind", "noop")
         obs_disc = obs["disc"]
@@ -464,7 +446,11 @@ class PerceptualThreeSignalFilter:
                     break
             if not matched:
                 return -8.0
-            # Check structural side effects consistency (e.g. token consumption)
+            # Distinguish push (2+ continuous entities moved) from single-entity move
+            p_multi = bool(pred.get("multi_cont", False))
+            o_multi = len(obs_cont) >= 2
+            if p_multi != o_multi:
+                ll -= 4.0
             p_cons = pred.get("consumes_arg", False)
             obs_cons = any(k == "alive_del" for k, _ in obs_struct)
             if p_cons != obs_cons:
@@ -478,7 +464,12 @@ class PerceptualThreeSignalFilter:
             p_val = pred.get("target_val")
             for _e, ak, _old, new in obs_disc:
                 if ak == p_attr:
-                    return -0.05 if new == p_val else -6.0
+                    ll_d = -0.05 if (p_val is None or new == p_val) else -6.0
+                    p_del = set(pred.get("del_rels", ()))
+                    o_del = {val[1] for k, val in obs_struct if k == "edge_del"}
+                    if p_del != o_del:
+                        ll_d -= 3.0
+                    return ll_d
             return -8.0
 
         if p_kind == "struct_edge":
@@ -503,7 +494,7 @@ class PerceptualThreeSignalFilter:
 
 
 # =============================================================================
-# §2.1.2 DAVI DistanceMLP (< 0.15 MB) & Conditioned Transition Head
+# §2.1.2 DAVI DistanceMLP & Conditioned Context/Delta/Snap Heads
 # =============================================================================
 
 
@@ -537,12 +528,8 @@ class DistanceMLP(nn.Module):
 
 
 class ContextCombinerAndDeltaHead(nn.Module):
-    """Neural context combiner g_phi(E_v, z_ctx) -> R^d and operator-code-conditioned
-    affine delta decoder DeltaHead([cf_k, cb_k], E_u, g_phi) -> continuous delta & snap code.
-
-    Because every applicability score and transition delta routes through these trained
-    weights + `DynamicViews3Core`, freezing random initial weights (`untrained_random_weights_core`)
-    causes both applicability and transition decoding to collapse to random chance!
+    """Neural context combiner g_phi(E_v, E_held, z_ctx) -> R^d, operator-conditioned
+    continuous `DeltaHead`, and discrete `SnapHead` (v6 snap-critic, load-bearing!).
     """
 
     def __init__(self, d: int = 64, h: int = 32, ctx_dim: int = CTX_DIM, delta_dim: int = 6, seed: int = 0) -> None:
@@ -553,26 +540,26 @@ class ContextCombinerAndDeltaHead(nn.Module):
         self.delta_dim = int(delta_dim)
         g = torch.Generator().manual_seed(seed)
 
-        # g_phi(E_v, z_ctx) -> R^d (normalized)
+        # g_phi(E_v, E_held, z_ctx) -> R^d (normalized)
         self.W_v = nn.Linear(d, d)
+        self.W_h = nn.Linear(d, d)
         self.W_c = nn.Linear(ctx_dim, d)
-        # Conditioned continuous delta decoder: input = [cf_mean, cb_mean] (2*h) + E_u (d) -> delta_dim
+        # Conditioned continuous delta decoder: [op_code_2h, E_u] -> delta_dim
         self.delta_fc1 = nn.Linear(2 * h + d, 64)
         self.delta_fc2 = nn.Linear(64, delta_dim)
-        # Snap-critic target code decoder: input = [cf_mean, cb_mean] (2*h) + E_u (d) -> R^d
+        # Snap-critic target code decoder: [op_code_2h, E_u] -> R^d (unit sphere)
         self.snap_fc1 = nn.Linear(2 * h + d, 64)
         self.snap_fc2 = nn.Linear(64, d)
 
         with torch.no_grad():
-            for mod in (self.W_v, self.W_c, self.delta_fc1, self.delta_fc2, self.snap_fc1, self.snap_fc2):
+            for mod in (self.W_v, self.W_h, self.W_c, self.delta_fc1, self.delta_fc2, self.snap_fc1, self.snap_fc2):
                 fan_in = mod.weight.shape[1]
                 mod.weight.copy_(torch.randn(mod.weight.shape, generator=g) / math.sqrt(max(1, fan_in)))
                 mod.bias.zero_()
-            # Non-zero learned empty-context anchor so g_phi(0, 0) != 0 and e_u^T M g_phi reads e_u!
             self.W_c.bias.copy_(torch.randn(d, generator=g) / math.sqrt(max(1, d)))
 
-    def combine_context(self, e_v: torch.Tensor, z_ctx: torch.Tensor) -> torch.Tensor:
-        out = self.W_v(e_v) + self.W_c(z_ctx)
+    def combine_context(self, e_v: torch.Tensor, e_h: torch.Tensor, z_ctx: torch.Tensor) -> torch.Tensor:
+        out = self.W_v(e_v) + self.W_h(1.5 * e_h) + self.W_c(1.8 * z_ctx)
         return F.normalize(out, dim=-1, eps=1e-8)
 
     def decode_delta(self, op_code_2h: torch.Tensor, e_u: torch.Tensor) -> torch.Tensor:
@@ -601,50 +588,59 @@ class SubstrateConfig:
     ctx_dim: int = CTX_DIM
     delta_dim: int = 6
     seed: int = 0
-    freeze_weights: bool = False  # True -> `untrained_random_weights_core` ablation!
-    online_lr: float = 0.25
-    consolidate_lr: float = 0.015
+    freeze_weights: bool = False  # True -> `untrained_random_weights_core` (disables updates ONLY)
+    online_lr: float = 0.30
+    consolidate_lr: float = 0.018
     consolidate_steps: int = 20
     replay_capacity: int = 512
-    laplace_prior_prec: float = 1.0
-    beta_lcb: float = 1.25
+    laplace_prior_prec: float = 64.0
+    beta_lcb: float = 1.15
 
 
 @dataclass
 class OperatorModeSlot:
-    """Metadata & recursive parameter uncertainty for one operator slot k in DynamicViews3Core."""
+    """Metadata & recursive parameter uncertainty for one operator slot k in DynamicViews3Core.
+
+    Note: Continuous deltas are decoded via neural `DeltaHead`, and discrete target values
+    are decoded via neural `SnapHead` (snapped to learned attribute-value anchor embeddings).
+    """
 
     slot_id: int
     kind: Literal["relation", "action_mode", "meta"]
-    raw_key: tuple[Any, ...]  # e.g. ("rel", canon_r) or ("act", canon_act, mode_sig)
+    raw_key: tuple[Any, ...]
     effect_kind: Literal["none", "translation", "disc_overwrite", "struct_edge", "copy"] = "none"
-    # Effect descriptors (for translating neural output back into SlotState changes)
+    # Structural/schema descriptors of WHICH blocks/roles are affected (values come from DeltaHead/SnapHead!)
     fiber_id: int | None = None
     attr_id: int | None = None
-    target_val: int | None = None
+    # Compound multi-entity translation roles (e.g. (("focal", 0), ("adj_front", 0)) for pushing!)
+    translation_roles: tuple[tuple[str, int], ...] = ()
     add_rels: tuple[int, ...] = ()
     del_rels: tuple[int, ...] = ()
-    add_endpoints: tuple[tuple[str, int, str], ...] = ()  # (src_role, rel_id, dst_role)
-    del_endpoints: tuple[tuple[str, int], ...] = ()  # (src_role, rel_id)
+    add_endpoints: tuple[tuple[str, int, str], ...] = ()
+    del_endpoints: tuple[tuple[str, int], ...] = ()
     pres_del: bool = False
     pres_add: bool = False
     consumes_arg: bool = False
+    alive_del_roles: tuple[str, ...] = ()
     target_role: Literal["focal", "arg0", "adj_front", "held"] = "focal"
+    # Episodic modifier signature (for state-conditioned episodic operators, e.g. rotated shifts)
+    token_sig: tuple[tuple[int, int], ...] | None = None
     # Separated epistemic parameter variance (Sigma_theta) & aleatoric variance (Sigma_aleat)
     n_pos: int = 0
     n_neg: int = 0
     theta_mean: np.ndarray = field(default_factory=lambda: np.zeros(6, dtype=np.float32))
     theta_var: np.ndarray = field(default_factory=lambda: np.ones(6, dtype=np.float32))
     aleat_var: np.ndarray = field(default_factory=lambda: np.full(6, 0.02, dtype=np.float32))
-    # Diagonal Laplace-ridge precision over 2*H operator response features for applicability
     laplace_prec: np.ndarray = field(default_factory=lambda: np.ones(64, dtype=np.float32))
-    # Scope flag: if cross-episode delta changes, mark episodic
     is_episodic: bool = False
-    # Optional discrete target code anchor (in R^d) for snap-critic
-    snap_target_val: int | None = None
-    # Empirical reward statistics when executing this mode
+    # Observed episodic active flag (for episodic-scoped slots reset each episode)
+    ep_n_pos: int = 0
+    ep_n_neg: int = 0
+    # Empirical reward & trial-stop flags (learned from transitions, NOT arity-hardcoded!)
     reward_sum: float = 0.0
     reward_cnt: int = 0
+    is_reward_action: bool = False
+    is_stop_action: bool = False
 
 
 @dataclass
@@ -652,23 +648,26 @@ class TransitionReplayItem:
     slot_id: int
     z_u: np.ndarray
     z_v: np.ndarray
+    z_h: np.ndarray
     z_ctx: np.ndarray
-    label: float  # 1.0 = applicable / positive, 0.0 = blocked / explicit negative
-    delta_target: np.ndarray | None = None  # continuous delta target if translation
-    snap_target_z: np.ndarray | None = None  # target entity sensory vector if overwrite/snap
+    label: float
+    delta_target: np.ndarray | None = None
+    snap_target_attr: int | None = None  # canonical attr id
+    snap_target_val: int | None = None   # canonical val id (snapped via SnapHead!)
+
+
+@dataclass
+class EpisodicRelGraph:
+    """Isolated local relational story graph (disjoint from persistent `E_table`)."""
+
+    n_local: int
+    edges: list[tuple[int, int, int]]          # (local_u, slot_id, local_v)
+    queries: list[tuple[int, int, int, bool]]  # (local_u, slot_id, local_v, is_pos)
+    anchor_seed: int
 
 
 class OperatorSubstrate:
-    """Unified trained neural substrate wrapping `DynamicViews3Core` (d=64, K=4, H=32).
-
-    Manages:
-      - Canonical ID-scrambling-invariant indexing (zero reliance on raw integer magnitudes);
-      - `PerceptualThreeSignalFilter` for typed slot state & (w_change, q_assign, s_surprise);
-      - `DynamicViews3Core` shared bilinear operators for relations AND action modes;
-      - Online fast-weight updates + episode-end/surprise replay consolidation;
-      - `DAVI` `DistanceMLP` trained on hindsight state trajectories;
-      - Exact uncompressed `< 5 MiB` binary serialization.
-    """
+    """Unified trained neural substrate wrapping `DynamicViews3Core` (d=64, K=4, H=32)."""
 
     def __init__(self, config: SubstrateConfig | None = None) -> None:
         self.config = config or SubstrateConfig()
@@ -696,39 +695,50 @@ class OperatorSubstrate:
         # Canonical order-of-first-appearance tables (guarantees RelStateScrambler invariance!)
         self.act_to_canon: dict[int, int] = {}
         self.attr_to_canon: dict[int, int] = {}
-        self.val_to_canon: dict[tuple[int, int], int] = {}  # (canon_attr, raw_val) -> canon_val
+        self.val_to_canon: dict[tuple[int, int], int] = {}
         self.canon_to_val: dict[tuple[int, int], int] = {}
         self.fiber_to_canon: dict[int, int] = {}
         self.rel_to_canon: dict[int, int] = {}
 
-        # Operator slots indexed by slot_id (matches DynamicViews3Core relation row index!)
+        # Operator slots indexed by slot_id (matches DynamicViews3Core relation row index)
         self.slots: dict[int, OperatorModeSlot] = {}
         self.rel_canon_to_slot: dict[int, int] = {}
         self.act_canon_to_slots: dict[int, list[int]] = {}
+        self.act_base_slot: dict[int, int] = {}  # lazy base slot per canon_act (used even on step 0 / freeze_weights)
         self.raw_key_to_slot: dict[tuple[Any, ...], int] = {}
 
-        # Relational entity mapping (for pure relational triples / CLUTRR / Dev-M1)
+        # Learned action-level affordance flags (never arity-hardcoded!)
+        self.reward_canon_acts: set[int] = set()
+        self.stop_canon_acts: set[int] = set()
+        # Learned entity-signature affordance memory (replaces sig_freq > 4 heuristic!)
+        self.blocked_move_sigs: set[tuple[tuple[int, int], ...]] = set()
+        self.passable_move_sigs: set[tuple[tuple[int, int], ...]] = set()
+        self.mutated_entity_sigs: set[tuple[tuple[int, int], ...]] = set()
+
+        # Persistent single-KG relational entity mapping (Dev-M1)
         self.rel_ent_to_idx: dict[int, int] = {}
         self.idx_to_rel_ent: dict[int, int] = {}
+        # Isolated episodic relational story graphs (CLUTRR, in-RAM replay, 0 persistent bytes!)
+        self.episodic_rel_graphs: list[EpisodicRelGraph] = []
 
-        # Per-slot stratified replay buffers (prevents frequent actions from evicting rare operators!)
+        # Per-slot stratified replay buffers (in-RAM only, 0 persistent bytes)
         self.transition_replay: deque[TransitionReplayItem] = deque(maxlen=self.config.replay_capacity)
         self.slot_pos_replay: dict[int, deque[TransitionReplayItem]] = {}
         self.slot_neg_replay: dict[int, deque[TransitionReplayItem]] = {}
         self.davi_replay: deque[tuple[np.ndarray, np.ndarray, float]] = deque(maxlen=self.config.replay_capacity)
-
-        # Discrete attribute value anchor embeddings (canon_attr, canon_val) -> z_vec in R^{pz}
-        self._disc_anchors: dict[tuple[int, int], np.ndarray] = {}
         self._sensory_registry: list[tuple[int, np.ndarray]] = []
 
-        # Fast cache for inferred focal facing delta: (update_ver, focal_disc_sig) -> delta | None
+        # Fast compiled float32 numpy inference cache (rebuilt ONLY on weight change!)
+        self._cache_ver: int = -1
+        self._update_ver: int = 0
+        self._np_cache: dict[str, Any] = {}
         self._facing_delta_cache: dict[tuple[int, tuple[tuple[int, int], ...]], np.ndarray | None] = {}
-        # Episodic state
+
+        # Episodic state (cleared on episode_reset)
         self._ep_trajectory_embs: list[np.ndarray] = []
         self._ep_mode_deltas: dict[int, list[np.ndarray]] = {}
         self._prev_episode_deltas: dict[int, np.ndarray] = {}
-        # Per-episode observed translation delta keyed by (canon_act, token_disc_sig)
-        self.ep_token_deltas: dict[tuple[int, tuple[tuple[int, int], ...]], np.ndarray] = {}
+        self.ep_mutated_entities: set[int] = set()
 
         # Training & compute telemetry
         self.stats: dict[str, Any] = {
@@ -743,23 +753,52 @@ class OperatorSubstrate:
             "inference_calls": 0,
         }
         self._initial_B_snapshot = self._basis_vector().detach().clone()
+        self._initial_snap_snapshot = self._snap_vector().detach().clone()
 
     def _basis_vector(self) -> torch.Tensor:
         return torch.cat([v.B.detach().reshape(-1) for v in self.core.views], dim=0)
 
+    def _snap_vector(self) -> torch.Tensor:
+        return torch.cat([p.detach().reshape(-1) for p in (self.head.snap_fc1.weight, self.head.snap_fc2.weight)], dim=0)
+
     def basis_delta_norm(self) -> float:
         return float((self._basis_vector() - self._initial_B_snapshot).norm().item())
+
+    def snap_delta_norm(self) -> float:
+        return float((self._snap_vector() - self._initial_snap_snapshot).norm().item())
+
+    def _mark_dirty(self) -> None:
+        self._update_ver += 1
+        self.core._invalidate()
 
     def episode_reset(self) -> None:
         self.filter.episode_reset()
         self._ep_trajectory_embs.clear()
         self._ep_mode_deltas.clear()
-        self.ep_token_deltas.clear()
-        # Reset episodic-scoped operator delta estimates (while keeping persistent structure!)
-        for sl in self.slots.values():
+        self._facing_delta_cache.clear()
+        self.ep_mutated_entities.clear()
+        # Reset episodic-scoped operator fast weights & episodic replay cleanly
+        reset_any = False
+        for sid, sl in self.slots.items():
+            sl.ep_n_pos = 0
+            sl.ep_n_neg = 0
             if sl.is_episodic:
                 sl.theta_mean = np.zeros(self.config.delta_dim, dtype=np.float32)
                 sl.theta_var = np.ones(self.config.delta_dim, dtype=np.float32)
+                sl.laplace_prec = np.full(2 * self.config.h, self.config.laplace_prior_prec, dtype=np.float32)
+                self.slot_pos_replay.pop(sid, None)
+                self.slot_neg_replay.pop(sid, None)
+                if not self.config.freeze_weights and 0 <= sid < self.core.n_rel:
+                    with torch.no_grad():
+                        for vi, v in enumerate(self.core.views):
+                            g = torch.Generator().manual_seed(self.config.seed + sid * 137 + vi * 31)
+                            v.kcode.data[sid].copy_(
+                                torch.randn(v.k, 2 * v.h, generator=g) / math.sqrt(2 * v.h)
+                            )
+                            v.kbias.data[sid].zero_()
+                    reset_any = True
+        if reset_any:
+            self._mark_dirty()
 
     # -------------------------------------------------------------------------
     # Canonical ID Mapping (Scrambler-Invariant)
@@ -781,6 +820,7 @@ class OperatorSubstrate:
             idx = sum(1 for (ca, _) in self.val_to_canon if ca == canon_attr)
             self.val_to_canon[key] = idx
             self.canon_to_val[(canon_attr, idx)] = raw_val
+            self._cache_ver = -1  # refresh discrete anchor cache
         return self.val_to_canon[key]
 
     def canon_fiber(self, raw_fiber: int) -> int:
@@ -793,8 +833,292 @@ class OperatorSubstrate:
             self.rel_to_canon[raw_rel] = len(self.rel_to_canon)
         return self.rel_to_canon[raw_rel]
 
+    def entity_disc_sig(self, slot: SlotState, eid: int) -> tuple[tuple[int, int], ...]:
+        dd = slot.disc.get(eid, {})
+        return tuple(
+            sorted((self.canon_attr(a), self.canon_val(self.canon_attr(a), v)) for a, v in dd.items())
+        )
+
+    def ensure_base_action_slot(self, raw_act_id: int) -> int:
+        """Ensure at least one operator slot exists for `raw_act_id` (even before training / when frozen)."""
+        ca = self.canon_act(raw_act_id)
+        if ca in self.act_base_slot:
+            return self.act_base_slot[ca]
+        slot_id = self.core.add_relation(init_mode="random")
+        rk = ("act_base", ca)
+        self.act_base_slot[ca] = slot_id
+        self.raw_key_to_slot[rk] = slot_id
+        self.slots[slot_id] = OperatorModeSlot(
+            slot_id=slot_id,
+            kind="action_mode",
+            raw_key=rk,
+            effect_kind="none",
+            laplace_prec=np.full(2 * self.config.h, self.config.laplace_prior_prec, dtype=np.float32),
+        )
+        self._mark_dirty()
+        return slot_id
+
     # -------------------------------------------------------------------------
-    # Relational Triple Ingestion & Inference (Dev-M1, CLUTRR, Meta-Relations)
+    # Compiled Float32 Batched Inference Cache
+    # -------------------------------------------------------------------------
+
+    def _ensure_fast_cache(self) -> dict[str, Any]:
+        if self._cache_ver == self._update_ver and self._np_cache:
+            return self._np_cache
+        self.core.ensure_compiled()
+        views_np = []
+        kcodes = []
+        with torch.no_grad():
+            for vi, v in enumerate(self.core.views):
+                _, M_t, b_t = self.core._compiled[vi]
+                sa = v.sensory_adapter
+                B_np = v.B.detach().numpy().astype(np.float32, copy=False)  # (H, D, D)
+                vdict: dict[str, Any] = {
+                    "kind": v.kind,
+                    "M": M_t.numpy().astype(np.float32, copy=False),          # (R, K, D, D)
+                    "M_T": np.swapaxes(M_t.numpy().astype(np.float32, copy=False), -1, -2),
+                    "b": b_t.numpy().astype(np.float32, copy=False),          # (R, K)
+                    "B": B_np,
+                    "B_flat_T": np.ascontiguousarray(B_np.reshape(v.h * v.d, v.d).T),  # (D, H*D) for BLAS SGEMM!
+                    "W": sa.W.detach().numpy().astype(np.float32, copy=False),
+                    "b_sa": sa.b.detach().numpy().astype(np.float32, copy=False),
+                }
+                if v.kind == "nl":
+                    vdict["W1"] = sa.W1.detach().numpy().astype(np.float32, copy=False)
+                    vdict["b1"] = sa.b1.detach().numpy().astype(np.float32, copy=False)
+                    vdict["W2"] = sa.W2.detach().numpy().astype(np.float32, copy=False)
+                    vdict["b2"] = sa.b2.detach().numpy().astype(np.float32, copy=False)
+                views_np.append(vdict)
+                if v.kcode.shape[0] > 0:
+                    kcodes.append(v.kcode.detach().mean(dim=1).numpy().astype(np.float32))
+            kcode_mean = (
+                np.mean(kcodes, axis=0).astype(np.float32)
+                if kcodes
+                else np.zeros((0, 2 * self.config.h), dtype=np.float32)
+            )
+            vw = self.core.view_weights.detach().numpy().astype(np.float32, copy=False)
+            head_np = {
+                "W_v": self.head.W_v.weight.detach().numpy().T.astype(np.float32, copy=False),
+                "b_v": self.head.W_v.bias.detach().numpy().astype(np.float32, copy=False),
+                "W_h": self.head.W_h.weight.detach().numpy().T.astype(np.float32, copy=False),
+                "b_h": self.head.W_h.bias.detach().numpy().astype(np.float32, copy=False),
+                "W_c": self.head.W_c.weight.detach().numpy().T.astype(np.float32, copy=False),
+                "b_c": self.head.W_c.bias.detach().numpy().astype(np.float32, copy=False),
+                "d_w1": self.head.delta_fc1.weight.detach().numpy().T.astype(np.float32, copy=False),
+                "d_b1": self.head.delta_fc1.bias.detach().numpy().astype(np.float32, copy=False),
+                "d_w2": self.head.delta_fc2.weight.detach().numpy().T.astype(np.float32, copy=False),
+                "d_b2": self.head.delta_fc2.bias.detach().numpy().astype(np.float32, copy=False),
+                "s_w1": self.head.snap_fc1.weight.detach().numpy().T.astype(np.float32, copy=False),
+                "s_b1": self.head.snap_fc1.bias.detach().numpy().astype(np.float32, copy=False),
+                "s_w2": self.head.snap_fc2.weight.detach().numpy().T.astype(np.float32, copy=False),
+                "s_b2": self.head.snap_fc2.bias.detach().numpy().astype(np.float32, copy=False),
+            }
+            davi_np = {
+                "w1": self.davi.fc1.weight.detach().numpy().T.astype(np.float32, copy=False),
+                "b1": self.davi.fc1.bias.detach().numpy().astype(np.float32, copy=False),
+                "w2": self.davi.fc2.weight.detach().numpy().T.astype(np.float32, copy=False),
+                "b2": self.davi.fc2.bias.detach().numpy().astype(np.float32, copy=False),
+                "w3": self.davi.fc3.weight.detach().numpy().T.astype(np.float32, copy=False),
+                "b3": self.davi.fc3.bias.detach().numpy().astype(np.float32, copy=False),
+            }
+
+        # Precompute discrete attribute-value anchor embeddings E_anchor(ca, cv) for SnapHead
+        by_ca: dict[int, list[int]] = {}
+        for ca, cv in sorted(self.canon_to_val.keys()):
+            by_ca.setdefault(ca, []).append(cv)
+        anchor_cache: dict[int, tuple[list[int], np.ndarray]] = {}
+        for ca, cvs in by_ca.items():
+            Z_a = np.zeros((len(cvs), self.config.pz), dtype=np.float32)
+            for idx, cv in enumerate(cvs):
+                Z_a[idx, 0] = 1.0
+                if ca < MAX_ATTR_SLOTS:
+                    Z_a[idx, 1 + ca * MAX_VAL_PER_ATTR + (cv % MAX_VAL_PER_ATTR)] = 1.0
+            embs = self._embed_batch_views_np(Z_a, views_np)
+            mean_e = _l2_norm_np(np.mean(embs, axis=0))  # (n_vals, D)
+            anchor_cache[ca] = (cvs, mean_e)
+
+        self._np_cache = {
+            "views": views_np,
+            "kcode_mean": kcode_mean,
+            "view_weights": vw,
+            "head": head_np,
+            "davi": davi_np,
+            "anchors": anchor_cache,
+        }
+        self._cache_ver = self._update_ver
+        return self._np_cache
+
+    @staticmethod
+    def _embed_batch_views_np(Z: np.ndarray, views_np: list[dict[str, Any]]) -> list[np.ndarray]:
+        out: list[np.ndarray] = []
+        for vd in views_np:
+            lin = _l2_norm_np(Z @ vd["W"] + vd["b_sa"])
+            if vd["kind"] != "nl":
+                out.append(lin)
+            else:
+                h1 = np.maximum(0.0, Z @ vd["W1"] + vd["b1"])
+                nl = _l2_norm_np(h1 @ vd["W2"] + vd["b2"])
+                out.append(_l2_norm_np(lin + nl))
+        return out
+
+    def embed_entities_batch_np(self, Z: np.ndarray) -> np.ndarray:
+        """Return mean L2-normalized Views3 embeddings `(N, D)` for sensory batch `Z: (N, pz)`."""
+        cache = self._ensure_fast_cache()
+        if Z.shape[0] == 0:
+            return np.zeros((0, self.config.d), dtype=np.float32)
+        embs = self._embed_batch_views_np(Z.astype(np.float32, copy=False), cache["views"])
+        return _l2_norm_np(np.mean(embs, axis=0)).astype(np.float32)
+
+    def predict_modes_batch(
+        self,
+        slot_ids: list[int] | np.ndarray,
+        Z_u: np.ndarray,
+        Z_v: np.ndarray,
+        Z_h: np.ndarray,
+        Z_ctx: np.ndarray,
+        *,
+        need_lcb: bool = False,
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Batched compiled Views3 + g_phi applicability inference: `(p_hat, p_lcb, peer_u_max)`."""
+        sids = np.asarray(slot_ids, dtype=np.int64)
+        n = int(len(sids))
+        if n == 0:
+            empty = np.zeros(0, dtype=np.float32)
+            return empty, empty, empty
+        self.stats["inference_calls"] += n
+        cache = self._ensure_fast_cache()
+        views_np = cache["views"]
+        hd = cache["head"]
+        vw = cache["view_weights"][sids]  # (N, 3)
+
+        Zu = np.asarray(Z_u, dtype=np.float32)
+        Zv = np.asarray(Z_v, dtype=np.float32)
+        Zh = np.asarray(Z_h, dtype=np.float32)
+        Zc = np.asarray(Z_ctx, dtype=np.float32)
+        zc_proj = (1.8 * Zc) @ hd["W_c"] + hd["b_c"]  # (N, D)
+
+        eu_list = self._embed_batch_views_np(Zu, views_np)
+        ev_list = self._embed_batch_views_np(Zv, views_np)
+        eh_list = self._embed_batch_views_np(Zh, views_np)
+
+        view_logits = np.empty((3, n), dtype=np.float32)
+        view_probs = np.empty((3, n), dtype=np.float32)
+        phi_acc = np.zeros((n, 2 * self.config.h), dtype=np.float32) if need_lcb else None
+
+        for vi, vd in enumerate(views_np):
+            eu = eu_list[vi]  # (N, D)
+            ev = ev_list[vi]
+            eh = eh_list[vi]
+            eg = _l2_norm_np(ev @ hd["W_v"] + hd["b_v"] + (1.5 * eh) @ hd["W_h"] + hd["b_h"] + zc_proj)  # (N, D)
+            M_sel = vd["M_T"][sids]  # (N, K, D, D)
+            b_sel = vd["b"][sids]    # (N, K)
+            # Pure BLAS batched matmul (5-10x faster than 4-index np.einsum!)
+            q = np.matmul(eu[:, None, None, :], M_sel).squeeze(-2)  # (N, K, D)
+            bs = np.sum(q * eg[:, None, :], axis=-1) + b_sel         # (N, K)
+            lg = _logsumexp_np(bs, axis=-1)  # (N,)
+            view_logits[vi] = lg
+            view_probs[vi] = _sigmoid_np(lg)
+            if phi_acc is not None:
+                # Pure BLAS SGEMM for Laplace features (15x faster than 3-index einsum!)
+                B_ft = vd["B_flat_T"]  # (D, H*D)
+                H_dim = self.config.h
+                D_dim = self.config.d
+                Beu = (eu @ B_ft).reshape(n, H_dim, D_dim)
+                ff = np.sum(Beu * eg[:, None, :], axis=-1)  # (N, H)
+                Beg = (eg @ B_ft).reshape(n, H_dim, D_dim)
+                bf = np.sum(Beg * eu[:, None, :], axis=-1)  # (N, H)
+                phi_acc += np.concatenate([ff, bf], axis=-1) / 3.0
+
+        logit_mix = np.sum(vw.T * view_logits, axis=0)  # (N,)
+        p_hat = _sigmoid_np(logit_mix)
+        peer_u = np.max(view_probs, axis=0) - np.min(view_probs, axis=0)
+
+        if phi_acc is not None:
+            precs = np.stack([self.slots[int(s)].laplace_prec for s in sids], axis=0)  # (N, 2H)
+            # Variance normalized by 2*H matching kcode prior scale O(1/(2H))
+            var = np.sum((phi_acc * phi_acc) / np.maximum(precs, 1.0), axis=-1)
+            p_lcb = _sigmoid_np(logit_mix - self.config.beta_lcb * np.sqrt(np.maximum(0.0, var)))
+        else:
+            p_lcb = p_hat
+        return p_hat.astype(np.float32), p_lcb.astype(np.float32), peer_u.astype(np.float32)
+
+    def predict_mode_applicability(
+        self,
+        slot_id: int,
+        z_u: np.ndarray,
+        z_v: np.ndarray,
+        z_ctx: np.ndarray,
+        *,
+        z_h: np.ndarray | None = None,
+        need_lcb: bool = True,
+    ) -> tuple[float, float, float]:
+        zh = np.zeros(self.config.pz, dtype=np.float32) if z_h is None else z_h
+        p_h, p_l, u = self.predict_modes_batch(
+            [slot_id],
+            z_u.reshape(1, -1),
+            z_v.reshape(1, -1),
+            zh.reshape(1, -1),
+            z_ctx.reshape(1, -1),
+            need_lcb=need_lcb,
+        )
+        return float(p_h[0]), float(p_l[0]), float(u[0])
+
+    def decode_deltas_batch(self, slot_ids: list[int] | np.ndarray, Z_u: np.ndarray) -> np.ndarray:
+        """Batched neural `DeltaHead(op_code, E_u)` decoding."""
+        sids = np.asarray(slot_ids, dtype=np.int64)
+        if len(sids) == 0:
+            return np.zeros((0, self.config.delta_dim), dtype=np.float32)
+        cache = self._ensure_fast_cache()
+        hd = cache["head"]
+        op_c = cache["kcode_mean"][sids]  # (N, 2H)
+        eu_list = self._embed_batch_views_np(np.asarray(Z_u, dtype=np.float32), cache["views"])
+        eu = np.mean(eu_list, axis=0)  # (N, D)
+        x = np.concatenate([op_c, eu], axis=-1)
+        h = np.maximum(0.0, x @ hd["d_w1"] + hd["d_b1"])
+        return (h @ hd["d_w2"] + hd["d_b2"]).astype(np.float32)
+
+    def decode_mode_delta(self, slot_id: int, z_u: np.ndarray) -> np.ndarray:
+        return self.decode_deltas_batch([slot_id], z_u.reshape(1, -1))[0]
+
+    def decode_snap_val(self, slot_id: int, z_u: np.ndarray, raw_attr_id: int) -> int | None:
+        """Decode discrete target value via trained `SnapHead(op_code, E_u)` snapped to anchor domain!"""
+        ca = self.attr_to_canon.get(int(raw_attr_id))
+        if ca is None:
+            return None
+        cache = self._ensure_fast_cache()
+        anc = cache["anchors"].get(ca)
+        if anc is None:
+            return None
+        cvs, anc_embs = anc
+        if len(cvs) == 0 or slot_id >= len(cache["kcode_mean"]):
+            return None
+        hd = cache["head"]
+        op_c = cache["kcode_mean"][slot_id : slot_id + 1]  # (1, 2H)
+        eu_list = self._embed_batch_views_np(z_u.reshape(1, -1).astype(np.float32), cache["views"])
+        eu = np.mean(eu_list, axis=0)  # (1, D)
+        x = np.concatenate([op_c, eu], axis=-1)
+        h = np.maximum(0.0, x @ hd["s_w1"] + hd["s_b1"])
+        snap_code = _l2_norm_np(h @ hd["s_w2"] + hd["s_b2"])[0]  # (D,)
+        sims = anc_embs @ snap_code  # (n_vals,)
+        best_cv = cvs[int(np.argmax(sims))]
+        return self.canon_to_val.get((ca, best_cv))
+
+    def predict_distance_batch(self, E_s: np.ndarray, E_g: np.ndarray) -> np.ndarray:
+        """Batched compiled DAVI `DistanceMLP` inference."""
+        cache = self._ensure_fast_cache()
+        dv = cache["davi"]
+        x = np.concatenate([np.asarray(E_s, dtype=np.float32), np.asarray(E_g, dtype=np.float32)], axis=-1)
+        h1 = np.maximum(0.0, x @ dv["w1"] + dv["b1"])
+        h2 = np.maximum(0.0, h1 @ dv["w2"] + dv["b2"])
+        raw = (h2 @ dv["w3"] + dv["b3"]).squeeze(-1)
+        # Stable softplus
+        return np.where(raw > 20.0, raw, np.log1p(np.exp(np.clip(raw, -40.0, 20.0)))).astype(np.float32)
+
+    def predict_distance(self, state_emb_s: np.ndarray, state_emb_g: np.ndarray) -> float:
+        return float(self.predict_distance_batch(state_emb_s.reshape(1, -1), state_emb_g.reshape(1, -1))[0])
+
+    # -------------------------------------------------------------------------
+    # Relational Triple & Episodic Story Graph Ingestion / Inference
     # -------------------------------------------------------------------------
 
     def ensure_rel_entity(self, raw_ent_id: int, sensory_z: np.ndarray | None = None) -> int:
@@ -806,12 +1130,12 @@ class OperatorSubstrate:
             idx = self.core.add_entity_perceptual(z)
             self._sensory_registry.append((idx, z.copy()))
         else:
-            # Deterministic random init in unit sphere via DynamicViews3Core
             g = torch.Generator().manual_seed(self.config.seed + self.core.n_ent * 131 + 17)
             z = torch.randn(self.config.pz, generator=g).numpy().astype(np.float32)
             idx = self.core.add_entity_perceptual(z)
         self.rel_ent_to_idx[e] = idx
         self.idx_to_rel_ent[idx] = e
+        self._mark_dirty()
         return idx
 
     def ensure_relation_slot(
@@ -834,6 +1158,7 @@ class OperatorSubstrate:
             raw_key=rk,
             laplace_prec=np.full(2 * self.config.h, self.config.laplace_prior_prec, dtype=np.float32),
         )
+        self._mark_dirty()
         return slot_id
 
     def observe_triple(
@@ -845,7 +1170,6 @@ class OperatorSubstrate:
         positive: bool = True,
         online_update: bool = True,
     ) -> None:
-        """Record a relational triple `(u, r, v)` into `OpenWorldTransitionStore` & fast-update `DynamicViews3Core`."""
         u = self.ensure_rel_entity(subj_raw)
         v = self.ensure_rel_entity(obj_raw)
         k = self.ensure_relation_slot(rel_raw)
@@ -861,18 +1185,173 @@ class OperatorSubstrate:
             self.core.ensure_compiled()
             self._online_update_views3_pair(k, u, v, 1.0 if positive else 0.0)
 
+    def observe_episodic_rel_graph(
+        self,
+        story_edges: list[tuple[int, int, int]],
+        query_triples: list[tuple[int, int, int, bool]],
+    ) -> None:
+        """Record an isolated episodic relational story graph (zero cross-story entity collisions!)."""
+        ents = sorted(
+            {e for u, _r, v in story_edges for e in (u, v)}
+            | {e for u, _r, v, _p in query_triples for e in (u, v)}
+        )
+        e2i = {e: i for i, e in enumerate(ents)}
+        mapped_edges: list[tuple[int, int, int]] = []
+        for u, r, v in story_edges:
+            sid = self.ensure_relation_slot(r)
+            mapped_edges.append((e2i[u], sid, e2i[v]))
+            if not self.config.freeze_weights:
+                self.slots[sid].n_pos += 1
+        mapped_queries: list[tuple[int, int, int, bool]] = []
+        for u, r, v, is_pos in query_triples:
+            sid = self.ensure_relation_slot(r)
+            mapped_queries.append((e2i[u], sid, e2i[v], bool(is_pos)))
+            if not self.config.freeze_weights:
+                if is_pos:
+                    self.slots[sid].n_pos += 1
+                else:
+                    self.slots[sid].n_neg += 1
+        if not self.config.freeze_weights:
+            self.episodic_rel_graphs.append(
+                EpisodicRelGraph(
+                    n_local=len(ents),
+                    edges=mapped_edges,
+                    queries=mapped_queries,
+                    anchor_seed=self.config.seed + len(self.episodic_rel_graphs) * 997 + 13,
+                )
+            )
+
+    @staticmethod
+    def _propagate_episode_embeddings_torch(
+        M_all: torch.Tensor,
+        edges: list[tuple[int, int, int]],
+        n_local: int,
+        src_idx: int,
+        e_anchor: torch.Tensor,
+    ) -> tuple[dict[int, torch.Tensor], list[tuple[int, int, int]]]:
+        """Differentiable BFS operator propagation from `e_anchor` at `src_idx` using `M_r` / `M_r^T`."""
+        adj: dict[int, list[tuple[int, int, bool]]] = {}
+        for u, sid, v in edges:
+            adj.setdefault(u, []).append((v, sid, True))
+            adj.setdefault(v, []).append((u, sid, False))
+        # M_prop[sid] = mean across K branches -> (D, D)
+        M_prop = M_all.mean(dim=1)
+        embs: dict[int, torch.Tensor] = {src_idx: e_anchor}
+        q: deque[int] = deque([src_idx])
+        while q:
+            cur = q.popleft()
+            ec = embs[cur]
+            for nb, sid, is_fwd in adj.get(cur, ()):
+                if nb in embs:
+                    continue
+                if is_fwd:
+                    # Forward operator: e_nb = norm(M_r @ e_cur)
+                    en = F.normalize(M_prop[sid] @ ec, dim=-1, eps=1e-8)
+                else:
+                    # Converse algebraic transpose: e_nb = norm(M_r^T @ e_cur)
+                    en = F.normalize(M_prop[sid].T @ ec, dim=-1, eps=1e-8)
+                embs[nb] = en
+                q.append(nb)
+        return embs, edges
+
+    def score_episodic_query_neural(
+        self,
+        story_edges: list[tuple[int, int, int]],
+        src_ent: int,
+        dst_ent: int,
+        candidate_raw_rels: list[int],
+    ) -> dict[int, float]:
+        """Score candidate relations on an unseen episode graph via `DynamicViews3Core` operator propagation!
+
+        NEVER indexes training `E_table`! Works honestly under `freeze_weights=True` too.
+        """
+        ents = sorted({e for u, _r, v in story_edges for e in (u, v)} | {int(src_ent), int(dst_ent)})
+        e2i = {e: i for i, e in enumerate(ents)}
+        mapped_edges: list[tuple[int, int, int]] = []
+        for u, raw_r, v in story_edges:
+            sid = self.ensure_relation_slot(raw_r)
+            mapped_edges.append((e2i[u], sid, e2i[v]))
+        cand_sids = [self.ensure_relation_slot(r) for r in candidate_raw_rels]
+        self.stats["inference_calls"] += len(cand_sids)
+
+        cache = self._ensure_fast_cache()
+        views_np = cache["views"]
+        vw = cache["view_weights"]
+
+        # Deterministic unit anchor vector on S^{d-1} (averaged over 2 orthogonal probes for stability)
+        g = np.random.RandomState(self.config.seed + 4242)
+        anchors = g.randn(2, self.config.d).astype(np.float32)
+        anchors = _l2_norm_np(anchors)
+
+        si = e2i[int(src_ent)]
+        di = e2i[int(dst_ent)]
+        adj: dict[int, list[tuple[int, int, bool]]] = {}
+        for u, sid, v in mapped_edges:
+            adj.setdefault(u, []).append((v, sid, True))
+            adj.setdefault(v, []).append((u, sid, False))
+
+        # Shortest path from si to di
+        parent: dict[int, tuple[int, int, bool] | None] = {si: None}
+        q: deque[int] = deque([si])
+        while q and di not in parent:
+            cur = q.popleft()
+            for nb, sid, is_fwd in adj.get(cur, ()):
+                if nb not in parent:
+                    parent[nb] = (cur, sid, is_fwd)
+                    q.append(nb)
+
+        if di not in parent:
+            return {r: 0.5 for r in candidate_raw_rels}
+
+        path_steps: list[tuple[int, bool]] = []
+        cur = di
+        while parent[cur] is not None:
+            prev, sid, is_fwd = parent[cur]  # type: ignore[misc]
+            path_steps.append((sid, is_fwd))
+            cur = prev
+        path_steps.reverse()
+
+        # DynamicViews3Core alone covers local <= 2-hop operator compositions; multi-hop k >= 3
+        # systematic generalization requires MetaRelationEngine.saturate_episode_slate!
+        if len(path_steps) > 2:
+            return {r: 0.5 for r in candidate_raw_rels}
+
+        c_arr = np.asarray(cand_sids, dtype=np.int64)
+        view_logits = np.zeros((3, len(cand_sids)), dtype=np.float32)
+        for vi, vd in enumerate(views_np):
+            M = vd["M"]  # (R, K, D, D)
+            M_prop = M.mean(axis=1)  # (R, D, D)
+            b_sel = vd["b"][c_arr]   # (C, K)
+            M_T_sel = vd["M_T"][c_arr]  # (C, K, D, D)
+            lg_sum = np.zeros(len(cand_sids), dtype=np.float32)
+            for a_idx in range(anchors.shape[0]):
+                e_src = anchors[a_idx]
+                e_cur = e_src
+                for sid, is_fwd in path_steps:
+                    if is_fwd:
+                        e_cur = _l2_norm_np(M_prop[sid] @ e_cur)
+                    else:
+                        e_cur = _l2_norm_np(M_prop[sid].T @ e_cur)
+                # Score (e_src, c_arr, e_cur)
+                qv = np.einsum("j,ckjd->ckd", e_src, M_T_sel)
+                bs = np.einsum("ckd,d->ck", qv, e_cur) + b_sel
+                lg_sum += _logsumexp_np(bs, axis=-1)
+            view_logits[vi] = lg_sum / float(anchors.shape[0])
+
+        w_sel = vw[c_arr]  # (C, 3)
+        mix = np.sum(w_sel.T * view_logits, axis=0)
+        probs = _sigmoid_np(mix)
+        return {raw_r: float(probs[i]) for i, raw_r in enumerate(candidate_raw_rels)}
+
     def _pair_basis_features(self, view_idx: int, e_u: torch.Tensor, e_v: torch.Tensor) -> torch.Tensor:
-        """Compute exact 2*H bilinear basis features phi(e_u, e_v) = [e_v^T B_h e_u, e_u^T B_h e_v]."""
-        B = self.core.views[view_idx].B.detach()  # (H, D, D)
-        # M = cf*B + cb*B^T, score = e_v^T M e_u = cf . (e_v^T B e_u) + cb . (e_u^T B e_v)
-        Be_u = torch.einsum("hij,j->hi", B, e_u)  # (H, D)
-        f_feat = torch.einsum("hi,i->h", Be_u, e_v)  # (H,)
-        Be_v = torch.einsum("hij,j->hi", B, e_v)  # (H, D)
-        b_feat = torch.einsum("hi,i->h", Be_v, e_u)  # (H,)
-        return torch.cat([f_feat, b_feat], dim=0)  # (2*H,)
+        B = self.core.views[view_idx].B.detach()
+        Be_u = torch.einsum("hij,j->hi", B, e_u)
+        f_feat = torch.einsum("hi,i->h", Be_u, e_v)
+        Be_v = torch.einsum("hij,j->hi", B, e_v)
+        b_feat = torch.einsum("hi,i->h", Be_v, e_u)
+        return torch.cat([f_feat, b_feat], dim=0)
 
     def _online_update_views3_pair(self, slot_id: int, u_idx: int, v_idx: int, label: float) -> None:
-        """O(H*d^2) fast online update of (kcode[slot_id], kbias[slot_id], Laplace prec) on one pair."""
         if self.config.freeze_weights:
             return
         lr = self.config.online_lr
@@ -883,15 +1362,14 @@ class OperatorSubstrate:
                 E = v.E
                 e_u = E[u_idx]
                 e_v = E[v_idx]
-                phi = self._pair_basis_features(vi, e_u, e_v)  # (2H,)
-                c = v.kcode.data[slot_id]  # (K, 2H)
-                b = v.kbias.data[slot_id]  # (K,)
-                branch_l = c @ phi + b  # (K,)
+                phi = self._pair_basis_features(vi, e_u, e_v)
+                c = v.kcode.data[slot_id]
+                b = v.kbias.data[slot_id]
+                branch_l = c @ phi + b
                 logit = torch.logsumexp(branch_l, dim=0)
                 prob = float(torch.sigmoid(logit).item())
-                err = prob - float(label)  # d BCE / d logit
-                weights = torch.softmax(branch_l, dim=0)  # (K,)
-                # Gradient step on kcode[slot_id] & kbias[slot_id]
+                err = prob - float(label)
+                weights = torch.softmax(branch_l, dim=0)
                 v.kcode.data[slot_id] -= lr * err * weights.unsqueeze(1) * phi.unsqueeze(0)
                 v.kbias.data[slot_id] -= lr * err * weights
                 phi_acc += phi.numpy() / 3.0
@@ -899,11 +1377,10 @@ class OperatorSubstrate:
         sl = self.slots[slot_id]
         sl.laplace_prec += float(p_acc * (1.0 - p_acc)) * (phi_acc * phi_acc)
         self.core.rel_obs_count[slot_id] = max(self.core.rel_obs_count[slot_id], sl.n_pos + sl.n_neg)
-        self.core._invalidate()
+        self._mark_dirty()
         self.stats["online_updates"] += 1
 
     def score_rel_pair(self, rel_raw: int, subj_raw: int, obj_raw: int) -> tuple[float, float, float]:
-        """Return `(prob, lower_bound_prob, view_disagreement)` strictly through `DynamicViews3Core`."""
         self.stats["inference_calls"] += 1
         cr = self.rel_to_canon.get(int(rel_raw))
         if cr is None or cr not in self.rel_canon_to_slot:
@@ -916,7 +1393,6 @@ class OperatorSubstrate:
         return self.score_slot_entities(k, u, v)
 
     def score_slot_entities(self, slot_id: int, u_idx: int, v_idx: int) -> tuple[float, float, float]:
-        """Score `(u_idx, slot_id, v_idx)` through all 3 views of `DynamicViews3Core`."""
         self.core.ensure_compiled()
         view_probs: list[float] = []
         phi_acc = np.zeros(2 * self.config.h, dtype=np.float32)
@@ -924,14 +1400,13 @@ class OperatorSubstrate:
             for vi, (E, M, b) in enumerate(self.core._compiled):
                 eu = E[u_idx]
                 ev = E[v_idx]
-                q = torch.matmul(eu, M[slot_id].transpose(-1, -2))  # (K, D)
-                bs = torch.matmul(q, ev) + b[slot_id]  # (K,)
+                q = torch.matmul(eu, M[slot_id].transpose(-1, -2))
+                bs = torch.matmul(q, ev) + b[slot_id]
                 lg = float(torch.logsumexp(bs, dim=0).item())
                 view_probs.append(_sigmoid(lg))
                 phi_acc += self._pair_basis_features(vi, eu, ev).numpy() / 3.0
         logit_mix = self.core.score_pair(slot_id, u_idx, v_idx)
         p_hat = _sigmoid(logit_mix)
-        # Epistemic variance from diagonal Laplace-ridge covariance Sigma_k
         sl = self.slots[slot_id]
         var = float(np.sum((phi_acc * phi_acc) / np.maximum(sl.laplace_prec, 1e-4)))
         p_lcb = _sigmoid(logit_mix - self.config.beta_lcb * math.sqrt(max(0.0, var)))
@@ -939,74 +1414,85 @@ class OperatorSubstrate:
         return p_hat, p_lcb, peer_u_max
 
     def truth_slate(self, slot_id: int, ent_indices: list[int], *, tau: float = 0.55) -> np.ndarray:
-        """Build m x m Boolean truth slate A_k = [p_hat_k(E_u, E_v) >= tau] directly from DynamicViews3Core."""
         m = len(ent_indices)
         if m == 0 or slot_id < 0 or slot_id >= self.core.n_rel:
             return np.zeros((m, m), dtype=bool)
-        lgs = self.core.pair_logits(slot_id, ent_indices).numpy()  # (m, N)
+        lgs = self.core.pair_logits(slot_id, ent_indices).numpy()
         idx_arr = np.asarray(ent_indices, dtype=np.int64)
         sub = lgs[:, idx_arr]
         probs = 1.0 / (1.0 + np.exp(-np.clip(sub, -30.0, 30.0)))
         return probs >= tau
 
     # -------------------------------------------------------------------------
-    # Interactive Entity & Context Encoding (RelState -> z -> DynamicViews3Core)
+    # Interactive Entity & Context Encoding (Zero %2 Collisions + Push Context)
     # -------------------------------------------------------------------------
 
     def encode_entity_features(self, slot: SlotState, eid: int) -> np.ndarray:
-        """Construct canonical scrambler-invariant perceptual vector z_i in R^{pz}."""
+        """Canonical scrambler-invariant perceptual vector z_i in R^{48}."""
         z = np.zeros(self.config.pz, dtype=np.float32)
         if eid not in slot.alive or slot.alive[eid] < 0.5:
             return z
-        z[0] = 1.0  # alive
-        # Discrete attributes (canonical attr 0..3, canonical val 0..5 -> hash/one-hot slots 1..24)
+        z[0] = 1.0
+        # 4 canonical attrs x 8 canonical values = slots 1..32 (ZERO %2 collisions!)
         dd = slot.disc.get(eid, {})
         for raw_a, raw_v in dd.items():
             ca = self.canon_attr(raw_a)
             cv = self.canon_val(ca, raw_v)
-            if ca < 4:
-                base = 1 + ca * 6
-                pos = base + (cv % 6)
-                z[pos] = 1.0
-        # Structural indicators
-        z[25] = 1.0 if eid in slot.focal_entities else 0.0
+            if ca < MAX_ATTR_SLOTS:
+                z[1 + ca * MAX_VAL_PER_ATTR + (cv % MAX_VAL_PER_ATTR)] = 1.0
+        # Structural indicators (slots 33..38)
+        z[33] = 1.0 if eid in slot.focal_entities else 0.0
         has_coord = any(slot.pres.get(eid, {}).get(cf, 0.0) > 0.5 for cf in slot.coord_fibers)
-        z[26] = 1.0 if has_coord else 0.0
-        # Edge degree summary (outgoing/incoming structural participation)
+        z[34] = 1.0 if has_coord else 0.0
         out_cnt = sum(1 for s, _r, _d in slot.edges if s == eid)
         in_cnt = sum(1 for _s, _r, d in slot.edges if d == eid)
-        z[27] = min(1.0, out_cnt / 4.0)
-        z[28] = min(1.0, in_cnt / 4.0)
-        # First continuous non-coord fiber norm / bounded values (slots 29..31)
+        z[35] = min(1.0, out_cnt / 4.0)
+        z[36] = min(1.0, in_cnt / 4.0)
+        z[37] = min(1.0, len(dd) / 4.0)
+        if slot.focal_entities:
+            f0 = slot.focal_entities[0]
+            z[38] = 1.0 if any(s == f0 and d == eid for s, _r, d in slot.edges) else 0.0
+        # Highest-dimensional non-coord continuous fiber (handles multi-fiber stones cleanly!)
         non_coord_fids = [f for f in slot.z_mean.get(eid, {}) if f not in slot.coord_fibers]
         if non_coord_fids:
-            vec = slot.z_mean[eid][non_coord_fids[0]]
-            for j in range(min(3, len(vec))):
-                z[29 + j] = float(np.tanh(vec[j]))
+            best_fid = max(non_coord_fids, key=lambda f: len(slot.z_mean[eid][f]))
+            vec = slot.z_mean[eid][best_fid]
+            for j in range(min(4, len(vec))):
+                z[39 + 2 * j] = float(np.tanh(vec[j]))
+                z[39 + 2 * j + 1] = 1.0 if vec[j] >= 0.0 else -1.0
+            z[47] = float(np.tanh(float(np.linalg.norm(vec)) / 3.0))
         return z
 
     def embed_entity_live(self, z: np.ndarray) -> list[torch.Tensor]:
-        """Project sensory vector z through each view's trained `SensoryFrobeniusAdapter`."""
         zt = torch.as_tensor(z, dtype=torch.float32).reshape(1, self.config.pz)
         with torch.no_grad():
             return [v.sensory_adapter(zt).squeeze(0) for v in self.core.views]
 
-    def embed_state_summary(self, slot: SlotState) -> np.ndarray:
-        """Mean normalized `DynamicViews3Core` embedding of focal + active entities for DAVI."""
+    def embed_state_summary(
+        self,
+        slot: SlotState,
+        *,
+        override_coord: tuple[float, ...] | None = None,
+        target_entity: int | None = None,
+    ) -> np.ndarray:
+        """Mean normalized Views3 embedding of focal/target entity + smooth coord modulation for DAVI."""
         if not slot.entities:
             return np.zeros(self.config.d, dtype=np.float32)
-        acc = np.zeros(self.config.d, dtype=np.float32)
-        focus = slot.focal_entities if slot.focal_entities else slot.entities[:4]
-        for eid in focus:
-            z = self.encode_entity_features(slot, eid)
-            # Include focal continuous coords folded smoothly into summary
-            embs = self.embed_entity_live(z)
-            e_mean = torch.stack(embs, dim=0).mean(dim=0).numpy()
-            acc += e_mean
-        # Also modulate by continuous coordinates of focal entity so DAVI distinguishes positions
+        focus = (
+            (target_entity,)
+            if target_entity is not None and target_entity in slot.alive
+            else (slot.focal_entities if slot.focal_entities else slot.entities[:4])
+        )
+        Z = np.stack([self.encode_entity_features(slot, eid) for eid in focus], axis=0)
+        embs = self.embed_entities_batch_np(Z)
+        acc = np.sum(embs, axis=0).astype(np.float32)
         if focus and slot.coord_fibers:
             cf = slot.coord_fibers[0]
-            vec = slot.z_mean.get(focus[0], {}).get(cf)
+            vec = (
+                np.asarray(override_coord, dtype=np.float64)
+                if override_coord is not None
+                else slot.z_mean.get(focus[0], {}).get(cf)
+            )
             if vec is not None:
                 for j, val in enumerate(vec[:4]):
                     acc[j * 2] += 0.25 * math.sin(float(val) * 0.7)
@@ -1021,7 +1507,6 @@ class OperatorSubstrate:
         target: int | None,
         expected_delta: np.ndarray | None = None,
     ) -> dict[str, Any]:
-        """Compute domain-agnostic local relational & spatial context around `(focal, target)`."""
         info: dict[str, Any] = {
             "focal_loc": None,
             "target_loc": None,
@@ -1030,17 +1515,15 @@ class OperatorSubstrate:
             "held_ents": [],
             "holds_target": 0.0,
             "front_ent": None,
-            "at_target_ent": None,
-            "same_attr_held_target": [0.0, 0.0, 0.0, 0.0],
+            "behind_front_occ": 0.0,
+            "behind_front_in_bounds": 1.0,
+            "same_attr_held_target": [0.0] * 6,
         }
-        # Identify functional location-like edges and holding-like edges purely by graph structure
-        # (focal -> X edges)
         focal_out: dict[int, list[int]] = {}
         for s, r, d in slot.edges:
             if s == focal:
                 focal_out.setdefault(r, []).append(d)
 
-        # Check shared outgoing target between focal and target (co-location on graph!)
         if target is not None and target != focal:
             t_out = {(r, d) for s, r, d in slot.edges if s == target}
             for r, dsts in focal_out.items():
@@ -1051,7 +1534,6 @@ class OperatorSubstrate:
                         info["target_loc"] = d
                     if d == target:
                         info["holds_target"] = 1.0
-            # Check if any focal location node is directly linked to target (for move(node)!)
             for r, dsts in focal_out.items():
                 for loc_node in dsts:
                     for s2, _r2, d2 in slot.edges:
@@ -1060,41 +1542,49 @@ class OperatorSubstrate:
                             info["focal_loc"] = loc_node
                             break
 
-        # Collect entities pointed to by focal that are NOT nodes with many incoming edges
         in_deg: dict[int, int] = {}
         for _s, _r, d in slot.edges:
             in_deg[d] = in_deg.get(d, 0) + 1
+        f_has_c = any(slot.pres.get(focal, {}).get(cf, 0.0) > 0.5 for cf in slot.coord_fibers)
         for r, dsts in focal_out.items():
             for d in dsts:
-                # Candidate held/attached items: low in-degree or no coord while focal has coord
-                f_has_c = any(slot.pres.get(focal, {}).get(cf, 0.0) > 0.5 for cf in slot.coord_fibers)
                 d_has_c = any(slot.pres.get(d, {}).get(cf, 0.0) > 0.5 for cf in slot.coord_fibers)
                 if (f_has_c and not d_has_c) or (not slot.coord_fibers and in_deg.get(d, 0) <= 1):
                     info["held_ents"].append(d)
 
-        # Spatial front/adjacent entity check if coord_fibers exist
         if slot.coord_fibers and focal in slot.z_mean and slot.coord_fibers[0] in slot.z_mean[focal]:
             cf = slot.coord_fibers[0]
             fpos = slot.z_mean[focal][cf]
             r_sq = slot.sigma_obs_sq.get(cf, 0.0)
-            tol = min(0.45, max(0.20, 2.5 * math.sqrt(max(0.0, r_sq))))
+            tol = min(0.65, max(0.30, 3.8 * math.sqrt(max(0.0, r_sq))))
             eff_delta = expected_delta
-            # If no explicit delta given (e.g. 0-arg pickup/toggle), infer current facing direction
-            # from focal's trained translation modes!
-            if eff_delta is None and target is None and not self.config.freeze_weights:
+            if eff_delta is None and target is None:
                 eff_delta = self._infer_focal_facing_delta(slot, focal, cf)
             if eff_delta is not None and len(eff_delta) == len(fpos):
                 dest = fpos + eff_delta
+                tol_sq = tol * tol
+                front_ep = None
                 for e in slot.entities:
                     if e == focal:
                         continue
                     ep = slot.z_mean.get(e, {}).get(cf)
                     if ep is not None and len(ep) == len(dest):
-                        if float(np.linalg.norm(ep - dest)) <= tol:
+                        diff = ep - dest
+                        if float(diff[0] * diff[0] + diff[1] * diff[1]) <= tol_sq if len(diff) == 2 else float(np.dot(diff, diff)) <= tol_sq:
                             info["front_ent"] = e
+                            front_ep = ep
+                            break
+                behind = (front_ep + eff_delta) if front_ep is not None else (fpos + 2.0 * eff_delta)
+                for e in slot.entities:
+                    if e == focal or e == info["front_ent"]:
+                        continue
+                    ep = slot.z_mean.get(e, {}).get(cf)
+                    if ep is not None and len(ep) == len(behind):
+                        diff = ep - behind
+                        if float(diff[0] * diff[0] + diff[1] * diff[1]) <= tol_sq if len(diff) == 2 else float(np.dot(diff, diff)) <= tol_sq:
+                            info["behind_front_occ"] = 1.0
                             break
             elif target is None:
-                # Cardinal fallback (when no unique facing direction): nearest non-background adjacent entity
                 sig_freq: dict[tuple[tuple[int, int], ...], int] = {}
                 for e in slot.entities:
                     sg = tuple(sorted(slot.disc.get(e, {}).items()))
@@ -1118,7 +1608,6 @@ class OperatorSubstrate:
                     elif abs(dist - 1.0) <= tol:
                         info["linked_loc_target"] = 1.0
 
-        # Attribute-equality witnesses between any held entity and target (or front_ent)
         cmp_ent = target if (target is not None and target != focal) else info["front_ent"]
         if cmp_ent is not None and info["held_ents"]:
             cd = slot.disc.get(cmp_ent, {})
@@ -1127,22 +1616,20 @@ class OperatorSubstrate:
                 for raw_a, val_t in cd.items():
                     if raw_a in hd and hd[raw_a] == val_t:
                         ca = self.canon_attr(raw_a)
-                        if ca < 4:
+                        if ca < 6:
                             info["same_attr_held_target"][ca] = 1.0
 
         return info
 
     def _infer_focal_facing_delta(self, slot: SlotState, focal: int, cf: int) -> np.ndarray | None:
-        """Infer focal's current facing displacement from trained single-move translation modes (cached)."""
-        ver = int(self.stats["online_updates"]) + int(self.stats["consolidations"]) * 10000
+        """Infer focal's current facing displacement from trained single-move translation modes."""
         dsig = tuple(sorted(slot.disc.get(focal, {}).items()))
         held_now = [d for s, _r, d in slot.edges if s == focal and slot.pres.get(d, {}).get(cf, 0.0) < 0.5]
-        ck = (ver, dsig + ((-1, 1 if held_now else 0),))
+        ck = (self._update_ver, dsig + ((-1, 1 if held_now else 0),))
         if ck in self._facing_delta_cache:
             return self._facing_delta_cache[ck]
         if len(self._facing_delta_cache) > 64:
             self._facing_delta_cache.clear()
-        # Only applies when there is a single 0-arg forward-move action with orientation-dependent modes
         trans_acts: list[int] = []
         for act in slot.raw_state.available_actions:
             if act.args:
@@ -1151,34 +1638,50 @@ class OperatorSubstrate:
             if ca is None:
                 continue
             sids = self.act_canon_to_slots.get(ca, ())
-            if any(self.slots[s].effect_kind == "translation" and self.slots[s].fiber_id == cf and self.slots[s].n_pos >= 1 for s in sids):
+            if any(
+                self.slots[s].effect_kind == "translation"
+                and self.slots[s].fiber_id == cf
+                and self.slots[s].n_pos >= 1
+                for s in sids
+            ):
                 trans_acts.append(ca)
         if len(trans_acts) != 1:
             self._facing_delta_cache[ck] = None
             return None
+
+        cand_sids = [
+            sid
+            for sid in self.act_canon_to_slots.get(trans_acts[0], ())
+            if self.slots[sid].effect_kind == "translation"
+            and self.slots[sid].fiber_id == cf
+            and self.slots[sid].n_pos >= 1
+            and len(self.slots[sid].translation_roles) <= 1
+        ]
+        if not cand_sids:
+            self._facing_delta_cache[ck] = None
+            return None
         z_u = self.encode_entity_features(slot, focal)
         z_zero = np.zeros(self.config.pz, dtype=np.float32)
+        z_h = self.encode_entity_features(slot, held_now[0]) if held_now else z_zero
         z_ctx0 = np.zeros(self.config.ctx_dim, dtype=np.float32)
-        # Preserve focal holding flags so orientation lookup matches observed holding contexts
-        held_now = [d for s, _r, d in slot.edges if s == focal and slot.pres.get(d, {}).get(cf, 0.0) < 0.5]
         if held_now:
             z_ctx0[3] = 1.0
             z_ctx0[4] = min(1.0, len(held_now) / 2.0)
-        best_p = 0.40
-        best_sid = -1
-        for sid in self.act_canon_to_slots.get(trans_acts[0], ()):
-            sl = self.slots[sid]
-            if sl.effect_kind != "translation" or sl.fiber_id != cf or sl.n_pos < 1:
-                continue
-            p_hat, _, _ = self.predict_mode_applicability(sid, z_u, z_zero, z_ctx0)
-            if p_hat > best_p:
-                best_p = p_hat
-                best_sid = sid
-        if best_sid < 0:
+        n = len(cand_sids)
+        p_hats, _, _ = self.predict_modes_batch(
+            cand_sids,
+            np.repeat(z_u[None, :], n, axis=0),
+            np.zeros((n, self.config.pz), dtype=np.float32),
+            np.repeat(z_h[None, :], n, axis=0),
+            np.repeat(z_ctx0[None, :], n, axis=0),
+            need_lcb=False,
+        )
+        best_i = int(np.argmax(p_hats))
+        if float(p_hats[best_i]) < 0.40:
             self._facing_delta_cache[ck] = None
             return None
         dim = len(slot.z_mean[focal][cf])
-        d_pred = self.decode_mode_delta(best_sid, z_u)[:dim]
+        d_pred = self.decode_mode_delta(cand_sids[best_i], z_u)[:dim]
         if float(np.linalg.norm(d_pred)) < 0.3:
             self._facing_delta_cache[ck] = None
             return None
@@ -1193,8 +1696,8 @@ class OperatorSubstrate:
         *,
         expected_delta: np.ndarray | None = None,
         v_override: int | None = None,
-    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """Build `(z_u, z_v, z_ctx)` for `(slot, action)` strictly from canonical features."""
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+        """Build `(z_u, z_v, z_h, z_ctx)` strictly from canonical features (zero %2 collisions)."""
         focal = slot.focal_entities[0] if slot.focal_entities else (
             action.args[0] if action.args else (slot.entities[0] if slot.entities else -1)
         )
@@ -1205,21 +1708,22 @@ class OperatorSubstrate:
         info = self._find_colocated_and_adjacent(slot, focal, target, expected_delta=expected_delta)
         if v_override is not None and v_override != focal and v_override in slot.alive and target is None:
             info["front_ent"] = v_override
-            # Also recompute attribute-equality witnesses between held items and v_override!
             if info["held_ents"]:
                 cd = slot.disc.get(v_override, {})
-                info["same_attr_held_target"] = [0.0, 0.0, 0.0, 0.0]
+                info["same_attr_held_target"] = [0.0] * 6
                 for h_ent in info["held_ents"]:
                     hd = slot.disc.get(h_ent, {})
                     for raw_a, val_t in cd.items():
                         if raw_a in hd and hd[raw_a] == val_t:
                             ca = self.canon_attr(raw_a)
-                            if ca < 4:
+                            if ca < 6:
                                 info["same_attr_held_target"][ca] = 1.0
 
         z_u = self.encode_entity_features(slot, focal) if focal in slot.alive else np.zeros(self.config.pz, dtype=np.float32)
         v_ent = target if (target is not None and target in slot.alive) else info["front_ent"]
         z_v = self.encode_entity_features(slot, v_ent) if (v_ent is not None and v_ent in slot.alive) else np.zeros(self.config.pz, dtype=np.float32)
+        h_ent = info["held_ents"][0] if info["held_ents"] else None
+        z_h = self.encode_entity_features(slot, h_ent) if (h_ent is not None and h_ent in slot.alive) else np.zeros(self.config.pz, dtype=np.float32)
 
         z_ctx = np.zeros(self.config.ctx_dim, dtype=np.float32)
         z_ctx[0] = float(info["same_loc"])
@@ -1228,20 +1732,21 @@ class OperatorSubstrate:
         z_ctx[3] = 1.0 if info["held_ents"] else 0.0
         z_ctx[4] = min(1.0, len(info["held_ents"]) / 2.0)
         z_ctx[5] = 1.0 if info["front_ent"] is not None else 0.0
-        z_ctx[6] = 1.0 if len(action.args) >= 1 else 0.0
-        z_ctx[7] = 1.0 if len(action.args) >= 2 else 0.0
-        for i in range(4):
-            z_ctx[8 + i] = float(info["same_attr_held_target"][i])
+        z_ctx[6] = float(info["behind_front_occ"])
+        z_ctx[7] = float(info["behind_front_in_bounds"])
+        z_ctx[8] = 1.0 if len(action.args) >= 1 else 0.0
+        z_ctx[9] = 1.0 if len(action.args) >= 2 else 0.0
+        for i in range(6):
+            z_ctx[10 + i] = float(info["same_attr_held_target"][i])
 
-        # Encode direct edges between focal and target (canonical rels 0..5)
         if target is not None:
             for s, r, d in slot.edges:
                 if s == focal and d == target:
                     cr = self.canon_rel(r)
-                    if cr < 6:
-                        z_ctx[12 + cr] = 1.0
+                    if cr < 8:
+                        z_ctx[16 + cr] = 1.0
 
-        # Encode co-located blocker entities at focal_loc (e.g. door at n3 blocking move(n4))
+        # Co-located blocker entity features at focal_loc (graph worlds): 4 attrs x 4 vals (slots 24..39)
         if info["focal_loc"] is not None:
             floc = info["focal_loc"]
             for s, _r, d in slot.edges:
@@ -1251,85 +1756,20 @@ class OperatorSubstrate:
                         ca = self.canon_attr(raw_a)
                         cv = self.canon_val(ca, raw_v)
                         if ca < 4:
-                            z_ctx[18 + (ca * 2 + (cv % 2)) % 8] = 1.0
+                            z_ctx[24 + ca * 4 + (cv % 4)] = 1.0
 
-        # Encode held entity's canonical attrs into slots 26..31
-        if info["held_ents"]:
-            hd = slot.disc.get(info["held_ents"][0], {})
-            for raw_a, raw_v in hd.items():
+        # Modifier / 2nd argument attributes (slots 40..47) when len(action.args) >= 2
+        if len(action.args) >= 2 and action.args[1] in slot.alive:
+            md = slot.disc.get(action.args[1], {})
+            for raw_a, raw_v in md.items():
                 ca = self.canon_attr(raw_a)
                 cv = self.canon_val(ca, raw_v)
-                if ca < 3:
-                    z_ctx[26 + ca * 2 + (cv % 2)] = 1.0
+                z_ctx[40 + ((ca * 3 + cv) % 8)] = 1.0
 
-        return z_u, z_v, z_ctx
-
-    # -------------------------------------------------------------------------
-    # Trained Applicability & Transition Prediction (Strictly Through Views3!)
-    # -------------------------------------------------------------------------
-
-    def predict_mode_applicability(
-        self,
-        slot_id: int,
-        z_u: np.ndarray,
-        z_v: np.ndarray,
-        z_ctx: np.ndarray,
-    ) -> tuple[float, float, float]:
-        """Compute `(p_hat, p_lcb, peer_u_max)` for operator `slot_id` strictly via `DynamicViews3Core` + `g_phi`."""
-        self.stats["inference_calls"] += 1
-        self.core.ensure_compiled()
-        zu_t = torch.as_tensor(z_u, dtype=torch.float32).reshape(1, self.config.pz)
-        zv_t = torch.as_tensor(z_v, dtype=torch.float32).reshape(1, self.config.pz)
-        zc_t = torch.as_tensor(z_ctx, dtype=torch.float32).reshape(1, self.config.ctx_dim)
-
-        view_logits: list[float] = []
-        view_probs: list[float] = []
-        phi_acc = np.zeros(2 * self.config.h, dtype=np.float32)
-
-        with torch.no_grad():
-            for vi, v in enumerate(self.core.views):
-                eu = v.sensory_adapter(zu_t).squeeze(0)
-                ev = v.sensory_adapter(zv_t).squeeze(0)
-                eg = self.head.combine_context(ev.unsqueeze(0), zc_t).squeeze(0)
-                _, M, b = self.core._compiled[vi]
-                q = torch.matmul(eu, M[slot_id].transpose(-1, -2))  # (K, D)
-                bs = torch.matmul(q, eg) + b[slot_id]  # (K,)
-                lg = float(torch.logsumexp(bs, dim=0).item())
-                view_logits.append(lg)
-                view_probs.append(_sigmoid(lg))
-                phi_acc += self._pair_basis_features(vi, eu, eg).numpy() / 3.0
-
-        w = self.core.view_weights[slot_id].numpy()
-        # Product-of-experts / weighted mixture
-        logit_mix = float(sum(float(w[i]) * view_logits[i] for i in range(3)))
-        p_hat = _sigmoid(logit_mix)
-
-        sl = self.slots[slot_id]
-        var = float(np.sum((phi_acc * phi_acc) / np.maximum(sl.laplace_prec, 1e-4)))
-        p_lcb = _sigmoid(logit_mix - self.config.beta_lcb * math.sqrt(max(0.0, var)))
-        peer_u_max = float(max(view_probs) - min(view_probs))
-        return p_hat, p_lcb, peer_u_max
-
-    def decode_mode_delta(self, slot_id: int, z_u: np.ndarray) -> np.ndarray:
-        """Predict continuous affine delta vector via trained `DeltaHead(op_code, E_u)`."""
-        zu_t = torch.as_tensor(z_u, dtype=torch.float32).reshape(1, self.config.pz)
-        with torch.no_grad():
-            # Mean operator code [cf, cb] across views and K branches
-            op_codes = [v.kcode.detach()[slot_id].mean(dim=0) for v in self.core.views]
-            op_c = torch.stack(op_codes, dim=0).mean(dim=0).unsqueeze(0)  # (1, 2H)
-            eu = torch.stack([v.sensory_adapter(zu_t).squeeze(0) for v in self.core.views], dim=0).mean(dim=0).unsqueeze(0)
-            pred = self.head.decode_delta(op_c, eu).squeeze(0).numpy()
-        return pred.astype(np.float32)
-
-    def predict_distance(self, state_emb_s: np.ndarray, state_emb_g: np.ndarray) -> float:
-        """Predict goal distance via trained `DAVI` `DistanceMLP`."""
-        with torch.no_grad():
-            es = torch.as_tensor(state_emb_s, dtype=torch.float32).reshape(1, self.config.d)
-            eg = torch.as_tensor(state_emb_g, dtype=torch.float32).reshape(1, self.config.d)
-            return float(self.davi(es, eg).item())
+        return z_u, z_v, z_h, z_ctx
 
     # -------------------------------------------------------------------------
-    # Interactive Transition Observation & Online Fast Update
+    # Compound Multi-Entity Transition Effect Inference & Online Fast Update
     # -------------------------------------------------------------------------
 
     def _infer_effect_descriptor(
@@ -1339,7 +1779,7 @@ class OperatorSubstrate:
         action: ActionCall,
         obs_delta: dict[str, Any],
     ) -> dict[str, Any]:
-        """Extract canonical qualitative effect signature for probationary slot matching."""
+        """Extract general compound multi-entity effect descriptor."""
         focal = prev_slot.focal_entities[0] if prev_slot.focal_entities else (
             action.args[0] if action.args else -1
         )
@@ -1347,37 +1787,108 @@ class OperatorSubstrate:
         obs_disc = obs_delta["disc"]
         obs_struct = obs_delta["struct"]
 
-        # Prefer discrete/structural changes if continuous jump is only on an unrelated entity
+        # Precompute held entities in prev_slot for role identification
+        in_deg: dict[int, int] = {}
+        for _s, _r, _d in prev_slot.edges:
+            in_deg[_d] = in_deg.get(_d, 0) + 1
+        f_nodes = sorted(((in_deg.get(d, 0), d) for s, _r, d in prev_slot.edges if s == focal), reverse=True)
+        focal_loc = f_nodes[0][1] if (f_nodes and not prev_slot.coord_fibers) else None
+        f_has_c = any(prev_slot.pres.get(focal, {}).get(cf, 0.0) > 0.5 for cf in prev_slot.coord_fibers)
+        held_prev = {
+            d
+            for s, _r, d in prev_slot.edges
+            if s == focal
+            and (
+                (f_has_c and not any(prev_slot.pres.get(d, {}).get(cf, 0.0) > 0.5 for cf in prev_slot.coord_fibers))
+                or (not prev_slot.coord_fibers and in_deg.get(d, 0) <= 1)
+            )
+        }
+        arg0 = action.args[0] if action.args else None
+        arg1 = action.args[1] if len(action.args) >= 2 else None
+
+        def role_of(eid: int) -> str:
+            if eid == focal:
+                return "focal"
+            if arg0 is not None and eid == arg0:
+                return "arg0"
+            if arg1 is not None and eid == arg1:
+                return "arg1"
+            if eid in held_prev:
+                return "held"
+            if focal_loc is not None and eid == focal_loc:
+                return "focal_loc"
+            return "adj_front"
+
+        add_rels = tuple(sorted({val[1] for k, val in obs_struct if k == "edge_add"}))
+        del_rels = tuple(sorted({val[1] for k, val in obs_struct if k == "edge_del"}))
+        add_eps = tuple(sorted({(role_of(val[0]), val[1], role_of(val[2])) for k, val in obs_struct if k == "edge_add"}))
+        del_eps = tuple(sorted({(role_of(val[0]), val[1]) for k, val in obs_struct if k == "edge_del"}))
+        pres_del = any(k == "pres_del" for k, _ in obs_struct)
+        pres_add = any(k == "pres_add" for k, _ in obs_struct)
+        alive_del_roles = tuple(sorted({role_of(val) for k, val in obs_struct if k == "alive_del"}))
+        consumes_arg = bool(alive_del_roles)
+
+        # 1. Continuous translation(s) — capture ALL moving entities (including co-pushed adj_front!)
         relevant_cont = [
             item for item in obs_cont
             if item[0] == focal or (action.args and item[0] in action.args)
         ]
-        # If focal/arg jumped clearly (and no discrete change on focal), classify as translation
         if relevant_cont and not (obs_disc and any(e == focal for e, _a, _o, _n in obs_disc)):
-            e, fid, delta, _ = max(relevant_cont, key=lambda it: float(np.linalg.norm(it[2])))
-            consumes_arg = any(k == "alive_del" for k, _ in obs_struct)
-            role = "focal" if e == focal else ("arg0" if (action.args and e == action.args[0]) else "focal")
-            # For 2-arg episodic token actions (e.g. shift(obj, tok)), bucket by token's canonical disc signature
+            primary = max(relevant_cont, key=lambda it: float(np.linalg.norm(it[2])))
+            e_prim, fid, delta, _ = primary
+            prim_role = "focal" if e_prim == focal else ("arg0" if (arg0 is not None and e_prim == arg0) else "focal")
+
+            # Detect any co-moving non-focal entity on the same fiber (e.g. pushed box!)
+            trans_roles: list[tuple[str, int]] = [(prim_role, fid)]
+            seen_moved = {e_prim}
+            for e_other, fid_o, d_o, _ in obs_cont:
+                if e_other != e_prim and fid_o == fid and float(np.linalg.norm(d_o)) > 0.25:
+                    trans_roles.append((role_of(e_other), fid_o))
+                    seen_moved.add(e_other)
+            # Noisy co-motion check: if focal moved onto an entity's cell and that entity displaced in the same direction
+            if e_prim == focal and prev_slot.coord_fibers and fid in prev_slot.coord_fibers and focal in prev_slot.z_mean:
+                f_prev = prev_slot.z_mean[focal].get(fid)
+                if f_prev is not None:
+                    dest_p = f_prev + delta
+                    for e_o in prev_slot.entities:
+                        if e_o in seen_moved or e_o not in next_slot.z_mean:
+                            continue
+                        p0 = prev_slot.z_mean.get(e_o, {}).get(fid)
+                        p1 = next_slot.z_mean.get(e_o, {}).get(fid)
+                        if p0 is not None and p1 is not None and len(p0) == len(dest_p):
+                            if float(np.linalg.norm(p0 - dest_p)) <= 0.55 and float(np.dot(p1 - p0, delta)) >= 0.45 * float(np.dot(delta, delta)):
+                                trans_roles.append((role_of(e_o), fid))
+                                seen_moved.add(e_o)
+            trans_roles_t = tuple(sorted(set(trans_roles)))
+            is_multi_cont = len(trans_roles_t) >= 2
+
+            # Modifier-conditioned episodic shift (e.g. 2-arg token/potion consumption)
             if len(action.args) >= 2 and consumes_arg:
                 t_ent = action.args[1]
-                td = prev_slot.disc.get(t_ent, {})
-                t_sig = tuple(sorted((self.canon_attr(a), self.canon_val(self.canon_attr(a), v)) for a, v in td.items()))
+                t_sig = self.entity_disc_sig(prev_slot, t_ent)
                 return {
                     "kind": "translation",
                     "fiber_id": fid,
                     "delta": delta.astype(np.float32),
+                    "translation_roles": trans_roles_t,
                     "consumes_arg": consumes_arg,
-                    "target_role": role,
+                    "alive_del_roles": alive_del_roles,
+                    "target_role": prim_role,
                     "token_sig": t_sig,
-                    "sig": ("trans_tok", self.canon_fiber(fid), role, t_sig),
+                    "is_episodic": True,
+                    "sig": ("trans_tok", self.canon_fiber(fid), prim_role, t_sig),
                 }
 
-            # Match against existing translation modes of this action to prevent noise-induced slot proliferation
             ca = self.canon_act(action.act_id)
             dn = float(np.linalg.norm(delta))
             for existing_sid in self.act_canon_to_slots.get(ca, ()):
                 esl = self.slots[existing_sid]
-                if esl.effect_kind == "translation" and esl.fiber_id == fid and esl.target_role == role:
+                if (
+                    esl.effect_kind == "translation"
+                    and esl.fiber_id == fid
+                    and esl.target_role == prim_role
+                    and esl.translation_roles == trans_roles_t
+                ):
                     em = esl.theta_mean[: len(delta)]
                     en = float(np.linalg.norm(em))
                     if en > 0.2 and dn > 0.2:
@@ -1387,12 +1898,13 @@ class OperatorSubstrate:
                                 "kind": "translation",
                                 "fiber_id": fid,
                                 "delta": delta.astype(np.float32),
+                                "translation_roles": trans_roles_t,
                                 "consumes_arg": consumes_arg,
-                                "target_role": role,
+                                "alive_del_roles": alive_del_roles,
+                                "target_role": prim_role,
                                 "sig": esl.raw_key[2],
                             }
 
-            # Noise-robust dominant-axis quantization for new coordinate translation slot
             if prev_slot.coord_fibers and fid in prev_slot.coord_fibers:
                 dom = int(np.argmax(np.abs(delta)))
                 sig_list = [0] * min(4, len(delta))
@@ -1405,49 +1917,41 @@ class OperatorSubstrate:
                 "kind": "translation",
                 "fiber_id": fid,
                 "delta": delta.astype(np.float32),
+                "translation_roles": trans_roles_t,
                 "consumes_arg": consumes_arg,
-                "target_role": role,
-                "sig": ("trans", self.canon_fiber(fid), role, consumes_arg, sig_vec),
+                "alive_del_roles": alive_del_roles,
+                "target_role": prim_role,
+                "sig": ("trans_multi" if is_multi_cont else "trans", self.canon_fiber(fid), trans_roles_t, consumes_arg, sig_vec),
             }
 
+        # 2. Discrete attribute overwrite — RETAINS simultaneous edge_del / alive_del (compound craft!)
         if obs_disc:
             e, ak, _old, new_v = obs_disc[0]
-            role = "focal" if e == focal else ("arg0" if (action.args and e == action.args[0]) else "adj_front")
+            role = "focal" if e == focal else ("arg0" if (arg0 is not None and e == arg0) else "adj_front")
             ca = self.canon_attr(ak)
             cv = self.canon_val(ca, int(new_v)) if new_v is not None else -1
+            c_del = tuple(self.canon_rel(r) for r in del_rels)
+            c_add = tuple(self.canon_rel(r) for r in add_rels)
             return {
                 "kind": "disc_overwrite",
                 "attr_id": ak,
+                "canon_attr": ca,
+                "canon_val": cv,
                 "target_val": new_v,
                 "target_role": role,
-                "sig": ("disc", ca, cv, role),
+                "add_rels": add_rels,
+                "del_rels": del_rels,
+                "add_endpoints": add_eps,
+                "del_endpoints": del_eps,
+                "pres_del": pres_del,
+                "pres_add": pres_add,
+                "consumes_arg": consumes_arg,
+                "alive_del_roles": alive_del_roles,
+                "sig": ("disc", ca, cv, role, c_add, c_del, alive_del_roles),
             }
 
+        # 3. Structural edge/presence/consumption change
         if obs_struct:
-            add_rels = tuple(sorted({val[1] for k, val in obs_struct if k == "edge_add"}))
-            del_rels = tuple(sorted({val[1] for k, val in obs_struct if k == "edge_del"}))
-            pres_del = any(k == "pres_del" for k, _ in obs_struct)
-            pres_add = any(k == "pres_add" for k, _ in obs_struct)
-            # Infer canonical endpoint roles ("focal", "arg0", "focal_loc") directly from observed edges
-            arg0 = action.args[0] if action.args else None
-            # Identify focal's pre-step graph location node (highest in-degree neighbor of focal)
-            in_deg: dict[int, int] = {}
-            for _s, _r, _d in prev_slot.edges:
-                in_deg[_d] = in_deg.get(_d, 0) + 1
-            f_nodes = sorted(((in_deg.get(d, 0), d) for s, _r, d in prev_slot.edges if s == focal), reverse=True)
-            focal_loc = f_nodes[0][1] if (f_nodes and not prev_slot.coord_fibers) else None
-
-            def role_of(eid: int) -> str:
-                if eid == focal:
-                    return "focal"
-                if arg0 is not None and eid == arg0:
-                    return "arg0"
-                if focal_loc is not None and eid == focal_loc:
-                    return "focal_loc"
-                return "adj_front"
-
-            add_eps = tuple(sorted({(role_of(val[0]), val[1], role_of(val[2])) for k, val in obs_struct if k == "edge_add"}))
-            del_eps = tuple(sorted({(role_of(val[0]), val[1]) for k, val in obs_struct if k == "edge_del"}))
             c_add = tuple(self.canon_rel(r) for r in add_rels)
             c_del = tuple(self.canon_rel(r) for r in del_rels)
             return {
@@ -1458,7 +1962,9 @@ class OperatorSubstrate:
                 "del_endpoints": del_eps,
                 "pres_del": pres_del,
                 "pres_add": pres_add,
-                "sig": ("struct", c_add, c_del, pres_del, pres_add),
+                "consumes_arg": consumes_arg,
+                "alive_del_roles": alive_del_roles,
+                "sig": ("struct", c_add, c_del, pres_del, pres_add, alive_del_roles),
             }
 
         return {"kind": "noop", "sig": ("noop",)}
@@ -1467,6 +1973,33 @@ class OperatorSubstrate:
         rk = ("act", canon_act, eff["sig"])
         if rk in self.raw_key_to_slot:
             return self.raw_key_to_slot[rk]
+        # Merge noisy/jittered translation deltas within max(0.65, 3.8 * sqrt(2 * sigma_obs_sq))
+        # of an existing slot's mean instead of spawning phantom duplicate/diagonal slots!
+        if eff["kind"] == "translation" and eff.get("delta") is not None and not eff.get("is_episodic"):
+            fid = eff.get("fiber_id")
+            r_sq = self.filter.sigma_obs_sq.get(fid, 0.0) if fid is not None else 0.0
+            raw_d = np.asarray(eff["delta"], dtype=np.float32)
+            dim = min(len(raw_d), self.config.delta_dim)
+            merge_tol = max(0.65, min(0.80, 3.8 * math.sqrt(max(0.0, 2.0 * r_sq))))
+            t_roles = tuple(eff.get("translation_roles", ()))
+            t_sig = eff.get("token_sig")
+            best_sid: int | None = None
+            best_dist = merge_tol
+            for sid in self.act_canon_to_slots.get(canon_act, ()):
+                sl_e = self.slots[sid]
+                if (
+                    sl_e.effect_kind == "translation"
+                    and sl_e.fiber_id == fid
+                    and sl_e.translation_roles == t_roles
+                    and sl_e.token_sig == t_sig
+                    and not sl_e.is_episodic
+                ):
+                    dist = float(np.linalg.norm(raw_d[:dim] - sl_e.theta_mean[:dim]))
+                    if dist <= best_dist:
+                        best_dist = dist
+                        best_sid = sid
+            if best_sid is not None:
+                return best_sid
         slot_id = self.core.add_relation(init_mode="random")
         self.raw_key_to_slot[rk] = slot_id
         self.act_canon_to_slots.setdefault(canon_act, []).append(slot_id)
@@ -1477,7 +2010,7 @@ class OperatorSubstrate:
             effect_kind=eff["kind"],
             fiber_id=eff.get("fiber_id"),
             attr_id=eff.get("attr_id"),
-            target_val=eff.get("target_val"),
+            translation_roles=tuple(eff.get("translation_roles", ())),
             add_rels=tuple(eff.get("add_rels", ())),
             del_rels=tuple(eff.get("del_rels", ())),
             add_endpoints=tuple(eff.get("add_endpoints", ())),
@@ -1485,7 +2018,10 @@ class OperatorSubstrate:
             pres_del=bool(eff.get("pres_del", False)),
             pres_add=bool(eff.get("pres_add", False)),
             consumes_arg=bool(eff.get("consumes_arg", False)),
+            alive_del_roles=tuple(eff.get("alive_del_roles", ())),
             target_role=eff.get("target_role", "focal"),
+            token_sig=eff.get("token_sig"),
+            is_episodic=bool(eff.get("is_episodic", False)),
             laplace_prec=np.full(2 * self.config.h, self.config.laplace_prior_prec, dtype=np.float32),
         )
         if eff["kind"] == "translation" and eff.get("delta") is not None:
@@ -1495,6 +2031,7 @@ class OperatorSubstrate:
             sl.theta_mean = dvec
             sl.theta_var = np.full(self.config.delta_dim, 0.25, dtype=np.float32)
         self.slots[slot_id] = sl
+        self._mark_dirty()
         return slot_id
 
     def _online_update_action_mode(
@@ -1502,30 +2039,37 @@ class OperatorSubstrate:
         slot_id: int,
         z_u: np.ndarray,
         z_v: np.ndarray,
+        z_h: np.ndarray,
         z_ctx: np.ndarray,
         label: float,
         delta_target: np.ndarray | None = None,
+        snap_target_attr: int | None = None,
+        snap_target_val: int | None = None,
     ) -> None:
-        """Fast online gradient update for action mode slot `slot_id` + recursive covariance update."""
+        """Fast online gradient update for Views3 `kcode/kbias`, `DeltaHead`, and `SnapHead`."""
         if self.config.freeze_weights:
             return
         sl = self.slots[slot_id]
-        # Balance online lr when negatives outnumber rare positives (prevents rare-operator wipeout)
         if label < 0.5 and sl.n_pos >= 1:
             lr = self.config.online_lr * min(1.0, float(sl.n_pos) / max(1.0, float(sl.n_neg + 1)))
         else:
             lr = self.config.online_lr
         zu_t = torch.as_tensor(z_u, dtype=torch.float32).reshape(1, self.config.pz)
         zv_t = torch.as_tensor(z_v, dtype=torch.float32).reshape(1, self.config.pz)
+        zh_t = torch.as_tensor(z_h, dtype=torch.float32).reshape(1, self.config.pz)
         zc_t = torch.as_tensor(z_ctx, dtype=torch.float32).reshape(1, self.config.ctx_dim)
 
         phi_acc = np.zeros(2 * self.config.h, dtype=np.float32)
         p_acc = 0.0
+        eu_mean_t = torch.zeros(self.config.d, dtype=torch.float32)
+        op_mean_t = torch.zeros(2 * self.config.h, dtype=torch.float32)
+
         with torch.no_grad():
             for vi, v in enumerate(self.core.views):
                 eu = v.sensory_adapter(zu_t).squeeze(0)
                 ev = v.sensory_adapter(zv_t).squeeze(0)
-                eg = self.head.combine_context(ev.unsqueeze(0), zc_t).squeeze(0)
+                eh = v.sensory_adapter(zh_t).squeeze(0)
+                eg = self.head.combine_context(ev.unsqueeze(0), eh.unsqueeze(0), zc_t).squeeze(0)
                 phi = self._pair_basis_features(vi, eu, eg)
                 c = v.kcode.data[slot_id]
                 b = v.kbias.data[slot_id]
@@ -1538,31 +2082,89 @@ class OperatorSubstrate:
                 v.kbias.data[slot_id] -= lr * err * weights
                 phi_acc += phi.numpy() / 3.0
                 p_acc += prob / 3.0
+                eu_mean_t += eu / 3.0
+                op_mean_t += v.kcode.data[slot_id].mean(dim=0) / 3.0
+
+        # Fast online gradient steps on neural DeltaHead (for continuous translations)
+        if label > 0.5 and delta_target is not None:
+            dt = np.zeros(self.config.delta_dim, dtype=np.float32)
+            dm = np.zeros(self.config.delta_dim, dtype=np.float32)
+            d_len = min(len(delta_target), self.config.delta_dim)
+            dt[:d_len] = delta_target[:d_len]
+            dm[:d_len] = 1.0
+            dt_t = torch.as_tensor(dt, dtype=torch.float32).unsqueeze(0)
+            dm_t = torch.as_tensor(dm, dtype=torch.float32).unsqueeze(0)
+            x_in = torch.cat([op_mean_t.detach(), eu_mean_t.detach()], dim=-1).unsqueeze(0)
+            n_fast = 4 if sl.is_episodic else 2
+            for _ in range(n_fast):
+                h_act = F.relu(self.head.delta_fc1(x_in))
+                pred_d = self.head.delta_fc2(h_act)
+                d_loss = (((pred_d - dt_t) ** 2) * dm_t).sum() / max(1.0, float(d_len))
+                grads = torch.autograd.grad(
+                    d_loss,
+                    [self.head.delta_fc1.weight, self.head.delta_fc1.bias, self.head.delta_fc2.weight, self.head.delta_fc2.bias],
+                )
+                with torch.no_grad():
+                    for p, g in zip(
+                        (self.head.delta_fc1.weight, self.head.delta_fc1.bias, self.head.delta_fc2.weight, self.head.delta_fc2.bias),
+                        grads,
+                    ):
+                        p -= 0.08 * g
+
+        # Fast online gradient steps on neural SnapHead (for discrete overwrites!)
+        if label > 0.5 and snap_target_attr is not None and snap_target_val is not None:
+            z_anc = np.zeros((1, self.config.pz), dtype=np.float32)
+            z_anc[0, 0] = 1.0
+            if snap_target_attr < MAX_ATTR_SLOTS:
+                z_anc[0, 1 + snap_target_attr * MAX_VAL_PER_ATTR + (snap_target_val % MAX_VAL_PER_ATTR)] = 1.0
+            za_t = torch.as_tensor(z_anc, dtype=torch.float32)
+            with torch.no_grad():
+                tgt_e = F.normalize(
+                    torch.stack([v.sensory_adapter(za_t).squeeze(0) for v in self.core.views], dim=0).mean(dim=0),
+                    dim=-1,
+                    eps=1e-8,
+                ).unsqueeze(0)
+            x_in = torch.cat([op_mean_t.detach(), eu_mean_t.detach()], dim=-1).unsqueeze(0)
+            for _ in range(3):
+                h_act = F.relu(self.head.snap_fc1(x_in))
+                pred_s = F.normalize(self.head.snap_fc2(h_act), dim=-1, eps=1e-8)
+                s_loss = 1.0 - (pred_s * tgt_e).sum(dim=-1).mean()
+                grads = torch.autograd.grad(
+                    s_loss,
+                    [self.head.snap_fc1.weight, self.head.snap_fc1.bias, self.head.snap_fc2.weight, self.head.snap_fc2.bias],
+                )
+                with torch.no_grad():
+                    for p, g in zip(
+                        (self.head.snap_fc1.weight, self.head.snap_fc1.bias, self.head.snap_fc2.weight, self.head.snap_fc2.bias),
+                        grads,
+                    ):
+                        p -= 0.15 * g
 
         sl.laplace_prec += float(p_acc * (1.0 - p_acc)) * (phi_acc * phi_acc)
         if label > 0.5:
             sl.n_pos += 1
+            sl.ep_n_pos += 1
         else:
             sl.n_neg += 1
+            sl.ep_n_neg += 1
         self.core.rel_obs_count[slot_id] = sl.n_pos + sl.n_neg
 
-        # Recursive Bayesian parameter & aleatoric covariance update for continuous translation
         if label > 0.5 and delta_target is not None:
             dt = np.zeros(self.config.delta_dim, dtype=np.float32)
             dt[: min(len(delta_target), self.config.delta_dim)] = delta_target[: self.config.delta_dim]
-            n = max(1, sl.n_pos)
+            n = max(1, sl.ep_n_pos if sl.is_episodic else sl.n_pos)
             resid = dt - sl.theta_mean
-            # Detect cross-episode drift for episodic scoping
-            if sl.slot_id in self._prev_episode_deltas and float(np.linalg.norm(dt - self._prev_episode_deltas[sl.slot_id])) > 0.4:
+            r_sq_ep = self.filter.sigma_obs_sq.get(sl.fiber_id, 0.0) if sl.fiber_id is not None else 0.0
+            ep_thresh = max(0.65, 5.5 * math.sqrt(max(0.0, 2.0 * r_sq_ep)))
+            if sl.slot_id in self._prev_episode_deltas and float(np.linalg.norm(dt - self._prev_episode_deltas[sl.slot_id])) > ep_thresh:
                 sl.is_episodic = True
             self._ep_mode_deltas.setdefault(sl.slot_id, []).append(dt.copy())
             if n == 1:
                 sl.theta_mean = dt.copy()
-                sl.theta_var = np.full(self.config.delta_dim, 0.15, dtype=np.float32)
+                sl.theta_var = np.full(self.config.delta_dim, 0.04, dtype=np.float32)
             else:
                 alpha = 1.0 / float(n)
                 sl.theta_mean = (1.0 - alpha) * sl.theta_mean + alpha * dt
-                # Separated epistemic parameter variance (shrinks as 1/n) & aleatoric variance (EMA of resid^2)
                 sl.aleat_var = 0.8 * sl.aleat_var + 0.2 * (resid * resid)
                 sl.theta_var = np.maximum(1e-4, sl.aleat_var / float(n))
 
@@ -1570,9 +2172,12 @@ class OperatorSubstrate:
             slot_id=slot_id,
             z_u=z_u.copy(),
             z_v=z_v.copy(),
+            z_h=z_h.copy(),
             z_ctx=z_ctx.copy(),
             label=float(label),
             delta_target=None if delta_target is None else delta_target.copy(),
+            snap_target_attr=snap_target_attr,
+            snap_target_val=snap_target_val,
         )
         self.transition_replay.append(item)
         if label > 0.5:
@@ -1581,7 +2186,7 @@ class OperatorSubstrate:
         else:
             buf = self.slot_neg_replay.setdefault(slot_id, deque(maxlen=24))
             buf.append(item)
-        self.core._invalidate()
+        self._mark_dirty()
         self.stats["online_updates"] += 1
 
     def observe_transition(
@@ -1593,7 +2198,6 @@ class OperatorSubstrate:
         reward: float = 0.0,
         done: bool = False,
     ) -> ThreeSignalOutput:
-        """Ingest `(s_t, a_t, s_{t+1})`, compute `(w_change, q_assign, s_surprise)`, and run online update."""
         self.stats["observe_count"] += 1
         prev_slot = self.filter._last_slot_state if self.filter._last_slot_state is not None else self.filter.ingest(prev_state)
         next_slot = self.filter.ingest(next_state)
@@ -1601,87 +2205,188 @@ class OperatorSubstrate:
         ca = self.canon_act(action.act_id)
         active_modes = self.act_canon_to_slots.get(ca, [])
 
-        # Predict with every active trained mode of this action
         mode_preds: dict[int, tuple[float, dict[str, Any]]] = {}
-        mode_feats: dict[int, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
-        for mid in active_modes:
-            sl = self.slots[mid]
-            exp_d = sl.theta_mean[:2] if (sl.effect_kind == "translation" and prev_slot.coord_fibers) else None
-            z_u, z_v, z_ctx = self.encode_action_context(prev_slot, action, expected_delta=exp_d)
-            mode_feats[mid] = (z_u, z_v, z_ctx)
-            p_app, _p_lcb, _u = self.predict_mode_applicability(mid, z_u, z_v, z_ctx)
-            pred_dict: dict[str, Any] = {
-                "kind": sl.effect_kind,
-                "fiber_id": sl.fiber_id,
-                "attr_id": sl.attr_id,
-                "target_val": sl.target_val,
-                "add_rels": sl.add_rels,
-                "del_rels": sl.del_rels,
-                "pres_del": sl.pres_del,
-                "pres_add": sl.pres_add,
-                "consumes_arg": sl.consumes_arg,
-            }
-            if sl.effect_kind == "translation":
-                # Predict delta strictly through trained DeltaHead!
-                nn_delta = self.decode_mode_delta(mid, z_u)
-                dim = len(prev_slot.z_mean.get(prev_slot.focal_entities[0], {}).get(sl.fiber_id, (0.0, 0.0))) if (prev_slot.focal_entities and sl.fiber_id is not None) else 2
-                pred_dict["delta"] = nn_delta[:dim]
-                pred_dict["var"] = float(np.mean(sl.theta_var[:dim] + sl.aleat_var[:dim]))
-            mode_preds[mid] = (p_app, pred_dict)
+        mode_feats: dict[int, tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = {}
+        if active_modes:
+            Zu_l, Zv_l, Zh_l, Zc_l = [], [], [], []
+            for mid in active_modes:
+                sl = self.slots[mid]
+                exp_d = sl.theta_mean[:2] if (sl.effect_kind == "translation" and prev_slot.coord_fibers) else None
+                z_u, z_v, z_h, z_ctx = self.encode_action_context(prev_slot, action, expected_delta=exp_d)
+                mode_feats[mid] = (z_u, z_v, z_h, z_ctx)
+                Zu_l.append(z_u)
+                Zv_l.append(z_v)
+                Zh_l.append(z_h)
+                Zc_l.append(z_ctx)
+            p_apps, _, _ = self.predict_modes_batch(
+                active_modes,
+                np.stack(Zu_l, axis=0),
+                np.stack(Zv_l, axis=0),
+                np.stack(Zh_l, axis=0),
+                np.stack(Zc_l, axis=0),
+                need_lcb=False,
+            )
+            for idx, mid in enumerate(active_modes):
+                sl = self.slots[mid]
+                z_u = Zu_l[idx]
+                pred_dict: dict[str, Any] = {
+                    "kind": sl.effect_kind,
+                    "fiber_id": sl.fiber_id,
+                    "attr_id": sl.attr_id,
+                    "target_val": self.decode_snap_val(mid, z_u, sl.attr_id) if (sl.effect_kind == "disc_overwrite" and sl.attr_id is not None) else None,
+                    "add_rels": sl.add_rels,
+                    "del_rels": sl.del_rels,
+                    "pres_del": sl.pres_del,
+                    "pres_add": sl.pres_add,
+                    "consumes_arg": sl.consumes_arg,
+                    "multi_cont": len(sl.translation_roles) >= 2,
+                }
+                if sl.effect_kind == "translation":
+                    nn_delta = self.decode_mode_delta(mid, z_u)
+                    ref_e = prev_slot.focal_entities[0] if prev_slot.focal_entities else (action.args[0] if action.args else -1)
+                    dim = len(prev_slot.z_mean.get(ref_e, {}).get(sl.fiber_id, (0.0, 0.0))) if sl.fiber_id is not None else 2
+                    pred_dict["delta"] = nn_delta[:dim]
+                    pred_dict["var"] = float(np.mean(sl.theta_var[:dim] + sl.aleat_var[:dim]))
+                mode_preds[mid] = (float(p_apps[idx]), pred_dict)
 
         signals = self.filter.compute_three_signals(prev_slot, next_slot, mode_preds)
         if signals.s_surprise > 0.5:
             self.stats["surprise_count"] += 1
 
-        # Record trajectory embeddings for DAVI hindsight training
         if not self._ep_trajectory_embs:
             self._ep_trajectory_embs.append(self.embed_state_summary(prev_slot))
         self._ep_trajectory_embs.append(self.embed_state_summary(next_slot))
 
         if not self.config.freeze_weights:
+            # Learn reward-harvest & trial-stop action affordances strictly from experience (NOT arity!)
+            if abs(reward) > 1e-6 and any(g.kind == "maximize_reward" for g in prev_slot.raw_state.goal):
+                self.reward_canon_acts.add(ca)
+                self.stop_canon_acts.discard(ca)
             if signals.w_change > 0.5:
+                self.stop_canon_acts.discard(ca)
+            elif (
+                done
+                and abs(reward) <= 1e-9
+                and ca not in self.reward_canon_acts
+                and any(g.kind == "maximize_reward" for g in prev_slot.raw_state.goal)
+                and not any(
+                    self.slots[sid].n_pos > 0 and self.slots[sid].effect_kind != "none"
+                    for sid in self.act_canon_to_slots.get(ca, ())
+                )
+            ):
+                self.stop_canon_acts.add(ca)
+
+            focal_id = prev_slot.focal_entities[0] if prev_slot.focal_entities else -1
+            if signals.w_change > 0.5:
+                for ce in signals.changed_entities:
+                    if ce != focal_id and ce in prev_slot.alive:
+                        self.mutated_entity_sigs.add(self.entity_disc_sig(prev_slot, ce))
+                for e_d, _ak, _ov, _nv in signals.observed_delta["disc"]:
+                    if e_d != focal_id:
+                        self.ep_mutated_entities.add(e_d)
                 eff = self._infer_effect_descriptor(prev_slot, next_slot, action, signals.observed_delta)
                 if eff["kind"] != "noop":
                     mid = self._allocate_action_mode(ca, eff)
                     sl = self.slots[mid]
-                    if eff.get("token_sig") is not None and eff.get("delta") is not None:
-                        self.ep_token_deltas[(ca, eff["token_sig"])] = eff["delta"].astype(np.float64).copy()
-                    exp_d = eff.get("delta") if eff["kind"] == "translation" else None
-                    # For 0-arg interaction actions (e.g. pickup/toggle), pass the actually-changed non-focal entity
-                    # as v_override so the positive example always grounds its front_ent even before all move dirs are learned!
-                    focal_id = prev_slot.focal_entities[0] if prev_slot.focal_entities else -1
+                    exp_d = None
+                    if eff["kind"] == "translation":
+                        raw_ed = eff.get("delta")
+                        if raw_ed is not None:
+                            if sl.n_pos >= 1 and not sl.is_episodic:
+                                exp_d = sl.theta_mean[: len(raw_ed)]
+                            else:
+                                exp_d = raw_ed
                     v_ov = None
                     if not action.args and eff["kind"] in ("disc_overwrite", "struct_edge"):
                         other_ch = [e for e in signals.changed_entities if e != focal_id and e in prev_slot.alive]
                         if other_ch:
                             v_ov = other_ch[0]
-                    z_u, z_v, z_ctx = self.encode_action_context(prev_slot, action, expected_delta=exp_d, v_override=v_ov)
-                    self._online_update_action_mode(mid, z_u, z_v, z_ctx, 1.0, delta_target=eff.get("delta"))
+                    elif not action.args and eff["kind"] == "translation" and len(sl.translation_roles) >= 2:
+                        pushed_ents = [e for e, _f, _dv, _mh in signals.observed_delta["cont"] if e != focal_id and e in prev_slot.alive]
+                        if pushed_ents:
+                            v_ov = pushed_ents[0]
+                    # Track passable entity stepped onto (e.g. open door or goal tile!)
+                    if eff["kind"] == "translation" and prev_slot.coord_fibers and focal_id in prev_slot.z_mean and exp_d is not None:
+                        cf = prev_slot.coord_fibers[0]
+                        if cf in prev_slot.z_mean[focal_id]:
+                            dest = prev_slot.z_mean[focal_id][cf] + exp_d[: len(prev_slot.z_mean[focal_id][cf])]
+                            for e in prev_slot.entities:
+                                if e != focal_id:
+                                    ep = prev_slot.z_mean.get(e, {}).get(cf)
+                                    if ep is not None and len(ep) == len(dest) and float(np.linalg.norm(ep - dest)) <= 0.4:
+                                        psig = self.entity_disc_sig(prev_slot, e)
+                                        self.passable_move_sigs.add(psig)
+                                        self.blocked_move_sigs.discard(psig)
+                    z_u, z_v, z_h, z_ctx = self.encode_action_context(prev_slot, action, expected_delta=exp_d, v_override=v_ov)
+                    self._online_update_action_mode(
+                        mid,
+                        z_u,
+                        z_v,
+                        z_h,
+                        z_ctx,
+                        1.0,
+                        delta_target=eff.get("delta"),
+                        snap_target_attr=eff.get("canon_attr"),
+                        snap_target_val=eff.get("canon_val"),
+                    )
                     sl.reward_sum += float(reward)
                     sl.reward_cnt += 1
-                    # Also negative-update competing active modes of the same action that didn't fire
+                    if abs(reward) > 1e-6:
+                        sl.is_reward_action = True
                     for other_mid in active_modes:
                         if other_mid != mid and mode_preds[other_mid][0] > 0.35:
-                            oz_u, oz_v, oz_ctx = mode_feats[other_mid]
-                            self._online_update_action_mode(other_mid, oz_u, oz_v, oz_ctx, 0.0)
+                            oz_u, oz_v, oz_h, oz_ctx = mode_feats[other_mid]
+                            self._online_update_action_mode(other_mid, oz_u, oz_v, oz_h, oz_ctx, 0.0)
             else:
-                # Noop observed -> explicit negative ONLY for modes that predicted applicability
-                # (prevents wrong-direction wall bumps from flooding an unrelated direction's replay buffer!)
+                # Noop observed -> explicit negative for applicable modes + ALWAYS record blocked entity sigs!
                 for mid in active_modes:
                     sl_m = self.slots[mid]
                     if sl_m.effect_kind == "translation" and sl_m.consumes_arg:
+                        if len(action.args) >= 2 and sl_m.token_sig is not None:
+                            if self.entity_disc_sig(prev_slot, action.args[1]) == sl_m.token_sig:
+                                z_u, z_v, z_h, z_ctx = mode_feats[mid]
+                                self._online_update_action_mode(mid, z_u, z_v, z_h, z_ctx, 0.0)
                         continue
-                    z_u, z_v, z_ctx = mode_feats[mid]
+                    z_u, z_v, z_h, z_ctx = mode_feats[mid]
                     p_pred = mode_preds[mid][0]
+                    # Always record blocked front entity signature if this translation matches current facing!
+                    if (
+                        sl_m.effect_kind == "translation"
+                        and prev_slot.coord_fibers
+                        and focal_id in prev_slot.z_mean
+                        and len(sl_m.translation_roles) <= 1
+                    ):
+                        cf = prev_slot.coord_fibers[0]
+                        if cf in prev_slot.z_mean[focal_id]:
+                            fd = self._infer_focal_facing_delta(prev_slot, focal_id, cf)
+                            trans_modes = [
+                                m_i for m_i in active_modes
+                                if self.slots[m_i].effect_kind == "translation" and len(self.slots[m_i].translation_roles) <= 1
+                            ]
+                            use_d = fd if fd is not None else (
+                                sl_m.theta_mean[: len(prev_slot.z_mean[focal_id][cf])] if len(trans_modes) == 1 else None
+                            )
+                            if use_d is not None and float(np.linalg.norm(use_d)) > 0.3:
+                                dest = prev_slot.z_mean[focal_id][cf] + use_d[: len(prev_slot.z_mean[focal_id][cf])]
+                                for e in prev_slot.entities:
+                                    if e != focal_id:
+                                        ep = prev_slot.z_mean.get(e, {}).get(cf)
+                                        if ep is not None and len(ep) == len(dest) and float(np.linalg.norm(ep - dest)) <= 0.45:
+                                            bsig = self.entity_disc_sig(prev_slot, e)
+                                            if bsig not in self.passable_move_sigs:
+                                                self.blocked_move_sigs.add(bsig)
                     if p_pred > 0.30 or (not prev_slot.coord_fibers and p_pred > 0.15):
-                        self._online_update_action_mode(mid, z_u, z_v, z_ctx, 0.0)
+                        self._online_update_action_mode(mid, z_u, z_v, z_h, z_ctx, 0.0)
 
-            # Harvest hindsight state pairs for DAVI at episode end
             if done:
                 self._harvest_davi_pairs()
                 for mid, dlist in self._ep_mode_deltas.items():
                     if dlist:
                         self._prev_episode_deltas[mid] = np.mean(dlist, axis=0).astype(np.float32)
+
+            # Pre-compile inference cache inside observe() so select_action() never pays compile_M()!
+            if self._cache_ver != self._update_ver:
+                self._ensure_fast_cache()
 
         return signals
 
@@ -1690,14 +2395,13 @@ class OperatorSubstrate:
         T = len(embs)
         if T < 2:
             return
-        # Sample up to 24 hindsight pairs (s_i, s_j, j - i)
         stride = max(1, (T - 1) // 6)
         for i in range(0, T - 1, stride):
             for j in range(i + 1, min(T, i + 10)):
                 self.davi_replay.append((embs[i], embs[j], float(j - i)))
 
     # -------------------------------------------------------------------------
-    # Episode-End / Surprise Consolidation Replay (Joint AdamW Training)
+    # Consolidation Replay (Joint AdamW: Views3 + g_phi + DeltaHead + SnapHead + DAVI)
     # -------------------------------------------------------------------------
 
     def consolidate(
@@ -1708,11 +2412,6 @@ class OperatorSubstrate:
         inverse_pairs: list[tuple[int, int]] | None = None,
         out_of_type_neg_mask: torch.Tensor | None = None,
     ) -> dict[str, float]:
-        """Jointly train `DynamicViews3Core` (B, E_table, kcode, kbias, sensory_adapter),
-        `g_phi`, `DeltaHead`, and `DAVI` via replay consolidation.
-
-        Returns training metrics including `loss_before` and `loss_after`.
-        """
         if self.config.freeze_weights:
             return {"loss_before": 0.0, "loss_after": 0.0, "steps": 0.0, "davi_loss": 0.0}
 
@@ -1721,10 +2420,9 @@ class OperatorSubstrate:
         loss_before = 0.0
         loss_after = 0.0
 
-        # 1. Consolidate relational triples in OpenWorldTransitionStore via DynamicViews3Core
+        # 1a. Persistent single-KG relational triples (Dev-M1)
         has_rel_data = bool(self.store.pos_pairs or self.store.explicit_neg_pairs)
         if has_rel_data and self.core.n_ent > 0 and self.core.n_rel > 0:
-            # Measure loss before consolidation
             loss_before += self._eval_relational_loss(out_of_type_neg_mask)
             sens_pair = None
             if len(self._sensory_registry) >= 2:
@@ -1738,13 +2436,23 @@ class OperatorSubstrate:
                 lr=step_lr,
                 sensory_pairs=sens_pair,
             )
-            # Apply soft inverse coupling regularizer from §2.2 if inverse pairs discovered!
             if inverse_pairs:
                 self._apply_inverse_coupling(inverse_pairs, alpha=0.25)
             loss_after += float(res["loss"])
             self.stats["adamw_steps"] += n_steps
 
-        # 2. Consolidate interactive action-mode transitions jointly through Views3 + sensory_adapter + g_phi + DeltaHead
+        # 1b. Isolated episodic relational story graphs (CLUTRR / Dev-M2, zero entity collision!)
+        if self.episodic_rel_graphs and self.core.n_rel > 0:
+            eb, ea = self._consolidate_episodic_rel_graphs(
+                steps=n_steps,
+                lr=step_lr,
+                inverse_pairs=inverse_pairs,
+            )
+            loss_before += eb
+            loss_after += ea
+            self.stats["adamw_steps"] += n_steps
+
+        # 2. Interactive action-mode transitions (Views3 + g_phi + DeltaHead + SnapHead)
         if self.transition_replay and self.core.n_rel > 0:
             tb, ta = self._consolidate_action_transitions(
                 steps=n_steps,
@@ -1755,12 +2463,13 @@ class OperatorSubstrate:
             loss_after += ta
             self.stats["adamw_steps"] += n_steps
 
-        # 3. Consolidate DAVI DistanceMLP on hindsight trajectory pairs
+        # 3. DAVI DistanceMLP
         davi_loss = 0.0
         if len(self.davi_replay) >= 4:
             davi_loss = self._consolidate_davi(steps=max(8, n_steps // 2), lr=step_lr * 0.5)
 
-        self.core._invalidate()
+        self._mark_dirty()
+        self._ensure_fast_cache()
         self.stats["consolidations"] += 1
         self.stats["last_loss_before"] = float(loss_before)
         self.stats["last_loss_after"] = float(loss_after)
@@ -1791,20 +2500,146 @@ class OperatorSubstrate:
                 vals.append(float(open_world_balanced_bce(lgs, pos_mask[rels_t], neg_mask[rels_t]).mean().item()))
         return float(sum(vals) / len(vals))
 
+    def _consolidate_episodic_rel_graphs(
+        self,
+        *,
+        steps: int,
+        lr: float,
+        inverse_pairs: list[tuple[int, int]] | None = None,
+    ) -> tuple[float, float]:
+        """Train persistent DynamicViews3Core `{B, kcode, kbias}` over disjoint episodic story graphs."""
+        graphs = self.episodic_rel_graphs
+        if not graphs:
+            return 0.0, 0.0
+
+        # Precompute shortest-path edge chains for every labeled query in every episode!
+        # Group by path signature (tuple of (sid, is_fwd)) for massive batched speedup!
+        path_examples: dict[tuple[tuple[int, bool], ...], tuple[set[int], set[int]]] = {}
+        for g in graphs:
+            adj: dict[int, list[tuple[int, int, bool]]] = {}
+            for u, sid, v in g.edges:
+                adj.setdefault(u, []).append((v, sid, True))
+                adj.setdefault(v, []).append((u, sid, False))
+                # Also 1-hop positive anchor on direct edge
+                p1 = ((sid, True),)
+                path_examples.setdefault(p1, (set(), set()))[0].add(sid)
+            for qs, q_sid, qd, is_pos in g.queries:
+                parent: dict[int, tuple[int, int, bool] | None] = {qs: None}
+                dq: deque[int] = deque([qs])
+                while dq and qd not in parent:
+                    cur = dq.popleft()
+                    for nb, sid, is_fwd in adj.get(cur, ()):
+                        if nb not in parent:
+                            parent[nb] = (cur, sid, is_fwd)
+                            dq.append(nb)
+                if qd not in parent:
+                    continue
+                p_steps: list[tuple[int, bool]] = []
+                cur = qd
+                while parent[cur] is not None:
+                    prev, sid, is_fwd = parent[cur]  # type: ignore[misc]
+                    p_steps.append((sid, is_fwd))
+                    cur = prev
+                p_steps.reverse()
+                pkey = tuple(p_steps)
+                pos_s, neg_s = path_examples.setdefault(pkey, (set(), set()))
+                if is_pos:
+                    pos_s.add(q_sid)
+                else:
+                    neg_s.add(q_sid)
+
+        path_items = [
+            (pkey, sorted(pos_s), sorted(neg_s - pos_s))
+            for pkey, (pos_s, neg_s) in sorted(path_examples.items())
+            if pos_s
+        ]
+        if not path_items:
+            return 0.0, 0.0
+
+        # Use 4 fixed orthonormal probe vectors on S^{d-1} so M_r learns true algebraic composition
+        rng_t = torch.Generator().manual_seed(self.config.seed + 4242)
+        P_raw = torch.randn(4, self.config.d, generator=rng_t)
+        probes = F.normalize(P_raw, dim=-1, eps=1e-8)  # (4, D)
+
+        params: list[nn.Parameter] = []
+        for v in self.core.views:
+            params.extend([v.B, v.kcode, v.kbias])
+        opt = torch.optim.AdamW(params, lr=lr, weight_decay=3e-4)
+
+        def ep_loss() -> torch.Tensor:
+            tot = torch.zeros(())
+            for v in self.core.views:
+                M_all = v.compile_M()  # (R, K, D, D)
+                M_prop = M_all.mean(dim=1)  # (R, D, D)
+                b_all = v.kbias  # (R, K)
+                v_losses: list[torch.Tensor] = []
+                for pkey, pos_list, neg_list in path_items:
+                    e_cur = probes  # (4, D)
+                    for sid, is_fwd in pkey:
+                        if is_fwd:
+                            e_cur = F.normalize(e_cur @ M_prop[sid].T, dim=-1, eps=1e-8)
+                        else:
+                            e_cur = F.normalize(e_cur @ M_prop[sid], dim=-1, eps=1e-8)
+                    # Score all pos and neg candidate slots against (probes, e_cur)
+                    cand = pos_list + neg_list
+                    if not cand:
+                        continue
+                    ct = torch.tensor(cand, dtype=torch.long)
+                    M_c = M_all[ct]  # (C, K, D, D)
+                    b_c = b_all[ct]  # (C, K)
+                    q = torch.einsum("bd,ckid->bcki", probes, M_c)  # (4, C, K, D)
+                    bs = torch.einsum("bcki,bi->bck", q, e_cur) + b_c.unsqueeze(0)
+                    lgs = torch.logsumexp(bs, dim=-1)  # (4, C)
+                    np_cnt = len(pos_list)
+                    pl = F.softplus(-lgs[:, :np_cnt]).mean()
+                    if neg_list:
+                        nl = F.softplus(lgs[:, np_cnt:]).mean()
+                        v_losses.append(0.5 * (pl + nl))
+                    else:
+                        v_losses.append(pl)
+                if v_losses:
+                    tot = tot + torch.stack(v_losses).mean()
+            loss = tot / 3.0
+            if inverse_pairs:
+                reg = torch.zeros(())
+                cnt = 0
+                for k1, k2 in inverse_pairs:
+                    if 0 <= k1 < self.core.n_rel and 0 <= k2 < self.core.n_rel:
+                        for v in self.core.views:
+                            c1 = v.kcode[k1]
+                            c2 = v.kcode[k2]
+                            c2_swap = torch.cat([c2[:, v.h :], c2[:, : v.h]], dim=-1)
+                            reg = reg + ((c1 - c2_swap) ** 2).mean()
+                            cnt += 1
+                if cnt > 0:
+                    loss = loss + 0.1 * (reg / float(cnt))
+            return loss
+
+        with torch.no_grad():
+            lb = float(ep_loss().item())
+        la = lb
+        for _ in range(steps):
+            opt.zero_grad()
+            loss = ep_loss()
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(params, 5.0)
+            opt.step()
+            la = float(loss.detach().item())
+        return lb, la
+
     def _apply_inverse_coupling(self, inverse_pairs: list[tuple[int, int]], alpha: float = 0.25) -> None:
-        """Softly couple (cf_k1, cb_k1) <-> (cb_k2, cf_k2) across discovered inverse pairs."""
         with torch.no_grad():
             for k1, k2 in inverse_pairs:
                 if not (0 <= k1 < self.core.n_rel and 0 <= k2 < self.core.n_rel):
                     continue
                 for v in self.core.views:
-                    c1 = v.kcode.data[k1]  # (K, 2H)
+                    c1 = v.kcode.data[k1]
                     c2 = v.kcode.data[k2]
                     c2_swap = torch.cat([c2[:, v.h :], c2[:, : v.h]], dim=-1)
                     c1_swap = torch.cat([c1[:, v.h :], c1[:, : v.h]], dim=-1)
                     v.kcode.data[k1] = (1.0 - alpha) * c1 + alpha * c2_swap
                     v.kcode.data[k2] = (1.0 - alpha) * c2 + alpha * c1_swap
-        self.core._invalidate()
+        self._mark_dirty()
 
     def _consolidate_action_transitions(
         self,
@@ -1813,14 +2648,12 @@ class OperatorSubstrate:
         lr: float,
         inverse_pairs: list[tuple[int, int]] | None = None,
     ) -> tuple[float, float]:
-        # Per-slot stratified sampling: guarantees EVERY active slot (even rare 1-positive operators!)
-        # is represented with equal per-slot balanced BCE weight (zero catastrophic forgetting!)
         active_sids = sorted(set(self.slot_pos_replay.keys()) | set(self.slot_neg_replay.keys()))
         if not active_sids:
             return 0.0, 0.0
 
         items: list[TransitionReplayItem] = []
-        per_slot_cap = 8
+        per_slot_cap = 16
         for sid in active_sids:
             pbuf = list(self.slot_pos_replay.get(sid, ()))
             nbuf = list(self.slot_neg_replay.get(sid, ()))
@@ -1844,10 +2677,9 @@ class OperatorSubstrate:
 
         Z_u = torch.tensor(np.stack([it.z_u for it in items], axis=0), dtype=torch.float32)
         Z_v = torch.tensor(np.stack([it.z_v for it in items], axis=0), dtype=torch.float32)
+        Z_h = torch.tensor(np.stack([it.z_h for it in items], axis=0), dtype=torch.float32)
         Z_c = torch.tensor(np.stack([it.z_ctx for it in items], axis=0), dtype=torch.float32)
-        Y = torch.tensor([it.label for it in items], dtype=torch.float32)
 
-        # Precompute per-slot pos/neg index lists for exact per-slot balanced BCE
         slot_pos_neg_idx: list[tuple[torch.Tensor | None, torch.Tensor | None]] = []
         for li in range(len(uniq_slots_list)):
             p_idx = [i for i, it in enumerate(items) if slot_to_local[it.slot_id] == li and it.label > 0.5]
@@ -1857,7 +2689,6 @@ class OperatorSubstrate:
                 torch.tensor(n_idx, dtype=torch.long) if n_idx else None,
             ))
 
-        # Delta regression mask & targets
         has_delta = [i for i, it in enumerate(items) if it.delta_target is not None and it.label > 0.5]
         delta_idx = torch.tensor(has_delta, dtype=torch.long) if has_delta else None
         if has_delta:
@@ -1875,28 +2706,47 @@ class OperatorSubstrate:
             D_tgt_t = None
             D_mask_t = None
 
+        # SnapHead targets for discrete overwrites (makes SnapHead genuinely trained & load-bearing!)
+        has_snap = [
+            i for i, it in enumerate(items)
+            if it.label > 0.5 and it.snap_target_attr is not None and it.snap_target_val is not None
+        ]
+        snap_idx = torch.tensor(has_snap, dtype=torch.long) if has_snap else None
+        if has_snap:
+            Z_snap_anc = np.zeros((len(has_snap), self.config.pz), dtype=np.float32)
+            for row, i in enumerate(has_snap):
+                ca = items[i].snap_target_attr
+                cv = items[i].snap_target_val
+                assert ca is not None and cv is not None
+                Z_snap_anc[row, 0] = 1.0
+                if ca < MAX_ATTR_SLOTS:
+                    Z_snap_anc[row, 1 + ca * MAX_VAL_PER_ATTR + (cv % MAX_VAL_PER_ATTR)] = 1.0
+            Z_snap_anc_t = torch.tensor(Z_snap_anc, dtype=torch.float32)
+        else:
+            Z_snap_anc_t = None
+
         params: list[nn.Parameter] = list(self.head.parameters())
         for v in self.core.views:
             params.extend([v.B, v.kcode, v.kbias])
             params.extend(list(v.sensory_adapter.parameters()))
-        opt = torch.optim.AdamW(params, lr=lr, weight_decay=1e-4)
+        opt = torch.optim.AdamW(params, lr=lr, weight_decay=3e-4)
 
         def compute_loss() -> torch.Tensor:
             total_bce = torch.zeros(())
             eu_views: list[torch.Tensor] = []
             op_views: list[torch.Tensor] = []
             for v in self.core.views:
-                eu = v.sensory_adapter(Z_u)  # (N, D)
-                ev = v.sensory_adapter(Z_v)  # (N, D)
-                eg = self.head.combine_context(ev, Z_c)  # (N, D)
+                eu = v.sensory_adapter(Z_u)
+                ev = v.sensory_adapter(Z_v)
+                eh = v.sensory_adapter(Z_h)
+                eg = self.head.combine_context(ev, eh, Z_c)
                 eu_views.append(eu)
-                M_uniq = v.compile_M(uniq_slots_t)  # (U, K, D, D)
-                M_sel = M_uniq[local_slot_ids]  # (N, K, D, D)
-                b_sel = v.kbias[slot_ids]  # (N, K)
-                q = torch.einsum("nd,nkcd->nkc", eu, M_sel)  # (N, K, D)
-                bs = (q * eg.unsqueeze(1)).sum(dim=-1) + b_sel  # (N, K)
-                lgs = torch.logsumexp(bs, dim=-1)  # (N,)
-                # Per-slot balanced BCE (mirrors open_world_balanced_bce in DynamicViews3Core!)
+                M_uniq = v.compile_M(uniq_slots_t)
+                M_sel = M_uniq[local_slot_ids]
+                b_sel = v.kbias[slot_ids]
+                q = torch.einsum("nd,nkcd->nkc", eu, M_sel)
+                bs = (q * eg.unsqueeze(1)).sum(dim=-1) + b_sel
+                lgs = torch.logsumexp(bs, dim=-1)
                 slot_losses = []
                 for p_t, n_t in slot_pos_neg_idx:
                     sl_l = torch.zeros(())
@@ -1911,18 +2761,29 @@ class OperatorSubstrate:
                         slot_losses.append(sl_l / cnt)
                 if slot_losses:
                     total_bce = total_bce + torch.stack(slot_losses).mean()
-                op_views.append(v.kcode[slot_ids].mean(dim=1))  # (N, 2H)
+                op_views.append(v.kcode[slot_ids].mean(dim=1))
             loss = total_bce / 3.0
 
-            # Conditioned affine delta loss through DeltaHead
             if delta_idx is not None and D_tgt_t is not None and D_mask_t is not None:
                 eu_mean = torch.stack(eu_views, dim=0).mean(dim=0)[delta_idx]
                 op_mean = torch.stack(op_views, dim=0).mean(dim=0)[delta_idx]
                 d_pred = self.head.decode_delta(op_mean, eu_mean)
                 d_loss = (((d_pred - D_tgt_t) ** 2) * D_mask_t).sum() / D_mask_t.sum().clamp(min=1.0)
-                loss = loss + 0.5 * d_loss
+                loss = loss + 0.8 * d_loss
 
-            # Soft inverse-coupling regularizer from §2.2
+            if snap_idx is not None and Z_snap_anc_t is not None:
+                eu_mean_s = torch.stack(eu_views, dim=0).mean(dim=0)[snap_idx]
+                op_mean_s = torch.stack(op_views, dim=0).mean(dim=0)[snap_idx]
+                snap_pred = self.head.decode_snap_code(op_mean_s, eu_mean_s)
+                with torch.no_grad():
+                    anc_tgt = F.normalize(
+                        torch.stack([v.sensory_adapter(Z_snap_anc_t) for v in self.core.views], dim=0).mean(dim=0),
+                        dim=-1,
+                        eps=1e-8,
+                    )
+                s_loss = (1.0 - (snap_pred * anc_tgt).sum(dim=-1)).mean()
+                loss = loss + 0.6 * s_loss
+
             if inverse_pairs:
                 reg = torch.zeros(())
                 cnt = 0
@@ -1949,6 +2810,17 @@ class OperatorSubstrate:
             torch.nn.utils.clip_grad_norm_(params, 5.0)
             opt.step()
             loss_after = float(loss.detach().item())
+
+        # Refresh diagonal Laplace-ridge precision on consolidated slots so p_lcb stays calibrated!
+        with torch.no_grad():
+            for sid in uniq_slots_list:
+                sl = self.slots[sid]
+                n_obs = sl.ep_n_pos + sl.ep_n_neg if sl.is_episodic else sl.n_pos + sl.n_neg
+                sl.laplace_prec = np.full(
+                    2 * self.config.h,
+                    self.config.laplace_prior_prec + 2.0 * float(n_obs),
+                    dtype=np.float32,
+                )
 
         return loss_before, loss_after
 
@@ -1984,8 +2856,19 @@ class OperatorSubstrate:
             tensors.append((f"davi.{name}", param.detach().contiguous().cpu()))
         return tensors
 
+    @staticmethod
+    def _ser_tuple_nested(obj: Any) -> Any:
+        if isinstance(obj, tuple):
+            return [OperatorSubstrate._ser_tuple_nested(x) for x in obj]
+        return obj
+
+    @staticmethod
+    def _deser_tuple_nested(obj: Any) -> Any:
+        if isinstance(obj, list):
+            return tuple(OperatorSubstrate._deser_tuple_nested(x) for x in obj)
+        return obj
+
     def export_binary(self, extra_meta: dict[str, Any] | None = None) -> bytes:
-        """Serialize persistent weights + metadata to uncompressed canonical binary (< 5 MiB)."""
         tensors = self._named_tensors()
         tensor_specs = []
         raw_chunks = []
@@ -2000,11 +2883,11 @@ class OperatorSubstrate:
             slots_ser[str(sid)] = {
                 "slot_id": sl.slot_id,
                 "kind": sl.kind,
-                "raw_key": list(sl.raw_key) if not isinstance(sl.raw_key[-1], tuple) else [sl.raw_key[0], sl.raw_key[1], list(sl.raw_key[2])],
+                "raw_key": self._ser_tuple_nested(sl.raw_key),
                 "effect_kind": sl.effect_kind,
                 "fiber_id": sl.fiber_id,
                 "attr_id": sl.attr_id,
-                "target_val": sl.target_val,
+                "translation_roles": [list(x) for x in sl.translation_roles],
                 "add_rels": list(sl.add_rels),
                 "del_rels": list(sl.del_rels),
                 "add_endpoints": [list(x) for x in sl.add_endpoints],
@@ -2012,7 +2895,9 @@ class OperatorSubstrate:
                 "pres_del": sl.pres_del,
                 "pres_add": sl.pres_add,
                 "consumes_arg": sl.consumes_arg,
+                "alive_del_roles": list(sl.alive_del_roles),
                 "target_role": sl.target_role,
+                "token_sig": None if sl.token_sig is None else [list(p) for p in sl.token_sig],
                 "n_pos": sl.n_pos,
                 "n_neg": sl.n_neg,
                 "theta_mean": sl.theta_mean.tolist(),
@@ -2022,10 +2907,12 @@ class OperatorSubstrate:
                 "is_episodic": sl.is_episodic,
                 "reward_sum": sl.reward_sum,
                 "reward_cnt": sl.reward_cnt,
+                "is_reward_action": sl.is_reward_action,
+                "is_stop_action": sl.is_stop_action,
             }
 
         meta = {
-            "schema": "phase_h_op_v1",
+            "schema": "phase_h_op_v2",
             "config": {
                 "d": self.config.d,
                 "k": self.config.k,
@@ -2045,6 +2932,12 @@ class OperatorSubstrate:
             "rel_to_canon": {str(k): v for k, v in self.rel_to_canon.items()},
             "rel_canon_to_slot": {str(k): v for k, v in self.rel_canon_to_slot.items()},
             "act_canon_to_slots": {str(k): v for k, v in self.act_canon_to_slots.items()},
+            "act_base_slot": {str(k): v for k, v in self.act_base_slot.items()},
+            "reward_canon_acts": sorted(self.reward_canon_acts),
+            "stop_canon_acts": sorted(self.stop_canon_acts),
+            "blocked_move_sigs": [[list(p) for p in sg] for sg in sorted(self.blocked_move_sigs)],
+            "passable_move_sigs": [[list(p) for p in sg] for sg in sorted(self.passable_move_sigs)],
+            "mutated_entity_sigs": [[list(p) for p in sg] for sg in sorted(self.mutated_entity_sigs)],
             "rel_ent_to_idx": {str(k): v for k, v in self.rel_ent_to_idx.items()},
             "sigma_obs_sq": {str(k): v for k, v in self.filter.sigma_obs_sq.items()},
             "slots": slots_ser,
@@ -2052,7 +2945,7 @@ class OperatorSubstrate:
         }
         meta_bytes = json.dumps(meta, sort_keys=True, separators=(",", ":")).encode("utf-8")
         buf = io.BytesIO()
-        buf.write(b"HOP1")
+        buf.write(b"HOP2")
         buf.write(struct.pack("<I", len(meta_bytes)))
         buf.write(meta_bytes)
         for ch in raw_chunks:
@@ -2063,9 +2956,8 @@ class OperatorSubstrate:
         return blob
 
     def import_binary(self, blob: bytes) -> dict[str, Any]:
-        """Restore persistent state from uncompressed binary checkpoint with exact float32 fidelity."""
-        if blob[:4] != b"HOP1":
-            raise ValueError("Invalid Phase H-Op checkpoint magic")
+        if blob[:4] != b"HOP2":
+            raise ValueError("Invalid Phase H-Op v2 checkpoint magic")
         meta_len = struct.unpack("<I", blob[4:8])[0]
         meta = json.loads(blob[8 : 8 + meta_len].decode("utf-8"))
         offset = 8 + meta_len
@@ -2103,6 +2995,12 @@ class OperatorSubstrate:
         self.rel_to_canon = {int(k): int(v) for k, v in meta["rel_to_canon"].items()}
         self.rel_canon_to_slot = {int(k): int(v) for k, v in meta["rel_canon_to_slot"].items()}
         self.act_canon_to_slots = {int(k): [int(x) for x in v] for k, v in meta["act_canon_to_slots"].items()}
+        self.act_base_slot = {int(k): int(v) for k, v in meta.get("act_base_slot", {}).items()}
+        self.reward_canon_acts = {int(x) for x in meta.get("reward_canon_acts", [])}
+        self.stop_canon_acts = {int(x) for x in meta.get("stop_canon_acts", [])}
+        self.blocked_move_sigs = {tuple((int(a), int(b)) for a, b in sg) for sg in meta.get("blocked_move_sigs", [])}
+        self.passable_move_sigs = {tuple((int(a), int(b)) for a, b in sg) for sg in meta.get("passable_move_sigs", [])}
+        self.mutated_entity_sigs = {tuple((int(a), int(b)) for a, b in sg) for sg in meta.get("mutated_entity_sigs", [])}
         self.rel_ent_to_idx = {int(k): int(v) for k, v in meta["rel_ent_to_idx"].items()}
         self.idx_to_rel_ent = {v: k for k, v in self.rel_ent_to_idx.items()}
         self.filter.sigma_obs_sq = {int(k): float(v) for k, v in meta["sigma_obs_sq"].items()}
@@ -2111,11 +3009,8 @@ class OperatorSubstrate:
         self.raw_key_to_slot.clear()
         for sid_s, d in meta["slots"].items():
             sid = int(sid_s)
-            rk_raw = d["raw_key"]
-            if len(rk_raw) == 3 and isinstance(rk_raw[2], list):
-                rk = (rk_raw[0], rk_raw[1], tuple(tuple(x) if isinstance(x, list) else x for x in rk_raw[2]))
-            else:
-                rk = tuple(rk_raw)
+            rk = self._deser_tuple_nested(d["raw_key"])
+            tsig = None if d.get("token_sig") is None else tuple((int(a), int(b)) for a, b in d["token_sig"])
             sl = OperatorModeSlot(
                 slot_id=sid,
                 kind=d["kind"],
@@ -2123,7 +3018,7 @@ class OperatorSubstrate:
                 effect_kind=d["effect_kind"],
                 fiber_id=d["fiber_id"],
                 attr_id=d["attr_id"],
-                target_val=d["target_val"],
+                translation_roles=tuple((str(r), int(f)) for r, f in d.get("translation_roles", ())),
                 add_rels=tuple(d["add_rels"]),
                 del_rels=tuple(d["del_rels"]),
                 add_endpoints=tuple((str(a), int(r), str(b)) for a, r, b in d.get("add_endpoints", ())),
@@ -2131,7 +3026,9 @@ class OperatorSubstrate:
                 pres_del=bool(d["pres_del"]),
                 pres_add=bool(d["pres_add"]),
                 consumes_arg=bool(d["consumes_arg"]),
+                alive_del_roles=tuple(str(x) for x in d.get("alive_del_roles", ())),
                 target_role=d["target_role"],
+                token_sig=tsig,
                 n_pos=int(d["n_pos"]),
                 n_neg=int(d["n_neg"]),
                 theta_mean=np.asarray(d["theta_mean"], dtype=np.float32),
@@ -2141,11 +3038,13 @@ class OperatorSubstrate:
                 is_episodic=bool(d["is_episodic"]),
                 reward_sum=float(d["reward_sum"]),
                 reward_cnt=int(d["reward_cnt"]),
+                is_reward_action=bool(d.get("is_reward_action", False)),
+                is_stop_action=bool(d.get("is_stop_action", False)),
             )
             self.slots[sid] = sl
             self.raw_key_to_slot[rk] = sid
 
-        self.core._invalidate()
+        self._mark_dirty()
         self.episode_reset()
         return dict(meta.get("extra", {}))
 

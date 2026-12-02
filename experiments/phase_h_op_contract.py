@@ -67,9 +67,9 @@ from src.trained_core import (
     TrainedOperatorAgent,
 )
 
-FROZEN_TRAINED_CORE_SHA256 = "93706c71c9d0a8df03f8c7a4980a98fb1774087a19e178df39837360facea1ed"
+FROZEN_TRAINED_CORE_SHA256 = "f281f1c2086ee62825e896785b154a7dce40c91a1daff3aa40db13ff4e77c2df"
 FROZEN_GENERAL_CORE_SHA256 = "e3c3f115b7096502a8f4da4d229beb4df0df687a79df4c7032296a2250972b59"
-SMOKE_SEEDS: tuple[int, ...] = (523,)
+SMOKE_SEEDS: tuple[int, ...] = (524,)
 CONFIRM_SEEDS: tuple[int, ...] = (736, 737, 738, 739, 740)
 
 ADAPTER_SPECS: tuple[tuple[Path, int], ...] = (
@@ -168,6 +168,7 @@ def _extract_agent_telemetry(agent: Any) -> dict[str, Any]:
     }
     if isinstance(agent, TrainedOperatorAgent):
         out["basis_delta_norm"] = round(float(st["basis_delta_norm"]), 6)
+        out["snap_delta_norm"] = round(float(st.get("snap_delta_norm", 0.0)), 6)
         out["meta_counts"] = dict(st["meta_counts"])
         out["surprise_rate"] = round(float(st["surprise_rate"]), 6)
         out["substrate_ops"] = {
@@ -441,65 +442,45 @@ def _run_babyai_suite(
 
 
 def _run_clutrr_meta_slice(variant: str, seed: int) -> dict[str, Any]:
-    """Evaluate CLUTRR clean graphs (`train k=2,3`, unseen eval `k=3..6`) in frozen `src/trained_core/`."""
+    """Evaluate CLUTRR clean graphs (`train k=2,3`, stratified unseen eval `k=3..6`) in frozen `src/trained_core/`.
+
+    Fixes Phase H-Op v1 harness defects:
+      - Zero `next_ent % 60` entity aliasing (each story is passed as an isolated episodic graph);
+      - Trains across full `k=2` and `k=3` training splits (not capped at 30 `k=2` rows);
+      - Evaluates stratified `k in (3, 4, 5, 6)` test rows (50 per `k`, 200 total).
+    """
     adapter = ClutrrGraphAdapter()
-    train_rows = adapter.load_split("train", k_values=(2, 3), limit=200)
-    test_rows = adapter.load_split("test", k_values=(3, 4, 5, 6), limit=200)
+    train_rows: list[dict[str, Any]] = []
+    for k_tr in (2, 3):
+        train_rows.extend(adapter.load_split("train", k_values=(k_tr,), limit=500))
+    test_rows: list[dict[str, Any]] = []
+    for k_te in (3, 4, 5, 6):
+        test_rows.extend(adapter.load_split("test", k_values=(k_te,), limit=50))
     all_rels = sorted(adapter.rel_to_id.values())
 
     rng = random.Random(seed)
     agent = _make_agent(variant, seed)
     assert isinstance(agent, TrainedOperatorAgent)
 
-    # Remap training story graphs into disjoint entity IDs (bounded <= 64 entities for slate audit!)
-    # Select balanced k=2 stories covering distinct (r1, r2 -> target) composition rules into a 60-entity training slate
-    seen_pairs: dict[tuple[int, int, int], int] = {}
-    selected_train: list[dict] = []
-    for row in train_rows:
-        if row["k"] != 2 or len(row["edges"]) != 2:
-            continue
-        r1, r2 = row["edges"][0][1], row["edges"][1][1]
-        tgt = row["target_rel"]
-        key = (r1, r2, tgt)
-        if seen_pairs.get(key, 0) < 2 and len(selected_train) < 30:
-            seen_pairs[key] = seen_pairs.get(key, 0) + 1
-            selected_train.append(row)
-
-    # Pack training triples into entity IDs 0..59 (sliding modulo if > 60) with explicit negatives
-    next_ent = 0
-    pos_triples: list[tuple[int, int, int]] = []
-    for row in selected_train:
-        base = next_ent
-        # Reuse chain endpoints cleanly inside <= 64 entity working-memory slate
-        local_map: dict[int, int] = {}
-        edges_mapped = []
-        for u, r, v in row["edges"]:
-            for x in (u, v):
-                if x not in local_map:
-                    local_map[x] = next_ent % 60
-                    next_ent += 1
-            edges_mapped.append((local_map[u], r, local_map[v]))
-            pos_triples.append((local_map[u], r, local_map[v]))
-        qs = local_map.get(row["query_src"], base % 60)
-        qd = local_map.get(row["query_dst"], (base + 2) % 60)
-        tgt = row["target_rel"]
-        q_triples: list[tuple[int, int, int, bool]] = [(qs, tgt, qd, True)]
-        pos_triples.append((qs, tgt, qd))
-        # Explicit contrastive negatives on wrong relation labels for the same query pair
-        wrong_rels = [r for r in all_rels if r != tgt]
-        for wr in rng.sample(wrong_rels, min(4, len(wrong_rels))):
-            q_triples.append((qs, wr, qd, False))
-        agent.observe_relational_episode(edges_mapped, q_triples, online_update=False)
-
-    # Also register any unseen test relation IDs as slots
     for r in all_rels:
         agent.substrate.ensure_relation_slot(r)
 
+    # Ingest every training story as an isolated episodic graph (zero cross-story entity collisions!)
+    for row in train_rows:
+        qs = int(row["query_src"])
+        qd = int(row["query_dst"])
+        tgt = int(row["target_rel"])
+        q_triples: list[tuple[int, int, int, bool]] = [(qs, tgt, qd, True)]
+        wrong_rels = [r for r in all_rels if r != tgt]
+        for wr in rng.sample(wrong_rels, min(6, len(wrong_rels))):
+            q_triples.append((qs, wr, qd, False))
+        agent.observe_relational_episode(row["edges"], q_triples, online_update=False)
+
     t_tr0 = time.perf_counter()
-    train_info = agent.consolidate_relational_and_discover(steps=60, lr=0.025)
+    train_info = agent.consolidate_relational_and_discover(steps=65, lr=0.025)
     train_wall = time.perf_counter() - t_tr0
 
-    # Evaluate on unseen k=3..6 test episodes
+    # Evaluate on stratified unseen k=3..6 test episodes
     lats: list[float] = []
     by_k: dict[int, list[int]] = {}
     for row in test_rows:
@@ -513,8 +494,10 @@ def _run_clutrr_meta_slice(variant: str, seed: int) -> dict[str, Any]:
     tel = _extract_agent_telemetry(agent)
     return {
         "accuracy_k3_to_k6": round(sum(all_hits) / max(1, len(all_hits)), 6),
+        "n_train": len(train_rows),
         "n_eval": len(all_hits),
         "per_k_accuracy": {str(k): round(sum(v) / max(1, len(v)), 6) for k, v in sorted(by_k.items())},
+        "per_k_count": {str(k): len(v) for k, v in sorted(by_k.items())},
         "n_meta_discovered": int(train_info["n_meta_discovered"]),
         "meta_counts": tel.get("meta_counts"),
         "basis_delta_norm": tel.get("basis_delta_norm"),
@@ -738,7 +721,7 @@ def main() -> None:
     rt_by_seed = {r["seed"]: r for _, r in results}
 
     scientific_payload = {
-        "contract": "docs/phase-h-op-contract.md",
+        "contract": "docs/phase-h-op-v2-contract.md",
         "mode": args.mode,
         "seeds": list(seeds),
         "trained_core_sha256": audit["trained_core_freeze"]["core_sha256"],
@@ -749,7 +732,7 @@ def main() -> None:
     }
 
     runtime_payload = {
-        "contract": "docs/phase-h-op-contract.md",
+        "contract": "docs/phase-h-op-v2-contract.md",
         "mode": args.mode,
         "seeds": list(seeds),
         "git_at_start": git_start,
@@ -776,8 +759,8 @@ def main() -> None:
 
     reports_dir = REPO_ROOT / "reports"
     reports_dir.mkdir(parents=True, exist_ok=True)
-    sci_path = reports_dir / "phase-h-op-smoke.json.gz"
-    rt_path = reports_dir / "phase-h-op-smoke-runtime.json"
+    sci_path = reports_dir / "phase-h-op-v2-smoke.json.gz"
+    rt_path = reports_dir / "phase-h-op-v2-smoke-runtime.json"
 
     with gzip.GzipFile(sci_path, "wb", mtime=0) as gz:
         gz.write(json.dumps(scientific_payload, sort_keys=True, indent=2).encode("utf-8"))
