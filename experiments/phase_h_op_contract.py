@@ -67,9 +67,9 @@ from src.trained_core import (
     TrainedOperatorAgent,
 )
 
-FROZEN_TRAINED_CORE_SHA256 = "90ac6e186f2fca2826732c41f6bd0ed30f0b47fe6e1e68b00019c00c3625647d"
+FROZEN_TRAINED_CORE_SHA256 = "30f828e003e22ee7e6f7e603a37ee7b2bddc6f71a6d29d264c44dc2d7c63e371"
 FROZEN_GENERAL_CORE_SHA256 = "e3c3f115b7096502a8f4da4d229beb4df0df687a79df4c7032296a2250972b59"
-SMOKE_SEEDS: tuple[int, ...] = (525,)
+SMOKE_SEEDS: tuple[int, ...] = (526,)
 CONFIRM_SEEDS: tuple[int, ...] = (736, 737, 738, 739, 740)
 
 ADAPTER_SPECS: tuple[tuple[Path, int], ...] = (
@@ -721,7 +721,7 @@ def main() -> None:
     rt_by_seed = {r["seed"]: r for _, r in results}
 
     scientific_payload = {
-        "contract": "docs/phase-h-op-v3-contract.md",
+        "contract": "docs/phase-h-op-v4-contract.md",
         "mode": args.mode,
         "seeds": list(seeds),
         "trained_core_sha256": audit["trained_core_freeze"]["core_sha256"],
@@ -732,7 +732,7 @@ def main() -> None:
     }
 
     runtime_payload = {
-        "contract": "docs/phase-h-op-v3-contract.md",
+        "contract": "docs/phase-h-op-v4-contract.md",
         "mode": args.mode,
         "seeds": list(seeds),
         "git_at_start": git_start,
@@ -759,8 +759,8 @@ def main() -> None:
 
     reports_dir = REPO_ROOT / "reports"
     reports_dir.mkdir(parents=True, exist_ok=True)
-    sci_path = reports_dir / "phase-h-op-v3-smoke.json.gz"
-    rt_path = reports_dir / "phase-h-op-v3-smoke-runtime.json"
+    sci_path = reports_dir / "phase-h-op-v4-smoke.json.gz"
+    rt_path = reports_dir / "phase-h-op-v4-smoke-runtime.json"
 
     with gzip.GzipFile(sci_path, "wb", mtime=0) as gz:
         gz.write(json.dumps(scientific_payload, sort_keys=True, indent=2).encode("utf-8"))

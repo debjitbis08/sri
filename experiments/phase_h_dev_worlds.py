@@ -234,6 +234,7 @@ class VectorShiftGridWorld:
         with_goal_entity: bool = False,
         randomize_color: bool = False,
         occlude_on_overlap: bool = False,
+        uniform_wall_attrs: bool = False,
         seed: int = 0,
     ) -> None:
         self.size = size
@@ -244,6 +245,7 @@ class VectorShiftGridWorld:
         self.with_goal_entity = with_goal_entity
         self.randomize_color = randomize_color
         self.occlude_on_overlap = occlude_on_overlap
+        self.uniform_wall_attrs = uniform_wall_attrs
         self._rng = random.Random(seed)
         self.reset()
 
@@ -282,7 +284,10 @@ class VectorShiftGridWorld:
         eid = 1
         for wx, wy in sorted(self.walls):
             entities.append(eid)
-            disc[eid] = {self.ATTR_TYPE: 1}
+            if self.uniform_wall_attrs:
+                disc[eid] = {self.ATTR_TYPE: 1, self.ATTR_COLOR: 0, self.ATTR_STATE: 0}
+            else:
+                disc[eid] = {self.ATTR_TYPE: 1}
             cont[eid] = {self.FIBER_COORD: (float(wx), float(wy))}
             eid += 1
 

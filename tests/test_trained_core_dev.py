@@ -968,6 +968,119 @@ class TestTrainedCoreDev(unittest.TestCase):
                 f"OrientedPrompt8 ({mode_name}, sigma={noisy_sigma}) P50 {st_p8['p50_latency_ms']} > 8ms",
             )
 
+    def test_broadened_dev_v4_mechanisms(self) -> None:
+        """Broadened Dev-v4 regression tests covering BOTH Phase H-Op-v3 blockers BEFORE re-freezing:
+          1. Cross-modifier positive mutual-exclusion isolation + multi-episode DeltaHead reset
+             & early-trial consolidation on 6-modifier continuous `RotatedCubeStopWorld`;
+          2. 3-attribute static walls in `_plan_clear_barrier_and_reach` (`uniform_wall_attrs=True`
+             + `occlude_on_overlap=True` + `reversible_door=True`) staying <= 8 ms P50, <= 0.05
+             late surprise, and bounded inference calls;
+          3. Relation-only `(cf, cb)` transpose coupling (leaves asymmetric action modes untouched
+             while coupling binary relation slots).
+        """
+        # 1. 6-modifier continuous RotatedCube: zero cross-modifier poisoning + accurate DeltaHead across episodes!
+        ag_c = TrainedOperatorAgent(TrainedCoreConfig(seed=401))
+        env_c = RotatedCubeStopWorld(seed=1200, continuous_episode=True, n_trials=8, force_first_neg=True)
+        rews_c: list[float] = []
+        max_delta_err_ep2p = 0.0
+        max_ep_neg_seen = 0
+        for ep in range(6):
+            ag_c.episode_reset()
+            s = env_c.reset_episode()
+            tot_r = 0.0
+            for step in range(128):
+                a = ag_c.select_action(
+                    s,
+                    remaining_steps=128 - step,
+                    remaining_trials_in_episode=env_c.remaining_trials_in_episode,
+                )
+                ns, r, d = env_c.step(a)
+                ag_c.observe(s, a, ns, reward=r, done=d)
+                tot_r += r
+                s = ns
+                if d:
+                    break
+            rews_c.append(tot_r)
+            if ep >= 2:
+                z0 = np.zeros(ag_c.substrate.config.pz, dtype=np.float32)
+                for sid, sl in ag_c.substrate.slots.items():
+                    if sl.is_episodic and sl.effect_kind == "translation" and sl.ep_n_pos >= 1:
+                        max_ep_neg_seen = max(max_ep_neg_seen, sl.ep_n_neg)
+                        d_pred = ag_c.substrate.decode_mode_delta(sid, z0)[:3]
+                        err = float(np.linalg.norm(d_pred - sl.theta_mean[:3]))
+                        max_delta_err_ep2p = max(max_delta_err_ep2p, err)
+        st_c = ag_c.collect_stats()
+        eval_c = sum(rews_c[2:]) / len(rews_c[2:])
+        self.assertGreater(eval_c, 95.0, f"Dev-v4 ContCube eval reward too low: {rews_c}")
+        self.assertLessEqual(
+            max_delta_err_ep2p,
+            0.40,
+            f"DeltaHead stale cross-episode error too large: {max_delta_err_ep2p:.3f}",
+        )
+        self.assertLessEqual(
+            max_ep_neg_seen,
+            4,
+            f"Cross-modifier poisoning suspected: max ep_n_neg={max_ep_neg_seen}",
+        )
+        self.assertGreaterEqual(st_c["meta_counts"]["inverse_pairs"], 2)
+        self.assertLessEqual(st_c["p50_latency_ms"], 8.0, f"Dev-v4 ContCube P50 {st_c['p50_latency_ms']} > 8ms")
+
+        # 2. 3-attribute static walls in DoorKey (uniform_wall_attrs=True + occlude_on_overlap=True + reversible_door=True)
+        ag_w = TrainedOperatorAgent(TrainedCoreConfig(seed=411))
+        late_w = 0
+        ls_w = 0
+        lt_w = 0
+        for ep in range(10):
+            ag_w.episode_reset()
+            env_w = VectorShiftGridWorld(
+                size=5,
+                with_door_and_key=True,
+                goal_pos=(3, 3),
+                reversible_door=True,
+                with_goal_entity=True,
+                randomize_color=True,
+                occlude_on_overlap=True,
+                uniform_wall_attrs=True,
+                seed=1300 + ep,
+            )
+            s = env_w.reset()
+            for step in range(55):
+                a = ag_w.select_action(s, remaining_steps=55 - step)
+                ns, r, d = env_w.step(a)
+                surp = ag_w.observe(s, a, ns, reward=r, done=d)
+                if ep >= 5:
+                    lt_w += 1
+                    if surp:
+                        ls_w += 1
+                s = ns
+                if d:
+                    if ep >= 5:
+                        late_w += 1
+                    break
+        st_w = ag_w.collect_stats()
+        self.assertGreaterEqual(late_w / 5.0, 0.80, f"UniformWall DoorKey late solve {late_w}/5 < 0.80")
+        self.assertLessEqual(ls_w / max(1, lt_w), 0.05, f"UniformWall DoorKey late surp {ls_w}/{lt_w} > 0.05")
+        self.assertLessEqual(st_w["p50_latency_ms"], 8.0, f"UniformWall DoorKey P50 {st_w['p50_latency_ms']} > 8ms")
+        self.assertLess(
+            st_w["substrate"]["inference_calls"],
+            40_000,
+            f"Static walls exploded inference calls: {st_w['substrate']['inference_calls']}",
+        )
+
+        # 3. Verify (cf, cb) transpose coupling affects `kind == "relation"` ONLY, never `kind == "action_mode"`
+        sub_t = OperatorSubstrate(SubstrateConfig(seed=421))
+        r1 = sub_t.ensure_relation_slot(10)
+        r2 = sub_t.ensure_relation_slot(11)
+        a1 = sub_t.ensure_base_action_slot(0)
+        a2 = sub_t.ensure_base_action_slot(1)
+        r1_before = sub_t.core.views[0].kcode.data[r1].clone()
+        a1_before = sub_t.core.views[0].kcode.data[a1].clone()
+        sub_t._apply_inverse_coupling([(r1, r2), (a1, a2)], alpha=0.5)
+        r1_diff = float((sub_t.core.views[0].kcode.data[r1] - r1_before).norm().item())
+        a1_diff = float((sub_t.core.views[0].kcode.data[a1] - a1_before).norm().item())
+        self.assertGreater(r1_diff, 1e-3, "Relation slots must receive (cf, cb) transpose coupling!")
+        self.assertEqual(a1_diff, 0.0, "Action-mode slots must NOT receive asymmetric (cf, cb) transpose coupling!")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -737,6 +737,7 @@ class OperatorSubstrate:
         self._facing_delta_cache: dict[tuple[int, tuple[tuple[int, int], ...]], np.ndarray | None] = {}
 
         # Episodic state (cleared on episode_reset)
+        self._episode_counter: int = 0
         self._ep_trajectory_embs: list[np.ndarray] = []
         self._ep_mode_deltas: dict[int, list[np.ndarray]] = {}
         self._prev_episode_deltas: dict[int, np.ndarray] = {}
@@ -774,6 +775,7 @@ class OperatorSubstrate:
         self.core._invalidate()
 
     def episode_reset(self) -> None:
+        self._episode_counter += 1
         self.filter.episode_reset()
         self._ep_trajectory_embs.clear()
         self._ep_mode_deltas.clear()
@@ -781,6 +783,7 @@ class OperatorSubstrate:
         self.ep_mutated_entities.clear()
         # Reset episodic-scoped operator fast weights & episodic replay cleanly
         reset_any = False
+        ep_c = self._episode_counter
         for sid, sl in self.slots.items():
             sl.ep_n_pos = 0
             sl.ep_n_neg = 0
@@ -793,13 +796,28 @@ class OperatorSubstrate:
                 if not self.config.freeze_weights and 0 <= sid < self.core.n_rel:
                     with torch.no_grad():
                         for vi, v in enumerate(self.core.views):
-                            g = torch.Generator().manual_seed(self.config.seed + sid * 137 + vi * 31)
+                            g = torch.Generator().manual_seed(self.config.seed + ep_c * 997 + sid * 137 + vi * 31)
                             v.kcode.data[sid].copy_(
                                 torch.randn(v.k, 2 * v.h, generator=g) / math.sqrt(2 * v.h)
                             )
                             v.kbias.data[sid].zero_()
                     reset_any = True
         if reset_any:
+            # In pure episodic-rotation worlds (no persistent translation slots), also re-seed
+            # DeltaHead cleanly so previous-episode rotation weights cannot alias onto fresh kcodes!
+            has_persistent_trans = any(
+                sl.effect_kind == "translation" and (not sl.is_episodic) and sl.n_pos > 0
+                for sl in self.slots.values()
+            )
+            if not self.config.freeze_weights and not has_persistent_trans:
+                with torch.no_grad():
+                    gd = torch.Generator().manual_seed(self.config.seed + ep_c * 1009)
+                    w1 = self.head.delta_fc1.weight
+                    w2 = self.head.delta_fc2.weight
+                    w1.copy_(torch.randn(w1.shape, generator=gd) * math.sqrt(2.0 / float(w1.shape[1])))
+                    self.head.delta_fc1.bias.zero_()
+                    w2.copy_(torch.randn(w2.shape, generator=gd) * math.sqrt(1.0 / float(w2.shape[1])))
+                    self.head.delta_fc2.bias.zero_()
             self._mark_dirty()
 
     # -------------------------------------------------------------------------
@@ -1076,6 +1094,12 @@ class OperatorSubstrate:
         op_c = cache["kcode_mean"][sids]  # (N, 2H)
         eu_list = self._embed_batch_views_np(np.asarray(Z_u, dtype=np.float32), cache["views"])
         eu = np.mean(eu_list, axis=0)  # (N, D)
+        # Episodic translation shifts depend strictly on the learned operator code `op_c`
+        # (translation-invariant across target coordinates, preventing 1-shot overfitting to starting vertex!)
+        for row_i, sid_i in enumerate(sids):
+            sl_i = self.slots.get(int(sid_i))
+            if sl_i is not None and sl_i.is_episodic:
+                eu[row_i] = 0.0
         x = np.concatenate([op_c, eu], axis=-1)
         h = np.maximum(0.0, x @ hd["d_w1"] + hd["d_b1"])
         return (h @ hd["d_w2"] + hd["d_b2"]).astype(np.float32)
@@ -1083,28 +1107,49 @@ class OperatorSubstrate:
     def decode_mode_delta(self, slot_id: int, z_u: np.ndarray) -> np.ndarray:
         return self.decode_deltas_batch([slot_id], z_u.reshape(1, -1))[0]
 
-    def decode_snap_val(self, slot_id: int, z_u: np.ndarray, raw_attr_id: int) -> int | None:
-        """Decode discrete target value via trained `SnapHead(op_code, E_u)` snapped to anchor domain!"""
+    def decode_snap_vals_batch(
+        self,
+        slot_ids: list[int] | np.ndarray,
+        Z_u: np.ndarray,
+        raw_attr_id: int,
+    ) -> list[int | None]:
+        """Batched neural `SnapHead(op_code, E_u)` decoding onto canonical anchor domain."""
+        sids = np.asarray(slot_ids, dtype=np.int64)
+        n = int(len(sids))
+        if n == 0:
+            return []
         ca = self.attr_to_canon.get(int(raw_attr_id))
         if ca is None:
-            return None
+            return [None] * n
         cache = self._ensure_fast_cache()
         anc = cache["anchors"].get(ca)
         if anc is None:
-            return None
+            return [None] * n
         cvs, anc_embs = anc
-        if len(cvs) == 0 or slot_id >= len(cache["kcode_mean"]):
-            return None
+        if len(cvs) == 0:
+            return [None] * n
         hd = cache["head"]
-        op_c = cache["kcode_mean"][slot_id : slot_id + 1]  # (1, 2H)
-        eu_list = self._embed_batch_views_np(z_u.reshape(1, -1).astype(np.float32), cache["views"])
-        eu = np.mean(eu_list, axis=0)  # (1, D)
+        n_kc = len(cache["kcode_mean"])
+        valid_mask = sids < n_kc
+        if not bool(np.all(valid_mask)):
+            return [
+                self.decode_snap_val(int(sids[i]), Z_u[i], raw_attr_id) if valid_mask[i] else None
+                for i in range(n)
+            ]
+        op_c = cache["kcode_mean"][sids]  # (N, 2H)
+        eu_list = self._embed_batch_views_np(np.asarray(Z_u, dtype=np.float32), cache["views"])
+        eu = np.mean(eu_list, axis=0)  # (N, D)
         x = np.concatenate([op_c, eu], axis=-1)
         h = np.maximum(0.0, x @ hd["s_w1"] + hd["s_b1"])
-        snap_code = _l2_norm_np(h @ hd["s_w2"] + hd["s_b2"])[0]  # (D,)
-        sims = anc_embs @ snap_code  # (n_vals,)
-        best_cv = cvs[int(np.argmax(sims))]
-        return self.canon_to_val.get((ca, best_cv))
+        snap_codes = _l2_norm_np(h @ hd["s_w2"] + hd["s_b2"])  # (N, D)
+        sims = snap_codes @ anc_embs.T  # (N, n_vals)
+        best_idxs = np.argmax(sims, axis=-1)
+        return [self.canon_to_val.get((ca, cvs[int(bi)])) for bi in best_idxs]
+
+    def decode_snap_val(self, slot_id: int, z_u: np.ndarray, raw_attr_id: int) -> int | None:
+        """Decode discrete target value via trained `SnapHead(op_code, E_u)` snapped to anchor domain!"""
+        res = self.decode_snap_vals_batch([slot_id], z_u.reshape(1, -1), raw_attr_id)
+        return res[0] if res else None
 
     def predict_distance_batch(self, E_s: np.ndarray, E_g: np.ndarray) -> np.ndarray:
         """Batched compiled DAVI `DistanceMLP` inference."""
@@ -2169,7 +2214,8 @@ class OperatorSubstrate:
             dm[:d_len] = 1.0
             dt_t = torch.as_tensor(dt, dtype=torch.float32).unsqueeze(0)
             dm_t = torch.as_tensor(dm, dtype=torch.float32).unsqueeze(0)
-            x_in = torch.cat([op_mean_t.detach(), eu_mean_t.detach()], dim=-1).unsqueeze(0)
+            eu_for_delta = torch.zeros_like(eu_mean_t) if sl.is_episodic else eu_mean_t.detach()
+            x_in = torch.cat([op_mean_t.detach(), eu_for_delta], dim=-1).unsqueeze(0)
             n_fast = 4 if sl.is_episodic else 2
             for _ in range(n_fast):
                 h_act = F.relu(self.head.delta_fc1(x_in))
@@ -2508,9 +2554,13 @@ class OperatorSubstrate:
                     for other_mid in active_modes:
                         if other_mid == mid:
                             continue
+                        other_sl = self.slots[other_mid]
+                        # Never send cross-modifier negatives to disjoint token_sig slots (e.g. other potion colors!)
+                        if other_sl.token_sig is not None and other_sl.token_sig != sl.token_sig:
+                            continue
                         thr_neg = (
                             0.10
-                            if (is_push_mid and self.slots[other_mid].effect_kind == "translation" and len(self.slots[other_mid].translation_roles) <= 1)
+                            if (is_push_mid and other_sl.effect_kind == "translation" and len(other_sl.translation_roles) <= 1)
                             else 0.35
                         )
                         if mode_preds[other_mid][0] > thr_neg:
@@ -2780,10 +2830,16 @@ class OperatorSubstrate:
                     tot = tot + torch.stack(v_losses).mean()
             loss = tot / 3.0
             if inverse_pairs:
+                # Restrict (cf, cb) transpose coupling strictly to binary `relation` slots:
+                # asymmetric `(focal, context)` action modes never swap operands!
                 reg = torch.zeros(())
                 cnt = 0
                 for k1, k2 in inverse_pairs:
                     if 0 <= k1 < self.core.n_rel and 0 <= k2 < self.core.n_rel:
+                        s1 = self.slots.get(k1)
+                        s2 = self.slots.get(k2)
+                        if s1 is None or s2 is None or s1.kind != "relation" or s2.kind != "relation":
+                            continue
                         for v in self.core.views:
                             c1 = v.kcode[k1]
                             c2 = v.kcode[k2]
@@ -2807,9 +2863,16 @@ class OperatorSubstrate:
         return lb, la
 
     def _apply_inverse_coupling(self, inverse_pairs: list[tuple[int, int]], alpha: float = 0.25) -> None:
+        """Apply (cf, cb) transpose coupling strictly to binary `relation` slots (u, r1, v) <=> (v, r2, u).
+        Asymmetric `(focal, context)` action modes never swap operands and are NOT transpose-coupled!
+        """
         with torch.no_grad():
             for k1, k2 in inverse_pairs:
                 if not (0 <= k1 < self.core.n_rel and 0 <= k2 < self.core.n_rel):
+                    continue
+                s1 = self.slots.get(k1)
+                s2 = self.slots.get(k2)
+                if s1 is None or s2 is None or s1.kind != "relation" or s2.kind != "relation":
                     continue
                 for v in self.core.views:
                     c1 = v.kcode.data[k1]
@@ -2945,10 +3008,27 @@ class OperatorSubstrate:
 
             if delta_idx is not None and D_tgt_t is not None and D_mask_t is not None:
                 eu_mean = torch.stack(eu_views, dim=0).mean(dim=0)[delta_idx]
+                ep_mask_d = torch.tensor(
+                    [0.0 if self.slots[items[i].slot_id].is_episodic else 1.0 for i in has_delta],
+                    dtype=torch.float32,
+                ).unsqueeze(-1)
+                eu_mean = eu_mean * ep_mask_d
                 op_mean = torch.stack(op_views, dim=0).mean(dim=0)[delta_idx]
                 d_pred = self.head.decode_delta(op_mean, eu_mean)
-                d_loss = (((d_pred - D_tgt_t) ** 2) * D_mask_t).sum() / D_mask_t.sum().clamp(min=1.0)
-                loss = loss + 0.8 * d_loss
+                # Soft inverse-sqrt per-operator balancing: boosts rare push/shift operators
+                # without letting a single noisy (sigma=0.15) outlier dominate DeltaHead!
+                slot_cnt_d: dict[int, int] = {}
+                for i_d in has_delta:
+                    sd_i = items[i_d].slot_id
+                    slot_cnt_d[sd_i] = slot_cnt_d.get(sd_i, 0) + 1
+                w_slot_d = torch.tensor(
+                    [1.0 / math.sqrt(float(slot_cnt_d[items[i_d].slot_id])) for i_d in has_delta],
+                    dtype=torch.float32,
+                ).unsqueeze(-1)
+                eff_dm = D_mask_t * w_slot_d
+                d_loss = (((d_pred - D_tgt_t) ** 2) * eff_dm).sum() / eff_dm.sum().clamp(min=1e-6)
+                has_ep_delta = any(self.slots[items[i].slot_id].is_episodic for i in has_delta)
+                loss = loss + (2.5 if has_ep_delta else 0.8) * d_loss
 
             if snap_idx is not None and Z_snap_anc_t is not None:
                 eu_mean_s = torch.stack(eu_views, dim=0).mean(dim=0)[snap_idx]
@@ -2964,10 +3044,16 @@ class OperatorSubstrate:
                 loss = loss + 0.6 * s_loss
 
             if inverse_pairs:
+                # Restrict (cf, cb) transpose coupling strictly to binary `relation` slots:
+                # asymmetric `(focal, context)` action modes never swap operands!
                 reg = torch.zeros(())
                 cnt = 0
                 for k1, k2 in inverse_pairs:
                     if 0 <= k1 < self.core.n_rel and 0 <= k2 < self.core.n_rel:
+                        s1 = self.slots.get(k1)
+                        s2 = self.slots.get(k2)
+                        if s1 is None or s2 is None or s1.kind != "relation" or s2.kind != "relation":
+                            continue
                         for v in self.core.views:
                             c1 = v.kcode[k1]
                             c2 = v.kcode[k2]

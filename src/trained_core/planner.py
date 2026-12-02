@@ -333,6 +333,7 @@ class TrainedOperatorPlanner:
         # Compiled per-(update_ver, held_sig) grid wavefront transition & passability cache
         self._wf_cache_ver: int = -1
         self._wf_dir_cache: dict[tuple[Any, ...], tuple[Any, ...]] = {}
+        self._push_ops_cache: dict[tuple[Any, ...], list[tuple[int, ActionCall, OperatorModeSlot, tuple[int, ...]]]] = {}
         self.stats: dict[str, int] = {
             "plans_succeeded": 0,
             "plans_failed": 0,
@@ -733,14 +734,37 @@ class TrainedOperatorPlanner:
             return None
         dest = fpos + delta[: len(fpos)]
         r_sq = slot.sigma_obs_sq.get(cf, 0.0)
-        tol = min(0.45, max(0.25, 2.5 * math.sqrt(max(0.0, r_sq))))
-        for e in slot.entities:
-            if e == focal:
-                continue
-            ep = slot.z_mean.get(e, {}).get(cf)
-            if ep is not None and len(ep) == len(dest) and float(np.linalg.norm(ep - dest)) <= tol:
-                return e
-        return None
+        tol = min(0.65, max(0.35, 3.8 * math.sqrt(max(0.0, r_sq))))
+        tol_sq = tol * tol
+        best_e: int | None = None
+        best_d2 = tol_sq
+        d_len = len(dest)
+        if d_len == 2:
+            d0 = float(dest[0])
+            d1 = float(dest[1])
+            for e in slot.entities:
+                if e == focal:
+                    continue
+                ep = slot.z_mean.get(e, {}).get(cf)
+                if ep is not None and len(ep) == 2:
+                    dx = float(ep[0]) - d0
+                    dy = float(ep[1]) - d1
+                    d2 = dx * dx + dy * dy
+                    if d2 <= best_d2:
+                        best_d2 = d2
+                        best_e = e
+        else:
+            for e in slot.entities:
+                if e == focal:
+                    continue
+                ep = slot.z_mean.get(e, {}).get(cf)
+                if ep is not None and len(ep) == d_len:
+                    diff = ep - dest
+                    d2 = float(np.dot(diff, diff))
+                    if d2 <= best_d2:
+                        best_d2 = d2
+                        best_e = e
+        return best_e
 
     def _find_facing_entity(self, slot: SlotState, focal: int) -> int | None:
         if not slot.coord_fibers or focal not in slot.z_mean or slot.coord_fibers[0] not in slot.z_mean[focal]:
@@ -916,6 +940,7 @@ class TrainedOperatorPlanner:
 
         if self._wf_cache_ver != self.substrate._update_ver:
             self._wf_dir_cache.clear()
+            self._push_ops_cache.clear()
             self._wf_cache_ver = self.substrate._update_ver
         # Strip `orient_attr` from focal_sig in cache key since `_compile_grid_kinematics` already
         # computes kinematics across ALL `known_dirs` (avoids cache misses on every turn!)
@@ -1016,10 +1041,14 @@ class TrainedOperatorPlanner:
                             dir_move_map[key] = step_i
                             dir_move_slot[key] = best_move[key][1]
 
-                for key, (_p, m, z_u_d) in best_turn.items():
-                    nd = self.substrate.decode_snap_val(m.slot_id, z_u_d, orient_attr)  # type: ignore[arg-type]
-                    if nd is not None:
-                        dir_turn_map[key] = int(nd)
+                if best_turn and orient_attr is not None:
+                    bt_keys = list(best_turn.keys())
+                    bt_sids = [best_turn[k][1].slot_id for k in bt_keys]
+                    bt_zu = np.stack([best_turn[k][2] for k in bt_keys], axis=0)
+                    bt_vals = self.substrate.decode_snap_vals_batch(bt_sids, bt_zu, orient_attr)
+                    for key, nd in zip(bt_keys, bt_vals):
+                        if nd is not None:
+                            dir_turn_map[key] = int(nd)
 
             passable_by_slot_sig: dict[tuple[int, int, tuple[tuple[int, int], ...]], bool] = {}
             p_keys: list[tuple[int, int, tuple[tuple[int, int], ...]]] = []
@@ -1468,9 +1497,63 @@ class TrainedOperatorPlanner:
         tube_steps: list[tuple[int, np.ndarray, np.ndarray, np.ndarray, float]] = []
         interval_ops: list[IntervalStepOp] = []
         obs_var_f = 2.0 * slot.sigma_obs_sq.get(tracked_fid, 0.0) if tracked_fid is not None else 0.0
+        focal_id_r = slot.focal_entities[0] if slot.focal_entities else -1
+        # Exact per-rollout cache for translation-invariant 0-arg grid queries (zero approximation!)
+        has_non_coord_f = bool(
+            slot.coord_fibers
+            and any(
+                any(f not in slot.coord_fibers for f in slot.z_mean.get(e, {}))
+                for e in slot.entities
+            )
+        )
+        rollout_mode_cache: dict[Any, tuple[OperatorModeSlot | None, float, float, np.ndarray | None]] = {}
 
         for step_idx, act in enumerate(plan):
-            mode, p_hat, p_lcb, delta = self._predict_best_mode(cur, act, min_p=0.35, need_lcb=self.enable_k2_and_reset_envelope)
+            cache_k: Any = None
+            if cur.coord_fibers and not act.args and not has_non_coord_f and focal_id_r in cur.z_mean:
+                cf_r = cur.coord_fibers[0]
+                if cf_r in cur.z_mean[focal_id_r]:
+                    f_disc_k = tuple(sorted(cur.disc.get(focal_id_r, {}).items()))
+                    h_now_r = self._held_entities(cur, focal_id_r)
+                    h_k = (
+                        len(h_now_r),
+                        tuple(sorted(cur.disc.get(h_now_r[0], {}).items())) if h_now_r else (),
+                    )
+                    act_ms = self._active_modes_for_action(act.act_id)
+                    if act_ms:
+                        fpos_r = cur.z_mean[focal_id_r][cf_r]
+                        seen_d_r: set[tuple[int, int] | None] = set()
+                        loc_parts: list[Any] = []
+                        for m_r in act_ms:
+                            ed_r = m_r.theta_mean[:2] if m_r.effect_kind == "translation" else None
+                            dk_r = (
+                                (int(round(float(ed_r[0]) * 10.0)), int(round(float(ed_r[1]) * 10.0)))
+                                if ed_r is not None
+                                else None
+                            )
+                            if dk_r in seen_d_r:
+                                continue
+                            seen_d_r.add(dk_r)
+                            fe_r = (
+                                self._find_entity_at_delta(cur, focal_id_r, ed_r)
+                                if ed_r is not None
+                                else self._find_facing_entity(cur, focal_id_r)
+                            )
+                            fe_disc_k = tuple(sorted(cur.disc.get(fe_r, {}).items())) if fe_r is not None else None
+                            bh_occ = False
+                            if fe_r is not None:
+                                step_chk = ed_r if ed_r is not None else self.substrate._infer_focal_facing_delta(cur, focal_id_r, cf_r)
+                                if step_chk is not None and len(step_chk) >= len(fpos_r):
+                                    bh_occ = self._find_entity_at_delta(cur, focal_id_r, 2.0 * step_chk[: len(fpos_r)]) is not None
+                            loc_parts.append((dk_r, fe_disc_k, bh_occ))
+                        cache_k = (act, f_disc_k, h_k, tuple(loc_parts))
+
+            if cache_k is not None and cache_k in rollout_mode_cache:
+                mode, p_hat, p_lcb, delta = rollout_mode_cache[cache_k]
+            else:
+                mode, p_hat, p_lcb, delta = self._predict_best_mode(cur, act, min_p=0.35, need_lcb=self.enable_k2_and_reset_envelope)
+                if cache_k is not None:
+                    rollout_mode_cache[cache_k] = (mode, p_hat, p_lcb, delta)
             if mode is None:
                 self.stats["rollout_rejections"] += 1
                 return False, 0.0
@@ -1598,6 +1681,10 @@ class TrainedOperatorPlanner:
                 dist0 = float(np.linalg.norm(v_cur[: len(g0.target)] - np.asarray(g0.target, dtype=np.float64)))
                 if dist0 > 1.6:
                     run_1step = False
+                elif g0.src != focal and focal >= 0:
+                    f_cur = slot.z_mean.get(focal, {}).get(g0.key)
+                    if f_cur is not None and len(f_cur) == len(v_cur) and float(np.linalg.norm(f_cur - v_cur)) > 1.6:
+                        run_1step = False
         elif g0.kind in ("disc_eq", "edge_present") and focal >= 0:
             tgt_e1 = g0.src if g0.kind == "disc_eq" else (int(g0.target) if g0.dst_is_entity else g0.src)
             if tgt_e1 != focal:
@@ -1704,6 +1791,17 @@ class TrainedOperatorPlanner:
         if start_o == tgt_o:
             return []
 
+        # Fast O(1) pre-check: exit before compiling grid kinematics if no push modes exist yet!
+        if not any(
+            (not act.args)
+            and any(
+                m.effect_kind == "translation" and m.fiber_id == cf and len(m.translation_roles) >= 2
+                for m in self._active_modes_for_action(act.act_id)
+            )
+            for act in slot.raw_state.available_actions
+        ):
+            return None
+
         kin = self._compile_grid_kinematics(slot, focal, cf, dim)
         if kin is None:
             return None
@@ -1717,62 +1815,84 @@ class TrainedOperatorPlanner:
         passable_by_slot_sig = kin["passable_by_slot_sig"]
         z_u_by_dir = kin["z_u_by_dir"]
 
-        # Evaluate ALL compound push modes across ALL known focal orientations `dval` in 1 batched call!
-        cand_push_meta: list[tuple[int, ActionCall, OperatorModeSlot, np.ndarray]] = []
-        for dval in known_dirs:
-            z_u_d = z_u_by_dir[dval]
-            for act in slot.raw_state.available_actions:
-                if act.args:
+        # Evaluate ALL compound push modes across ALL known focal orientations `dval` in 1 batched call
+        # (cached per `(update_ver, focal_sig_no_dir, obj_sig, known_dirs)` — zero redundant Views3 calls!)
+        obj_sig_p = self.substrate.entity_disc_sig(slot, obj_e)
+        if orient_attr is not None:
+            ca_op = self.substrate.canon_attr(orient_attr)
+            f_sig_p = tuple(kv for kv in self.substrate.entity_disc_sig(slot, focal) if kv[0] != ca_op)
+        else:
+            f_sig_p = self.substrate.entity_disc_sig(slot, focal)
+        push_ck = (f_sig_p, obj_sig_p, tuple(known_dirs))
+        cached_push = self._push_ops_cache.get(push_ck)
+        if cached_push is not None:
+            push_ops = cached_push
+        else:
+            cand_push_meta: list[tuple[int, ActionCall, OperatorModeSlot, np.ndarray]] = []
+            for dval in known_dirs:
+                z_u_d = z_u_by_dir[dval]
+                for act in slot.raw_state.available_actions:
+                    if act.args:
+                        continue
+                    for m in self._active_modes_for_action(act.act_id):
+                        if m.effect_kind == "translation" and m.fiber_id == cf and len(m.translation_roles) >= 2:
+                            cand_push_meta.append((dval, act, m, z_u_d))
+            if not cand_push_meta:
+                self._push_ops_cache[push_ck] = []
+                return None
+
+            z_v_obj = self.substrate.encode_entity_features(slot, obj_e)
+            z_zero_p = np.zeros(self.substrate.config.pz, dtype=np.float32)
+            z_ctx_push = np.zeros(self.substrate.config.ctx_dim, dtype=np.float32)
+            z_ctx_push[5] = 1.0  # front_ent = obj_e
+            z_ctx_push[6] = 0.0  # behind_front clear
+            z_ctx_push[7] = 1.0
+            n_cp = len(cand_push_meta)
+            cp_sids = [m.slot_id for _, _, m, _ in cand_push_meta]
+            cp_zu = np.stack([zu for _, _, _, zu in cand_push_meta], axis=0)
+            p_hats_p, _, _ = self.substrate.predict_modes_batch(
+                cp_sids,
+                cp_zu,
+                np.repeat(z_v_obj[None, :], n_cp, axis=0),
+                np.repeat(z_zero_p[None, :], n_cp, axis=0),
+                np.repeat(z_ctx_push[None, :], n_cp, axis=0),
+                need_lcb=False,
+            )
+            d_preds_p = self.substrate.decode_deltas_batch(cp_sids, cp_zu)
+
+            # Keep best applicable push mode per (dval, act)
+            best_push_by_da: dict[tuple[int, ActionCall], tuple[float, OperatorModeSlot, tuple[int, ...]]] = {}
+            for idx_p, (dval, act, m, _zu) in enumerate(cand_push_meta):
+                p_val = float(p_hats_p[idx_p])
+                if p_val < 0.30:
                     continue
-                for m in self._active_modes_for_action(act.act_id):
-                    if m.effect_kind == "translation" and m.fiber_id == cf and len(m.translation_roles) >= 2:
-                        cand_push_meta.append((dval, act, m, z_u_d))
-        if not cand_push_meta:
-            return None
-
-        z_v_obj = self.substrate.encode_entity_features(slot, obj_e)
-        z_zero_p = np.zeros(self.substrate.config.pz, dtype=np.float32)
-        z_ctx_push = np.zeros(self.substrate.config.ctx_dim, dtype=np.float32)
-        z_ctx_push[5] = 1.0  # front_ent = obj_e
-        z_ctx_push[6] = 0.0  # behind_front clear
-        z_ctx_push[7] = 1.0
-        n_cp = len(cand_push_meta)
-        cp_sids = [m.slot_id for _, _, m, _ in cand_push_meta]
-        cp_zu = np.stack([zu for _, _, _, zu in cand_push_meta], axis=0)
-        p_hats_p, _, _ = self.substrate.predict_modes_batch(
-            cp_sids,
-            cp_zu,
-            np.repeat(z_v_obj[None, :], n_cp, axis=0),
-            np.repeat(z_zero_p[None, :], n_cp, axis=0),
-            np.repeat(z_ctx_push[None, :], n_cp, axis=0),
-            need_lcb=False,
-        )
-        d_preds_p = self.substrate.decode_deltas_batch(cp_sids, cp_zu)
-
-        # Keep best applicable push mode per (dval, act)
-        best_push_by_da: dict[tuple[int, ActionCall], tuple[float, OperatorModeSlot, tuple[int, ...]]] = {}
-        for idx_p, (dval, act, m, _zu) in enumerate(cand_push_meta):
-            p_val = float(p_hats_p[idx_p])
-            if p_val < 0.30:
-                continue
-            step_i = tuple(int(round(float(x))) for x in d_preds_p[idx_p, :dim])
-            if not any(x != 0 for x in step_i):
-                continue
-            # If oriented and free-move direction is known for (dval, act), require directional agreement
-            if orient_attr is not None:
-                fm_step = dir_move_map.get((dval, act))
-                if fm_step is not None and fm_step != step_i:
+                step_i = tuple(int(round(float(x))) for x in d_preds_p[idx_p, :dim])
+                if not any(x != 0 for x in step_i):
                     continue
-            prev = best_push_by_da.get((dval, act))
-            if prev is None or p_val > prev[0]:
-                best_push_by_da[(dval, act)] = (p_val, m, step_i)
+                if orient_attr is not None:
+                    fm_step = dir_move_map.get((dval, act))
+                    if fm_step is not None and fm_step != step_i:
+                        continue
+                prev = best_push_by_da.get((dval, act))
+                if prev is None or p_val > prev[0]:
+                    best_push_by_da[(dval, act)] = (p_val, m, step_i)
 
-        push_ops: list[tuple[int, ActionCall, OperatorModeSlot, tuple[int, ...]]] = [
-            (dval, act, m, step_i)
-            for (dval, act), (_pv, m, step_i) in best_push_by_da.items()
-        ]
+            push_ops = [
+                (dval, act, m, step_i)
+                for (dval, act), (_pv, m, step_i) in best_push_by_da.items()
+            ]
+            self._push_ops_cache[push_ck] = push_ops
         if not push_ops:
             return None
+
+        # Necessary axis-sign reachability check: if pushing from `start_o` to `tgt_o` requires
+        # a positive/negative displacement along some axis not covered by ANY learned push_op,
+        # exit immediately in O(1) instead of running doomed A* + pose-BFS expansions!
+        for ax in range(dim):
+            if tgt_o[ax] > start_o[ax] and not any(st[ax] > 0 for _, _, _, st in push_ops):
+                return None
+            if tgt_o[ax] < start_o[ax] and not any(st[ax] < 0 for _, _, _, st in push_ops):
+                return None
 
         # Precompute static obstacle coordinates (excluding focal, obj_e, and passable cells!)
         occ_static_ent: dict[tuple[int, ...], int] = {}
@@ -1871,7 +1991,7 @@ class TrainedOperatorPlanner:
         expansions = 0
         rollout_checks = 0
 
-        while pq and expansions < 96 and rollout_checks < 3:
+        while pq and expansions < 64 and rollout_checks < 3:
             _f, g, _seq, (o_pos, f_pos, f_dir) = heapq.heappop(pq)
             if g > g_map.get((o_pos, f_pos, f_dir), 999999):
                 continue
@@ -1899,7 +2019,7 @@ class TrainedOperatorPlanner:
                 (f_pos, f_dir),
                 {(pf, rd) for rd, _, _, pf in valid_pushes},
                 o_pos,
-                min(rem_nav, 18),
+                min(rem_nav, 14),
             )
             for req_dir, p_act, next_o, push_from in valid_pushes:
                 nav = nav_map.get((push_from, req_dir))
@@ -1913,10 +2033,13 @@ class TrainedOperatorPlanner:
                 ng = len(nxt_plan)
                 if next_o == tgt_o:
                     rollout_checks += 1
-                    ok, _ = self.verify_plan_neural_rollout(slot, nxt_plan, all_goals)
+                    ok, sc = self.verify_plan_neural_rollout(slot, nxt_plan, all_goals)
                     if ok:
                         return nxt_plan
-                    if rollout_checks >= 3:
+                    # If the shortest push plan reached the target structurally (`sc > 0`) and failed
+                    # only the K^2 variance tube, any longer plan using the same uncertain push mode
+                    # has strictly larger variance; exit immediately to avoid doomed extra rollouts!
+                    if sc > 0.0 or rollout_checks >= 2:
                         return None
                 if ng < g_map.get(nxt_state, 999999):
                     g_map[nxt_state] = ng
@@ -1972,6 +2095,28 @@ class TrainedOperatorPlanner:
                         )
                         if nav is not None:
                             return nav + [move_acts[0]]
+                        # If the barrier direction has not been learned yet (e.g. East in a 1-cell-wide
+                        # left room), navigate adjacent to `b_ent` and sweep orientations to step onto it!
+                        nav_nf = self.plan_navigation_wavefront(
+                            slot,
+                            target_coord=tuple(float(x) for x in bp),
+                            adjacent_only=True,
+                            require_facing=False,
+                            max_steps=max(1, horizon - 2),
+                        )
+                        if nav_nf is not None:
+                            turn_a = None
+                            for a_t in slot.raw_state.available_actions:
+                                if not a_t.args and any(
+                                    mt.effect_kind == "disc_overwrite" and mt.target_role == "focal"
+                                    for mt in self._active_modes_for_action(a_t.act_id)
+                                ):
+                                    turn_a = a_t
+                                    break
+                            if turn_a is not None:
+                                m0 = move_acts[0]
+                                return nav_nf + [m0, turn_a, m0, turn_a, m0, turn_a, m0]
+                            return nav_nf + [move_acts[0]]
 
         # Precompute non-focal disc_overwrite modes once (skips static wall entities instantly!)
         non_focal_disc_ops: list[tuple[ActionCall, OperatorModeSlot, int]] = []
@@ -1982,12 +2127,36 @@ class TrainedOperatorPlanner:
                     if t_val is not None:
                         non_focal_disc_ops.append((act, m, int(t_val)))
 
-        # Second: find a trained disc_overwrite operator that mutates a blocking barrier to a non-blocked state!
-        for b_ent in barriers:
-            b_disc = slot.disc.get(b_ent, {})
+        # Second: deduplicate barriers by signature & batch-screen `(b_ent, non_focal_disc_op)`
+        # via Views3 BEFORE launching recursive pre-image planning (rejects static 3-attr walls in ~0.1 ms!)
+        if not non_focal_disc_ops or not barriers:
+            return None
+
+        # Keep at most one representative per unique barrier signature (preferring mutated signatures!)
+        rep_barriers: list[int] = []
+        seen_b_sigs: set[tuple[tuple[int, int], ...]] = set()
+        for b_ent in sorted(
+            barriers,
+            key=lambda e: (
+                0 if self.substrate.entity_disc_sig(slot, e) in self.substrate.mutated_entity_sigs else 1,
+                e,
+            ),
+        ):
             b_sig = self.substrate.entity_disc_sig(slot, b_ent)
             if b_sig in self.substrate.passable_move_sigs:
                 continue
+            if b_sig in seen_b_sigs and b_ent not in self.substrate.ep_mutated_entities:
+                continue
+            seen_b_sigs.add(b_sig)
+            rep_barriers.append(b_ent)
+
+        if not rep_barriers:
+            return None
+
+        # Collect candidate `(b_ent, act, m, t_val)` pairs and batch-query counterfactual Views3 p_hat
+        cand_bm: list[tuple[int, ActionCall, OperatorModeSlot, int]] = []
+        for b_ent in rep_barriers:
+            b_disc = slot.disc.get(b_ent, {})
             for act, m, t_val in non_focal_disc_ops:
                 assert m.attr_id is not None
                 if m.attr_id not in b_disc or b_disc[m.attr_id] == t_val:
@@ -2002,38 +2171,142 @@ class TrainedOperatorPlanner:
                 )
                 if cand_sig in self.substrate.blocked_move_sigs:
                     continue
+                cand_bm.append((b_ent, act, m, t_val))
 
-                sub_goal = (GoalLiteral("disc_eq", b_ent, m.attr_id, int(t_val)),)
-                prefix = self._plan_preimage_recursive(slot, sub_goal[0], sub_goal, horizon=horizon, depth=0)
-                if prefix is None:
-                    continue
-                cur = slot
-                valid = True
-                for pa in prefix:
-                    pm, _p, _l, pd = self._predict_best_mode(cur, pa, min_p=0.35)
-                    if pm is None:
-                        valid = False
-                        break
-                    cur = self._simulate_slot_step(cur, pa, pm, pd)
-                if not valid:
-                    continue
-                if self.goal_satisfied(cur, final_goals):
+        if not cand_bm:
+            return None
+
+        # Single batched counterfactual Views3 screen across all `(b_ent, m)` pairs (both empty-hand
+        # and holding any matching-attribute non-background entity, across focal orientations!)
+        z_zero_b = np.zeros(self.substrate.config.pz, dtype=np.float32)
+        z_u_b_list: list[np.ndarray] = [self.substrate.encode_entity_features(slot, focal)]
+        if slot.coord_fibers:
+            orient_ab = None
+            for act_o in slot.raw_state.available_actions:
+                if not act_o.args:
+                    for mo in self._active_modes_for_action(act_o.act_id):
+                        if mo.effect_kind == "disc_overwrite" and mo.target_role == "focal" and mo.attr_id is not None:
+                            orient_ab = mo.attr_id
+                            break
+                if orient_ab is not None:
+                    break
+            if orient_ab is not None:
+                ca_ob = self.substrate.attr_to_canon.get(orient_ab)
+                cur_dvb = slot.disc.get(focal, {}).get(orient_ab)
+                if ca_ob is not None:
+                    for (ca2, _cv2), rv2 in self.substrate.canon_to_val.items():
+                        if ca2 == ca_ob and rv2 != cur_dvb:
+                            td_fb = dict(slot.disc.get(focal, {}))
+                            td_fb[orient_ab] = int(rv2)
+                            ts_fb = SlotState(
+                                entities=(focal,),
+                                focal_entities=(focal,),
+                                alive={focal: 1.0},
+                                pres={focal: slot.pres.get(focal, {})},
+                                disc={focal: td_fb},
+                                z_mean={focal: slot.z_mean.get(focal, {})},
+                                z_var={focal: slot.z_var.get(focal, {})},
+                                edges=frozenset(),
+                                coord_fibers=slot.coord_fibers,
+                                sigma_obs_sq=slot.sigma_obs_sq,
+                                raw_state=slot.raw_state,
+                            )
+                            z_u_b_list.append(self.substrate.encode_entity_features(ts_fb, focal))
+
+        held_b_now = self._held_entities(slot, focal)
+        non_bg_tools = self._non_background_entities(slot, exclude={focal})[:6]
+        scr_owner: list[int] = []
+        scr_sids: list[int] = []
+        scr_zu: list[np.ndarray] = []
+        scr_zv: list[np.ndarray] = []
+        scr_zh: list[np.ndarray] = []
+        scr_zc: list[np.ndarray] = []
+        for idx_bm, (b_ent, act, m, _tv) in enumerate(cand_bm):
+            z_vb = self.substrate.encode_entity_features(slot, b_ent)
+            b_disc = slot.disc.get(b_ent, {})
+            t_opts: list[int | None] = [None] + held_b_now
+            for pe in non_bg_tools:
+                if pe != b_ent and pe not in t_opts:
+                    t_opts.append(pe)
+            for te in t_opts[:4]:
+                z_hb = self.substrate.encode_entity_features(slot, te) if te is not None else z_zero_b
+                z_cb = np.zeros(self.substrate.config.ctx_dim, dtype=np.float32)
+                if slot.coord_fibers:
+                    z_cb[5] = 1.0
+                else:
+                    z_cb[0] = 1.0
+                z_cb[8] = 1.0 if len(act.args) >= 1 else 0.0
+                z_cb[9] = 1.0 if len(act.args) >= 2 else 0.0
+                if te is not None:
+                    z_cb[3] = 1.0
+                    z_cb[4] = 0.5
+                    hd_b = slot.disc.get(te, {})
+                    for ra, vt in b_disc.items():
+                        if ra in hd_b and hd_b[ra] == vt:
+                            cam = self.substrate.canon_attr(ra)
+                            if cam < 6:
+                                z_cb[10 + cam] = 1.0
+                for zub in z_u_b_list:
+                    scr_owner.append(idx_bm)
+                    scr_sids.append(m.slot_id)
+                    scr_zu.append(zub)
+                    scr_zv.append(z_vb)
+                    scr_zh.append(z_hb)
+                    scr_zc.append(z_cb)
+
+        max_p_bm = [0.0] * len(cand_bm)
+        if scr_sids:
+            p_scr, _, _ = self.substrate.predict_modes_batch(
+                scr_sids,
+                np.stack(scr_zu, axis=0),
+                np.stack(scr_zv, axis=0),
+                np.stack(scr_zh, axis=0),
+                np.stack(scr_zc, axis=0),
+                need_lcb=False,
+            )
+            for qi, own in enumerate(scr_owner):
+                pv = float(p_scr[qi])
+                if pv > max_p_bm[own]:
+                    max_p_bm[own] = pv
+
+        # Only run recursive pre-image regression on barriers passing counterfactual Views3 screen (`>= 0.25`)!
+        screened = sorted(
+            [(max_p_bm[i], cand_bm[i]) for i in range(len(cand_bm)) if max_p_bm[i] >= 0.25],
+            key=lambda t: -t[0],
+        )
+        for _p_sc, (b_ent, act, m, t_val) in screened:
+            assert m.attr_id is not None
+            sub_goal = (GoalLiteral("disc_eq", b_ent, m.attr_id, int(t_val)),)
+            prefix = self._plan_preimage_recursive(slot, sub_goal[0], sub_goal, horizon=horizon, depth=0)
+            if prefix is None:
+                continue
+            cur = slot
+            valid = True
+            for pa in prefix:
+                pm, _p, _l, pd = self._predict_best_mode(cur, pa, min_p=0.35)
+                if pm is None:
+                    valid = False
+                    break
+                cur = self._simulate_slot_step(cur, pa, pm, pd)
+            if not valid:
+                continue
+            if self.goal_satisfied(cur, final_goals):
+                return prefix
+            rem = horizon - len(prefix)
+            if rem > 0:
+                g0 = final_goals[0]
+                tail = None
+                if g0.kind == "cont_target" and isinstance(g0.target, tuple) and g0.src == focal:
+                    tail = self.plan_navigation_wavefront(cur, target_coord=g0.target, max_steps=rem)
+                elif g0.kind == "edge_present" and not cur.coord_fibers:
+                    tail = self.plan_navigation_wavefront(cur, target_node=int(g0.target), max_steps=rem)
+                if tail is not None:
+                    full = prefix + tail
+                    ok, _ = self.verify_plan_neural_rollout(slot, full, final_goals)
+                    if ok:
+                        return full
+                if prefix:
                     return prefix
-                rem = horizon - len(prefix)
-                if rem > 0:
-                    g0 = final_goals[0]
-                    tail = None
-                    if g0.kind == "cont_target" and isinstance(g0.target, tuple) and g0.src == focal:
-                        tail = self.plan_navigation_wavefront(cur, target_coord=g0.target, max_steps=rem)
-                    elif g0.kind == "edge_present" and not cur.coord_fibers:
-                        tail = self.plan_navigation_wavefront(cur, target_node=int(g0.target), max_steps=rem)
-                    if tail is not None:
-                        full = prefix + tail
-                        ok, _ = self.verify_plan_neural_rollout(slot, full, final_goals)
-                        if ok:
-                            return full
-                    if prefix:
-                        return prefix
         return None
 
     # -------------------------------------------------------------------------
@@ -2162,6 +2435,11 @@ class TrainedOperatorPlanner:
                             if ok:
                                 return cand
                     break
+            # Exact (L4) SimplexCapacity pruning: if relation `goal.key` has capacity `<= 1`,
+            # acquiring a separate held `tool_e` on `goal.key` cannot help add `(focal, key, tgt_ent)`
+            # because holding `tool_e` fills the sole capacity slot (prevents O(|distractors|) tool wavefronts!).
+            if cap <= 1:
+                return None
 
         # Attempt 2: Counterfactual neural pre-image search via DynamicViews3Core!
         # Rank candidate (required target-attr precondition, required held tool) pairs directly by Views3 p_hat!

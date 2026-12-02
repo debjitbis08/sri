@@ -96,6 +96,7 @@ class TrainedOperatorAgent:
         self._last_mode_id: int = -1
         self._prev_prev_slot: SlotState | None = None
         self._surprises_since_consolidate: int = 0
+        self._ep_episodic_updates: int = 0
         self._ep_deltas_for_subspace: list[np.ndarray] = []
         self._ep_noop_tabu: set[tuple[int, ActionCall]] = set()
 
@@ -117,6 +118,7 @@ class TrainedOperatorAgent:
         self._active_prompt_cand = None
         self._last_mode_id = -1
         self._prev_prev_slot = None
+        self._ep_episodic_updates = 0
         self._ep_deltas_for_subspace.clear()
         self._ep_noop_tabu.clear()
 
@@ -347,6 +349,7 @@ class TrainedOperatorAgent:
                     if cd:
                         hb.observe_reward(max(cd.values(), key=len), reward)
                 elif signals.observed_delta["cont"]:
+                    self._ep_episodic_updates += 1
                     for _e, _fid, dvec, _maha in signals.observed_delta["cont"]:
                         if len(dvec) >= hb.dim and float(np.linalg.norm(dvec[: hb.dim])) > 0.15:
                             self._ep_deltas_for_subspace.append(dvec[: hb.dim].copy())
@@ -392,10 +395,33 @@ class TrainedOperatorAgent:
 
         self.compute_stats["online_update_time_s"] += time.perf_counter() - t0
 
+        has_replay_data = len(self.substrate.transition_replay) >= 4 or (
+            len(self.substrate.slot_pos_replay) >= 2 and self._ep_episodic_updates > 0
+        )
+        hb_post = self._ensure_hyper_belief(next_slot)
+        finished_ep_probes = (
+            hb_post is not None
+            and self._ep_episodic_updates >= 2
+            and bool(self.substrate.reward_canon_acts)
+            and self.explorer.select_unprobed_episodic_modifier(next_slot, hyper_belief=hb_post) is None
+        )
         should_consolidate = (
             (not self.config.freeze_weights)
-            and (done or self._surprises_since_consolidate >= self.config.consolidate_every_surprises)
-            and len(self.substrate.transition_replay) >= 4
+            and (
+                (
+                    done
+                    and (
+                        self.substrate.stats["consolidations"] < 2
+                        or self._surprises_since_consolidate > 0
+                        or self._ep_episodic_updates > 0
+                    )
+                )
+                or self._surprises_since_consolidate >= self.config.consolidate_every_surprises
+                or (signals.trial_reset and self._ep_episodic_updates > 0)
+                or finished_ep_probes
+                or self._ep_episodic_updates >= 5
+            )
+            and has_replay_data
         )
         if should_consolidate:
             tc0 = time.perf_counter()
@@ -408,6 +434,7 @@ class TrainedOperatorAgent:
             self.meta.discover_all(self.substrate)
             self.compute_stats["meta_discovery_time_s"] += time.perf_counter() - tm0
             self._surprises_since_consolidate = 0
+            self._ep_episodic_updates = 0
 
         return bool(signals.s_surprise > 0.5)
 
