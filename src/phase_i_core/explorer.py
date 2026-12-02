@@ -75,9 +75,11 @@ class ResidualAndRoleExplorer:
         self._ep_last_failed_at_sig: dict[int, ActionCall] = {}
         self._ep_retried_pairs: set[tuple[int, ActionCall, ActionCall]] = set()
         self._ep_probed_tokens: set[tuple[int, tuple[tuple[int, int], ...]]] = set()
+        self._ep_token_stone_tries: dict[tuple[int, tuple[tuple[int, int], ...]], set[tuple[int, ...]]] = {}
         self._ep_probed_reward_act: bool = False
         self._ep_cal_turns: int = 0
         self._active_experiment: deque[ActionCall] = deque()
+        self._graph_probed_combos: set[tuple[int, int, int, tuple[tuple[int, int], ...], tuple[tuple[int, int], ...] | None]] = set()
 
         self.stats: dict[str, int] = {
             "explore_calls": 0,
@@ -92,6 +94,7 @@ class ResidualAndRoleExplorer:
         self._ep_last_failed_at_sig.clear()
         self._ep_retried_pairs.clear()
         self._ep_probed_tokens.clear()
+        self._ep_token_stone_tries.clear()
         self._ep_probed_reward_act = False
         self._ep_cal_turns = 0
         self._active_experiment.clear()
@@ -140,9 +143,33 @@ class ResidualAndRoleExplorer:
                     self._ep_last_failed_at_sig[sig_prev] = action
             if len(action.args) >= 2:
                 tsig = self.substrate.entity_local_sig(prev_slot, scope, action.args[1])
-                self._ep_probed_tokens.add((la, tsig))
+                tk = (la, tsig)
+                st_set = self._ep_token_stone_tries.setdefault(tk, set())
+                cd_st = prev_slot.z_mean.get(action.args[0], {})
+                if cd_st:
+                    v_st = tuple(int(round(float(x))) for x in max(cd_st.values(), key=len))
+                else:
+                    v_st = (int(action.args[0]),)
+                st_set.add(v_st)
+                # Only mark episodic modifier token probed once an episodic slot actually observed
+                # a continuous shift (`ep_n_pos >= 1`) in this episode (or tried >= 4 distinct vertices)!
+                shifted_ok = any(
+                    sl.scope_id == scope.scope_id
+                    and sl.local_act == la
+                    and sl.token_sig == tsig
+                    and sl.is_episodic
+                    and sl.ep_n_pos >= 1
+                    for sl in self.substrate.slots.values()
+                )
+                if shifted_ok or len(st_set) >= 4:
+                    self._ep_probed_tokens.add(tk)
             if abs(reward) > 1e-6 or la in self.substrate.reward_local_acts.get(scope.scope_id, set()):
                 self._ep_probed_reward_act = True
+            if not prev_slot.coord_fibers and action.args:
+                # Record non-spatial graph probe with target state sig & currently held attachment sig
+                held_sig = self._current_held_sig(prev_slot, scope)
+                tgt_sig = self.substrate.entity_local_sig(prev_slot, scope, int(action.args[0]))
+                self._graph_probed_combos.add((scope.scope_id, la, int(action.args[0]), tgt_sig, held_sig))
             u, v = self.substrate.resolve_uv_for_action(prev_slot, scope, action)
             if v is None and not action.args and prev_slot.coord_fibers:
                 # For 4-dir non-oriented grids, resolve v via the action's learned translation delta!
@@ -169,31 +196,209 @@ class ResidualAndRoleExplorer:
         avail = slot.raw_state.available_actions
         if not avail:
             return None
-        focal = slot.focal_entities[0] if slot.focal_entities else 0
-        # 1. If we haven't probed a reward action at least once in Episode 0 / this episode to calibrate B_m, do so!
-        if hyper_belief is not None and len(hyper_belief._ep_rewards) < 1:
-            rew_acts = self.substrate.reward_local_acts.get(scope.scope_id, set())
-            for a in avail:
-                la = scope.act_to_local.get(int(a.act_id), -1)
-                if la in rew_acts and a.args:
-                    self._score_candidates_neural(slot, scope, [a])
-                    return a
+        # 1. Calibrate B_m hyperoctahedral reward frame:
+        #    Episode 0: collect >= 3 reward samples (and 1 stop_trial probe) to fit canonical weights;
+        #    Later episodes: collect >= 1 reward sample in Trial 0 to lock the episode's B_m rotation!
+        if hyper_belief is not None:
+            need_rew_probe = (
+                (hyper_belief.persistent_obs_count < 4 and len(hyper_belief._ep_rewards) < 4)
+                or (
+                    hyper_belief.persistent_obs_count >= 3
+                    and len(hyper_belief._ep_rewards) < 3
+                    and hyper_belief.top_polarity_confidence() < 0.72
+                )
+            )
+            if need_rew_probe:
+                rew_acts = self.substrate.reward_local_acts.get(scope.scope_id, set())
+                rew_cands = [a for a in avail if scope.act_to_local.get(int(a.act_id), -1) in rew_acts and a.args]
+                if rew_cands:
+                    best_a = rew_cands[0]
+                    if hyper_belief._ep_rewards:
+                        best_d = -1.0
+                        for a in rew_cands:
+                            cd = slot.z_mean.get(a.args[0], {})
+                            if cd:
+                                pt = np.asarray(max(cd.values(), key=len), dtype=np.float64)[: hyper_belief.dim]
+                                md = min(float(np.linalg.norm(pt - p0)) for p0, _ in hyper_belief._ep_rewards)
+                                if md > best_d:
+                                    best_d = md
+                                    best_a = a
+                    self._score_candidates_neural(slot, scope, [best_a])
+                    return best_a
 
-        # 2. Find an unprobed parameterized modifier token_sig (e.g., potion type in SymbolicAlchemy)
-        cands: list[ActionCall] = []
-        seen_tsig: set[tuple[int, tuple[tuple[int, int], ...]]] = set()
+        # 2. Find an unprobed parameterized modifier token_sig, picking the stone maximally distant from
+        #    previously boundary-clipped vertices so every potion delta is identified in 1-2 tries!
+        by_tk: dict[tuple[int, tuple[tuple[int, int], ...]], list[ActionCall]] = {}
         for a in avail:
             if len(a.args) < 2:
                 continue
             la = scope.act_to_local.get(int(a.act_id), -1)
             tsig = self.substrate.entity_local_sig(slot, scope, a.args[1])
-            if (la, tsig) in self._ep_probed_tokens or (la, tsig) in seen_tsig:
+            tk = (la, tsig)
+            if tk in self._ep_probed_tokens:
                 continue
-            seen_tsig.add((la, tsig))
-            cands.append(a)
+            by_tk.setdefault(tk, []).append(a)
+        cands: list[ActionCall] = []
+        for tk, acts_tk in by_tk.items():
+            tried_verts = self._ep_token_stone_tries.get(tk, set())
+            best_a_tk: ActionCall | None = None
+            best_d_tk = -1.0
+            for a in acts_tk:
+                cd_st = slot.z_mean.get(a.args[0], {})
+                v_st = tuple(int(round(float(x))) for x in max(cd_st.values(), key=len)) if cd_st else (int(a.args[0]),)
+                if v_st in tried_verts:
+                    continue
+                if tried_verts:
+                    d_min = min(
+                        sum(abs(v_st[k] - tv[k]) for k in range(min(len(v_st), len(tv))))
+                        for tv in tried_verts
+                    )
+                else:
+                    d_min = 0.0
+                if d_min > best_d_tk:
+                    best_d_tk = d_min
+                    best_a_tk = a
+            if best_a_tk is not None:
+                cands.append(best_a_tk)
         if cands:
             self._score_candidates_neural(slot, scope, cands)
             return cands[0]
+
+        # 3. Probe 0-arg stop_trial action once in scope if not yet learned
+        if not self.substrate.stop_local_acts.get(scope.scope_id):
+            zero_acts = [a for a in avail if not a.args]
+            if zero_acts:
+                self._score_candidates_neural(slot, scope, zero_acts[:1])
+                return zero_acts[0]
+        return None
+
+    def _current_held_entity(self, slot: BeliefSlotState, scope: StreamSymbolTable) -> tuple[int | None, int | None]:
+        """Return `(held_entity_id, raw_attach_rel)` in non-spatial graph worlds (or `(None, None)`)."""
+        if not slot.focal_entities:
+            return None, None
+        focal = slot.focal_entities[0]
+        r_loc = self._find_graph_loc_rel(slot, scope)
+        attach_locals = self.substrate.role_aligner.get_attachment_rels(scope)
+        for lr in attach_locals:
+            rr = scope.raw_rel_for_local(lr)
+            if rr is None or rr < 0 or rr == r_loc:
+                continue
+            for s, r, d in slot.base_edges:
+                if s == focal and r == rr and d != focal:
+                    return d, rr
+        return None, None
+
+    def _current_held_sig(self, slot: BeliefSlotState, scope: StreamSymbolTable) -> tuple[tuple[int, int], ...] | None:
+        he, _ = self._current_held_entity(slot, scope)
+        if he is None:
+            return None
+        return self.substrate.entity_local_sig(slot, scope, he)
+
+    def _find_graph_loc_rel(self, slot: BeliefSlotState, scope: StreamSymbolTable) -> int | None:
+        """Identify the location/containment relation `r_loc` in a non-spatial graph world."""
+        if not slot.focal_entities:
+            return None
+        focal = slot.focal_entities[0]
+        # 1. Prefer a relation with a learned `edge_move` mode (adds & deletes same rel on focal)
+        for sl in self.substrate.slots.values():
+            if sl.scope_id == scope.scope_id and sl.effect_kind == "struct_edge":
+                shared = set(sl.add_rels_local) & set(sl.del_rels_local)
+                if shared:
+                    rr = scope.raw_rel_for_local(next(iter(shared)))
+                    if rr is not None:
+                        return rr
+        # 2. Fallback: base relation `(focal, r, node)` where other entities also link to nodes via `r`
+        focal_rels = {r for s, r, _d in slot.base_edges if s == focal}
+        for r in sorted(focal_rels):
+            if any(s != focal and er == r for s, er, _d in slot.base_edges):
+                return r
+        return None
+
+    def _entity_graph_node(self, slot: BeliefSlotState, r_loc: int, eid: int) -> int | None:
+        for s, r, d in slot.base_edges:
+            if r == r_loc and s == eid:
+                return d
+        for s, r, d in slot.base_edges:
+            if r == r_loc and d == eid:
+                return s
+        return None
+
+    def _plan_graph_prep_to_entity(
+        self,
+        slot: BeliefSlotState,
+        scope: StreamSymbolTable,
+        target_ent: int,
+        probe_act: ActionCall,
+        *,
+        desired_attach_ent: int | None = None,
+    ) -> list[ActionCall] | None:
+        """Plan 1-4 step `edge_present` preparation prefix + `[a_probe]` via `UnifiedBeliefPlanner` on graph worlds!"""
+        if not self.enable_two_part_prefix or not slot.focal_entities:
+            return None
+        focal = slot.focal_entities[0]
+        r_loc = self._find_graph_loc_rel(slot, scope)
+        if r_loc is None:
+            return None
+        target_node = self._entity_graph_node(slot, r_loc, target_ent)
+        if target_node is None:
+            # Target itself may be a station node
+            if any(r == r_loc and d == target_ent for _s, r, d in slot.base_edges):
+                target_node = target_ent
+        if target_node is None:
+            return None
+
+        # If we want to hold a specific item `desired_attach_ent` before probing `probe_act` on `target_ent`:
+        if desired_attach_ent is not None:
+            held_e, held_rr = self._current_held_entity(slot, scope)
+            if held_e != desired_attach_ent:
+                # If already holding a different item, drop it first (if drop action available)!
+                if held_e is not None:
+                    drop_acts = [
+                        a for a in slot.raw_state.available_actions
+                        if a.args and held_e in a.args
+                        and any(
+                            sl.effect_kind == "struct_edge" and sl.del_rels_local and not sl.add_rels_local
+                            for sl in self.substrate.active_modes_for_action(scope, a.act_id)
+                        )
+                    ]
+                    if drop_acts:
+                        return [drop_acts[0]]
+                # Move to desired_attach_ent's node and gather it!
+                item_node = self._entity_graph_node(slot, r_loc, desired_attach_ent)
+                gather_acts = [
+                    a for a in slot.raw_state.available_actions
+                    if a.args and a.args[0] == desired_attach_ent
+                    and any(
+                        sl.effect_kind == "struct_edge" and sl.add_rels_local and not sl.del_rels_local
+                        for sl in self.substrate.active_modes_for_action(scope, a.act_id)
+                    )
+                ]
+                if not gather_acts:
+                    # Fallback before gather mode is confirmed: any non-move, non-probe action taking desired_attach_ent
+                    gather_acts = [
+                        a for a in slot.raw_state.available_actions
+                        if a.args and a.args[0] == desired_attach_ent and a.act_id != probe_act.act_id
+                    ]
+                if item_node is not None and gather_acts:
+                    prep_item = self.planner.plan(
+                        slot,
+                        (GoalLiteral("edge_present", focal, r_loc, item_node, dst_is_entity=True),),
+                        horizon=4,
+                    )
+                    if prep_item is not None:
+                        self.stats["prep_prefixes_planned"] += 1
+                        return prep_item + [gather_acts[0]]
+                return None
+
+        # Co-locate with `target_node` via `UnifiedBeliefPlanner` and execute `probe_act`!
+        prep = self.planner.plan(
+            slot,
+            (GoalLiteral("edge_present", focal, r_loc, target_node, dst_is_entity=True),),
+            horizon=4,
+        )
+        if prep is not None:
+            self.stats["prep_prefixes_planned"] += 1
+            return prep + [probe_act]
         return None
 
     def _score_candidates_neural(
@@ -234,8 +439,10 @@ class ResidualAndRoleExplorer:
         prefer_antipodal_clear: bool = False,
     ) -> list[ActionCall] | None:
         """Plan `pi_prep o [a_probe]` via the SINGLE `UnifiedBeliefPlanner` (`max_prep_steps <= 14`)."""
-        if not self.enable_two_part_prefix or not slot.coord_fibers or not slot.focal_entities:
+        if not self.enable_two_part_prefix or not slot.focal_entities:
             return None
+        if not slot.coord_fibers:
+            return self._plan_graph_prep_to_entity(slot, scope, target_ent, probe_act)
         focal = slot.focal_entities[0]
         cf0 = slot.coord_fibers[0]
         tpos = slot.z_mean.get(target_ent, {}).get(cf0)
@@ -399,16 +606,39 @@ class ResidualAndRoleExplorer:
                                             self._active_experiment.extend(seq[1:])
                                             return seq[0]
                 else:
-                    # Setter already applied (`b >= 0.75`) -> immediately re-test gated_local_act on gated_target_sig!
+                    # Setter already applied (`b >= 0.75`) -> if a V1 WitnessAttrMatch is bound in this scope
+                    # and not yet active on the target entity `e`, acquire the matching witness FIRST so we
+                    # don't test the gated operator empty-handed!
                     raw_gate = scope.raw_act_for_local(lsp.gated_local_act)
                     if raw_gate is not None:
                         gate_acts = [a for a in avail if a.act_id == raw_gate]
                         if gate_acts and not gate_acts[0].args and cf0 >= 0 and lsp.gated_target_sig is not None:
                             g_sig = set(lsp.gated_target_sig)
+                            has_w_pred = any(
+                                ps_sp.kind == "WitnessAttrMatch" and scope.scope_id in ps_sp.scope_bindings
+                                for ps_sp in self.planner.concepts.specs.values()
+                            )
                             for e in slot.entities:
                                 if e in focal_set or slot.pres.get(e, {}).get(cf0, 0.0) < 0.5:
                                     continue
                                 if g_sig.issubset(set(self.substrate.entity_local_sig(slot, scope, e))):
+                                    if has_w_pred:
+                                        has_act_w = any(
+                                            eu == focal and ev == e and self.planner.concepts.specs.get(ps) is not None and self.planner.concepts.specs[ps].kind == "WitnessAttrMatch"
+                                            for eu, ps, ev in slot.active_predicates
+                                        )
+                                        if not has_act_w:
+                                            w_ent = self.planner._find_matching_witness(slot, _mk_sim(), scope, e)
+                                            attach_acts = [
+                                                a for a in avail
+                                                if (not a.args) and self.substrate.role_aligner.get_op_role_name(scope, a.act_id) == OP_ROLE_ATTACH_ADD
+                                            ]
+                                            if w_ent is not None and attach_acts and slot.pres.get(w_ent, {}).get(cf0, 0.0) > 0.5:
+                                                seq = self._plan_prep_to_entity(slot, scope, w_ent, attach_acts[0])
+                                                if seq:
+                                                    self.stats["motif_probes"] += 1
+                                                    self._active_experiment.extend(seq[1:])
+                                                    return seq[0]
                                     seq = self._plan_prep_to_entity(slot, scope, e, gate_acts[0])
                                     if seq:
                                         self.stats["motif_probes"] += 1
@@ -432,14 +662,22 @@ class ResidualAndRoleExplorer:
                                 self.stats["motif_probes"] += 1
                                 self._active_experiment.extend(seq[1:])
                                 return seq[0]
-                    elif bval >= 0.75 and raw_gate is not None:
-                        gate_acts = [a for a in avail if a.act_id == raw_gate]
-                        if gate_acts and not gate_acts[0].args and cf0 >= 0:
-                            seq = self._plan_prep_to_entity(slot, scope, ent_id, gate_acts[0])
-                            if seq:
-                                self.stats["motif_probes"] += 1
-                                self._active_experiment.extend(seq[1:])
-                                return seq[0]
+                    elif bval >= 0.75:
+                        # Prefer non-destructive PSR diagnostic verification FIRST (0 jams on C2!)
+                        verify_la = lsp.diag_local_act if (lsp.diag_local_act >= 0 and lsp.diag_local_act != lsp.gated_local_act and lsp.provisional) else lsp.gated_local_act
+                        raw_ver = scope.raw_act_for_local(verify_la)
+                        if raw_ver is not None:
+                            ver_acts = [a for a in avail if a.act_id == raw_ver]
+                            for a in ver_acts:
+                                if a.args and ent_id in a.args:
+                                    self.stats["motif_probes"] += 1
+                                    return a
+                            if ver_acts and not ver_acts[0].args and cf0 >= 0:
+                                seq = self._plan_prep_to_entity(slot, scope, ent_id, ver_acts[0])
+                                if seq:
+                                    self.stats["motif_probes"] += 1
+                                    self._active_experiment.extend(seq[1:])
+                                    return seq[0]
 
         # 2. Priority 2: Fast cross-domain role grounding — probe unprobed primitive actions!
         unprobed: list[ActionCall] = []
@@ -508,10 +746,26 @@ class ResidualAndRoleExplorer:
                 and self.substrate.role_aligner.get_op_role_name(scope, a.act_id)
                 not in (OP_ROLE_EGO_TURN,)
             ]
-            # 3a. Goal-guided witness + target probe when a transferred V1 WitnessAttrMatch exists!
-            #     If goal is `disc_eq` on spatial entity `g_ent`, first acquire matching witness (if not held)
-            #     and then probe interactive/unknown actions directly on `g_ent`!
+            # 3a. Goal-guided witness + target probe when a `disc_eq` target OR a cut-set barrier blocks a spatial goal!
             goal_ents = [g.src for g in slot.raw_state.goal if g.kind == "disc_eq" and g.src >= 0 and g.src not in focal_set]
+            if not goal_ents:
+                # Check if a spatial `cont_target` or `edge_present` goal is blocked by a rare cut-set barrier!
+                rcoords: set[tuple[float, ...]] = set()
+                r_adj = False
+                for g in slot.raw_state.goal:
+                    if g.kind == "cont_target" and isinstance(g.target, tuple) and g.src == focal:
+                        rcoords.add(g.target)
+                    elif g.kind == "edge_present" and isinstance(g.target, int) and g.target >= 0:
+                        tp = slot.z_mean.get(g.target, {}).get(cf0)
+                        if tp is not None:
+                            rcoords.add(tuple(float(x) for x in tp))
+                            r_adj = True
+                if rcoords:
+                    reach_ok, _dmap, cutset_b = self.planner.compute_grid_reachability(
+                        slot, scope, rcoords, adjacent_only=r_adj
+                    )
+                    if not reach_ok and cutset_b:
+                        goal_ents = list(cutset_b)
             if goal_ents:
                 g_ent = goal_ents[0]
                 has_witness_pred = any(
@@ -552,6 +806,83 @@ class ResidualAndRoleExplorer:
                                 self.stats["residual_probes"] += 1
                                 self._active_experiment.extend(seq[1:])
                                 return seq[0]
+
+            # 3b. Transferred `diagnostic_repair` motif fast-probing in spatial worlds (`C2` Episode 0!):
+            #     If a `diagnostic_repair` motif exists from an earlier scope, probe candidate diagnostic/unknown
+            #     actions on spatial goal entities FIRST (before risking a destructive push!) to identify
+            #     non-destructive PSR probes immediately; once a goal entity pings safe (`reward > 0`),
+            #     immediately push it if no `TRANS_COUPLED` mode has been learned yet!
+            has_diag_motif = any(m.kind == "diagnostic_repair" and m.origin_scope != scope.scope_id for m in self.latents.motifs)
+            has_coupled_mode = any(
+                sl.scope_id == scope.scope_id and sl.effect_kind == "translation" and len(sl.translation_roles) >= 2
+                for sl in self.substrate.slots.values()
+            )
+            if has_diag_motif:
+                non_focal_goals = [
+                    g.src for g in slot.raw_state.goal
+                    if g.kind == "cont_target" and g.src >= 0 and g.src not in focal_set
+                ]
+                diag_sc = self.latents._scope_diag_acts.get(scope.scope_id, set())
+                if non_focal_goals:
+                    # First: if no coupled push mode is learned yet and a goal entity already pinged SAFE (`r > 0`)
+                    # in this episode, immediately test pushing it (`TRANS_SINGLE`) with antipodal clearance!
+                    if not has_coupled_mode and diag_sc:
+                        safe_ents = [
+                            ge for ge in non_focal_goals
+                            if any(
+                                st.local_act in diag_sc and st.target_ent == ge and st.reward > 1e-6
+                                for st in self.latents._cur_ep_steps
+                            )
+                        ]
+                        push_cands = [
+                            a for a in avail
+                            if (not a.args) and self.substrate.role_aligner.get_op_role_name(scope, a.act_id) in (OP_ROLE_TRANS_SINGLE, OP_ROLE_TRANS_COUPLED)
+                        ]
+                        if safe_ents and push_cands:
+                            seq = self._plan_prep_to_entity(slot, scope, safe_ents[0], push_cands[0], prefer_antipodal_clear=True)
+                            if seq and (cur_sig, seq[0]) not in self._ep_tried_local:
+                                self.stats["motif_probes"] += 1
+                                self._active_experiment.extend(seq[1:])
+                                return seq[0]
+                    has_confirmed_diag = any(
+                        sp.scope_id == scope.scope_id and sp.kind == "diagnostic_repair" and not sp.provisional
+                        for sp in self.latents.specs.values()
+                    )
+                    if not has_confirmed_diag:
+                        if diag_sc:
+                            raw_d = scope.raw_act_for_local(next(iter(sorted(diag_sc))))
+                            d_acts = [a for a in avail if raw_d is not None and a.act_id == raw_d and not a.args]
+                            if d_acts:
+                                for ge in non_focal_goals:
+                                    la_d = scope.act_to_local.get(int(d_acts[0].act_id), -1)
+                                    already_d = any(
+                                        st.local_act == la_d and st.target_ent == ge
+                                        for st in self.latents._cur_ep_steps
+                                    )
+                                    if not already_d:
+                                        seq = self._plan_prep_to_entity(slot, scope, ge, d_acts[0])
+                                        if seq and (cur_sig, seq[0]) not in self._ep_tried_local:
+                                            self.stats["motif_probes"] += 1
+                                            self._active_experiment.extend(seq[1:])
+                                            return seq[0]
+                        else:
+                            unk_acts = [
+                                a for a in avail
+                                if (not a.args) and self.substrate.role_aligner.get_op_role_name(scope, a.act_id) in (OP_ROLE_UNKNOWN, OP_ROLE_REMOTE_MUTATOR)
+                            ]
+                            for ge in non_focal_goals:
+                                for ua in unk_acts:
+                                    la_u = scope.act_to_local.get(int(ua.act_id), -1)
+                                    already_u = any(
+                                        st.local_act == la_u and st.target_ent == ge
+                                        for st in self.latents._cur_ep_steps
+                                    )
+                                    if not already_u:
+                                        seq = self._plan_prep_to_entity(slot, scope, ge, ua)
+                                        if seq and (cur_sig, seq[0]) not in self._ep_tried_local:
+                                            self.stats["motif_probes"] += 1
+                                            self._active_experiment.extend(seq[1:])
+                                            return seq[0]
 
             # For 4-dir non-oriented grids (no EGO_CYCLIC attr), probing a translation action `a` on rare entity `e`
             # requires stepping to `pos(e) - delta(a)` first so `a` actually collides with / pushes `e`!
@@ -603,6 +934,63 @@ class ResidualAndRoleExplorer:
                         self.stats["residual_probes"] += 1
                         self._active_experiment.extend(seq[1:])
                         return seq[0]
+
+        # 3c. Non-spatial graph-world two-part epistemic prefix (`pi_prep o [a_probe]` via UnifiedBeliefPlanner!)
+        #     Co-locates with target/goal stations while holding unprobed/distinct attachable items so
+        #     multi-ingredient crafting & relational worlds (`AlchemyCraft`) are explored systematically!
+        if cf0 < 0 and focal >= 0 and self.enable_two_part_prefix and remaining_steps >= 2:
+            r_loc = self._find_graph_loc_rel(slot, scope)
+            if r_loc is not None:
+                goal_ents_g = [g.src for g in slot.raw_state.goal if g.src >= 0 and g.src not in focal_set]
+                held_e, _held_rr = self._current_held_entity(slot, scope)
+                held_sig = self.substrate.entity_local_sig(slot, scope, held_e) if held_e is not None else None
+                # Identify attachable items located at graph nodes (excluding focal, nodes, and goal entities)
+                nodes_set = {d for _s, r, d in slot.base_edges if r == r_loc}
+                attachable_items = [
+                    e for e in slot.entities
+                    if e not in focal_set and e not in nodes_set and e not in goal_ents_g
+                    and (self._entity_graph_node(slot, r_loc, e) is not None or e == held_e)
+                ]
+                # 1. If we are currently holding an item and haven't probed a goal action on `g_ent` with `held_sig`,
+                #    immediately co-locate with `g_ent` and probe it!
+                if goal_ents_g:
+                    g_ent = goal_ents_g[0]
+                    g_sig_cur = self.substrate.entity_local_sig(slot, scope, g_ent)
+                    goal_acts = [a for a in avail if a.args and a.args[0] == g_ent]
+                    if goal_acts and held_e is not None:
+                        for ga in goal_acts:
+                            la_g = scope.act_to_local.get(int(ga.act_id), -1)
+                            if (scope.scope_id, la_g, g_ent, g_sig_cur, held_sig) not in self._graph_probed_combos:
+                                seq = self._plan_graph_prep_to_entity(slot, scope, g_ent, ga)
+                                if seq and (cur_sig, seq[0]) not in self._ep_tried_local:
+                                    self.stats["residual_probes"] += 1
+                                    self._active_experiment.extend(seq[1:])
+                                    return seq[0]
+                    # 2. Otherwise acquire a distinct attachable item whose sig hasn't been probed on `g_ent` at `g_sig_cur`!
+                    if goal_acts and attachable_items:
+                        ga0 = goal_acts[0]
+                        la_g = scope.act_to_local.get(int(ga0.act_id), -1)
+                        unprobed_items = [
+                            it for it in attachable_items
+                            if (scope.scope_id, la_g, g_ent, g_sig_cur, self.substrate.entity_local_sig(slot, scope, it)) not in self._graph_probed_combos
+                        ]
+                        cand_items = unprobed_items if unprobed_items else attachable_items
+                        self._rng.shuffle(cand_items)
+                        for it in cand_items:
+                            seq = self._plan_graph_prep_to_entity(slot, scope, g_ent, ga0, desired_attach_ent=it)
+                            if seq and (cur_sig, seq[0]) not in self._ep_tried_local:
+                                self.stats["residual_probes"] += 1
+                                self._active_experiment.extend(seq[1:])
+                                return seq[0]
+                    # 3. Also test direct co-located goal probe (without holding anything) if not yet tried
+                    for ga in goal_acts:
+                        la_g = scope.act_to_local.get(int(ga.act_id), -1)
+                        if (scope.scope_id, la_g, g_ent, g_sig_cur, held_sig) not in self._graph_probed_combos:
+                            seq = self._plan_graph_prep_to_entity(slot, scope, g_ent, ga)
+                            if seq and (cur_sig, seq[0]) not in self._ep_tried_local:
+                                self.stats["residual_probes"] += 1
+                                self._active_experiment.extend(seq[1:])
+                                return seq[0]
 
         # 4. Priority 4: High-entropy / least-probed immediate action (non-spatial or spatial fallback)
         best_a = sample_avail[0]

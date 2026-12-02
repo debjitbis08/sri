@@ -120,9 +120,17 @@ class TestPhaseICoreDev(unittest.TestCase):
         unrelated = agent.skills.get_indexed_skills("edge_present", "UNRELATED_ROLE")
         self.assertEqual(len(unrelated), 0)
 
-        # Habit-suspension eviction check when NetUtil_EWMA <= 0
+        # Habit-suspension eviction check:
+        # 1. Never suspend while saved_expansions > eval_checks (even on short plans < 3 steps!)
         sk = admitted[0]
-        for _ in range(25):
+        agent.skills.record_plan_skill_outcome([sk], [(sk, 10)], plan_len=5)
+        for _ in range(20):
+            agent.skills.record_plan_skill_outcome([sk], [], plan_len=2)
+        self.assertFalse(sk.suspended, "Skill must not be suspended by short (<3) plans or while saved > checks")
+
+        # 2. Suspend once eval_checks >= saved_expansions and EWMA <= 0 across >= 12 unused checks
+        n_needed = max(25, sk.saved_expansions + 20)
+        for _ in range(n_needed):
             agent.skills.record_skill_check(sk)
         self.assertTrue(sk.suspended)
 
@@ -260,6 +268,430 @@ class TestPhaseICoreDev(unittest.TestCase):
 
         self.assertGreaterEqual(res_full["late_solve_rate"], 0.75, f"C2 continual_full={res_full}")
         self.assertLessEqual(res_nov2["late_solve_rate"], 0.35, f"C2 no_v2={res_nov2}")
+
+    def test_12_v2_causal_non_confounding_ego_turn(self) -> None:
+        """`V2` `SetterSplit` must NOT hallucinate `LatentSetter(EGO_TURN -> ATTACH_ADD)` from temporal precedence."""
+        ag = PhaseICoreAgent(PhaseICoreConfig(seed=31))
+        _, target = build_c1_stages()
+        run_stage(ag, target, seed=31)
+        for sp in ag.latents.specs.values():
+            if sp.kind == "setter":
+                sc = ag.substrate.scope_detector.scopes.get(sp.scope_id)
+                if sc is not None:
+                    raw_s = sc.raw_act_for_local(sp.setter_local_act)
+                    if raw_s is not None:
+                        s_role = ag.substrate.role_aligner.get_op_role_name(sc, raw_s)
+                        self.assertNotIn(
+                            s_role,
+                            ("EGO_TURN", "TRANS_SINGLE"),
+                            f"Hallucinated locomotor setter: {sp.name} (role={s_role})",
+                        )
+
+    def test_13_scope_non_collision_and_relational_retention(self) -> None:
+        """Distinct 2D grids (`acts={0..4},attrs={0,1}` vs `acts={0..5},attrs={0,1,2}`) never collide; relational retention >= 0.90."""
+        # 1. Scope non-collision test
+        ag = PhaseICoreAgent(PhaseICoreConfig(seed=32))
+        st_a = RelState(
+            entities=(0, 1),
+            disc_attrs={0: {0: 0}, 1: {0: 1, 1: 0}},
+            cont_attrs={0: {0: (1.0, 1.0)}, 1: {0: (2.0, 1.0)}},
+            edges=frozenset(),
+            coord_fibers=(0,),
+            focal_entities=(0,),
+            available_actions=tuple(ActionCall(i) for i in range(5)),
+            goal=(GoalLiteral("cont_target", 1, 0, (3.0, 1.0)),),
+        )
+        st_b = RelState(
+            entities=(0, 1),
+            disc_attrs={0: {0: 0}, 1: {0: 4, 1: 1, 2: 2}},
+            cont_attrs={0: {0: (1.0, 1.0)}, 1: {0: (2.0, 1.0)}},
+            edges=frozenset(),
+            coord_fibers=(0,),
+            focal_entities=(0,),
+            available_actions=tuple(ActionCall(i) for i in range(6)),
+            goal=(GoalLiteral("cont_target", 0, 0, (4.0, 1.0)),),
+        )
+        sc_a = ag.substrate.scope_detector.detect_scope(st_a)
+        ag.episode_reset()
+        sc_b = ag.substrate.scope_detector.detect_scope(st_b)
+        self.assertNotEqual(sc_a.scope_id, sc_b.scope_id, "Distinct action/attr spatial grids collided into one scope!")
+
+        # 2. Relational Z_5 retention after interactive stages for BOTH views3 and simple_mlp
+        rng = random.Random(33)
+        n_rels = 5
+
+        def _make_story(k_hops: int) -> tuple[list[tuple[int, int, int]], tuple[int, int, int, bool]]:
+            edges = []
+            acc = 0
+            for i in range(k_hops):
+                r = rng.randrange(n_rels)
+                if rng.random() < 0.35:
+                    edges.append((i + 1, r, i))
+                    acc = (acc - r) % n_rels
+                else:
+                    edges.append((i, r, i + 1))
+                    acc = (acc + r) % n_rels
+            return edges, (0, acc, k_hops, True)
+
+        train_s = [_make_story(2) for _ in range(100)] + [_make_story(3) for _ in range(60)]
+        test_s = [_make_story(4) for _ in range(30)] + [_make_story(5) for _ in range(30)]
+        cands = list(range(n_rels))
+
+        for backend in ("views3", "simple_mlp"):
+            ag_r = PhaseICoreAgent(PhaseICoreConfig(seed=33, core_backend=backend))
+            for edges, q in train_s:
+                ag_r.observe_relational_episode(edges, [q])
+            info = ag_r.consolidate_relational_and_discover(steps=65, lr=0.025)
+            self.assertGreater(info.get("n_rules", 0), 0)
+            pre = sum(1 for e, (s, r, d, _) in test_s if ag_r.predict_relational_query(e, s, d, cands) == r) / len(test_s)
+            # Run two subsequent interactive stages
+            sources_c1, _ = build_c1_stages()
+            run_stage(ag_r, sources_c1[0], seed=33)
+            run_stage(ag_r, sources_c1[2], seed=33)
+            ag_r.set_frozen(True)
+            post = sum(1 for e, (s, r, d, _) in test_s if ag_r.predict_relational_query(e, s, d, cands) == r) / len(test_s)
+            self.assertGreaterEqual(post / max(1e-6, pre), 0.90, f"{backend} retention dropped: pre={pre:.3f} post={post:.3f}")
+
+    def test_14_graph_world_two_part_epistemic_prefix(self) -> None:
+        """Non-spatial graph crafting world solves via `explorer` 2-part `edge_present` prefixes & `UnifiedBeliefPlanner`."""
+
+        class _DevGraphCraftWorld:
+            def __init__(self) -> None:
+                self.reset(False)
+
+            def reset(self, clobber: bool) -> RelState:
+                self.node = 1
+                self.item_node = {4: 1, 5: 2, 7: None if clobber else 3}
+                self.held: int | None = 7 if clobber else None
+                self.vstate = 0
+                return self._state()
+
+            def _state(self) -> RelState:
+                ents = (0, 1, 2, 3, 4, 5, 6, 7)
+                disc = {
+                    0: {0: 0}, 1: {0: 1}, 2: {0: 1}, 3: {0: 1},
+                    4: {0: 2}, 5: {0: 3}, 6: {0: 4, 1: self.vstate}, 7: {0: 5},
+                }
+                edges = {(0, 0, self.node), (6, 0, 3)}
+                for it, nd in self.item_node.items():
+                    if nd is not None:
+                        edges.add((it, 0, nd))
+                if self.held is not None:
+                    edges.add((0, 1, self.held))
+                avail = [ActionCall(0, (1,)), ActionCall(0, (2,)), ActionCall(0, (3,)), ActionCall(3, (6,))]
+                for it in (4, 5, 7):
+                    avail.append(ActionCall(1, (it,)))
+                if self.held is not None:
+                    avail.append(ActionCall(2, (self.held,)))
+                return RelState(
+                    entities=ents,
+                    disc_attrs=disc,
+                    cont_attrs={},
+                    edges=frozenset(edges),
+                    coord_fibers=(),
+                    focal_entities=(0,),
+                    available_actions=tuple(avail),
+                    goal=(GoalLiteral("disc_eq", 6, 1, 2),),
+                    goal_satisfied=(self.vstate == 2),
+                )
+
+            def step(self, a: ActionCall) -> tuple[RelState, float, bool]:
+                if a.act_id == 0 and a.args and a.args[0] in (1, 2, 3) and a.args[0] != self.node:
+                    self.node = a.args[0]
+                elif a.act_id == 1 and self.held is None and a.args and self.item_node.get(a.args[0]) == self.node:
+                    self.held = a.args[0]
+                    self.item_node[a.args[0]] = None
+                elif a.act_id == 2 and a.args and self.held == a.args[0]:
+                    self.item_node[a.args[0]] = self.node
+                    self.held = None
+                elif a.act_id == 3 and a.args == (6,) and self.node == 3:
+                    if self.vstate == 0 and self.held == 4:
+                        self.vstate = 1
+                        self.held = None
+                    elif self.vstate == 1 and self.held == 5:
+                        self.vstate = 2
+                        self.held = None
+                done = self.vstate == 2
+                return self._state(), (1.0 if done else 0.0), done
+
+        ag = PhaseICoreAgent(PhaseICoreConfig(seed=34))
+        w = _DevGraphCraftWorld()
+        solved = []
+        for ep in range(10):
+            ag.episode_reset()
+            s = w.reset(clobber=(ep % 2 == 1))
+            ok = False
+            for step in range(30):
+                a = ag.select_action(s, remaining_steps=30 - step)
+                ns, r, d = w.step(a)
+                ag.observe(s, a, ns, reward=r, done=d)
+                s = ns
+                if d:
+                    ok = r > 0
+                    break
+            solved.append(1 if ok else 0)
+        late = sum(solved[5:]) / 5.0
+        self.assertGreaterEqual(late, 0.80, f"DevGraphCraft late={late:.2f} eps={solved}")
+        self.assertGreater(ag.explorer.stats["prep_prefixes_planned"], 0)
+
+    def test_15_barrier_blocked_cont_target_and_latency(self) -> None:
+        """Oriented grid with locked door blocking a `cont_target` goal solves cleanly at `<= 8.0 ms` P50."""
+        dirs = ((1, 0), (0, 1), (-1, 0), (0, -1))
+
+        class _DevDoorGoalWorld:
+            def __init__(self, *, hidden_lock: bool = False) -> None:
+                self.hidden_lock = hidden_lock
+                self.rng = random.Random(35)
+                self.reset()
+
+            def reset(self, ep_seed: int = 0) -> RelState:
+                self.rng = random.Random(ep_seed)
+                self.walls = {(2, 0), (2, 1), (2, 3), (2, 4)}
+                self.door_pos = (2, 2)
+                self.door_state = 2  # 2=locked, 1=closed, 0=open
+                self.key_pos: tuple[int, int] | None = self.rng.choice([(0, 1), (1, 0), (0, 3), (1, 3)])
+                self.agent_pos = (1, 2)
+                self.agent_dir = self.rng.randrange(4)
+                self.goal_pos = (4, 2)
+                self.held = False
+                return self._state()
+
+            def _state(self) -> RelState:
+                ents = [0, 1, 2, 3]
+                vis_door_state = 1 if (self.hidden_lock and self.door_state == 2) else self.door_state
+                disc: dict[int, dict[int, int]] = {
+                    0: {0: self.agent_dir},
+                    1: {0: 5, 1: 2, 2: 0},  # key (color=2)
+                    2: {0: 4, 1: 2, 2: vis_door_state},  # door (color=2)
+                    3: {0: 8, 1: 1, 2: 0},  # goal tile
+                }
+                cont: dict[int, dict[int, tuple[float, ...]]] = {
+                    0: {0: (float(self.agent_pos[0]), float(self.agent_pos[1]))},
+                    2: {0: (float(self.door_pos[0]), float(self.door_pos[1]))},
+                    3: {0: (float(self.goal_pos[0]), float(self.goal_pos[1]))},
+                }
+                if self.key_pos is not None:
+                    cont[1] = {0: (float(self.key_pos[0]), float(self.key_pos[1]))}
+                eid = 4
+                for wx, wy in sorted(self.walls):
+                    ents.append(eid)
+                    disc[eid] = {0: 2, 1: 0, 2: 0}
+                    cont[eid] = {0: (float(wx), float(wy))}
+                    eid += 1
+                done = self.agent_pos == self.goal_pos
+                return RelState(
+                    entities=tuple(ents),
+                    disc_attrs=disc,
+                    cont_attrs=cont,
+                    edges=frozenset(),
+                    coord_fibers=(0,),
+                    focal_entities=(0,),
+                    available_actions=tuple(ActionCall(i) for i in range(6)),
+                    goal=(GoalLiteral("cont_target", 0, 0, (float(self.goal_pos[0]), float(self.goal_pos[1]))),),
+                    goal_satisfied=done,
+                )
+
+            def step(self, a: ActionCall) -> tuple[RelState, float, bool]:
+                dx, dy = dirs[self.agent_dir]
+                fp = (self.agent_pos[0] + dx, self.agent_pos[1] + dy)
+                if a.act_id == 0:
+                    self.agent_dir = (self.agent_dir - 1) % 4
+                elif a.act_id == 1:
+                    self.agent_dir = (self.agent_dir + 1) % 4
+                elif a.act_id == 2:
+                    if 0 <= fp[0] < 5 and 0 <= fp[1] < 5 and fp not in self.walls:
+                        if fp != self.door_pos or self.door_state == 0:
+                            if fp != self.key_pos:
+                                self.agent_pos = fp
+                elif a.act_id == 3:
+                    if fp == self.key_pos and not self.held:
+                        self.key_pos = None
+                        self.held = True
+                elif a.act_id == 5:
+                    if fp == self.door_pos:
+                        if self.door_state == 2 and self.held:
+                            self.door_state = 0
+                        elif self.door_state == 1:
+                            self.door_state = 0
+                done = self.agent_pos == self.goal_pos
+                return self._state(), (1.0 if done else 0.0), done
+
+        # Pre-induce WitnessAttrMatch from D1_GraphCatalyst, then solve both clean & hidden-lock DoorGoal!
+        ag = PhaseICoreAgent(PhaseICoreConfig(seed=35))
+        sources, _ = build_c1_stages()
+        run_stage(ag, sources[0], seed=35)
+        for hidden in (False, True):
+            w = _DevDoorGoalWorld(hidden_lock=hidden)
+            solved = []
+            for ep in range(10):
+                ag.episode_reset()
+                s = w.reset(ep_seed=100 + ep + (50 if hidden else 0))
+                ok = False
+                for step in range(45):
+                    a = ag.select_action(s, remaining_steps=45 - step)
+                    ns, r, d = w.step(a)
+                    ag.observe(s, a, ns, reward=r, done=d)
+                    s = ns
+                    if d:
+                        ok = r > 0
+                        break
+                solved.append(1 if ok else 0)
+            late = sum(solved[5:]) / 5.0
+            self.assertGreaterEqual(late, 0.80, f"DevDoorGoal(hidden={hidden}) late={late:.2f} eps={solved}")
+        stats = ag.collect_stats()
+        self.assertLessEqual(stats["p50_latency_ms"], 8.0, f"P50 latency={stats['p50_latency_ms']:.2f} ms")
+
+    def test_16_pi01_exact_roundtrip_all_config_flags(self) -> None:
+        """`PI01` export->import->export SHA-256 must match 100% across ALL `PhaseICoreConfig` flag arms."""
+        configs = [
+            PhaseICoreConfig(seed=40, core_backend="views3"),
+            PhaseICoreConfig(seed=41, core_backend="simple_mlp"),
+            PhaseICoreConfig(seed=42, enable_v1_predicates=False, enable_v2_latents=False, enable_v3_skills=False),
+            PhaseICoreConfig(seed=43, enable_v2_latents=False),
+            PhaseICoreConfig(seed=44, enable_v2_latents=False, enable_history_k=True),
+            PhaseICoreConfig(seed=45, freeze_weights=True, enable_v1_predicates=False, enable_v2_latents=False, enable_v3_skills=False),
+        ]
+        sources, _ = build_c1_stages()
+        for cfg in configs:
+            ag = PhaseICoreAgent(cfg)
+            run_stage(ag, sources[0], seed=cfg.seed)
+            blob = ag.export_persistent_state()
+            sha1 = hashlib.sha256(blob).hexdigest()
+            clone = PhaseICoreAgent(PhaseICoreConfig(seed=cfg.seed + 999, core_backend=cfg.core_backend))
+            clone.import_persistent_state(blob)
+            sha2 = clone.persistent_state_sha256()
+            self.assertEqual(sha1, sha2, f"PI01 roundtrip mismatch for cfg={cfg}")
+
+    def test_17_multi_trial_maximize_reward_and_episodic_roundtrip(self) -> None:
+        """Multi-trial rotated 3D hypercube `maximize_reward` achieves high eval reward, <= 8 ms P50, and exact `PI01` round-trip."""
+
+        class _DevRotatedCubeWorld:
+            """3 stones x 6 potions (+/- axis shifts in random signed-permutation frame), 10 trials/episode."""
+
+            def __init__(self, seed: int = 46) -> None:
+                self.rng = random.Random(seed)
+                self.reset_episode(seed)
+
+            def reset_episode(self, ep_seed: int) -> RelState:
+                self.rng = random.Random(ep_seed)
+                # Random signed permutation of 3 axes (unknown to agent!)
+                axes = [0, 1, 2]
+                self.rng.shuffle(axes)
+                signs = [self.rng.choice((-1.0, 1.0)) for _ in range(3)]
+                self.U = np.zeros((3, 3), dtype=np.float64)
+                for i in range(3):
+                    self.U[axes[i], i] = signs[i]
+                # 6 potion colors map to +/-2 along the 3 canonical axes
+                self.potion_deltas = [
+                    self.U[:, 0] * 2.0,
+                    self.U[:, 0] * -2.0,
+                    self.U[:, 1] * 2.0,
+                    self.U[:, 1] * -2.0,
+                    self.U[:, 2] * 2.0,
+                    self.U[:, 2] * -2.0,
+                ]
+                self.trial = 0
+                self.num_trials = 10
+                return self._reset_trial()
+
+            def _reset_trial(self) -> RelState:
+                self.stones: dict[int, np.ndarray] = {}
+                for sid in (1, 2, 3):
+                    canon = np.array([self.rng.choice((-1.0, 1.0)) for _ in range(3)], dtype=np.float64)
+                    self.stones[sid] = (self.U @ canon).copy()
+                self.potions: dict[int, int] = {10 + i: i for i in range(6)}
+                self.steps_in_trial = 0
+                return self._state()
+
+            def _stone_reward(self, z: np.ndarray) -> float:
+                canon = self.U.T @ z
+                if np.all(canon > 0.5):
+                    return 15.0
+                s = float(np.sum(canon))
+                return 1.0 if s >= 1.0 else (-1.0 if s >= -1.0 else -3.0)
+
+            def _state(self) -> RelState:
+                ents = [0] + sorted(self.stones.keys()) + sorted(self.potions.keys())
+                disc: dict[int, dict[int, int]] = {0: {0: 0}}
+                cont: dict[int, dict[int, tuple[float, ...]]] = {}
+                for sid, vec in self.stones.items():
+                    disc[sid] = {0: 1}
+                    cont[sid] = {0: (float(vec[0]), float(vec[1]), float(vec[2]))}
+                for pid, col in self.potions.items():
+                    disc[pid] = {0: 2, 1: col}
+                avail = [ActionCall(2, ())]  # STOP_TRIAL
+                for sid in sorted(self.stones.keys()):
+                    avail.append(ActionCall(1, (sid,)))  # DEPOSIT
+                    for pid in sorted(self.potions.keys()):
+                        avail.append(ActionCall(0, (sid, pid)))  # DIP
+                return RelState(
+                    entities=tuple(ents),
+                    disc_attrs=disc,
+                    cont_attrs=cont,
+                    edges=frozenset(),
+                    coord_fibers=(),
+                    focal_entities=(0,),
+                    available_actions=tuple(avail),
+                    goal=(GoalLiteral("maximize_reward", -1, -1, 1),),
+                    goal_satisfied=False,
+                )
+
+            def step(self, a: ActionCall) -> tuple[RelState, float, bool]:
+                self.steps_in_trial += 1
+                rew = 0.0
+                trial_done = False
+                if a.act_id == 0 and len(a.args) == 2 and a.args[0] in self.stones and a.args[1] in self.potions:
+                    sid, pid = a.args
+                    col = self.potions.pop(pid)
+                    dvec = self.potion_deltas[col]
+                    cur_c = self.U.T @ self.stones[sid]
+                    dc = self.U.T @ dvec
+                    nxt_c = np.clip(cur_c + dc, -1.0, 1.0)
+                    self.stones[sid] = (self.U @ nxt_c).copy()
+                elif a.act_id == 1 and len(a.args) == 1 and a.args[0] in self.stones:
+                    sid = a.args[0]
+                    rew = self._stone_reward(self.stones.pop(sid))
+                    if not self.stones:
+                        trial_done = True
+                elif a.act_id == 2:
+                    trial_done = True
+                if self.steps_in_trial >= 16:
+                    trial_done = True
+                if trial_done:
+                    self.trial += 1
+                    if self.trial >= self.num_trials:
+                        return self._state(), rew, True
+                    return self._reset_trial(), rew, False
+                return self._state(), rew, False
+
+        ag = PhaseICoreAgent(PhaseICoreConfig(seed=46))
+        w = _DevRotatedCubeWorld(seed=46)
+        ep_rews: list[float] = []
+        for ep in range(6):
+            ag.episode_reset()
+            s = w.reset_episode(4600 + ep)
+            tot = 0.0
+            while True:
+                rem_t = max(1, w.num_trials - w.trial)
+                rem_s = max(1, 16 - w.steps_in_trial)
+                a = ag.select_action(s, remaining_steps=rem_s, remaining_trials_in_episode=rem_t)
+                ns, r, d = w.step(a)
+                ag.observe(s, a, ns, reward=r, done=d)
+                tot += r
+                s = ns
+                if d:
+                    break
+            ep_rews.append(tot)
+        eval_mean = sum(ep_rews[2:]) / 4.0
+        self.assertGreaterEqual(eval_mean, 120.0, f"DevRotatedCube eval_mean={eval_mean:.1f} ep_rews={ep_rews}")
+        stats = ag.collect_stats()
+        self.assertLessEqual(stats["p50_latency_ms"], 8.0, f"P50 latency={stats['p50_latency_ms']:.2f} ms")
+        # Exact PI01 round-trip with episodic slots & HyperoctahedralBelief!
+        blob = ag.export_persistent_state()
+        sha1 = hashlib.sha256(blob).hexdigest()
+        clone = PhaseICoreAgent(PhaseICoreConfig(seed=999))
+        clone.import_persistent_state(blob)
+        self.assertEqual(sha1, clone.persistent_state_sha256(), "Episodic PI01 round-trip SHA mismatch!")
 
 
 if __name__ == "__main__":

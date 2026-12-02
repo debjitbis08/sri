@@ -190,6 +190,9 @@ class StreamSymbolTable:
     raw_attr_ids: set[int] = field(default_factory=set)
     raw_rel_ids: set[int] = field(default_factory=set)
     raw_fiber_ids: set[int] = field(default_factory=set)
+    init_raw_act_ids: set[int] = field(default_factory=set)
+    init_raw_attr_ids: set[int] = field(default_factory=set)
+    parent_scope_id: int = -1
     episodes_seen: int = 0
     obs_count: int = 0
     last_active_step: int = 0
@@ -323,6 +326,9 @@ class StreamSymbolTable:
             "raw_attr_ids": sorted(self.raw_attr_ids),
             "raw_rel_ids": sorted(self.raw_rel_ids),
             "raw_fiber_ids": sorted(self.raw_fiber_ids),
+            "init_raw_act_ids": sorted(self.init_raw_act_ids),
+            "init_raw_attr_ids": sorted(self.init_raw_attr_ids),
+            "parent_scope_id": int(self.parent_scope_id),
             "episodes_seen": int(self.episodes_seen),
             "obs_count": int(self.obs_count),
             "last_active_step": int(self.last_active_step),
@@ -361,6 +367,9 @@ class StreamSymbolTable:
             raw_attr_ids={int(x) for x in d.get("raw_attr_ids", ())},
             raw_rel_ids={int(x) for x in d.get("raw_rel_ids", ())},
             raw_fiber_ids={int(x) for x in d.get("raw_fiber_ids", ())},
+            init_raw_act_ids={int(x) for x in d.get("init_raw_act_ids", d.get("raw_act_ids", ()))},
+            init_raw_attr_ids={int(x) for x in d.get("init_raw_attr_ids", d.get("raw_attr_ids", ()))},
+            parent_scope_id=int(d.get("parent_scope_id", -1)),
             episodes_seen=int(d.get("episodes_seen", 0)),
             obs_count=int(d.get("obs_count", 0)),
             last_active_step=int(d.get("last_active_step", 0)),
@@ -535,6 +544,7 @@ class StreamScopeDetector:
 
         best_sid = -1
         best_score = -1.0
+        is_zero_arg_domain = bool(act_arities) and all(0 in ars and len(ars) == 1 for ars in act_arities.values())
         for sid, st in self.scopes.items():
             # Relational-only scopes never match interactive action states
             if not st.raw_act_ids and act_ids:
@@ -545,21 +555,38 @@ class StreamScopeDetector:
             # Prompt vs non-prompt must match
             if st.has_prompts != has_prompts:
                 continue
-            # Check raw action overlap (must share >= 1 action ID if both non-empty)
+            # Require exact act_ids & arity-map agreement (prevents B4 BoxPush vs B5a DoorKey collision!)
             if act_ids and st.raw_act_ids:
                 act_inter = act_ids & st.raw_act_ids
                 if not act_inter:
                     continue
-                # Check arity consistency on overlapping actions
+                st_is_zero_arg = bool(st.raw_act_arities) and all(
+                    0 in ars and len(ars) == 1 for ars in st.raw_act_arities.values()
+                )
+                if is_zero_arg_domain != st_is_zero_arg:
+                    continue
+                # Check exact arity-map consistency on all overlapping actions
                 arity_conflict = False
                 for aid in act_inter:
                     prev_ar = st.raw_act_arities.get(aid, set())
                     cur_ar = act_arities.get(aid, set())
-                    if prev_ar and cur_ar and not (prev_ar & cur_ar):
+                    if prev_ar and cur_ar and prev_ar != cur_ar:
                         arity_conflict = True
                         break
                 if arity_conflict:
                     continue
+                if is_zero_arg_domain:
+                    # 0-arg interactive domains always expose their full action set at reset!
+                    ref_acts = st.init_raw_act_ids if st.init_raw_act_ids else st.raw_act_ids
+                    if act_ids != ref_acts or act_ids != st.raw_act_ids:
+                        continue
+                else:
+                    # Parameterized domains (e.g. AlchemyCraft clobber_start or D1GraphCatalyst)
+                    # may omit conditional actions (like drop) at reset, so allow subset/high-Jaccard
+                    # when all arities match, while still rejecting disjoint/unrelated action sets.
+                    act_jacc_chk = len(act_inter) / float(max(1, len(act_ids | st.raw_act_ids)))
+                    if act_jacc_chk < 0.65 and not (act_ids <= st.raw_act_ids):
+                        continue
                 act_jacc = len(act_inter) / float(max(1, len(act_ids | st.raw_act_ids)))
             else:
                 act_jacc = 0.0
@@ -568,13 +595,19 @@ class StreamScopeDetector:
             if fiber_ids and st.raw_fiber_ids and not (fiber_ids & st.raw_fiber_ids):
                 continue
 
-            # Disjoint attribute IDs when both present strongly indicate distinct scramblers
+            # Compatible attribute channel sets: spatial domains must have identical channel sets
+            # (prevents unoriented/2-attr grids merging into oriented/3-attr grids!)
             attr_jacc = 0.0
             if attr_ids and st.raw_attr_ids:
+                ref_attrs = st.init_raw_attr_ids if st.init_raw_attr_ids else st.raw_attr_ids
+                if coord_dims and attr_ids != ref_attrs:
+                    continue
                 attr_inter = len(attr_ids & st.raw_attr_ids)
-                if attr_inter == 0 and act_jacc < 0.85:
+                if attr_inter == 0:
                     continue
                 attr_jacc = attr_inter / float(max(1, len(attr_ids | st.raw_attr_ids)))
+                if attr_jacc < 0.75:
+                    continue
 
             # Goal kind compatibility: disjoint goal kinds (e.g. `cont_target` vs `disc_eq`) indicate distinct tasks!
             goal_bonus = 0.0
@@ -614,6 +647,9 @@ class StreamScopeDetector:
             )
 
         if not freeze:
+            if st.episodes_seen == 0:
+                st.init_raw_act_ids = set(act_ids)
+                st.init_raw_attr_ids = set(attr_ids)
             st.raw_act_ids.update(act_ids)
             for aid, ars in act_arities.items():
                 st.raw_act_arities.setdefault(aid, set()).update(ars)
@@ -626,6 +662,54 @@ class StreamScopeDetector:
         self._episode_scope_locked = True
         return st
 
+    def split_child_scope_from_aliasing(
+        self,
+        state: RelState,
+        parent_scope: StreamSymbolTable,
+        *,
+        inherit_roles: bool = True,
+    ) -> StreamSymbolTable:
+        """Allocate a clean child scope on aliasing/BOCPD split, optionally inheriting RoleSignatures."""
+        fp = _extract_state_fingerprint(state)
+        new_st = self._allocate_scope(
+            coord_dims=fp["coord_dims"],
+            has_prompts=fp["has_prompts"],
+            goal_kinds=fp["goal_kinds"],
+        )
+        new_st.parent_scope_id = int(parent_scope.scope_id)
+        new_st.init_raw_act_ids = set(fp["act_ids"])
+        new_st.init_raw_attr_ids = set(fp["attr_ids"])
+        new_st.raw_act_ids.update(fp["act_ids"])
+        for aid, ars in fp["act_arities"].items():
+            new_st.raw_act_arities.setdefault(aid, set()).update(ars)
+        new_st.raw_attr_ids.update(fp["attr_ids"])
+        new_st.raw_rel_ids.update(fp["rel_ids"])
+        new_st.raw_fiber_ids.update(fp["fiber_ids"])
+        if inherit_roles:
+            new_st.act_to_local = dict(parent_scope.act_to_local)
+            new_st.attr_to_local = dict(parent_scope.attr_to_local)
+            new_st.val_to_local = {k: dict(v) for k, v in parent_scope.val_to_local.items()}
+            new_st.rel_to_local = dict(parent_scope.rel_to_local)
+            new_st.fiber_to_local = dict(parent_scope.fiber_to_local)
+            new_st.uses_pres_attach = bool(parent_scope.uses_pres_attach)
+            new_st.attr_roles = {
+                k: RoleSignature(kind=v.kind, role_name=v.role_name, vec=v.vec.copy(), obs_count=v.obs_count)
+                for k, v in parent_scope.attr_roles.items()
+            }
+            new_st.rel_roles = {
+                k: RoleSignature(kind=v.kind, role_name=v.role_name, vec=v.vec.copy(), obs_count=v.obs_count)
+                for k, v in parent_scope.rel_roles.items()
+            }
+            new_st.op_roles = {
+                k: RoleSignature(kind=v.kind, role_name=v.role_name, vec=v.vec.copy(), obs_count=v.obs_count)
+                for k, v in parent_scope.op_roles.items()
+            }
+        new_st.episodes_seen = 1
+        new_st.last_active_step = self.global_step
+        self._episode_scope_locked = True
+        self.bocpd_splits += 1
+        return new_st
+
     def observe_surprise_for_bocpd(
         self,
         state: RelState,
@@ -633,12 +717,20 @@ class StreamScopeDetector:
         *,
         freeze: bool = False,
         high_conf_violation: bool = False,
-    ) -> bool:
-        """Update BOCPD on active scope; split into a fresh scope if recycled-ID regime shift detected."""
+        aliasing_split: bool = False,
+    ) -> int | None:
+        """Update BOCPD on active scope; split into a fresh scope if recycled-ID or aliasing shift detected.
+
+        Returns `parent_scope_id` if a split occurred, else `None`.
+        """
         if freeze or self.active_scope_id not in self.scopes:
-            return False
+            return None
         st = self.scopes[self.active_scope_id]
         st.obs_count += 1
+        if aliasing_split and st.episodes_seen >= 4 and st.obs_count >= 30:
+            parent_id = st.scope_id
+            self.split_child_scope_from_aliasing(state, st, inherit_roles=True)
+            return parent_id
         # Only feed confirmed high-confidence violations on established scopes into BOCPD
         # so normal exploration no-ops never cause a false scope split inside a domain!
         if st.episodes_seen >= 4 and st.obs_count >= 45:
@@ -646,24 +738,10 @@ class StreamScopeDetector:
         else:
             self.bocpd.update(False)
         if st.episodes_seen >= 4 and st.obs_count >= 45 and self.bocpd.should_split(min_scope_obs=10):
-            fp = _extract_state_fingerprint(state)
-            new_st = self._allocate_scope(
-                coord_dims=fp["coord_dims"],
-                has_prompts=fp["has_prompts"],
-                goal_kinds=fp["goal_kinds"],
-            )
-            new_st.raw_act_ids.update(fp["act_ids"])
-            for aid, ars in fp["act_arities"].items():
-                new_st.raw_act_arities.setdefault(aid, set()).update(ars)
-            new_st.raw_attr_ids.update(fp["attr_ids"])
-            new_st.raw_rel_ids.update(fp["rel_ids"])
-            new_st.raw_fiber_ids.update(fp["fiber_ids"])
-            new_st.episodes_seen = 1
-            new_st.last_active_step = self.global_step
-            self._episode_scope_locked = True
-            self.bocpd_splits += 1
-            return True
-        return False
+            parent_id = st.scope_id
+            self.split_child_scope_from_aliasing(state, st, inherit_roles=False)
+            return parent_id
+        return None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -870,7 +948,7 @@ class RoleAligner:
             if nrm > 1e-8:
                 v /= nrm
 
-            if f_mut > 0 and nf_seen == 0:
+            if f_mut > 0 and nf_mut == 0:
                 role = ATTR_ROLE_EGO_CYCLIC
             elif nf_mut > 0:
                 role = ATTR_ROLE_MUTABLE_STATE
@@ -897,16 +975,16 @@ class RoleAligner:
             seen = scope.rel_seen_count.get(lr, 0)
 
             v = np.zeros(ROLE_SIG_DIM, dtype=np.float32)
-            if max_out <= 1 and (adds > 0 or dels > 0):
+            if max_out <= 1 and max_in >= 2:
+                v[6] = 1.0
+                role = REL_ROLE_CONTAINMENT
+            elif max_out <= 1 and max_in <= 1 and (adds > 0 or dels > 0):
                 v[5] = 1.0
                 if adds > 0:
                     v[12] = 0.8
                 if dels > 0:
                     v[13] = 0.5
                 role = REL_ROLE_ATTACHMENT_DEG1
-            elif max_out <= 1 and max_in >= 2:
-                v[6] = 1.0
-                role = REL_ROLE_CONTAINMENT
             else:
                 v[1] = 0.5
                 v[6] = 0.4
@@ -1022,7 +1100,14 @@ class RoleAligner:
         return self.align_role(scope, "rel", REL_ROLE_ATTACHMENT_DEG1)
 
     def get_static_tag_attrs(self, scope: StreamSymbolTable) -> list[int]:
-        return self.align_role(scope, "attr", ATTR_ROLE_STATIC_TAG)
+        res = self.align_role(scope, "attr", ATTR_ROLE_STATIC_TAG)
+        # Also include any attribute seen on non-focal entities without non-focal mutation
+        # (e.g., when raw attr 0 is shared by focal direction and non-focal object type!)
+        for la, nf_cnt in sorted(scope.attr_nonfocal_seen.items()):
+            if nf_cnt > 0 and scope.attr_nonfocal_mutated.get(la, 0) == 0 and len(scope.attr_vals_seen.get(la, set())) >= 2:
+                if la not in res:
+                    res.append(la)
+        return res
 
     def get_mutable_attrs(self, scope: StreamSymbolTable) -> list[int]:
         return self.align_role(scope, "attr", ATTR_ROLE_MUTABLE_STATE)

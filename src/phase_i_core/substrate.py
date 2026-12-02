@@ -300,6 +300,10 @@ class PerceptualFilter:
             if len(pairs) < 2:
                 continue
             vals = sorted(p[0] for p in pairs)
+            # If even the smallest entity displacement is a large discrete jump (`0.5*||dx||^2 > 0.25`,
+            # i.e. `||dx|| > 0.71`), this is a global respawn/trial-reset, NOT Gaussian sensor jitter!
+            if vals[0] > 0.25:
+                continue
             dim = pairs[0][1]
             q25 = vals[max(0, min(len(vals) - 1, int(0.25 * (len(vals) - 1))))]
             est_sq = q25 / chi2_q25(dim)
@@ -452,11 +456,17 @@ class PerceptualFilter:
                             cont_changes.append((e, fid, dvec, maha))
                             max_cont_w = max(max_cont_w, 1.0)
 
-        # Detect multi-entity inter-trial respawn (e.g. SymbolicAlchemy trial boundary, done=False)
+        # Detect multi-entity inter-trial respawn (e.g. SymbolicAlchemy trial boundary, done=False):
+        # (a) Entity replacement (`del_ents >= 2 and add_ents >= 2`),
+        # (b) Multi-entity respawn in a non-spatial world (`len(add_ents) >= 2`), OR
+        # (c) Multiple continuous entities shifting simultaneously in a non-spatial `maximize_reward` world.
+        is_max_rew = any(g.kind == "maximize_reward" for g in prev_slot.raw_state.goal)
         trial_reset = False
         if len(del_ents) >= 2 and len(add_ents) >= 2:
             trial_reset = True
-        elif len(cont_changes) >= 3 and not prev_slot.coord_fibers:
+        elif not prev_slot.coord_fibers and len(add_ents) >= 2:
+            trial_reset = True
+        elif is_max_rew and not prev_slot.coord_fibers and len(cont_changes) >= 2:
             trial_reset = True
 
         w_change = 1.0 if (disc_changes or struct_changes or max_cont_w > 0.5) else 0.0
@@ -681,7 +691,10 @@ class HyperoctahedralBelief:
             probs = np.exp(self.log_post - float(np.max(self.log_post)))
             probs /= max(1e-12, float(np.sum(probs)))
             best_i = int(np.argmax(probs))
-            if float(probs[best_i]) >= 0.15:
+            # Permutation-invariant top-corner polarity confidence (handles symmetric w = [w, w, w]!)
+            best_signs = self.elements[best_i][1]
+            pol_mass = float(sum(probs[idx] for idx, (_p, s) in enumerate(self.elements) if s == best_signs))
+            if pol_mass >= 0.45 or float(probs[best_i]) >= 0.15:
                 tu = self.to_unit_coords(p)
                 perm, signs = self.elements[best_i]
                 ta = np.array([0.5 * (1.0 - signs[r]) + signs[r] * tu[perm[r]] for r in range(self.dim)], dtype=np.float64)
@@ -711,6 +724,16 @@ class HyperoctahedralBelief:
             return best_r if best_d < 0.6 else 0.0
         return 0.0
 
+    def top_polarity_confidence(self) -> float:
+        """Permutation-invariant posterior mass on the most likely top-corner sign polarity."""
+        if self.persistent_obs_count < 3 or not self._ep_rewards:
+            return 0.0
+        probs = np.exp(self.log_post - float(np.max(self.log_post)))
+        probs /= max(1e-12, float(np.sum(probs)))
+        best_i = int(np.argmax(probs))
+        best_signs = self.elements[best_i][1]
+        return float(sum(probs[idx] for idx, (_p, s) in enumerate(self.elements) if s == best_signs))
+
     def max_possible_reward(self) -> float:
         if self.persistent_obs_count >= 3:
             top = np.ones((1, self.dim), dtype=np.float64)
@@ -722,9 +745,9 @@ class HyperoctahedralBelief:
     def to_dict(self) -> dict[str, Any]:
         return {
             "dim": int(self.dim),
-            "persistent_w": self.persistent_w.tolist(),
-            "persistent_bias": float(self.persistent_bias),
-            "persistent_bonus": float(self.persistent_bonus),
+            "persistent_w": [round(float(x), 6) for x in self.persistent_w.tolist()],
+            "persistent_bias": round(float(self.persistent_bias), 6),
+            "persistent_bonus": round(float(self.persistent_bonus), 6),
             "persistent_obs_count": int(self.persistent_obs_count),
             "episodes_seen": int(self.episodes_seen),
         }
@@ -1022,10 +1045,15 @@ class OperatorSlot:
     required_lat_slots: list[int] = field(default_factory=list)
     # Learned discrete signature of entities that successfully matched `v` (for planner grounding)
     pos_target_sigs: set[tuple[tuple[int, int], ...]] = field(default_factory=set)
+    # Learned held-attachment item signature(s) consumed by this mode (e.g. multi-ingredient crafting)
+    req_held_sigs: set[tuple[tuple[int, int], ...]] = field(default_factory=set)
     # Ephemeral witnesses for V1/V2 (RAM only, flushed on PI01 export -> 0 B disk!)
     witnesses: list[dict[str, Any]] = field(default_factory=list, repr=False)
 
     def to_persistent_dict(self) -> dict[str, Any]:
+        # Canonicalize ephemeral per-episode deltas so PI01 export->import->reset->export is bit-exact!
+        tm = [0.0] * DELTA_DIM if self.is_episodic else [round(float(x), 5) for x in self.theta_mean.tolist()]
+        tv = [0.25] * DELTA_DIM if self.is_episodic else [round(float(x), 5) for x in self.theta_var.tolist()]
         return {
             "slot_id": int(self.slot_id),
             "scope_id": int(self.scope_id),
@@ -1041,8 +1069,8 @@ class OperatorSlot:
                 if self.token_sig is not None
                 else None
             ),
-            "theta_mean": [round(float(x), 5) for x in self.theta_mean.tolist()],
-            "theta_var": [round(float(x), 5) for x in self.theta_var.tolist()],
+            "theta_mean": tm,
+            "theta_var": tv,
             "aleat_var": [round(float(x), 5) for x in self.aleat_var.tolist()],
             "disc_attr_local": int(self.disc_attr_local),
             "disc_prev_val_local": int(self.disc_prev_val_local),
@@ -1058,6 +1086,7 @@ class OperatorSlot:
             "required_pred_slots": list(self.required_pred_slots),
             "required_lat_slots": list(self.required_lat_slots),
             "pos_target_sigs": [[list(p) for p in sig] for sig in sorted(self.pos_target_sigs)[:16]],
+            "req_held_sigs": [[list(p) for p in sig] for sig in sorted(self.req_held_sigs)[:8]],
         }
 
     @classmethod
@@ -1094,6 +1123,7 @@ class OperatorSlot:
             required_pred_slots=[int(x) for x in d.get("required_pred_slots", ())],
             required_lat_slots=[int(x) for x in d.get("required_lat_slots", ())],
             pos_target_sigs={tuple((int(p[0]), int(p[1])) for p in sig) for sig in d.get("pos_target_sigs", ())},
+            req_held_sigs={tuple((int(p[0]), int(p[1])) for p in sig) for sig in d.get("req_held_sigs", ())},
         )
 
 
@@ -1242,6 +1272,11 @@ class PhaseISubstrate:
         self.snap_replay: deque[tuple[int, np.ndarray, int]] = deque(maxlen=256)
         self.davi_replay: deque[tuple[np.ndarray, np.ndarray, float]] = deque(maxlen=256)
         self.episodic_rel_stories: list[tuple[int, list[tuple[int, int, int]], list[tuple[int, int, int, bool]]]] = []
+        # Bounded RAM-only relational anchor buffer (<= 32 paths, 0 B on PI01 disk!) co-replayed during consolidate()
+        self._rel_anchor_paths: list[tuple[int, list[tuple[int, bool]], int]] = []
+        self._rel_anchor_scope_id: int = -1
+        self._rel_anchor_sids: list[int] = []
+        self._ep_reset_counter: int = 0
         self._recent_history: deque[tuple[int, int]] = deque(maxlen=4)
 
         # Diagonal EWC anchor in RAM (0 B on PI01 disk!) for backward retention across scopes
@@ -1281,12 +1316,24 @@ class PhaseISubstrate:
         self.filter.episode_reset()
         self.scope_detector.episode_reset()
         self._recent_history.clear()
-        for sl in self.slots.values():
+        self._ep_reset_counter += 1
+        ep_mod_reset = False
+        for sid, sl in self.slots.items():
             sl.ep_n_pos = 0
             sl.ep_n_neg = 0
             if sl.is_episodic:
                 sl.theta_mean = np.zeros(DELTA_DIM, dtype=np.float64)
                 sl.theta_var = np.full(DELTA_DIM, 0.25, dtype=np.float64)
+                self._slot_pos_replay.pop(sid, None)
+                self._slot_neg_replay.pop(sid, None)
+                ep_mod_reset = True
+        if ep_mod_reset and not self.config.freeze_weights:
+            # Flush episodic delta replay and reset episodic slot fast-weights cleanly without touching shared B_h
+            self.delta_replay = deque(
+                (item for item in self.delta_replay if not (item[0] in self.slots and self.slots[item[0]].is_episodic)),
+                maxlen=256,
+            )
+            self._invalidate_cache()
 
     def _invalidate_cache(self) -> None:
         self._cache_dirty = True
@@ -1674,7 +1721,20 @@ class PhaseISubstrate:
 
         # 1. Reward / terminal harvest or stop-trial mode (in maximize_reward worlds)
         is_max_rew = any(g.kind == "maximize_reward" for g in prev_slot.raw_state.goal)
-        if is_max_rew and (trial_reset or (abs(reward) > 1e-6 and not cont_c) or (done and not cont_c and not disc_c)):
+        if is_max_rew and not action.args and not prev_slot.coord_fibers:
+            return {
+                "effect_kind": "reward_terminal",
+                "effect_sig": "stop_trial",
+                "target_role": "focal",
+                "reward_val": float(reward),
+            }
+        if is_max_rew and trial_reset and len(action.args) >= 2 and abs(reward) <= 1e-6:
+            return None
+        if is_max_rew and (
+            trial_reset
+            or (abs(reward) > 1e-6 and (not cont_c or len(action.args) == 1))
+            or (done and not cont_c and not disc_c)
+        ):
             if not action.args:
                 return {
                     "effect_kind": "reward_terminal",
@@ -1746,34 +1806,9 @@ class PhaseISubstrate:
                     "is_episodic": bool(is_max_rew and not prev_slot.coord_fibers),
                 }
 
-        # 3. Structural edge add/del or presence-toggle attachment (pickup/drop!)
-        for kind, payload in struct_c:
-            if kind in ("edge_add", "edge_del"):
-                s, raw_r, d = payload
-                lr = scope.local_rel(raw_r)
-                t_role = "arg0" if (action.args and d in action.args) else "front"
-                return {
-                    "effect_kind": "struct_edge",
-                    "effect_sig": f"{kind}:r{lr}",
-                    "target_role": t_role,
-                    "add_rels": (lr,) if kind == "edge_add" else (),
-                    "del_rels": (lr,) if kind == "edge_del" else (),
-                    "pres_change": 0,
-                }
-            if kind in ("pres_del", "pres_add"):
-                e, _fid = payload
-                if e != focal:
-                    t_role = "arg0" if (action.args and e in action.args) else "front"
-                    return {
-                        "effect_kind": "struct_edge",
-                        "effect_sig": f"{kind}:attach",
-                        "target_role": t_role,
-                        "add_rels": (VIRTUAL_PRES_ATTACH_REL,) if kind == "pres_del" else (),
-                        "del_rels": (VIRTUAL_PRES_ATTACH_REL,) if kind == "pres_add" else (),
-                        "pres_change": -1 if kind == "pres_del" else 1,
-                    }
-
-        # 4. Discrete attribute overwrite (EGO_TURN or STATE_TOGGLE)
+        # 3. Discrete attribute overwrite (EGO_TURN or STATE_TOGGLE — checked BEFORE struct_c
+        #    so multi-effect crafting ops like `infuse(vessel)` that mutate `disc` AND consume a held
+        #    attachment edge preserve their discrete effect AND record the consumed attachment!)
         if disc_c:
             eid, raw_a, old_v, new_v = disc_c[0]
             la = scope.local_attr(raw_a)
@@ -1788,6 +1823,18 @@ class PhaseISubstrate:
                     "disc_prev_val_local": lv_old,
                     "disc_next_val_local": lv_new,
                 }
+            # Capture any simultaneously deleted focal attachment edge (e.g. consumed ingredient!)
+            del_rels: list[int] = []
+            consumed_held_sig: tuple[tuple[int, int], ...] | None = None
+            for kind, payload in struct_c:
+                if kind == "edge_del":
+                    s_e, raw_r, d_e = payload
+                    if s_e == focal:
+                        lr = scope.local_rel(raw_r)
+                        if lr not in del_rels:
+                            del_rels.append(lr)
+                        if consumed_held_sig is None and d_e != eid:
+                            consumed_held_sig = self.entity_local_sig(prev_slot, scope, d_e)
             t_role = "arg0" if (action.args and eid in action.args) else "front"
             return {
                 "effect_kind": "disc_overwrite",
@@ -1796,7 +1843,60 @@ class PhaseISubstrate:
                 "disc_attr_local": la,
                 "disc_prev_val_local": lv_old,
                 "disc_next_val_local": lv_new,
+                "del_rels": tuple(del_rels),
+                "consumed_held_sig": consumed_held_sig,
             }
+
+        # 4. Structural edge add/del or presence-toggle attachment (pickup/drop/graph-move!)
+        #    Strictly prioritize edges incident on `focal` (`s == focal`) so `drop(item)` records
+        #    `edge_del:r_hold` instead of grabbing the non-focal item's restored location edge!
+        add_rels_f: list[int] = []
+        del_rels_f: list[int] = []
+        t_role_s = "front"
+        focal_edge_events = [
+            (k, p) for k, p in struct_c if k in ("edge_add", "edge_del") and p[0] == focal
+        ]
+        use_edge_events = focal_edge_events if focal_edge_events else [
+            (k, p) for k, p in struct_c if k in ("edge_add", "edge_del")
+        ]
+        for kind, payload in use_edge_events:
+            s, raw_r, d = payload
+            lr = scope.local_rel(raw_r)
+            if kind == "edge_add" and lr not in add_rels_f:
+                add_rels_f.append(lr)
+            elif kind == "edge_del" and lr not in del_rels_f:
+                del_rels_f.append(lr)
+            if action.args and d in action.args:
+                t_role_s = "arg0"
+        if add_rels_f or del_rels_f:
+            if add_rels_f and del_rels_f and add_rels_f[0] == del_rels_f[0]:
+                eff_sig = f"edge_move:r{add_rels_f[0]}"
+            elif add_rels_f:
+                eff_sig = f"edge_add:r{add_rels_f[0]}"
+            else:
+                eff_sig = f"edge_del:r{del_rels_f[0]}"
+            return {
+                "effect_kind": "struct_edge",
+                "effect_sig": eff_sig,
+                "target_role": t_role_s,
+                "add_rels": tuple(add_rels_f),
+                "del_rels": tuple(del_rels_f),
+                "pres_change": 0,
+            }
+
+        for kind, payload in struct_c:
+            if kind in ("pres_del", "pres_add"):
+                e, _fid = payload
+                if e != focal:
+                    t_role = "arg0" if (action.args and e in action.args) else "front"
+                    return {
+                        "effect_kind": "struct_edge",
+                        "effect_sig": f"{kind}:attach",
+                        "target_role": t_role,
+                        "add_rels": (VIRTUAL_PRES_ATTACH_REL,) if kind == "pres_del" else (),
+                        "del_rels": (VIRTUAL_PRES_ATTACH_REL,) if kind == "pres_add" else (),
+                        "pres_change": -1 if kind == "pres_del" else 1,
+                    }
 
         return None
 
@@ -1949,12 +2049,17 @@ class PhaseISubstrate:
                                 v_sig = self.entity_local_sig(prev_slot, scope, v_eval)
                                 self.passable_move_sigs.setdefault(scope.scope_id, set()).add(v_sig)
                                 self.blocked_move_sigs.setdefault(scope.scope_id, set()).discard(v_sig)
-                        # Record delta replay
-                        self.delta_replay.append((sl.slot_id, z_u.copy(), padded.astype(np.float32)))
+                        # Record delta replay (zero eu for episodic translation-invariant shifts: DeltaHead(op_code, 0)!)
+                        z_delta_in = np.zeros_like(z_u) if sl.is_episodic else z_u.copy()
+                        self.delta_replay.append((sl.slot_id, z_delta_in, padded.astype(np.float32)))
                     elif desc["effect_kind"] == "disc_overwrite":
                         sl.disc_attr_local = int(desc["disc_attr_local"])
                         sl.disc_prev_val_local = int(desc["disc_prev_val_local"])
                         sl.disc_next_val_local = int(desc["disc_next_val_local"])
+                        if desc.get("del_rels"):
+                            sl.del_rels_local = tuple(desc["del_rels"])
+                        if desc.get("consumed_held_sig") is not None:
+                            sl.req_held_sigs.add(desc["consumed_held_sig"])
                         self.snap_replay.append((sl.slot_id, (z_u if sl.target_role == "focal" else z_v).copy(), sl.disc_next_val_local % MAX_VAL_BUCKETS))
                     elif desc["effect_kind"] == "struct_edge":
                         sl.add_rels_local = tuple(desc["add_rels"])
@@ -2042,7 +2147,9 @@ class PhaseISubstrate:
                     if m.effect_kind == "disc_overwrite" and m.target_role != "focal":
                         if v_m is None or not self._disc_prev_matches_mode(prev_slot, scope, v_m, m):
                             continue
-                    if m.token_sig is not None and len(action.args) >= 2:
+                    if m.token_sig is not None:
+                        if len(action.args) < 2:
+                            continue
                         arg_mod = action.args[1]
                         cur_tok = tuple(
                             sorted(
@@ -2050,7 +2157,11 @@ class PhaseISubstrate:
                                 for a, v in prev_slot.disc.get(arg_mod, {}).items()
                             )
                         )
+                        # Strict token_sig isolation: dipping Potion A NEVER poisons Potions B-F!
                         if cur_tok != m.token_sig:
+                            continue
+                        # Geometric boundary-face clipping on an episodic continuous shift is NOT operator inapplicability
+                        if m.is_episodic and m.effect_kind == "translation":
                             continue
                     m.n_neg += 1
                     m.ep_n_neg += 1
@@ -2071,15 +2182,37 @@ class PhaseISubstrate:
                 if fp is not None:
                     bcells.discard(tuple(int(round(float(x))) for x in fp))
 
-        # Update BOCPD for unannounced recycled-ID stream shifts!
+        # Detect single-operator aliasing shift (e.g. B5a Clean DoorKey -> B5b HiddenLock-DoorKey where
+        # a previously deterministic non-focal disc_overwrite fails unexpectedly on a closed-looking door)
+        aliasing_split = False
+        if s_surprise > 0.5 and w_change < 0.5 and existing_modes:
+            for m in existing_modes:
+                if (
+                    m.effect_kind == "disc_overwrite"
+                    and m.target_role != "focal"
+                    and m.n_pos >= 2
+                    and m.n_neg == 0
+                    and v_eval is not None
+                    and self._disc_prev_matches_mode(prev_slot, scope, v_eval, m)
+                    and q_assign.get(m.slot_id, 0.0) >= 0.65
+                ):
+                    aliasing_split = True
+                    break
+
+        # Update BOCPD for unannounced recycled-ID or aliasing stream shifts!
         high_conf_viol = bool(s_surprise > 0.5 and ((w_change < 0.5 and max_pred_p >= 0.72) or (w_change > 0.5 and max_pred_p <= 0.25 and any(m.n_pos >= 4 for m in existing_modes))))
-        if self.scope_detector.observe_surprise_for_bocpd(
+        split_parent_id = self.scope_detector.observe_surprise_for_bocpd(
             prev_state,
             s_surprise > 0.5,
             freeze=self.config.freeze_weights,
             high_conf_violation=high_conf_viol,
-        ):
+            aliasing_split=aliasing_split,
+        )
+        if split_parent_id is not None:
             self.stats["bocpd_splits"] = self.scope_detector.bocpd_splits
+            if aliasing_split:
+                new_sc = self.scope_detector.get_active_scope()
+                self._inherit_scope_kinematics(split_parent_id, new_sc.scope_id)
 
         # Discover antipodal translation pairs (rho_inv)
         self._update_inverse_pairs(scope)
@@ -2208,15 +2341,49 @@ class PhaseISubstrate:
     # Consolidation (20 AdamW steps + EWC Anchor for Continual Retention)
     # -------------------------------------------------------------------------
 
+    def _inherit_scope_kinematics(self, parent_scope_id: int, child_scope_id: int) -> None:
+        """Copy learned navigation kinematics on an aliasing child-scope split without corrupting parent."""
+        for (sc, la, lv), vec in list(self.facing_delta_by_ego.items()):
+            if sc == parent_scope_id:
+                self.facing_delta_by_ego[(child_scope_id, la, lv)] = vec.copy()
+        if parent_scope_id in self.blocked_move_sigs:
+            self.blocked_move_sigs[child_scope_id] = set(self.blocked_move_sigs[parent_scope_id])
+        if parent_scope_id in self.passable_move_sigs:
+            self.passable_move_sigs[child_scope_id] = set(self.passable_move_sigs[parent_scope_id])
+        if parent_scope_id in self.blocked_empty_cells:
+            self.blocked_empty_cells[child_scope_id] = set(self.blocked_empty_cells[parent_scope_id])
+
     def snapshot_ewc_anchor(self) -> None:
-        """Store lightweight RAM-only diagonal anchor on shared basis weights for backward retention."""
-        if not isinstance(self.backend, DynamicViews3Backend):
-            return
+        """Store lightweight RAM-only diagonal anchor on shared basis, sensory & relational weights."""
         with torch.no_grad():
-            for vi, vw in enumerate(self.backend.views):
-                key = f"v{vi}.B"
-                self._ewc_anchor[key] = vw.B.detach().clone()
-                self._ewc_fisher[key] = torch.ones_like(vw.B)
+            if isinstance(self.backend, DynamicViews3Backend):
+                for vi, vw in enumerate(self.backend.views):
+                    key_b = f"v{vi}.B"
+                    self._ewc_anchor[key_b] = vw.B.detach().clone()
+                    self._ewc_fisher[key_b] = torch.ones_like(vw.B)
+                    for pname, p in vw.sensory.named_parameters():
+                        ks = f"v{vi}.sens.{pname}"
+                        self._ewc_anchor[ks] = p.detach().clone()
+                        self._ewc_fisher[ks] = torch.ones_like(p)
+                for pname, p in list(self.backend.pool_fc1.named_parameters()) + list(self.backend.pool_fc2.named_parameters()):
+                    kp = f"pool.{pname}.{p.shape}"
+                    self._ewc_anchor[kp] = p.detach().clone()
+                    self._ewc_fisher[kp] = torch.ones_like(p)
+            else:
+                for pname, p in self.backend.sensory.named_parameters():
+                    ks = f"mlp.sens.{pname}"
+                    self._ewc_anchor[ks] = p.detach().clone()
+                    self._ewc_fisher[ks] = torch.ones_like(p)
+                for mod_name, mod in (
+                    ("msg_fc1", self.backend.msg_fc1),
+                    ("msg_fc2", self.backend.msg_fc2),
+                    ("rel_fc1", self.backend.rel_fc1),
+                    ("rel_fc2", self.backend.rel_fc2),
+                ):
+                    for pname, p in mod.named_parameters():
+                        kr = f"mlp.{mod_name}.{pname}"
+                        self._ewc_anchor[kr] = p.detach().clone()
+                        self._ewc_fisher[kr] = torch.ones_like(p)
 
     def consolidate(
         self,
@@ -2229,47 +2396,125 @@ class PhaseISubstrate:
         n_steps = self.config.consolidate_steps if steps is None else int(steps)
         use_lr = self.config.consolidate_lr if lr is None else float(lr)
 
-        params = list(self.backend.parameters()) + list(self.aux.parameters())
-        params = [p for p in params if p.numel() > 0]
-        if not params:
-            return {"steps": 0, "loss": 0.0}
+        active_sc = self.scope_detector.active_scope_id
+        # Check if the active scope is pure episodic modifier domain (e.g. SymbolicAlchemy)
+        active_slots = [sl for sl in self.slots.values() if sl.kind == "operator" and sl.scope_id == active_sc]
+        is_episodic_scope = bool(active_slots) and any(sl.is_episodic for sl in active_slots)
 
-        # Prepare slot-stratified balanced mini-batch (guarantees rare goal/pickup/push slots are NEVER evicted!)
+        # Prepare slot-stratified balanced mini-batch across ALL seen interactive scopes!
         has_trans = (bool(self._slot_pos_replay) or len(self.transition_replay) >= 2) and self.backend.n_slots > 0
+        replayed_sids: set[int] = set()
         if has_trans:
-            active_sc = self.scope_detector.active_scope_id
-            batch: list[tuple[int, np.ndarray, np.ndarray, np.ndarray, float]] = []
-            # Include balanced pos & neg samples from every slot in the active scope (plus light replay of older scopes!)
+            act_batch: list[tuple[int, np.ndarray, np.ndarray, np.ndarray, float]] = []
+            old_batch: list[tuple[int, np.ndarray, np.ndarray, np.ndarray, float]] = []
             for sid, sl in self.slots.items():
                 if sl.kind != "operator":
                     continue
+                if is_episodic_scope and sl.scope_id != active_sc:
+                    continue
                 pos_d = list(self._slot_pos_replay.get(sid, ()))
                 neg_d = list(self._slot_neg_replay.get(sid, ()))
-                cap = 6 if sl.scope_id == active_sc else 2
-                if pos_d:
-                    batch.extend(pos_d[-cap:])
-                if neg_d:
-                    batch.extend(neg_d[-cap:])
+                if sl.scope_id == active_sc:
+                    if pos_d:
+                        act_batch.extend(pos_d[-5:])
+                    if neg_d:
+                        act_batch.extend(neg_d[-5:])
+                else:
+                    if pos_d:
+                        old_batch.extend(pos_d[-2:])
+                    if neg_d:
+                        old_batch.extend(neg_d[-2:])
+            if len(act_batch) > 64:
+                act_batch = self._rng.sample(act_batch, 64)
+            if len(old_batch) > 24:
+                old_batch = self._rng.sample(old_batch, 24)
+            batch = act_batch + old_batch
             if len(batch) < 2:
                 batch = list(self.transition_replay)[-64:]
-            elif len(batch) > 128:
-                batch = self._rng.sample(batch, 128)
+            replayed_sids.update(b[0] for b in batch)
             s_t = torch.tensor([b[0] for b in batch], dtype=torch.long)
             zu_t = torch.tensor(np.stack([b[1] for b in batch], axis=0), dtype=torch.float32)
             zv_t = torch.tensor(np.stack([b[2] for b in batch], axis=0), dtype=torch.float32)
             g_t = torch.tensor(np.stack([b[3] for b in batch], axis=0), dtype=torch.float32)
             y_t = torch.tensor([b[4] for b in batch], dtype=torch.float32)
-            # Class-balanced sample weights
             n_pos = max(1.0, float(y_t.sum().item()))
             n_neg = max(1.0, float((1.0 - y_t).sum().item()))
             w_t = torch.where(y_t > 0.5, torch.full_like(y_t, 0.5 * len(batch) / n_pos), torch.full_like(y_t, 0.5 * len(batch) / n_neg))
 
-        has_davi = len(self.davi_replay) >= 4
+        has_davi = (not is_episodic_scope) and len(self.davi_replay) >= 4
         if has_davi:
             db = list(self.davi_replay)
             d_z1 = torch.tensor(np.stack([x[0] for x in db], axis=0), dtype=torch.float32)
             d_z2 = torch.tensor(np.stack([x[1] for x in db], axis=0), dtype=torch.float32)
             d_y = torch.tensor([x[2] for x in db], dtype=torch.float32)
+
+        has_delta = len(self.delta_replay) >= 2 and self.backend.n_slots > 0
+        if has_delta:
+            dlb = list(self.delta_replay)[-64:]
+            dl_s = torch.tensor([x[0] for x in dlb], dtype=torch.long)
+            dl_z = torch.tensor(np.stack([x[1] for x in dlb], axis=0), dtype=torch.float32)
+            dl_y = torch.tensor(np.stack([x[2] for x in dlb], axis=0), dtype=torch.float32)
+
+        # Co-replay tiny bounded RAM-only relational anchor buffer (<= 32 paths, 0 B disk!)
+        has_rel_anchor = (not is_episodic_scope) and bool(self._rel_anchor_paths) and bool(self._rel_anchor_sids)
+        if has_rel_anchor:
+            rel_sids_t = torch.tensor(self._rel_anchor_sids, dtype=torch.long)
+            sid_to_ridx = {s: i for i, s in enumerate(self._rel_anchor_sids)}
+            g_anc = torch.Generator().manual_seed(self.config.seed + 777)
+            if isinstance(self.backend, DynamicViews3Backend):
+                rel_anchors = F.normalize(torch.randn((8, self.config.d), generator=g_anc), dim=-1, eps=1e-8)
+            else:
+                rel_h0 = F.normalize(torch.randn((1, self.config.d), generator=g_anc), dim=-1, eps=1e-8)
+            rel_by_len: dict[int, list[tuple[list[tuple[int, bool]], int]]] = {}
+            for _sc, path, q_sid in self._rel_anchor_paths:
+                if q_sid in sid_to_ridx and all(ps in sid_to_ridx for ps, _ in path):
+                    rel_by_len.setdefault(len(path), []).append((path, q_sid))
+            has_rel_anchor = bool(rel_by_len)
+
+        # Select trainable parameters: isolate episodic fast-weights from shared B_h & sensory,
+        # and exclude SimpleMLP's relational-only layers from interactive-only AdamW decay!
+        if is_episodic_scope:
+            if isinstance(self.backend, DynamicViews3Backend):
+                params = [self.backend.slot_pool_w, self.backend.slot_pool_b]
+                for vw in self.backend.views:
+                    params.extend([vw.kcode, vw.kbias])
+            else:
+                params = [self.backend.op_emb, self.backend.slot_pool_w, self.backend.slot_pool_b]
+            params.extend(list(self.aux.delta_fc1.parameters()) + list(self.aux.delta_fc2.parameters()))
+        elif isinstance(self.backend, DynamicViews3Backend):
+            params = list(self.backend.parameters()) + list(self.aux.parameters())
+        else:
+            params = (
+                list(self.backend.sensory.parameters())
+                + [self.backend.op_emb, self.backend.slot_pool_w, self.backend.slot_pool_b]
+                + list(self.backend.fc1.parameters())
+                + list(self.backend.fc2.parameters())
+                + list(self.backend.fc3.parameters())
+                + list(self.aux.parameters())
+            )
+            has_rel_anchor = False  # SimpleMLP relational weights are completely preserved without drift!
+        params = [p for p in params if p.numel() > 0]
+        if not params:
+            return {"steps": 0, "loss": 0.0}
+
+        # Snapshot slot-indexed rows belonging to UNREPLAYED / OTHER / RELATION scopes so AdamW
+        # weight_decay NEVER erodes CLUTRR or earlier interactive scopes' slot parameters!
+        protected_sids = [
+            sid for sid in range(self.backend.n_slots)
+            if sid not in replayed_sids
+        ]
+        saved_slot_rows: dict[str, torch.Tensor] = {}
+        if protected_sids:
+            prot_idx = torch.tensor(protected_sids, dtype=torch.long)
+            with torch.no_grad():
+                saved_slot_rows["slot_pool_w"] = self.backend.slot_pool_w.detach()[prot_idx].clone()
+                saved_slot_rows["slot_pool_b"] = self.backend.slot_pool_b.detach()[prot_idx].clone()
+                if isinstance(self.backend, DynamicViews3Backend):
+                    for vi, vw in enumerate(self.backend.views):
+                        saved_slot_rows[f"v{vi}.kcode"] = vw.kcode.detach()[prot_idx].clone()
+                        saved_slot_rows[f"v{vi}.kbias"] = vw.kbias.detach()[prot_idx].clone()
+                else:
+                    saved_slot_rows["op_emb"] = self.backend.op_emb.detach()[prot_idx].clone()
 
         opt = torch.optim.AdamW(params, lr=use_lr, weight_decay=1e-4)
         last_loss = 0.0
@@ -2283,18 +2528,103 @@ class PhaseISubstrate:
             if has_davi:
                 pred_d = self.aux.predict_davi(d_z1, d_z2)
                 loss = loss + 0.1 * F.mse_loss(pred_d, d_y)
-            # Diagonal EWC penalty on shared Views3 basis B to preserve earlier scopes (Stage B6!)
-            if self._ewc_anchor and isinstance(self.backend, DynamicViews3Backend):
+            if has_delta:
+                if isinstance(self.backend, DynamicViews3Backend):
+                    kc = self.backend.views[0].kcode[dl_s].mean(dim=1)  # (B, H)
+                    if kc.shape[-1] < self.config.d:
+                        pad = torch.zeros((kc.shape[0], self.config.d - kc.shape[-1]), dtype=torch.float32)
+                        op_v = torch.cat([kc, pad], dim=-1)
+                    else:
+                        op_v = kc[:, : self.config.d]
+                else:
+                    op_v = self.backend.op_emb[dl_s]
+                pred_dl = self.aux.predict_delta(op_v.detach(), dl_z)
+                loss = loss + 0.25 * F.mse_loss(pred_dl, dl_y)
+
+            # Co-replay tiny RAM-only relational anchor buffer (<= 32 paths, 0 B disk!)
+            if has_rel_anchor:
+                rel_loss = torch.zeros((), dtype=torch.float32)
+                n_rt = 0
+                if isinstance(self.backend, DynamicViews3Backend):
+                    vw0 = self.backend.views[0]
+                    M_all = vw0.compile_M(rel_sids_t).mean(dim=1)
+                    tgt_img = F.normalize(torch.einsum("ad,rde->rae", rel_anchors, M_all), dim=-1, eps=1e-8)
+                    for plen, items in rel_by_len.items():
+                        B_r = len(items)
+                        h = rel_anchors.unsqueeze(0).expand(B_r, -1, -1)
+                        for step_i in range(plen):
+                            ss = torch.tensor([sid_to_ridx[it[0][step_i][0]] for it in items], dtype=torch.long)
+                            sf = torch.tensor([1.0 if it[0][step_i][1] else 0.0 for it in items], dtype=torch.float32)[:, None, None]
+                            Ms = M_all[ss]
+                            Ms_eff = sf * Ms + (1.0 - sf) * Ms.transpose(-1, -2)
+                            h = F.normalize(torch.bmm(h, Ms_eff), dim=-1, eps=1e-8)
+                        r_lg = torch.einsum("bad,rad->br", h, tgt_img) * 4.0
+                        r_tg = torch.tensor([sid_to_ridx[it[1]] for it in items], dtype=torch.long)
+                        rel_loss = rel_loss + F.cross_entropy(r_lg, r_tg)
+                        n_rt += 1
+                else:
+                    rel_embs = self.backend.op_emb[rel_sids_t]
+                    for plen, items in rel_by_len.items():
+                        B_r = len(items)
+                        h = rel_h0.expand(B_r, -1)
+                        for step_i in range(plen):
+                            ss = torch.tensor([sid_to_ridx[it[0][step_i][0]] for it in items], dtype=torch.long)
+                            sg = torch.tensor([1.0 if it[0][step_i][1] else -1.0 for it in items], dtype=torch.float32)[:, None]
+                            re = rel_embs[ss] * sg
+                            h = F.normalize(self.backend.msg_fc2(F.gelu(self.backend.msg_fc1(torch.cat([h, re], dim=-1)))), dim=-1, eps=1e-8)
+                        h_src = rel_h0.expand(B_r, len(self._rel_anchor_sids), -1)
+                        h_dst = h.unsqueeze(1).expand(-1, len(self._rel_anchor_sids), -1)
+                        r_cand = rel_embs.unsqueeze(0).expand(B_r, -1, -1)
+                        r_lg = self.backend.rel_fc2(F.gelu(self.backend.rel_fc1(torch.cat([h_src, h_dst, r_cand], dim=-1)))).squeeze(-1)
+                        r_tg = torch.tensor([sid_to_ridx[it[1]] for it in items], dtype=torch.long)
+                        rel_loss = rel_loss + F.cross_entropy(r_lg, r_tg)
+                        n_rt += 1
+                if n_rt > 0:
+                    loss = loss + 0.50 * (rel_loss / float(n_rt))
+
+            # Properly scaled diagonal EWC penalty on shared basis B, sensory & relational weights!
+            if (not is_episodic_scope) and self._ewc_anchor:
                 ewc_pen = torch.zeros((), dtype=torch.float32)
-                for vi, vw in enumerate(self.backend.views):
-                    key = f"v{vi}.B"
-                    if key in self._ewc_anchor:
-                        ewc_pen = ewc_pen + (self._ewc_fisher[key] * (vw.B - self._ewc_anchor[key]) ** 2).mean()
+                if isinstance(self.backend, DynamicViews3Backend):
+                    for vi, vw in enumerate(self.backend.views):
+                        key_b = f"v{vi}.B"
+                        if key_b in self._ewc_anchor:
+                            ewc_pen = ewc_pen + (self._ewc_fisher[key_b] * (vw.B - self._ewc_anchor[key_b]) ** 2).sum() / 64.0
+                        for pname, p in vw.sensory.named_parameters():
+                            ks = f"v{vi}.sens.{pname}"
+                            if ks in self._ewc_anchor:
+                                ewc_pen = ewc_pen + (self._ewc_fisher[ks] * (p - self._ewc_anchor[ks]) ** 2).sum() / 16.0
+                else:
+                    for pname, p in self.backend.sensory.named_parameters():
+                        ks = f"mlp.sens.{pname}"
+                        if ks in self._ewc_anchor:
+                            ewc_pen = ewc_pen + (self._ewc_fisher[ks] * (p - self._ewc_anchor[ks]) ** 2).sum() / 16.0
+                    for mod_name, mod in (
+                        ("msg_fc1", self.backend.msg_fc1),
+                        ("msg_fc2", self.backend.msg_fc2),
+                        ("rel_fc1", self.backend.rel_fc1),
+                        ("rel_fc2", self.backend.rel_fc2),
+                    ):
+                        for pname, p in mod.named_parameters():
+                            kr = f"mlp.{mod_name}.{pname}"
+                            if kr in self._ewc_anchor:
+                                ewc_pen = ewc_pen + (self._ewc_fisher[kr] * (p - self._ewc_anchor[kr]) ** 2).sum() / 8.0
                 loss = loss + self.config.ewc_lambda * ewc_pen
+
             if loss.requires_grad:
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(params, 5.0)
                 opt.step()
+                if protected_sids:
+                    with torch.no_grad():
+                        self.backend.slot_pool_w.data[prot_idx] = saved_slot_rows["slot_pool_w"]
+                        self.backend.slot_pool_b.data[prot_idx] = saved_slot_rows["slot_pool_b"]
+                        if isinstance(self.backend, DynamicViews3Backend):
+                            for vi, vw in enumerate(self.backend.views):
+                                vw.kcode.data[prot_idx] = saved_slot_rows[f"v{vi}.kcode"]
+                                vw.kbias.data[prot_idx] = saved_slot_rows[f"v{vi}.kbias"]
+                        else:
+                            self.backend.op_emb.data[prot_idx] = saved_slot_rows["op_emb"]
                 last_loss = float(loss.item())
                 self.stats["optimizer_steps"] += 1
 
@@ -2524,14 +2854,30 @@ class PhaseISubstrate:
                     rules[k2] = (best_q, conf)
             self.oriented_comp_rules[scope_id] = rules
 
-        # Snapshot EWC anchor after relational consolidation so later interactive tasks don't corrupt B!
+        # Retain tiny bounded RAM-only relational anchor buffer (<= 32 paths, 0 B on PI01 disk!)
+        # stratified across path lengths for co-replay during later interactive consolidations.
+        anchor_buf: list[tuple[int, list[tuple[int, bool]], int]] = []
+        lens_sorted = sorted(by_len.keys())
+        per_len = max(1, 32 // max(1, len(lens_sorted)))
+        for plen in lens_sorted:
+            items_l = by_len[plen]
+            take = items_l if len(items_l) <= per_len else self._rng.sample(items_l, per_len)
+            for p_seq, q_sid in take:
+                anchor_buf.append((scope_id, list(p_seq), int(q_sid)))
+        self._rel_anchor_paths = anchor_buf[:32]
+        self._rel_anchor_scope_id = scope_id
+        self._rel_anchor_sids = list(rel_sids)
+
+        # Snapshot EWC anchor after relational consolidation so later interactive tasks don't corrupt B/sensory!
         self.snapshot_ewc_anchor()
         self.stats["consolidations"] += 1
         self._invalidate_cache()
+        n_rules = len(self.oriented_comp_rules.get(scope_id, {}))
         return {
             "steps": steps,
             "loss": last_loss,
-            "n_comp_rules": len(self.oriented_comp_rules.get(scope_id, {})),
+            "n_comp_rules": n_rules,
+            "n_rules": n_rules,
         }
 
     def predict_episodic_rel_query(
@@ -2826,6 +3172,8 @@ class PhaseISubstrate:
         self.snap_replay.clear()
         self.davi_replay.clear()
         self.episodic_rel_stories.clear()
+        self._rel_anchor_paths.clear()
+        self._rel_anchor_sids.clear()
         self._recent_history.clear()
         self._invalidate_cache()
         return meta.get("extra", {})

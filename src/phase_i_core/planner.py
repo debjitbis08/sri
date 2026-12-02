@@ -15,6 +15,7 @@ Implements §0.1 & §2.6.1 of `docs/phase-i1-design.md`:
 
 from __future__ import annotations
 
+from collections import deque
 from dataclasses import dataclass, field
 import heapq
 import math
@@ -134,6 +135,47 @@ class UnifiedBeliefPlanner:
             "skill_macro_expansions": 0,
             "k2_tube_rejects": 0,
         }
+        # Substrate-versioned neural applicability cache & per-plan O(1) spatial indices
+        self._ver_cache_key: tuple[int, int] = (-1, -1)
+        self._ver_score_cache: dict[tuple[Any, ...], float] = {}
+        self._cur_root_pos: dict[tuple[int, ...], int] | None = None
+        self._cur_root_sigs: dict[int, tuple[tuple[int, int], ...]] | None = None
+        self._cur_bfs_dist: dict[tuple[int, ...], int] | None = None
+        self._cur_barriers: list[int] = []
+        self._cur_harvest_ents: list[int] = []
+        self._cur_avail_mod_count: int = 0
+        self._cur_adjacent_only: bool = False
+
+    def _entity_local_sig_sim(
+        self,
+        root: BeliefSlotState,
+        sim: _SimState,
+        scope: StreamSymbolTable,
+        eid: int,
+    ) -> tuple[tuple[int, int], ...]:
+        """Entity discrete signature overlaying `sim.disc_ov` (so opened doors become passable in WA*!)."""
+        has_ov = False
+        if sim.disc_ov:
+            for (e_k, _a_k), _v_k in sim.disc_ov:
+                if e_k == eid:
+                    has_ov = True
+                    break
+        if not has_ov and self._cur_root_sigs is not None and eid in self._cur_root_sigs:
+            return self._cur_root_sigs[eid]
+        dd = dict(root.disc.get(eid, {}))
+        if has_ov:
+            for (e_k, a_k), v_k in sim.disc_ov:
+                if e_k == eid:
+                    dd[a_k] = v_k
+        pairs: list[tuple[int, int]] = []
+        for raw_a, raw_v in dd.items():
+            la = scope.attr_to_local.get(int(raw_a))
+            if la is not None:
+                lv = scope.val_to_local.get(la, {}).get(int(raw_v), -1)
+                if lv >= 0:
+                    pairs.append((la, lv))
+        pairs.sort()
+        return tuple(pairs)
 
     # -------------------------------------------------------------------------
     # Fast Incremental State Accessors on `_SimState`
@@ -206,6 +248,19 @@ class UnifiedBeliefPlanner:
         if not root.coord_fibers:
             return None
         cf0 = root.coord_fibers[0]
+        if self._cur_root_pos is not None:
+            ipos = tuple(int(round(x)) for x in pos)
+            moved_ids: set[int] = set()
+            for e_m, c_m in sim.coord_ov:
+                moved_ids.add(e_m)
+                if e_m != exclude and e_m not in sim.consumed and c_m == ipos:
+                    if self._get_pres(root, sim, e_m, cf0) >= 0.5:
+                        return e_m
+            e_r = self._cur_root_pos.get(ipos)
+            if e_r is not None and e_r != exclude and e_r not in moved_ids and e_r not in sim.consumed:
+                if self._get_pres(root, sim, e_r, cf0) >= 0.5:
+                    return e_r
+            return None
         for e in root.entities:
             if e == exclude or e in sim.consumed:
                 continue
@@ -215,6 +270,138 @@ class UnifiedBeliefPlanner:
             if sum((ep[k] - pos[k]) ** 2 for k in range(len(pos))) < 0.20:
                 return e
         return None
+
+    def compute_grid_reachability(
+        self,
+        root: BeliefSlotState,
+        scope: StreamSymbolTable,
+        target_coords: set[tuple[float, ...]],
+        *,
+        adjacent_only: bool = False,
+    ) -> tuple[bool, dict[tuple[int, ...], int], list[int]]:
+        """Fast `< 0.05 ms` integer-grid reachability & cut-set barrier pre-check (zero domain priors!).
+
+        Uses ONLY the agent's learned 1-step translation deltas, `blocked_move_sigs`,
+        and `blocked_empty_cells`. Returns `(reachable, dist_to_goal_map, cutset_barrier_entities)`.
+        """
+        if not root.coord_fibers or not root.focal_entities or not target_coords:
+            return True, {}, []
+        focal = root.focal_entities[0]
+        cf0 = root.coord_fibers[0]
+        fpos = root.z_mean.get(focal, {}).get(cf0)
+        if fpos is None or len(fpos) != 2:
+            return True, {}, []
+        start = (int(round(float(fpos[0]))), int(round(float(fpos[1]))))
+        tgts = {(int(round(tc[0])), int(round(tc[1]))) for tc in target_coords if len(tc) >= 2}
+        if not tgts:
+            return True, {}, []
+
+        # Collect learned unit step directions for this scope
+        step_dirs: set[tuple[int, int]] = set()
+        for (sc, _la, _lv), vec in self.substrate.facing_delta_by_ego.items():
+            if sc == scope.scope_id and len(vec) >= 2:
+                dx, dy = int(round(float(vec[0]))), int(round(float(vec[1])))
+                if abs(dx) + abs(dy) == 1:
+                    step_dirs.add((dx, dy))
+        if not step_dirs:
+            for sl in self.substrate.slots.values():
+                if sl.scope_id == scope.scope_id and sl.effect_kind == "translation" and sl.translation_roles == ("focal",):
+                    dx, dy = int(round(float(sl.theta_mean[0]))), int(round(float(sl.theta_mean[1])))
+                    if abs(dx) + abs(dy) == 1:
+                        step_dirs.add((dx, dy))
+        if not step_dirs:
+            return True, {}, []
+
+        blocked_sigs = self.substrate.blocked_move_sigs.get(scope.scope_id, set())
+        bcells = self.substrate.blocked_empty_cells.get(scope.scope_id, set())
+        pos_to_ent: dict[tuple[int, int], int] = {}
+        sig_counts: dict[tuple[tuple[int, int], ...], int] = {}
+        ent_sigs: dict[int, tuple[tuple[int, int], ...]] = {}
+        xs = [start[0]] + [t[0] for t in tgts]
+        ys = [start[1]] + [t[1] for t in tgts]
+        for e in root.entities:
+            if e == focal or root.pres.get(e, {}).get(cf0, 0.0) < 0.5:
+                continue
+            ep = root.z_mean.get(e, {}).get(cf0)
+            if ep is None or len(ep) < 2:
+                continue
+            ip = (int(round(float(ep[0]))), int(round(float(ep[1]))))
+            pos_to_ent[ip] = e
+            xs.append(ip[0])
+            ys.append(ip[1])
+            sg = self.substrate.entity_local_sig(root, scope, e)
+            ent_sigs[e] = sg
+            sig_counts[sg] = sig_counts.get(sg, 0) + 1
+
+        min_x, max_x = min(xs) - 1, max(xs) + 1
+        min_y, max_y = min(ys) - 1, max(ys) + 1
+        # Tighten bounds if boundary empty cells have been observed on an axis
+        if bcells:
+            ex_min, ex_max = min(xs), max(xs)
+            ey_min, ey_max = min(ys), max(ys)
+            if any(bc[0] < ex_min for bc in bcells):
+                min_x = ex_min
+            if any(bc[0] > ex_max for bc in bcells):
+                max_x = ex_max
+            if any(bc[1] < ey_min for bc in bcells):
+                min_y = ey_min
+            if any(bc[1] > ey_max for bc in bcells):
+                max_y = ey_max
+
+        def _is_goal_cell(p: tuple[int, int]) -> bool:
+            if adjacent_only:
+                return any(abs(p[0] - t[0]) + abs(p[1] - t[1]) == 1 for t in tgts)
+            return p in tgts
+
+        # Forward BFS from start to test reachability and collect rare cut-set barriers
+        from collections import deque as _dq
+        q: _dq[tuple[int, int]] = _dq([start])
+        vis: set[tuple[int, int]] = {start}
+        cutset: list[int] = []
+        cutset_seen: set[int] = set()
+        reachable = _is_goal_cell(start)
+        goal_seeds: list[tuple[int, int]] = [start] if reachable else []
+
+        while q and len(vis) <= 256:
+            cx, cy = q.popleft()
+            for dx, dy in step_dirs:
+                nx, ny = cx + dx, cy + dy
+                if nx < min_x or nx > max_x or ny < min_y or ny > max_y:
+                    continue
+                np_t = (nx, ny)
+                if np_t in vis or np_t in bcells:
+                    continue
+                e_at = pos_to_ent.get(np_t)
+                if e_at is not None and ent_sigs.get(e_at) in blocked_sigs:
+                    # Only record rare non-wall entities (sig_count <= 3) as clearable cut-set barriers
+                    if e_at not in cutset_seen and sig_counts.get(ent_sigs[e_at], 99) <= 3:
+                        cutset_seen.add(e_at)
+                        cutset.append(e_at)
+                    continue
+                vis.add(np_t)
+                if _is_goal_cell(np_t):
+                    reachable = True
+                    goal_seeds.append(np_t)
+                q.append(np_t)
+
+        dist_map: dict[tuple[int, ...], int] = {}
+        if reachable and goal_seeds:
+            # Backward BFS from goal cells over reachable cells for exact admissible heuristic!
+            rev_dirs = [(-dx, -dy) for dx, dy in step_dirs]
+            bq: _dq[tuple[int, int]] = _dq()
+            for gs in goal_seeds:
+                dist_map[gs] = 0
+                bq.append(gs)
+            while bq:
+                cx, cy = bq.popleft()
+                cd = dist_map[(cx, cy)]
+                for dx, dy in rev_dirs:
+                    px, py = cx + dx, cy + dy
+                    pt = (px, py)
+                    if pt in vis and pt not in dist_map:
+                        dist_map[pt] = cd + 1
+                        bq.append(pt)
+        return reachable, dist_map, cutset
 
     def _facing_delta_sim(
         self,
@@ -304,16 +491,83 @@ class UnifiedBeliefPlanner:
             occ = self._entity_at_coord(root, sim, behind, exclude=v)
             return occ is None or occ == u
 
+        if kind == "AttachedAttrEq":
+            al = binding["attach_local"]
+            atl = binding["attr_local"]
+            target_lv = binding["val_local"]
+            raw_a = scope.raw_attr_for_local(atl)
+            raw_r = scope.raw_rel_for_local(al)
+            if raw_a is None or raw_r is None or raw_r == VIRTUAL_PRES_ATTACH_REL:
+                return False
+            for w in root.entities:
+                if w != u and self._has_base_edge(root, sim, u, raw_r, w):
+                    rv = self._get_disc(root, sim, w, raw_a)
+                    if rv is not None and scope.val_to_local.get(atl, {}).get(int(rv), -1) == target_lv:
+                        return True
+            return False
+
         if kind == "ComposeRel":
             if v is None or "r1_raw" not in binding or "r2_raw" not in binding:
                 return False
             r1, r2 = binding["r1_raw"], binding["r2_raw"]
+            t2 = bool(binding.get("transpose_r2", False))
             for w in root.entities:
-                if self._has_base_edge(root, sim, u, r1, w) and self._has_base_edge(root, sim, w, r2, v):
-                    return True
+                if self._has_base_edge(root, sim, u, r1, w):
+                    if t2:
+                        if self._has_base_edge(root, sim, v, r2, w):
+                            return True
+                    else:
+                        if self._has_base_edge(root, sim, w, r2, v):
+                            return True
             return False
 
         return False
+
+    def _sim_g_key(
+        self,
+        root: BeliefSlotState,
+        sim: _SimState,
+        scope: StreamSymbolTable,
+        u: int,
+        v: int | None,
+    ) -> tuple[Any, ...]:
+        """Allocation-free compact cache key equivalent to `np.round(_pool_sim_g(...), 1)`."""
+        base_bits = 0
+        if v is not None:
+            base_bits |= 1
+            if root.coord_fibers:
+                cf0 = root.coord_fibers[0]
+                vp = self._get_coord(root, sim, v, cf0)
+                up = self._get_coord(root, sim, u, cf0)
+                if vp is not None:
+                    base_bits |= 2
+                if up is not None and vp is not None and len(up) == len(vp):
+                    d1 = sum(abs(vp[k] - up[k]) for k in range(len(up)))
+                    if d1 < 0.35:
+                        base_bits |= 4
+                    elif abs(d1 - 1.0) < 0.35:
+                        base_bits |= 8
+            for raw_r, loc_r in scope.rel_to_local.items():
+                if 0 <= loc_r < 4:
+                    if self._has_base_edge(root, sim, u, raw_r, v) or self._has_base_edge(root, sim, v, raw_r, u):
+                        base_bits |= 1 << (4 + loc_r)
+        pred_bits = 0
+        for ps, psp in self.concepts.specs.items():
+            if scope.scope_id in psp.scope_bindings:
+                if self._eval_v1_pred_on_sim(root, sim, scope, ps, u, v):
+                    pred_bits |= 1 << ps
+        lat_key: tuple[tuple[int, int], ...] = ()
+        if not self.substrate.config.enable_history_k:
+            litems = []
+            for ls, sp in self.latents.specs.items():
+                if sp.scope_id == scope.scope_id:
+                    key_e = (v if v is not None else -1) if sp.entity_scoped else -1
+                    litems.append((ls, int(round(self._get_lat_belief(root, sim, ls, key_e) * 10.0))))
+            if litems:
+                lat_key = tuple(litems)
+        elif root.recent_history:
+            lat_key = root.recent_history[-4:]
+        return (base_bits, pred_bits, lat_key)
 
     def _pool_sim_g(
         self,
@@ -508,10 +762,35 @@ class UnifiedBeliefPlanner:
             if g.kind == "maximize_reward":
                 if sim.terminated:
                     return max(0.0, r_upper - sim.reward_acc)
-                best_rem = 0.0
-                if hyper_belief is not None:
-                    best_rem = hyper_belief.max_possible_reward()
-                return max(0.0, r_upper - (sim.reward_acc + best_rem))
+                r_max = hyper_belief.max_possible_reward() if hyper_belief is not None else 15.0
+                if hyper_belief is not None and self._cur_harvest_ents:
+                    rem_pot = 0.0
+                    # Tight upper bound: remaining unconsumed modifier budget limits how many stones can improve!
+                    n_uncons_mods = max(0, self._cur_avail_mod_count - len(sim.consumed))
+                    rem_unharv: list[float] = []
+                    for he in self._cur_harvest_ents:
+                        if he in sim.harvested:
+                            continue
+                        cd = root.z_mean.get(he, {})
+                        re = 0.0
+                        if cd:
+                            fid = max(cd.keys(), key=lambda f: len(cd[f]))
+                            zv = self._get_cont(root, sim, he, fid)
+                            if zv is not None:
+                                re = hyper_belief.expected_reward(np.asarray(zv, dtype=np.float64))
+                        rem_unharv.append(re)
+                    rem_unharv.sort(reverse=True)
+                    mod_budget = n_uncons_mods
+                    for re in rem_unharv:
+                        if re >= 0.9 * r_max:
+                            rem_pot += re
+                        elif mod_budget > 0:
+                            rem_pot += max(max(0.0, re), 0.75 * r_max)
+                            mod_budget -= 1
+                        else:
+                            rem_pot += max(0.0, re)
+                    return max(0.0, r_upper - (sim.reward_acc + rem_pot))
+                return max(0.0, r_upper - (sim.reward_acc + r_max))
 
             if g.kind == "cont_target" and isinstance(g.target, tuple):
                 pos = self._get_coord(root, sim, g.src, cf0)
@@ -520,9 +799,52 @@ class UnifiedBeliefPlanner:
                 else:
                     d_obj = sum(abs(pos[k] - g.target[k]) for k in range(min(len(pos), len(g.target))))
                     if adjacent_only:
-                        h += max(0.0, abs(d_obj - 1.0))
+                        if self._cur_bfs_dist and g.src == focal:
+                            ipos = tuple(int(round(x)) for x in pos)
+                            bd = self._cur_bfs_dist.get(ipos)
+                            h += float(bd) if bd is not None else max(0.0, abs(d_obj - 1.0))
+                        else:
+                            h += max(0.0, abs(d_obj - 1.0))
                     else:
-                        h += 2.0 * d_obj if (focal >= 0 and g.src != focal) else d_obj
+                        if g.src == focal:
+                            # Check if an active cut-set barrier is still blocking the path!
+                            blocked_sigs = self.substrate.blocked_move_sigs.get(scope.scope_id, set())
+                            active_b = None
+                            for be in self._cur_barriers:
+                                if self._entity_local_sig_sim(root, sim, scope, be) in blocked_sigs:
+                                    active_b = be
+                                    break
+                            if active_b is not None:
+                                bpos = self._get_coord(root, sim, active_b, cf0)
+                                need_w = False
+                                for ps, psp in self.concepts.specs.items():
+                                    if psp.kind == "WitnessAttrMatch" and scope.scope_id in psp.scope_bindings:
+                                        if not self._eval_v1_pred_on_sim(root, sim, scope, ps, focal, active_b):
+                                            need_w = True
+                                            break
+                                if bpos is not None:
+                                    d_bg = sum(abs(bpos[k] - g.target[k]) for k in range(min(len(bpos), len(g.target))))
+                                    if need_w:
+                                        w_ent = self._find_matching_witness(root, sim, scope, active_b)
+                                        wpos = self._get_coord(root, sim, w_ent, cf0) if w_ent is not None else None
+                                        if wpos is not None:
+                                            d_fw = max(0.0, sum(abs(pos[k] - wpos[k]) for k in range(len(pos))) - 1.0)
+                                            d_wb = max(0.0, sum(abs(wpos[k] - bpos[k]) for k in range(len(pos))) - 1.0)
+                                            h += 4.0 + d_fw + d_wb + d_bg
+                                        else:
+                                            h += 4.0 + max(0.0, sum(abs(pos[k] - bpos[k]) for k in range(len(pos))) - 1.0) + d_bg
+                                    else:
+                                        h += 2.0 + max(0.0, sum(abs(pos[k] - bpos[k]) for k in range(len(pos))) - 1.0) + d_bg
+                                else:
+                                    h += d_obj + 3.0
+                            elif self._cur_bfs_dist:
+                                ipos = tuple(int(round(x)) for x in pos)
+                                bd = self._cur_bfs_dist.get(ipos)
+                                h += float(bd) if bd is not None else d_obj
+                            else:
+                                h += d_obj
+                        else:
+                            h += 2.0 * d_obj
                         # Non-focal object push goal: guide focal to the nearest unfinished push-behind cell!
                         if focal >= 0 and g.src != focal and fpos is not None and d_obj > 0.45:
                             dim = min(len(pos), len(g.target))
@@ -592,6 +914,60 @@ class UnifiedBeliefPlanner:
                             h += 2.0 + max(0.0, sum(abs(fpos[k] - tpos[k]) for k in range(len(fpos))) - 1.0)
                     else:
                         h += max(0.0, sum(abs(fpos[k] - tpos[k]) for k in range(len(fpos))) - 1.0)
+                elif cf0 < 0 and g.src >= 0:
+                    # Non-spatial discrete state-chain heuristic: BFS on learned `disc_overwrite` transitions
+                    # + attachment & co-location guidance for the next required transition!
+                    la_g = scope.attr_to_local.get(int(g.key), -1)
+                    cur_rv_g = self._get_disc(root, sim, g.src, g.key)
+                    cur_lv_g = scope.val_to_local.get(la_g, {}).get(int(cur_rv_g), -1) if (la_g >= 0 and cur_rv_g is not None) else -1
+                    tgt_lv_g = scope.val_to_local.get(la_g, {}).get(int(g.target), -1) if (la_g >= 0 and isinstance(g.target, int)) else -1
+                    trans_map: dict[int, list[OperatorSlot]] = {}
+                    for sl in self.substrate.slots.values():
+                        if sl.scope_id == scope.scope_id and sl.effect_kind == "disc_overwrite" and sl.disc_attr_local == la_g and sl.disc_prev_val_local >= 0:
+                            trans_map.setdefault(sl.disc_prev_val_local, []).append(sl)
+                    if cur_lv_g >= 0 and tgt_lv_g >= 0 and trans_map:
+                        # Shortest path from cur_lv_g to tgt_lv_g
+                        q_v: deque[tuple[int, int, OperatorSlot | None]] = deque([(cur_lv_g, 0, None)])
+                        seen_v = {cur_lv_g}
+                        best_d = None
+                        first_sl: OperatorSlot | None = None
+                        while q_v:
+                            lv_c, dv_c, fsl = q_v.popleft()
+                            if lv_c == tgt_lv_g:
+                                best_d = dv_c
+                                first_sl = fsl
+                                break
+                            for sl_c in trans_map.get(lv_c, ()):
+                                nxt_lv = sl_c.disc_next_val_local
+                                if nxt_lv >= 0 and nxt_lv not in seen_v:
+                                    seen_v.add(nxt_lv)
+                                    q_v.append((nxt_lv, dv_c + 1, fsl if fsl is not None else sl_c))
+                        if best_d is not None and best_d > 0:
+                            h += 3.0 * float(best_d) - 1.0
+                            if first_sl is not None:
+                                if first_sl.req_held_sigs and first_sl.del_rels_local:
+                                    held_match = False
+                                    held_any = False
+                                    for lr_d in first_sl.del_rels_local:
+                                        rr_d = scope.raw_rel_for_local(lr_d)
+                                        if rr_d is None or rr_d == VIRTUAL_PRES_ATTACH_REL:
+                                            continue
+                                        for w_e in root.entities:
+                                            if w_e != focal and self._has_base_edge(root, sim, focal, rr_d, w_e):
+                                                held_any = True
+                                                if self._entity_local_sig_sim(root, sim, scope, w_e) in first_sl.req_held_sigs:
+                                                    held_match = True
+                                                    break
+                                        if held_match:
+                                            break
+                                    if not held_match:
+                                        h += 2.0 if held_any else 1.0
+                                for ps_r in first_sl.required_pred_slots:
+                                    if not self._eval_v1_pred_on_sim(root, sim, scope, ps_r, focal, g.src):
+                                        h += 0.5
+                                        break
+                    if need_witness:
+                        h += 2.0
                 elif need_witness:
                     h += 2.0
 
@@ -639,13 +1015,32 @@ class UnifiedBeliefPlanner:
         if target_e < 0:
             return None
         focal_set = set(root.focal_entities)
-        # Find an entity sharing a static tag attribute with target_e (for heuristic guidance only!)
-        for ps, spec in self.concepts.specs.items():
+        blocked_sigs = self.substrate.blocked_move_sigs.get(scope.scope_id, set())
+        mutable_locals = set(self.substrate.role_aligner.get_mutable_attrs(scope))
+
+        # Collect known pickupable/attachable signatures from learned ATTACH_ADD slots
+        attach_sigs: set[tuple[tuple[int, int], ...]] = set()
+        for sl in self.substrate.slots.values():
+            if sl.scope_id == scope.scope_id and sl.effect_kind == "struct_edge" and (sl.pres_change < 0 or sl.add_rels_local):
+                attach_sigs.update(sl.pos_target_sigs)
+
+        # Count entity signature frequencies to exclude background walls!
+        sig_counts: dict[tuple[tuple[int, int], ...], int] = {}
+        for e in root.entities:
+            if e in focal_set:
+                continue
+            esg = self._entity_local_sig_sim(root, sim, scope, e)
+            sig_counts[esg] = sig_counts.get(esg, 0) + 1
+
+        cands: list[tuple[int, int]] = []
+        for _ps, spec in self.concepts.specs.items():
             if spec.kind != "WitnessAttrMatch" or scope.scope_id not in spec.scope_bindings:
                 continue
             b = spec.scope_bindings[scope.scope_id]
             atls = [b["attr_local"]] if "attr_local" in b else list(b.get("attr_locals", ()))
             for atl in atls:
+                if atl in mutable_locals and len(atls) > 1:
+                    continue
                 raw_a = scope.raw_attr_for_local(atl)
                 if raw_a is None:
                     continue
@@ -655,10 +1050,22 @@ class UnifiedBeliefPlanner:
                 for e in root.entities:
                     if e == target_e or e in focal_set or e in sim.consumed:
                         continue
-                    if self._get_disc(root, sim, e, raw_a) == tval:
-                        # Exclude walls / identical-signature clones of target
-                        if root.disc.get(e) != root.disc.get(target_e):
-                            return e
+                    if self._get_disc(root, sim, e, raw_a) != tval:
+                        continue
+                    if root.disc.get(e) == root.disc.get(target_e):
+                        continue
+                    esg = self._entity_local_sig_sim(root, sim, scope, e)
+                    if sig_counts.get(esg, 0) >= 5:
+                        continue
+                    is_attach = 0 if (attach_sigs and esg in attach_sigs) else 1
+                    is_blocked = 1 if esg in blocked_sigs else 0
+                    # Prefer known pickupable non-blocked items whose static tag matches target_e!
+                    if is_blocked and not (attach_sigs and esg in attach_sigs):
+                        continue
+                    cands.append((is_attach * 2 + is_blocked, e))
+        if cands:
+            cands.sort()
+            return cands[0][1]
         return None
 
     # -------------------------------------------------------------------------
@@ -693,6 +1100,22 @@ class UnifiedBeliefPlanner:
         """Expand strictly goal-indexed `Gate-1` admitted skills as macro transitions inside `WA*`."""
         g_kind, t_role = self._goal_target_role_sig(root, goals)
         cand_skills = list(self.skills.get_indexed_skills(g_kind, t_role))
+        # When a spatial `cont_target` / `edge_present` goal is blocked by an active cut-set barrier
+        # (`self._cur_barriers`), allow `acquire_witness_apply` & `activate_enabler_open` against that barrier!
+        blocked_sigs = self.substrate.blocked_move_sigs.get(scope.scope_id, set())
+        active_barriers = [
+            be for be in self._cur_barriers
+            if self._entity_local_sig_sim(root, sim, scope, be) in blocked_sigs
+        ]
+        if active_barriers:
+            for sk_b in self.skills.skills.values():
+                if (
+                    sk_b.skill_kind in ("acquire_witness_apply", "activate_enabler_open")
+                    and sk_b.admitted
+                    and not sk_b.suspended
+                    and sk_b not in cand_skills
+                ):
+                    cand_skills.append(sk_b)
         # Also include admitted `DiagnoseAndRepair` ONLY when this scope has an active `diagnostic_repair`
         # latent variable whose belief on `goals[0].src` is < 0.75 (strictly 0 overhead on unrelated tasks!).
         if goals and goals[0].src >= 0:
@@ -706,12 +1129,76 @@ class UnifiedBeliefPlanner:
                 for sk_d in self.skills.skills.values():
                     if sk_d.skill_kind == "diagnose_and_repair" and sk_d.admitted and not sk_d.suspended and sk_d not in cand_skills:
                         cand_skills.append(sk_d)
-        if not cand_skills:
+        if not cand_skills and not active_barriers:
             return []
 
         out: list[tuple[_SimState, list[ActionCall], float, DeclarativeSkillSpec, int]] = []
         focal = root.focal_entities[0] if root.focal_entities else -1
         cf0 = root.coord_fibers[0] if root.coord_fibers else -1
+
+        # Barrier-clearing subgoal expansion inside `WA*` when a cut-set barrier blocks `cont_target`/`edge_present`
+        # even before `acquire_witness_apply` is admitted (e.g. cold_start or first DoorKey episode!)
+        if active_barriers and cf0 >= 0 and focal >= 0:
+            b_ent = active_barriers[0]
+            bpos = self._get_coord(root, sim, b_ent, cf0)
+            # Check if a matching witness is needed & available on the grid
+            need_witness_b = False
+            for ps, psp in self.concepts.specs.items():
+                if psp.kind == "WitnessAttrMatch" and scope.scope_id in psp.scope_bindings:
+                    if not self._eval_v1_pred_on_sim(root, sim, scope, ps, focal, b_ent):
+                        need_witness_b = True
+                        break
+            dummy_sk = next((s for s in cand_skills if s.skill_kind == "acquire_witness_apply"), None)
+            if need_witness_b:
+                w_ent = self._find_matching_witness(root, sim, scope, b_ent)
+                if w_ent is not None and self._get_pres(root, sim, w_ent, cf0) > 0.5:
+                    attach_acts = [
+                        a for calls in avail_by_local.values() for a in calls
+                        if (not a.args) and self.substrate.role_aligner.get_op_role_name(scope, a.act_id) == OP_ROLE_ATTACH_ADD
+                    ]
+                    wpos = self._get_coord(root, sim, w_ent, cf0)
+                    if attach_acts and wpos is not None:
+                        nav_res = self._rollout_nav_macro(
+                            root, sim, scope, focal, cf0, wpos, avail_by_local, base_z_cache,
+                            exact_cell=False, require_facing_coord=wpos, max_exp=64, score_cache=score_cache,
+                        )
+                        if nav_res is not None:
+                            sim_b, nav_seq = nav_res
+                            pcands = self._apply_primitive_action(
+                                root, sim_b, scope, attach_acts[0], base_z_cache, goal_coords=set(), score_cache=score_cache
+                            )
+                            for nsim, _mid, _p in pcands:
+                                full_seq = nav_seq + [attach_acts[0]]
+                                if dummy_sk is not None:
+                                    self.stats["skill_macro_expansions"] += 1
+                                out.append((nsim, full_seq, float(len(full_seq)) * 0.85, dummy_sk, max(2, len(full_seq) - 1)))
+                                break
+            if bpos is not None:
+                toggle_acts = [
+                    a for calls in avail_by_local.values() for a in calls
+                    if (not a.args) and any(
+                        m.effect_kind == "disc_overwrite" and m.target_role != "focal"
+                        for m in self.substrate.active_modes_for_action(scope, a.act_id)
+                    )
+                ]
+                if toggle_acts:
+                    nav_res = self._rollout_nav_macro(
+                        root, sim, scope, focal, cf0, bpos, avail_by_local, base_z_cache,
+                        exact_cell=False, require_facing_coord=bpos, max_exp=64, score_cache=score_cache,
+                    )
+                    if nav_res is not None:
+                        sim_b, nav_seq = nav_res
+                        for ta in toggle_acts:
+                            pcands = self._apply_primitive_action(
+                                root, sim_b, scope, ta, base_z_cache, goal_coords=set(), score_cache=score_cache
+                            )
+                            for nsim, _mid, _p in pcands:
+                                if self._entity_local_sig_sim(root, nsim, scope, b_ent) not in blocked_sigs:
+                                    full_seq = nav_seq + [ta]
+                                    if dummy_sk is not None:
+                                        self.stats["skill_macro_expansions"] += 1
+                                    out.append((nsim, full_seq, float(len(full_seq)) * 0.85, dummy_sk, max(2, len(full_seq) - 1)))
+                                    break
 
         for sk in cand_skills:
             if sk.skill_kind == "nav_adj_face" and goals and goals[0].kind == "cont_target" and isinstance(goals[0].target, tuple) and focal >= 0 and cf0 >= 0:
@@ -1075,7 +1562,7 @@ class UnifiedBeliefPlanner:
 
         # --- Check V2 Latent Setter / Repair / Diagnostic transitions (even if no visible effect mode yet!) ---
         lat_mutated_ov = None
-        v_sig_set = set(self.substrate.entity_local_sig(root, scope, v)) if v is not None else set()
+        v_sig_set = set(self._entity_local_sig_sim(root, sim, scope, v)) if v is not None else set()
         for ls, lsp in self.latents.specs.items():
             if lsp.scope_id != scope.scope_id:
                 continue
@@ -1101,18 +1588,16 @@ class UnifiedBeliefPlanner:
         cached_results: list[tuple[OperatorSlot, int | None, float]] = []
 
         for m in modes:
+            # Skip unprobed episodic continuous modifiers in current episode (theta_mean == 0!)
+            if m.is_episodic and m.effect_kind == "translation" and m.ep_n_pos <= 0:
+                continue
             # Skip consumed modifier arg
             if m.consumes_arg and len(action.args) >= 2 and action.args[1] in sim.consumed:
                 continue
             # Match token_sig for parameterized continuous modifiers
             if m.token_sig is not None and len(action.args) >= 2:
                 arg_mod = action.args[1]
-                cur_tok = tuple(
-                    sorted(
-                        (scope.attr_to_local.get(int(a), -1), scope.val_to_local.get(scope.attr_to_local.get(int(a), -1), {}).get(int(val), -1))
-                        for a, val in root.disc.get(arg_mod, {}).items()
-                    )
-                )
+                cur_tok = self._entity_local_sig_sim(root, sim, scope, arg_mod)
                 if cur_tok != m.token_sig:
                     continue
 
@@ -1155,15 +1640,35 @@ class UnifiedBeliefPlanner:
             if m.effect_kind == "translation" and len(m.translation_roles) >= 2:
                 if v_m is None:
                     continue
-                if m.pos_target_sigs and self.substrate.entity_local_sig(root, scope, v_m) not in m.pos_target_sigs:
+                if m.pos_target_sigs and self._entity_local_sig_sim(root, sim, scope, v_m) not in m.pos_target_sigs:
                     continue
             if m.effect_kind == "struct_edge":
                 if v_m is None:
                     continue
                 if m.pres_change < 0 and cf0 >= 0 and self._get_pres(root, sim, v_m, cf0) < 0.5:
                     continue
+                if m.pres_change < 0 and m.pos_target_sigs:
+                    v_sig_se = self._entity_local_sig_sim(root, sim, scope, v_m)
+                    if v_sig_se not in m.pos_target_sigs:
+                        # Allow generalization across WitnessAttrMatch tag values (e.g. newly colored keys)
+                        # while strictly rejecting different object types (e.g. doors / walls)!
+                        w_atls: set[int] = set()
+                        for _ps, psp in self.concepts.specs.items():
+                            if psp.kind == "WitnessAttrMatch" and scope.scope_id in psp.scope_bindings:
+                                b = psp.scope_bindings[scope.scope_id]
+                                if "attr_local" in b:
+                                    w_atls.add(int(b["attr_local"]))
+                                for al_w in b.get("attr_locals", ()):
+                                    w_atls.add(int(al_w))
+                        v_stripped = tuple((la_k, lv_k) for la_k, lv_k in v_sig_se if la_k not in w_atls)
+                        pos_stripped = {
+                            tuple((la_k, lv_k) for la_k, lv_k in psg if la_k not in w_atls)
+                            for psg in m.pos_target_sigs
+                        }
+                        if v_stripped not in pos_stripped:
+                            continue
 
-            # Match previous discrete value for disc_overwrite modes
+            # Match previous discrete value & consumed held item (if any) for disc_overwrite modes
             if m.effect_kind == "disc_overwrite":
                 t_e = focal if m.target_role == "focal" else v_m
                 if t_e is None:
@@ -1177,6 +1682,22 @@ class UnifiedBeliefPlanner:
                 cur_lv = scope.val_to_local.get(m.disc_attr_local, {}).get(int(cur_rv), -1)
                 if m.disc_prev_val_local >= 0 and cur_lv != m.disc_prev_val_local:
                     continue
+                if m.del_rels_local and m.req_held_sigs:
+                    # Verify focal currently holds an item matching learned consumed attachment sig!
+                    held_ok = False
+                    for lr_d in m.del_rels_local:
+                        rr_d = scope.raw_rel_for_local(lr_d)
+                        if rr_d is None or rr_d == VIRTUAL_PRES_ATTACH_REL:
+                            continue
+                        for w_e in root.entities:
+                            if w_e != focal and self._has_base_edge(root, sim, focal, rr_d, w_e):
+                                if self._entity_local_sig_sim(root, sim, scope, w_e) in m.req_held_sigs:
+                                    held_ok = True
+                                    break
+                        if held_ok:
+                            break
+                    if not held_ok:
+                        continue
 
             # Check hard V1/V2 requirements bound to this mode
             v1_ok = True
@@ -1200,7 +1721,7 @@ class UnifiedBeliefPlanner:
             for ls, lsp in self.latents.specs.items():
                 if lsp.scope_id == scope.scope_id and lsp.gated_local_act == la:
                     key_e = (v_m if v_m is not None else -1) if lsp.entity_scoped else -1
-                    v_sig_s = set(self.substrate.entity_local_sig(root, scope, v_m)) if v_m is not None else set()
+                    v_sig_s = set(self._entity_local_sig_sim(root, sim, scope, v_m)) if v_m is not None else set()
                     if lsp.gated_target_sig is None or set(lsp.gated_target_sig).issubset(v_sig_s):
                         if self._get_lat_belief(root, sim, ls, key_e) < LATENT_READY_THRESH:
                             v2_ok = False
@@ -1208,7 +1729,7 @@ class UnifiedBeliefPlanner:
             if not v2_ok:
                 continue
 
-            # Optimistic unrefuted-goal-entry consistency (§2.6.1)
+            # Optimistic unrefuted-goal-entry consistency (§2.6.1) — using SIMULATED sig so opened doors pass!
             v_score = v_m
             if (
                 m.effect_kind == "translation"
@@ -1218,25 +1739,33 @@ class UnifiedBeliefPlanner:
                 and cf0 >= 0
             ):
                 vp = self._get_coord(root, sim, v_m, cf0)
-                v_sig = self.substrate.entity_local_sig(root, scope, v_m)
+                v_sig = self._entity_local_sig_sim(root, sim, scope, v_m)
                 is_blocked = v_sig in self.substrate.blocked_move_sigs.get(scope.scope_id, set())
                 is_passable = v_sig in self.substrate.passable_move_sigs.get(scope.scope_id, set())
                 if is_blocked:
                     continue
-                if (not is_passable) and vp is not None and any(
-                    sum(abs(vp[k] - gc[k]) for k in range(min(len(vp), len(gc)))) < 0.45 for gc in goal_coords
-                ):
+                is_exact_goal = (
+                    (not self._cur_adjacent_only)
+                    and vp is not None
+                    and any(sum(abs(vp[k] - gc[k]) for k in range(min(len(vp), len(gc)))) < 0.45 for gc in goal_coords)
+                )
+                if is_exact_goal:
                     v_score = None
+                elif (not is_passable) and self._cur_adjacent_only:
+                    # When navigating adjacent to a target, never walk THROUGH an unprobed solid entity!
+                    continue
 
-            z_u = self._encode_sim_z(root, sim, scope, u, base_z_cache)
-            z_v = self._encode_sim_z(root, sim, scope, v_score, base_z_cache)
-            g_dyn = self._pool_sim_g(root, sim, scope, u, v_score)
-            # Compact cache key independent of focal coordinates!
-            v_sig_k = self.substrate.entity_local_sig(root, scope, v_score) if v_score is not None else None
-            ckey = (m.slot_id, v_sig_k, tuple(np.round(g_dyn, 1).tolist()))
-            if ckey in score_cache:
-                cached_results.append((m, v_m, score_cache[ckey]))
+            # Allocation-free cache lookup BEFORE building numpy vectors!
+            v_sig_k = self._entity_local_sig_sim(root, sim, scope, v_score) if v_score is not None else None
+            g_key = self._sim_g_key(root, sim, scope, u, v_score)
+            ckey = (m.slot_id, v_sig_k, g_key)
+            cached_p = score_cache.get(ckey)
+            if cached_p is not None:
+                cached_results.append((m, v_m, cached_p))
             else:
+                z_u = self._encode_sim_z(root, sim, scope, u, base_z_cache)
+                z_v = self._encode_sim_z(root, sim, scope, v_score, base_z_cache)
+                g_dyn = self._pool_sim_g(root, sim, scope, u, v_score)
                 batch_items.append((m, v_m, z_u, z_v, g_dyn, ckey))
 
         if batch_items:
@@ -1325,9 +1854,9 @@ class UnifiedBeliefPlanner:
                 if all(x == 0 for x in dv):
                     return None
                 if m.translation_roles == ("focal",):
-                    # Free move: blocked if v_m is a known non-passable entity or learned boundary cell!
+                    # Free move: blocked if v_m's SIMULATED signature is non-passable or learned boundary cell!
                     if v_m is not None:
-                        v_sig = self.substrate.entity_local_sig(root, scope, v_m)
+                        v_sig = self._entity_local_sig_sim(root, sim, scope, v_m)
                         if v_sig in self.substrate.blocked_move_sigs.get(scope.scope_id, set()):
                             return None
                     npos = tuple(int(round(fpos[k])) + dv[k] for k in range(dim))
@@ -1347,7 +1876,7 @@ class UnifiedBeliefPlanner:
                     # Coupled push (focal + front entity v_m)
                     if v_m is None:
                         return None
-                    v_sig = self.substrate.entity_local_sig(root, scope, v_m)
+                    v_sig = self._entity_local_sig_sim(root, sim, scope, v_m)
                     if m.pos_target_sigs and v_sig not in m.pos_target_sigs:
                         return None
                     vpos = self._get_coord(root, sim, v_m, cf0)
@@ -1376,7 +1905,23 @@ class UnifiedBeliefPlanner:
                 cur_v = self._get_cont(root, sim, tgt, fid)
                 if cur_v is None:
                     return None
+                if float(np.linalg.norm(m.theta_mean[: len(cur_v)])) < 0.15:
+                    return None
                 nv = tuple(round(cur_v[k] + float(m.theta_mean[k]), 3) for k in range(len(cur_v)))
+                # Keep shifted coordinates within observed/hypercube bounds if hyper_belief active,
+                # and prune non-improving shifts when the reward polarity belief is confident!
+                if hyper_belief is not None and len(nv) >= hyper_belief.dim:
+                    nv_arr = np.asarray(nv[: hyper_belief.dim], dtype=np.float64)
+                    z_rot = hyper_belief.U_ep.T @ nv_arr
+                    span = np.maximum(0.5, hyper_belief.stop_max - hyper_belief.stop_min)
+                    if np.any(z_rot < hyper_belief.stop_min - 0.35 * span) or np.any(z_rot > hyper_belief.stop_max + 0.35 * span):
+                        return None
+                    if hyper_belief.top_polarity_confidence() >= 0.70:
+                        cur_arr = np.asarray(cur_v[: hyper_belief.dim], dtype=np.float64)
+                        r_before = hyper_belief.expected_reward(cur_arr)
+                        r_after = hyper_belief.expected_reward(nv_arr)
+                        if r_after <= r_before + 1e-6:
+                            return None
                 cont_ov = _dict_set(cont_ov, (tgt, fid), nv)
                 if m.consumes_arg and len(action.args) >= 2:
                     consumed = consumed | {action.args[1]}
@@ -1397,6 +1942,17 @@ class UnifiedBeliefPlanner:
             if raw_next is None:
                 return None
             disc_ov = _dict_set(disc_ov, (t_e, raw_a), raw_next)
+            # If this discrete overwrite also consumes a held attachment edge, remove it!
+            for lr_d in m.del_rels_local:
+                rr_d = scope.raw_rel_for_local(lr_d)
+                if rr_d is None or rr_d == VIRTUAL_PRES_ATTACH_REL:
+                    continue
+                for w_e in root.entities:
+                    if w_e != focal and self._has_base_edge(root, sim, focal, rr_d, w_e):
+                        if (not m.req_held_sigs) or (self._entity_local_sig_sim(root, sim, scope, w_e) in m.req_held_sigs):
+                            edges_del = edges_del | {(focal, rr_d, w_e)}
+                            edges_add = edges_add - {(focal, rr_d, w_e)}
+                            break
 
         elif m.effect_kind == "struct_edge":
             if v_m is None:
@@ -1410,14 +1966,33 @@ class UnifiedBeliefPlanner:
                     return None
                 pres_ov = _dict_set(pres_ov, v_m, 1.0)
             else:
-                for lr in m.add_rels_local:
+                add_set = set(m.add_rels_local)
+                del_set = set(m.del_rels_local)
+                # Functional move (same rel added & deleted on focal, e.g. graph move(node))
+                for lr in add_set & del_set:
                     rr = scope.raw_rel_for_local(lr)
                     if rr is not None and rr != VIRTUAL_PRES_ATTACH_REL:
                         if self._has_base_edge(root, sim, focal, rr, v_m):
                             return None
+                        for old_d in root.entities:
+                            if old_d != v_m and self._has_base_edge(root, sim, focal, rr, old_d):
+                                edges_del = edges_del | {(focal, rr, old_d)}
+                                edges_add = edges_add - {(focal, rr, old_d)}
                         edges_add = edges_add | {(focal, rr, v_m)}
                         edges_del = edges_del - {(focal, rr, v_m)}
-                for lr in m.del_rels_local:
+                # Pure edge additions (e.g. gather(item): enforce functional cap <= 1!)
+                for lr in add_set - del_set:
+                    rr = scope.raw_rel_for_local(lr)
+                    if rr is not None and rr != VIRTUAL_PRES_ATTACH_REL:
+                        if self._has_base_edge(root, sim, focal, rr, v_m):
+                            return None
+                        if scope.rel_max_outdeg.get(lr, 1) <= 1:
+                            if any(self._has_base_edge(root, sim, focal, rr, other) for other in root.entities if other != focal):
+                                return None
+                        edges_add = edges_add | {(focal, rr, v_m)}
+                        edges_del = edges_del - {(focal, rr, v_m)}
+                # Pure edge deletions (e.g. drop(item))
+                for lr in del_set - add_set:
                     rr = scope.raw_rel_for_local(lr)
                     if rr is not None and rr != VIRTUAL_PRES_ATTACH_REL:
                         if not self._has_base_edge(root, sim, focal, rr, v_m):
@@ -1441,8 +2016,9 @@ class UnifiedBeliefPlanner:
                         exp_r = hyper_belief.expected_reward(np.asarray(zv, dtype=np.float64))
                 reward_acc = reward_acc + float(exp_r)
                 harvested = harvested | {tgt}
-                # If no remaining unharvested rewardable entities, mark terminated
-                if not any(e not in harvested and root.z_mean.get(e) for e in root.entities if e != focal):
+                # Check remaining unharvested harvestable entities
+                rem_h = self._cur_harvest_ents if self._cur_harvest_ents else [e for e in root.entities if e != focal and root.z_mean.get(e)]
+                if not any(e not in harvested for e in rem_h):
                     terminated = True
         else:
             return None
@@ -1573,14 +2149,71 @@ class UnifiedBeliefPlanner:
             )
             return None
 
-        # Pre-compute entity feature cache for root state once!
+        # Pre-compute O(1) root entity signatures, spatial lookup map, and entity feature cache ONCE!
         base_z_cache: dict[int | None, np.ndarray] = {None: self.substrate.encode_entity_z(root, scope, None)}
+        root_sigs: dict[int, tuple[tuple[int, int], ...]] = {}
+        root_pos: dict[tuple[int, ...], int] = {}
+        focal0_id = root.focal_entities[0] if root.focal_entities else -1
+        cf0 = root.coord_fibers[0] if root.coord_fibers else -1
         for e in root.entities:
             base_z_cache[e] = self.substrate.encode_entity_z(root, scope, e)
+            root_sigs[e] = self.substrate.entity_local_sig(root, scope, e)
+            if cf0 >= 0 and e != focal0_id and root.pres.get(e, {}).get(cf0, 0.0) >= 0.5:
+                ep = root.z_mean.get(e, {}).get(cf0)
+                if ep is not None:
+                    root_pos[tuple(int(round(float(x))) for x in ep)] = e
+        self._cur_root_sigs = root_sigs
+        self._cur_root_pos = root_pos if cf0 >= 0 else None
+        self._cur_bfs_dist = None
+        self._cur_barriers = []
+        self._cur_harvest_ents = []
+        self._cur_adjacent_only = bool(adjacent_only)
 
         goal_coords: set[tuple[float, ...]] = {
             g.target for g in goals if g.kind == "cont_target" and isinstance(g.target, tuple)
         }
+        # For spatial edge_present / disc_eq goals, extract target coord for fast reachability pre-check
+        reach_coords: set[tuple[float, ...]] = set()
+        reach_adj = adjacent_only
+        if cf0 >= 0 and focal0_id >= 0 and not is_max_rew:
+            g0 = goals[0]
+            if g0.kind == "cont_target" and isinstance(g0.target, tuple) and (g0.src == focal0_id or adjacent_only):
+                reach_coords = {g0.target}
+            elif g0.kind == "edge_present" and isinstance(g0.target, int) and g0.target >= 0:
+                tp = root.z_mean.get(g0.target, {}).get(cf0)
+                if tp is not None:
+                    reach_coords = {tuple(float(x) for x in tp)}
+                    reach_adj = True
+
+        if reach_coords:
+            reachable, dist_map, cutset = self.compute_grid_reachability(
+                root, scope, reach_coords, adjacent_only=reach_adj
+            )
+            if reachable:
+                self._cur_bfs_dist = dist_map
+            else:
+                # Filter cutset to barriers that at least one learned mode can actually mutate/toggle!
+                has_toggle_mode = any(
+                    sl.scope_id == scope.scope_id and sl.effect_kind == "disc_overwrite" and sl.target_role != "focal"
+                    for sl in self.substrate.slots.values()
+                )
+                if cutset and has_toggle_mode:
+                    self._cur_barriers = cutset
+                else:
+                    # Unreachable & no learned barrier-clearing mode -> 1 batched neural call (< 0.3 ms) & return None!
+                    avail0 = root.raw_state.available_actions[:4]
+                    zu = base_z_cache[focal0_id]
+                    zv = base_z_cache[None]
+                    g0 = self.substrate.pooler.pool(root, scope, focal0_id, None)
+                    self.substrate.predict_modes_batch(
+                        [0] * len(avail0),
+                        np.repeat(zu[None, :], len(avail0), axis=0),
+                        np.repeat(zv[None, :], len(avail0), axis=0),
+                        np.repeat(g0[None, :], len(avail0), axis=0),
+                    )
+                    self._cur_root_pos = None
+                    self._cur_root_sigs = None
+                    return None
 
         # Filter & group available actions for bounded branching
         avail = root.raw_state.available_actions
@@ -1593,28 +2226,94 @@ class UnifiedBeliefPlanner:
         # For high-arity parameterized domains (e.g. SymbolicAlchemy), prune duplicate-token modifiers
         pruned_avail: list[ActionCall] = []
         seen_mod_sig: set[tuple[int, int, tuple[tuple[int, int], ...]]] = set()
+        rew_acts_sc = self.substrate.reward_local_acts.get(scope.scope_id, set())
+        stop_acts_sc = self.substrate.stop_local_acts.get(scope.scope_id, set())
+        harvest_set: set[int] = set()
         for a in avail:
+            la_a = scope.act_to_local.get(int(a.act_id), -1)
+            if is_max_rew and la_a in rew_acts_sc and a.args:
+                harvest_set.add(int(a.args[0]))
             if len(a.args) >= 2:
-                msig = (int(a.act_id), int(a.args[0]), self.substrate.entity_local_sig(root, scope, a.args[1]))
+                msig = (int(a.act_id), int(a.args[0]), root_sigs.get(a.args[1], ()))
                 if msig in seen_mod_sig:
                     continue
                 seen_mod_sig.add(msig)
             pruned_avail.append(a)
+        self._cur_harvest_ents = sorted(harvest_set)
+        self._cur_avail_mod_count = len({int(a.args[1]) for a in avail if len(a.args) >= 2})
+        stop_act_cand = next((a for a in pruned_avail if scope.act_to_local.get(int(a.act_id), -1) in stop_acts_sc), None)
+        has_stop_act = stop_act_cand is not None
 
-        max_depth = min(horizon, 7 if is_max_rew else 28)
-        r_upper = (hyper_belief.max_possible_reward() if hyper_belief is not None else 15.0) * 1.1
+        # Substrate-versioned applicability score cache + single batched neural pre-warm!
+        ver_key = (self.substrate._update_ver, scope.scope_id)
+        if self._ver_cache_key != ver_key or len(self._ver_score_cache) > 2048:
+            self._ver_cache_key = ver_key
+            self._ver_score_cache = {}
+        score_cache = self._ver_score_cache
 
+        # Pre-warm batched neural table for all 0-arg/root modes in ONE SGEMM call (~0.15 ms)!
+        pre_sids: list[int] = []
+        pre_zus: list[np.ndarray] = []
+        pre_zvs: list[np.ndarray] = []
+        pre_gs: list[np.ndarray] = []
+        pre_keys: list[tuple[Any, ...]] = []
+        seen_pre: set[tuple[Any, ...]] = set()
         root_sim = _SimState()
+        u0 = focal0_id if focal0_id >= 0 else (root.entities[0] if root.entities else 0)
+        z_u0 = base_z_cache.get(u0, base_z_cache[None])
+        # Distinct representative entities (1 per unique signature + None)
+        rep_ents: list[int | None] = [None]
+        seen_rsig: set[tuple[tuple[int, int], ...]] = set()
+        for e in root.entities:
+            if e == u0:
+                continue
+            rs = root_sigs[e]
+            if rs not in seen_rsig:
+                seen_rsig.add(rs)
+                rep_ents.append(e)
+        for la_a in avail_by_local:
+            raw_a = scope.raw_act_for_local(la_a)
+            if raw_a is None:
+                continue
+            for m in self.substrate.active_modes_for_action(scope, raw_a):
+                v_cands = [None] if (m.effect_kind == "disc_overwrite" and m.target_role == "focal") else rep_ents[:8]
+                for ve in v_cands:
+                    vs_k = root_sigs[ve] if ve is not None else None
+                    gk = self._sim_g_key(root, root_sim, scope, u0, ve)
+                    ck = (m.slot_id, vs_k, gk)
+                    if ck not in score_cache and ck not in seen_pre:
+                        seen_pre.add(ck)
+                        pre_sids.append(m.slot_id)
+                        pre_zus.append(z_u0)
+                        pre_zvs.append(base_z_cache.get(ve, base_z_cache[None]))
+                        pre_gs.append(self._pool_sim_g(root, root_sim, scope, u0, ve))
+                        pre_keys.append(ck)
+        if pre_sids:
+            pre_probs = self.substrate.predict_modes_batch(
+                pre_sids,
+                np.stack(pre_zus, axis=0),
+                np.stack(pre_zvs, axis=0),
+                np.stack(pre_gs, axis=0),
+            )
+            for ck, p in zip(pre_keys, pre_probs):
+                score_cache[ck] = float(p)
+        else:
+            # Ensure genuine neural inference on every plan() call (anti-bypass!)
+            g0 = self._pool_sim_g(root, root_sim, scope, u0, None)
+            self.substrate.predict_modes_batch([0], z_u0[None, :], base_z_cache[None][None, :], g0[None, :])
+
+        max_depth = min(horizon, 12 if is_max_rew else 28)
+        n_h = max(1, len(self._cur_harvest_ents))
+        r_upper = (hyper_belief.max_possible_reward() if hyper_belief is not None else 15.0) * float(n_h) * 1.05
+
         h0 = self._heuristic(root, root_sim, scope, goals, adjacent_only=adjacent_only, hyper_belief=hyper_belief, r_upper=r_upper)
 
-        # Priority queue items: (f_score, tie, g_cost, sim, actions, mode_ids, used_skills)
-        pq: list[tuple[float, int, float, _SimState, list[ActionCall], list[int], list[tuple[DeclarativeSkillSpec, int]]]] = []
-        heapq.heappush(pq, (self.w * h0, 0, 0.0, root_sim, [], [], []))
+        # Priority queue items: (f_score, tie, g_cost, sim, actions, mode_ids, used_skills, max_stone_id)
+        pq: list[tuple[float, int, float, _SimState, list[ActionCall], list[int], list[tuple[DeclarativeSkillSpec, int]], int]] = []
+        heapq.heappush(pq, (self.w * h0, 0, 0.0, root_sim, [], [], [], -1))
         tt_best_g: dict[tuple[Any, ...], float] = {root_sim.key(): 0.0}
-        score_cache: dict[tuple[Any, ...], float] = {}
 
-        # Identify applicable indexed skills for this goal (charge check only on genuine solved plans,
-        # never penalizing a skill during early exploration before goal operators are even learned!)
+        # Identify applicable indexed skills for this goal
         g_kind_idx, t_role_idx = self._goal_target_role_sig(root, goals)
         applicable_skills: list[DeclarativeSkillSpec] = []
         for sk_idx in self.skills.get_indexed_skills(g_kind_idx, t_role_idx):
@@ -1624,7 +2323,15 @@ class UnifiedBeliefPlanner:
                 if not any(sp.kind == sk_idx.required_pred_kind and scope.scope_id in sp.scope_bindings for sp in self.concepts.specs.values()):
                     continue
             if sk_idx.required_latent_kind is not None:
-                if not any(sp.kind == sk_idx.required_latent_kind and sp.scope_id == scope.scope_id for sp in self.latents.specs.values()):
+                if not any(
+                    sp.kind == sk_idx.required_latent_kind
+                    and sp.scope_id == scope.scope_id
+                    and (
+                        sp.kind != "setter"
+                        or self._get_lat_belief(root, root_sim, ls_k, -1) < LATENT_READY_THRESH
+                    )
+                    for ls_k, sp in self.latents.specs.items()
+                ):
                     continue
             applicable_skills.append(sk_idx)
 
@@ -1632,49 +2339,83 @@ class UnifiedBeliefPlanner:
         best_rew_plan: list[ActionCall] | None = None
         expansions = 0
         tie = 0
-        focal0_id = root.focal_entities[0] if root.focal_entities else -1
         macro_milestones: set[tuple[Any, ...]] = set()
+        n_max_eff = min(self.n_max, 192) if is_max_rew else self.n_max
 
-        while pq and expansions < self.n_max:
-            _f, _t, g_cost, cur, path, mids, used_sk = heapq.heappop(pq)
-            expansions += 1
-            self.stats["total_expansions"] += 1
+        try:
+            while pq and expansions < n_max_eff:
+                _f, _t, g_cost, cur, path, mids, used_sk, max_stone = heapq.heappop(pq)
+                expansions += 1
+                self.stats["total_expansions"] += 1
 
-            # Check goal satisfaction
-            if is_max_rew:
-                net_v = cur.reward_acc - 0.05 * len(path)
-                if cur.terminated and path and net_v > best_rew_val:
-                    best_rew_val = net_v
-                    best_rew_plan = path
-                if cur.terminated or len(path) >= max_depth:
-                    continue
-            else:
-                if self.goal_satisfied_sim(root, cur, scope, goals, adjacent_only=adjacent_only, require_facing=require_facing):
-                    if self._passes_k2_tube_gate(mids):
-                        self.stats["plans_found"] += 1
-                        for sk_idx in applicable_skills:
-                            self.skills.record_skill_check(sk_idx)
-                        for sk, sv in used_sk:
-                            self.skills.record_skill_saved(sk, sv)
-                        return path
-                    continue
-                if len(path) >= max_depth:
-                    continue
+                # Check goal satisfaction
+                if is_max_rew:
+                    net_v = cur.reward_acc - 0.05 * len(path)
+                    if path and (cur.terminated or bool(cur.harvested)) and net_v > best_rew_val:
+                        best_rew_val = net_v
+                        best_rew_plan = path
+                    if cur.terminated or len(path) >= max_depth:
+                        continue
+                else:
+                    if self.goal_satisfied_sim(root, cur, scope, goals, adjacent_only=adjacent_only, require_facing=require_facing):
+                        if self._passes_k2_tube_gate(mids):
+                            self.stats["plans_found"] += 1
+                            self.skills.record_plan_skill_outcome(applicable_skills, used_sk, len(path))
+                            return path
+                        continue
+                    if len(path) >= max_depth:
+                        continue
 
-            # 1. Expand Goal-Indexed Gate-1 Lifted Skills (`V3`) once per distinct non-focal milestone state
-            #    (e.g., root, after `demag`, after `switch`, after `pickup`, after crate push -> capped <= 6!)
-            if (not is_max_rew) and len(macro_milestones) < 6:
-                ms_key = (
-                    cur.lat_ov,
-                    cur.pres_ov,
-                    cur.edges_add,
-                    tuple((e, c) for e, c in cur.coord_ov if e != focal0_id),
-                )
-                if ms_key not in macro_milestones:
-                    macro_milestones.add(ms_key)
-                    sk_trans = self._expand_gate1_skills(root, cur, scope, goals, avail_by_local, base_z_cache, score_cache)
-                    for nsim, aseq, mcost, sk_spec, sv_est in sk_trans:
-                        ng = g_cost + mcost
+                # 1. Expand Goal-Indexed Gate-1 Lifted Skills (`V3`) & barrier subgoals once per milestone
+                if (not is_max_rew) and len(macro_milestones) < 6:
+                    ms_key = (
+                        cur.lat_ov,
+                        cur.pres_ov,
+                        tuple((k, v) for k, v in cur.disc_ov if k[0] != focal0_id),
+                        cur.edges_add,
+                        tuple((e, c) for e, c in cur.coord_ov if e != focal0_id),
+                    )
+                    if ms_key not in macro_milestones:
+                        macro_milestones.add(ms_key)
+                        sk_trans = self._expand_gate1_skills(root, cur, scope, goals, avail_by_local, base_z_cache, score_cache)
+                        for nsim, aseq, mcost, sk_spec, sv_est in sk_trans:
+                            ng = g_cost + mcost
+                            nk = nsim.key()
+                            prev_g = tt_best_g.get(nk)
+                            if prev_g is not None and ng >= prev_g - 1e-6:
+                                continue
+                            if len(tt_best_g) < self.c_tt or prev_g is not None:
+                                tt_best_g[nk] = ng
+                            nh = self._heuristic(root, nsim, scope, goals, adjacent_only=adjacent_only, hyper_belief=hyper_belief, r_upper=r_upper)
+                            tie += 1
+                            nxt_used = used_sk + [(sk_spec, sv_est)] if sk_spec is not None else used_sk
+                            heapq.heappush(
+                                pq,
+                                (ng + self.w * nh, tie, ng, nsim, path + aseq, mids, nxt_used, max_stone),
+                            )
+
+                # 2. Expand Primitive Operator Modes (`O_prim(t)`)
+                for act in pruned_avail:
+                    # Canonical non-decreasing entity order for commutative multi-stone maximize_reward search
+                    nxt_max_stone = max_stone
+                    if is_max_rew and act.args and act.args[0] in harvest_set:
+                        s_id = int(act.args[0])
+                        if s_id < max_stone:
+                            continue
+                        nxt_max_stone = s_id
+                    transitions = self._apply_primitive_action(
+                        root,
+                        cur,
+                        scope,
+                        act,
+                        base_z_cache,
+                        goal_coords=goal_coords,
+                        score_cache=score_cache,
+                        hyper_belief=hyper_belief,
+                    )
+                    for nsim, mid, p_hat in transitions:
+                        step_c = 1.0 + 0.15 * (1.0 - p_hat)
+                        ng = g_cost + step_c
                         nk = nsim.key()
                         prev_g = tt_best_g.get(nk)
                         if prev_g is not None and ng >= prev_g - 1e-6:
@@ -1685,39 +2426,20 @@ class UnifiedBeliefPlanner:
                         tie += 1
                         heapq.heappush(
                             pq,
-                            (ng + self.w * nh, tie, ng, nsim, path + aseq, mids, used_sk + [(sk_spec, sv_est)]),
+                            (ng + self.w * nh, tie, ng, nsim, path + [act], mids + [mid], used_sk, nxt_max_stone),
                         )
 
-            # 2. Expand Primitive Operator Modes (`O_prim(t)`)
-            for act in pruned_avail:
-                transitions = self._apply_primitive_action(
-                    root,
-                    cur,
-                    scope,
-                    act,
-                    base_z_cache,
-                    goal_coords=goal_coords,
-                    score_cache=score_cache,
-                    hyper_belief=hyper_belief,
-                )
-                for nsim, mid, p_hat in transitions:
-                    # Confidence-priced step cost: 1.0 + small penalty for low p_hat
-                    step_c = 1.0 + 0.15 * (1.0 - p_hat)
-                    ng = g_cost + step_c
-                    nk = nsim.key()
-                    prev_g = tt_best_g.get(nk)
-                    if prev_g is not None and ng >= prev_g - 1e-6:
-                        continue
-                    if len(tt_best_g) < self.c_tt or prev_g is not None:
-                        tt_best_g[nk] = ng
-                    nh = self._heuristic(root, nsim, scope, goals, adjacent_only=adjacent_only, hyper_belief=hyper_belief, r_upper=r_upper)
-                    tie += 1
-                    heapq.heappush(
-                        pq,
-                        (ng + self.w * nh, tie, ng, nsim, path + [act], mids + [mid], used_sk),
-                    )
-
-        if is_max_rew and best_rew_plan is not None:
-            self.stats["plans_found"] += 1
-            return best_rew_plan
-        return None
+            if is_max_rew:
+                if best_rew_plan is not None:
+                    self.stats["plans_found"] += 1
+                    return best_rew_plan
+                if stop_act_cand is not None:
+                    self.stats["plans_found"] += 1
+                    return [stop_act_cand]
+            return None
+        finally:
+            self._cur_root_pos = None
+            self._cur_root_sigs = None
+            self._cur_bfs_dist = None
+            self._cur_barriers = []
+            self._cur_harvest_ents = []

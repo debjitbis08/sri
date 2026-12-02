@@ -27,6 +27,8 @@ from typing import Any, Literal
 from src.general_core.types import ActionCall
 from .concept_inventor import PRECOND_BCE_TRIGGER, V1_FAILED_MAX_MDL_NATS
 from .role_aligner import (
+    OP_ROLE_ATTACH_ADD,
+    OP_ROLE_EGO_TURN,
     OP_ROLE_REMOTE_MUTATOR,
     OP_ROLE_STATE_TOGGLE,
     OP_ROLE_TRANS_COUPLED,
@@ -198,6 +200,7 @@ class LatentStateInventor:
         self._tried_motif_setters: dict[tuple[int, int], set[tuple[int, tuple[tuple[int, int], ...] | None]]] = {}
         self._refuted_repairs: dict[tuple[int, int], set[int]] = {}
         self._ep_repaired_ents: dict[tuple[int, int], int] = {}  # (ls, ent) -> step index when repair ran
+        self._scope_diag_acts: dict[int, set[int]] = {}  # scope_id -> local_acts yielding non-terminal diagnostic ping (0 < r < 0.5)
 
         self.stats: dict[str, int] = {
             "audits": 0,
@@ -280,6 +283,15 @@ class LatentStateInventor:
         self._cur_ep_scope = scope.scope_id
         self._cur_ep_steps.append(rec)
 
+        # Detect non-terminal 1-step PSR diagnostic probe pings (0 < reward < 0.5, w_change == 0)
+        if 1e-6 < reward < 0.5 and w_change < 0.5 and la >= 0:
+            self._scope_diag_acts.setdefault(scope.scope_id, set()).add(la)
+            # Upgrade any active diagnostic_repair spec in this scope to use the non-destructive diag_act!
+            for _ls_u, sp_u in self.specs.items():
+                if sp_u.scope_id == scope.scope_id and sp_u.kind == "diagnostic_repair":
+                    if sp_u.diag_local_act == sp_u.gated_local_act and sp_u.repair_local_act != la:
+                        sp_u.diag_local_act = la
+
         # Apply T_k(b, a) and O_k(o | z, a) for all active specs in this scope
         v_sig_set = set(v_sig) if v_sig is not None else set()
         for ls, spec in list(self.specs.items()):
@@ -337,20 +349,24 @@ class LatentStateInventor:
                 self.beliefs[(ls, key_ent)] = b_new
                 self.stats["bayes_updates"] += 1
 
-                # Refutation check: if a claimed `repair_local_act` ran on `key_ent` in THIS episode and
-                # `gated_local_act` STILL failed (`obs == 0`), refute that false repair action and delete the zombie spec!
-                if spec.kind == "diagnostic_repair" and la == spec.gated_local_act and obs == 0 and (ls, key_ent) in self._ep_repaired_ents:
-                    self._refuted_repairs.setdefault((scope.scope_id, spec.gated_local_act), set()).add(spec.repair_local_act)
-                    self._tried_motif_setters.setdefault((scope.scope_id, spec.gated_local_act), set()).add(
-                        (spec.repair_local_act, spec.setter_target_sig)
-                    )
-                    del self.specs[ls]
-                    for sl_o in substrate.slots.values():
-                        if ls in sl_o.required_lat_slots:
-                            sl_o.required_lat_slots.remove(ls)
-                    for k_b in [k for k in self.beliefs if k[0] == ls]:
-                        del self.beliefs[k_b]
-                    break
+                # Refutation / confirmation check for diagnostic_repair:
+                # Works on BOTH gated_local_act AND non-destructive diag_local_act (0 jams needed!).
+                if spec.kind == "diagnostic_repair" and (ls, key_ent) in self._ep_repaired_ents:
+                    if obs == 0:
+                        self._refuted_repairs.setdefault((scope.scope_id, spec.gated_local_act), set()).add(spec.repair_local_act)
+                        self._tried_motif_setters.setdefault((scope.scope_id, spec.gated_local_act), set()).add(
+                            (spec.repair_local_act, spec.setter_target_sig)
+                        )
+                        del self.specs[ls]
+                        for sl_o in substrate.slots.values():
+                            if ls in sl_o.required_lat_slots:
+                                sl_o.required_lat_slots.remove(ls)
+                        for k_b in [k for k in self.beliefs if k[0] == ls]:
+                            del self.beliefs[k_b]
+                        break
+                    elif obs == 1 and spec.provisional:
+                        spec.provisional = False
+                        spec.log_bf = max(spec.log_bf, 3.5)
                 # If a provisional motif-activated setter succeeded when b was high, confirm it!
                 elif spec.provisional and la == spec.gated_local_act:
                     if obs == 1 and b >= 0.75:
@@ -446,14 +462,42 @@ class LatentStateInventor:
         cf0 = slot_state.coord_fibers[0] if slot_state.coord_fibers else -1
         goal_ents = {g.src for g in slot_state.raw_state.goal if g.src >= 0}
 
-        # Exclude entity classes already known to be pickupable (ATTACH_ADD targets) from remote setters
+        # Exclude entity classes already known to be pickupable (ATTACH_ADD targets) from remote setters.
+        # Identify varying tag attributes (STATIC_TAG attrs with >= 3 distinct values, e.g. color/tag)
+        # so ALL items of a pickupable class (matching AND distractor keys!) collapse to the same class sig!
+        excl_tag_attrs: set[int] = set(witness_attr_locals or ())
+        excl_tag_attrs.update(substrate.role_aligner.get_mutable_attrs(scope))
+        for st_la in substrate.role_aligner.get_static_tag_attrs(scope):
+            # Exclude static tags that vary across entities sharing another static attr (e.g. color vs kind)
+            if len(scope.attr_vals_seen.get(st_la, set())) >= 3:
+                # Only exclude if another static attr exists to identify the entity class
+                other_static = [a for a in substrate.role_aligner.get_static_tag_attrs(scope) if a != st_la]
+                if other_static:
+                    # Check whether entities sharing `other_static` take multiple values of `st_la`
+                    vals_by_other: dict[tuple[int, int], set[int]] = {}
+                    raw_st = scope.raw_attr_for_local(st_la)
+                    for e_c in slot_state.entities:
+                        if e_c in focal_set:
+                            continue
+                        sv = slot_state.disc.get(e_c, {}).get(raw_st) if raw_st is not None else None
+                        if sv is None:
+                            continue
+                        for oa in other_static:
+                            raw_oa = scope.raw_attr_for_local(oa)
+                            ov = slot_state.disc.get(e_c, {}).get(raw_oa) if raw_oa is not None else None
+                            if ov is not None:
+                                vals_by_other.setdefault((oa, ov), set()).add(sv)
+                    if any(len(vs) >= 2 for vs in vals_by_other.values()):
+                        excl_tag_attrs.add(st_la)
+
         attach_sigs: set[tuple[tuple[int, int], ...]] = set()
         for sl in substrate.slots.values():
             if sl.scope_id == scope.scope_id and sl.effect_kind == "struct_edge" and (sl.pres_change < 0 or sl.add_rels_local):
                 for psg in sl.pos_target_sigs:
-                    excl = set(witness_attr_locals or ()) | set(substrate.role_aligner.get_mutable_attrs(scope))
-                    filt = tuple((a, val) for a, val in psg if a not in excl)
+                    filt = tuple((a, val) for a, val in psg if a not in excl_tag_attrs)
                     attach_sigs.add(filt if filt else psg)
+
+        v_sig = self._class_sig(slot_state, scope, substrate, v, exclude_attrs=excl_tag_attrs)
 
         for motif in self.motifs:
             if motif.origin_scope == scope.scope_id:
@@ -470,7 +514,7 @@ class LatentStateInventor:
                         continue
                     if cf0 >= 0 and slot_state.pres.get(e, {}).get(cf0, 0.0) < 0.5:
                         continue
-                    esig = self._class_sig(slot_state, scope, substrate, e, exclude_attrs=witness_attr_locals)
+                    esig = self._class_sig(slot_state, scope, substrate, e, exclude_attrs=excl_tag_attrs)
                     if esig in attach_sigs or esig == v_sig:
                         continue
                     sig_counts[esig] = sig_counts.get(esig, 0) + 1
@@ -535,15 +579,17 @@ class LatentStateInventor:
                                     break
                             if behind_occ or (bx, by) in substrate.blocked_empty_cells.get(scope.scope_id, set()):
                                 continue
+                diag_acts_sc = self._scope_diag_acts.get(scope.scope_id, set())
+                diag_choice = next(iter(sorted(diag_acts_sc)), la)
                 for raw_a in sorted(scope.raw_act_ids):
                     loc_a = scope.act_to_local.get(raw_a, -1)
-                    if loc_a < 0 or loc_a == la or loc_a in refuted_reps:
+                    if loc_a < 0 or loc_a == la or loc_a in refuted_reps or loc_a in diag_acts_sc:
                         continue
                     rname = substrate.role_aligner.get_op_role_name(scope, raw_a)
                     if rname in (OP_ROLE_STATE_TOGGLE, OP_ROLE_REMOTE_MUTATOR, OP_ROLE_UNKNOWN):
                         if (loc_a, v_sig) in tried:
                             continue
-                        return self._install_provisional_spec(
+                        spec_new = self._install_provisional_spec(
                             scope=scope,
                             substrate=substrate,
                             motif=motif,
@@ -556,6 +602,91 @@ class LatentStateInventor:
                             entity_scoped=True,
                             v_ent=v,
                         )
+                        if spec_new is not None and diag_choice != la:
+                            spec_new.diag_local_act = diag_choice
+                        return spec_new
+        return None
+
+    def maybe_activate_motif_on_diag_zero(
+        self,
+        slot_state: BeliefSlotState,
+        action: ActionCall,
+        scope: StreamSymbolTable,
+        substrate: PhaseISubstrate,
+        *,
+        reward: float,
+        w_change: float,
+    ) -> LatentVarSpec | None:
+        """Activate a transferred `diagnostic_repair` motif immediately on a zero PSR probe ping!
+
+        When a non-destructive diagnostic probe (`_scope_diag_acts`) returns `0.0` on a goal entity `v`,
+        we already know `z^lat(v) = 0` BEFORE ever risking a destructive/jamming attempt on `v`!
+        """
+        if not self.enabled or not self.motifs or w_change > 0.5 or reward > 1e-6:
+            return None
+        la = scope.act_to_local.get(int(action.act_id), -1)
+        diag_acts_sc = self._scope_diag_acts.get(scope.scope_id, set())
+        if la < 0 or la not in diag_acts_sc:
+            return None
+        u, v = substrate.resolve_uv_for_action(slot_state, scope, action)
+        if v is None:
+            return None
+        goal_ents = {g.src for g in slot_state.raw_state.goal if g.src >= 0}
+        if v not in goal_ents:
+            return None
+        # Check if a diagnostic_repair spec already exists in this scope
+        for sp in self.specs.values():
+            if sp.scope_id == scope.scope_id and sp.kind == "diagnostic_repair":
+                return None
+
+        # Find the gated operator (coupled push / translation / toggle) in this scope
+        gated_la = -1
+        gated_slot_id = -1
+        for m in substrate.slots.values():
+            if m.scope_id == scope.scope_id and m.kind == "operator":
+                if m.effect_kind == "translation" and len(m.translation_roles) >= 2:
+                    gated_la = m.local_act
+                    gated_slot_id = m.slot_id
+                    break
+        if gated_la < 0:
+            for raw_a in sorted(scope.raw_act_ids):
+                rname = substrate.role_aligner.get_op_role_name(scope, raw_a)
+                if rname in (OP_ROLE_TRANS_COUPLED, OP_ROLE_TRANS_SINGLE, OP_ROLE_STATE_TOGGLE):
+                    gated_la = scope.act_to_local.get(raw_a, -1)
+                    break
+        if gated_la < 0:
+            return None
+
+        v_sig = self._class_sig(slot_state, scope, substrate, v)
+        tried = self._tried_motif_setters.get((scope.scope_id, gated_la), set())
+        refuted_reps = self._refuted_repairs.get((scope.scope_id, gated_la), set())
+        for motif in self.motifs:
+            if motif.origin_scope == scope.scope_id or motif.kind != "diagnostic_repair":
+                continue
+            for raw_a in sorted(scope.raw_act_ids):
+                loc_a = scope.act_to_local.get(raw_a, -1)
+                if loc_a < 0 or loc_a == gated_la or loc_a in diag_acts_sc or loc_a in refuted_reps:
+                    continue
+                rname = substrate.role_aligner.get_op_role_name(scope, raw_a)
+                if rname in (OP_ROLE_STATE_TOGGLE, OP_ROLE_REMOTE_MUTATOR, OP_ROLE_UNKNOWN):
+                    if (loc_a, v_sig) in tried:
+                        continue
+                    sp_new = self._install_provisional_spec(
+                        scope=scope,
+                        substrate=substrate,
+                        motif=motif,
+                        gated_local_act=gated_la,
+                        gated_slot_id=gated_slot_id,
+                        gated_target_sig=v_sig,
+                        setter_local_act=-1,
+                        setter_target_sig=v_sig,
+                        repair_local_act=loc_a,
+                        entity_scoped=True,
+                        v_ent=v,
+                    )
+                    if sp_new is not None:
+                        sp_new.diag_local_act = la
+                    return sp_new
         return None
 
     def _install_provisional_spec(
@@ -665,6 +796,17 @@ class LatentStateInventor:
         pos_sigs = [r.target_sig for _, _, r, _ in attempts if r.w_change > 0.5 and r.target_sig is not None]
         gated_sig = max(set(pos_sigs), key=pos_sigs.count) if pos_sigs else None
 
+        # Restrict entity-targeted attempts to matching target_sig so empty-air misses never
+        # masquerade as hidden-state failures (causal non-confounding, Pearl 2009)!
+        if gated_sig is not None and mode.target_role != "focal":
+            sig_attempts = [a for a in attempts if a[2].target_sig == gated_sig]
+            n_pos_s = sum(1 for _, _, r, _ in sig_attempts if r.w_change > 0.5)
+            n_neg_s = sum(1 for _, _, r, _ in sig_attempts if r.w_change <= 0.5)
+            if n_pos_s >= 3 and n_neg_s >= 3:
+                attempts = sig_attempts
+            else:
+                return None
+
         # -----------------------------------------------------------------
         # Hypothesis Class 1: `SetterSplit` (Remote / Prior Causal Enabler)
         # -----------------------------------------------------------------
@@ -676,11 +818,56 @@ class LatentStateInventor:
 
         best_setter: dict[str, Any] | None = None
         best_setter_bf = LOG_BF_THRESHOLD
+        gated_raw = scope.raw_act_for_local(la_gated)
+        gated_role = substrate.role_aligner.get_op_role_name(scope, gated_raw) if gated_raw is not None else OP_ROLE_UNKNOWN
 
         for s_act, s_sig in sorted(cand_setters, key=lambda x: (x[0], str(x[1]))):
             # Ignore self-same (act, target_sig) unless distinct target_sig (e.g., switch vs vault!)
             if s_act == la_gated and s_sig == gated_sig:
                 continue
+            raw_s = scope.raw_act_for_local(s_act)
+            s_role = substrate.role_aligner.get_op_role_name(scope, raw_s) if raw_s is not None else OP_ROLE_UNKNOWN
+
+            # Count interventional within-episode `fail -> do(setter) -> succeed` flips at the same target!
+            n_interv_flips = 0
+            by_ep: dict[int, list[tuple[int, _EpisodeStepRecord]]] = {}
+            for ep_i, t_i, rec, _prefix in attempts:
+                by_ep.setdefault(ep_i, []).append((t_i, rec))
+            for ep_i, ep_recs in by_ep.items():
+                ep_full = trajs[ep_i]
+                ep_recs.sort(key=lambda x: x[0])
+                found_flip = False
+                for idx_a in range(len(ep_recs)):
+                    t1, r1 = ep_recs[idx_a]
+                    if r1.w_change > 0.5:
+                        continue
+                    for idx_b in range(idx_a + 1, len(ep_recs)):
+                        t2, r2 = ep_recs[idx_b]
+                        if r2.w_change <= 0.5:
+                            continue
+                        if r1.target_sig != r2.target_sig:
+                            continue
+                        if any(
+                            ep_full[ts].local_act == s_act and ep_full[ts].target_sig == s_sig
+                            for ts in range(t1 + 1, t2)
+                        ):
+                            found_flip = True
+                            break
+                    if found_flip:
+                        break
+                if found_flip:
+                    n_interv_flips += 1
+
+            # Exclude pure locomotor roles (`EGO_TURN`, `TRANS_SINGLE`) unless strong interventional
+            # `fail -> do(setter) -> succeed` evidence holds on a distinct non-empty target entity!
+            if s_role in (OP_ROLE_EGO_TURN, OP_ROLE_TRANS_SINGLE):
+                if n_interv_flips < 2 or s_sig is None or s_sig == gated_sig:
+                    continue
+            # For attachment-creating actions (`ATTACH_ADD`), require interventional evidence so
+            # ordinary navigation/pre-pickup steps are never misclassified as hidden setters!
+            if gated_role == OP_ROLE_ATTACH_ADD and n_interv_flips < 2:
+                continue
+
             for is_parity in (False, True):
                 k1 = n1 = k0 = n0 = 0
                 for _, _, rec, prefix in attempts:
@@ -700,8 +887,10 @@ class LatentStateInventor:
                 if p_on < 0.80 or p_off > 0.20:
                     continue
                 lbf = beta_binomial_log_bf10(k1, n1, k0, n0)
-                if lbf > best_setter_bf:
-                    best_setter_bf = lbf
+                # Prefer interventional setters over purely correlational prefixes
+                eff_score = lbf + (0.5 if n_interv_flips >= 1 else 0.0)
+                if eff_score > best_setter_bf and lbf > LOG_BF_THRESHOLD:
+                    best_setter_bf = eff_score
                     best_setter = {
                         "setter_act": s_act,
                         "setter_sig": s_sig,
@@ -1022,6 +1211,7 @@ class LatentStateInventor:
         }
 
     def load_dict(self, d: dict[str, Any]) -> None:
+        self.enabled = bool(d.get("enabled", self.enabled))
         self.specs = {int(k): LatentVarSpec.from_dict(v) for k, v in d.get("specs", {}).items()}
         self.motifs = [LatentCausalMotif.from_dict(m) for m in d.get("motifs", ())]
         self.stats = {k: int(v) for k, v in d.get("stats", self.stats).items()}

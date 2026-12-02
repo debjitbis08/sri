@@ -375,20 +375,30 @@ class PhaseICoreAgent:
                                     lsp.log_bf = max(lsp.log_bf, 3.5)
 
             if signals.w_change < 0.5:
-                # Infer exact witness-varying attr(s) on `(u_obs, v_obs)` (strictly attrs where disc[w][a] == disc[v][a]!)
-                w_attrs = (
-                    self.concepts.infer_witness_matching_attr(prev_slot, scope, u_obs, v_obs)
-                    if v_obs is not None
-                    else set()
-                )
-                motif_spec = self.latents.maybe_activate_motif_on_aliased_failure(
+                # 2a. Zero PSR diagnostic probe ping immediately activates `diagnostic_repair` motif (0 jams!)
+                motif_spec = self.latents.maybe_activate_motif_on_diag_zero(
                     prev_slot,
                     action,
                     scope,
                     self.substrate,
+                    reward=reward,
                     w_change=signals.w_change,
-                    witness_attr_locals=w_attrs,
                 )
+                # 2b. Otherwise check aliased failure activation
+                if motif_spec is None:
+                    w_attrs = (
+                        self.concepts.infer_witness_matching_attr(prev_slot, scope, u_obs, v_obs)
+                        if v_obs is not None
+                        else set()
+                    )
+                    motif_spec = self.latents.maybe_activate_motif_on_aliased_failure(
+                        prev_slot,
+                        action,
+                        scope,
+                        self.substrate,
+                        w_change=signals.w_change,
+                        witness_attr_locals=w_attrs,
+                    )
                 if motif_spec is not None:
                     next_slot.latent_beliefs = dict(self.latents.beliefs)
                     self._cached_plan.clear()
@@ -423,7 +433,7 @@ class PhaseICoreAgent:
                     cd = prev_slot.z_mean.get(action.args[0], {})
                     if cd:
                         hb.observe_reward(max(cd.values(), key=len), reward)
-                elif signals.observed_delta["cont"]:
+                elif signals.observed_delta["cont"] and not signals.trial_reset:
                     self._ep_episodic_updates += 1
                     for _e, _fid, dvec, _maha in signals.observed_delta["cont"]:
                         if len(dvec) >= hb.dim and float(np.linalg.norm(dvec[: hb.dim])) > 0.15:
@@ -480,13 +490,22 @@ class PhaseICoreAgent:
         ]
         vocab_changed = False
         for mode in scope_modes:
-            # Mechanism V1: composite predicate invention
-            spec_v1, max_dmdl, cur_bce = self.concepts.audit_mode(mode, scope, self.substrate)
-            if spec_v1 is not None:
-                vocab_changed = True
-                # Re-score replay entries for this mode with newly invented predicate!
-                self._refresh_mode_replay(mode, scope)
-            elif cur_bce > 0.35 and max_dmdl < 1.0:
+            # Mechanism V1: composite predicate invention (up to 2 predicates per sleep cycle for conjunctions)
+            any_v1 = False
+            max_dmdl = 0.0
+            cur_bce = 0.0
+            for _ in range(2):
+                spec_v1, dmdl_i, bce_i = self.concepts.audit_mode(mode, scope, self.substrate)
+                max_dmdl = max(max_dmdl, dmdl_i)
+                cur_bce = bce_i
+                if spec_v1 is not None:
+                    any_v1 = True
+                    vocab_changed = True
+                    # Re-score replay entries for this mode with newly invented predicate!
+                    self._refresh_mode_replay(mode, scope)
+                else:
+                    break
+            if (not any_v1) and cur_bce > 0.35 and max_dmdl < 1.0:
                 # Mechanism V2: hidden state-variable invention ONLY after V1 fails!
                 spec_v2 = self.latents.audit_aliased_mode(
                     mode, scope, self.substrate, v1_max_delta_mdl=max_dmdl, current_bce=cur_bce
@@ -601,6 +620,15 @@ class PhaseICoreAgent:
             for k, v in ac.items():
                 if hasattr(self.config, k):
                     object.__setattr__(self.config, k, v)
+                if hasattr(self.substrate.config, k):
+                    object.__setattr__(self.substrate.config, k, v)
+            # Propagate restored config flags to all sub-modules for 100% exact PI01 round-trip!
+            self.substrate.pooler.enable_history_k = bool(self.config.enable_history_k)
+            self.concepts.enabled = bool(self.config.enable_v1_predicates)
+            self.latents.enabled = bool(self.config.enable_v2_latents and (not self.config.enable_history_k))
+            self.skills.enabled = bool(self.config.enable_v3_skills)
+            self.planner.enable_k2_tube = bool(self.config.enable_k2_tube)
+            self.explorer.enable_two_part_prefix = bool(self.config.enable_two_part_prefix)
         self.concepts.load_dict(extra.get("concepts", {}))
         self.latents.load_dict(extra.get("latents", {}))
         self.skills.load_dict(extra.get("skills", {}))

@@ -1,4 +1,4 @@
-"""Phase I.1 Frozen-Core Evaluation & Continual-Transfer Runner (`docs/phase-i1-contract.md`).
+"""Phase I.1-v2 Frozen-Core Evaluation & Continual-Transfer Runner (`docs/phase-i1-v2-contract.md`).
 
 Enforces:
   1. Strict SHA-256 locks on `src/phase_i_core/` (`FROZEN_PHASE_I_CORE_SHA256`),
@@ -73,11 +73,11 @@ from src.phase_i_core import (
     PhaseICoreConfig,
 )
 
-FROZEN_PHASE_I_CORE_SHA256 = "356ee23ea575be035b2e266053e45e83e832cad87e511657b1b0e1a64c0d54c4"
+FROZEN_PHASE_I_CORE_SHA256 = "e0a658b168d5cbd6eeea0e01e1ff2926d5a0ca267db1566abe0d20717f6c54f2"
 FROZEN_TRAINED_CORE_SHA256 = "16bc09a7a90e6f7ad850894419722ce68acb0db4e0f88cf9ad20dd3e249297b4"
 FROZEN_GENERAL_CORE_SHA256 = "e3c3f115b7096502a8f4da4d229beb4df0df687a79df4c7032296a2250972b59"
 
-SMOKE_SEEDS: tuple[int, ...] = (530,)
+SMOKE_SEEDS: tuple[int, ...] = (531,)
 CONFIRM_SEEDS: tuple[int, ...] = (741, 742, 743, 744, 745)
 
 ADAPTER_SPECS: tuple[tuple[Path, int], ...] = (
@@ -1158,7 +1158,7 @@ def main() -> None:
     rt_by_seed = {r["seed"]: r for _, r in results}
 
     scientific_payload = {
-        "contract": "docs/phase-i1-contract.md",
+        "contract": "docs/phase-i1-v2-contract.md",
         "mode": args.mode,
         "seeds": list(seeds),
         "phase_i_core_sha256": audit["phase_i_core_freeze"]["core_sha256"],
@@ -1171,14 +1171,14 @@ def main() -> None:
 
     reports_dir = REPO_ROOT / "reports"
     reports_dir.mkdir(parents=True, exist_ok=True)
-    sci_path = reports_dir / f"phase-i1-{args.mode}.json.gz"
-    rt_path = reports_dir / f"phase-i1-{args.mode}-runtime.json"
+    sci_path = reports_dir / f"phase-i1-v2-{args.mode}.json.gz"
+    rt_path = reports_dir / f"phase-i1-v2-{args.mode}-runtime.json"
 
     with gzip.GzipFile(sci_path, "wb", mtime=0) as gz:
         gz.write(json.dumps(scientific_payload, sort_keys=True, indent=2).encode("utf-8"))
 
     runtime_payload = {
-        "contract": "docs/phase-i1-contract.md",
+        "contract": "docs/phase-i1-v2-contract.md",
         "mode": args.mode,
         "seeds": list(seeds),
         "git_at_start": git_start,

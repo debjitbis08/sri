@@ -192,18 +192,40 @@ def _eval_candidate_on_snapshot(
             blocked = any(s == v and r == r_dir and _is_solid(w) for s, r, w in coord_adj)
             return 0 if blocked else 1
 
+    if kind == "AttachedAttrEq":
+        al = cand["attach_local"]
+        atl = cand["attr_local"]
+        target_lv = cand["val_local"]
+        raw_a = scope.raw_attr_for_local(atl)
+        if raw_a is None:
+            return 0
+        raw_r = scope.raw_rel_for_local(al)
+        if raw_r is None or raw_r == VIRTUAL_PRES_ATTACH_REL:
+            return 0
+        for s, r, w in base_edges:
+            if s == u and r == raw_r and w != u:
+                rv = disc.get(w, {}).get(raw_a)
+                if rv is not None and scope.val_to_local.get(atl, {}).get(int(rv), -1) == target_lv:
+                    return 1
+        return 0
+
     if kind == "ComposeRel":
         if v is None:
             return 0
         r1 = cand["r1_raw"]
         r2 = cand["r2_raw"]
+        t2 = bool(cand.get("transpose_r2", False))
         all_edges = base_edges | coord_adj
         mids = {w for s, r, w in all_edges if s == u and r == r1}
         if not mids:
             return 0
         for w in mids:
-            if (w, r2, v) in all_edges:
-                return 1
+            if t2:
+                if (v, r2, w) in all_edges:
+                    return 1
+            else:
+                if (w, r2, v) in all_edges:
+                    return 1
         return 0
 
     return 0
@@ -318,6 +340,8 @@ class ConceptInventor:
             if spec.role_args and spec.role_args[0] == "SPATIAL_ADJ_ALIGNED":
                 return bool(_eval_candidate_on_snapshot(binding, snap, scope, u, v))
             return bool(_eval_candidate_on_snapshot(binding, snap, scope, u, v))
+        if kind == "AttachedAttrEq":
+            return bool(_eval_candidate_on_snapshot(binding, snap, scope, u, v))
         if kind == "ComposeRel":
             if "r1_raw" in binding and "r2_raw" in binding:
                 return bool(_eval_candidate_on_snapshot(binding, snap, scope, u, v))
@@ -386,6 +410,42 @@ class ConceptInventor:
                     }
                 )
 
+        # 1b. AttachedAttrEq(r_attach, attr_local, val_local): exists w: r_attach(u, w) & attr(w) == c
+        #     Strictly non-spatial graph attachment-type precondition (e.g., crafting reagent / held item type).
+        if not scope.coord_dims and attach_rels:
+            pos_attached_vals: set[tuple[int, int, int]] = set()
+            for w in witnesses:
+                if w["y"] != 1:
+                    continue
+                u_w = w["u"]
+                for al in attach_rels:
+                    raw_r = scope.raw_rel_for_local(al)
+                    if raw_r is None or raw_r == VIRTUAL_PRES_ATTACH_REL:
+                        continue
+                    for s_e, r_e, d_e in w["base_edges"]:
+                        if s_e == u_w and r_e == raw_r and d_e != u_w:
+                            for atl in attr_locals:
+                                raw_a = scope.raw_attr_for_local(atl)
+                                if raw_a is None:
+                                    continue
+                                rv = w["disc"].get(d_e, {}).get(raw_a)
+                                if rv is not None:
+                                    lv = scope.val_to_local.get(atl, {}).get(int(rv), -1)
+                                    if lv >= 0:
+                                        pos_attached_vals.add((al, atl, lv))
+            for al, atl, lv in sorted(pos_attached_vals):
+                cands.append(
+                    {
+                        "kind": "AttachedAttrEq",
+                        "attach_local": al,
+                        "attr_local": atl,
+                        "val_local": lv,
+                        "cost_bits": 3.5,
+                        "role_args": (REL_ROLE_ATTACHMENT_DEG1, ATTR_ROLE_STATIC_TAG, f"v={lv}"),
+                        "name": f"AttachedAttrEq(attach={al},attr={atl},val={lv})",
+                    }
+                )
+
         # 2. NegatedRoleNeighbor(r_dir, solid_type_mask)
         has_coords = bool(scope.coord_dims)
         if has_coords:
@@ -428,12 +488,25 @@ class ConceptInventor:
                         "kind": "ComposeRel",
                         "r1_raw": r1,
                         "r2_raw": r2,
+                        "transpose_r2": False,
                         "cost_bits": 4.0,
                         "role_args": (
                             REL_ROLE_SPATIAL_ADJ if is_derived_rel(r1) else "REL_GRAPH",
                             REL_ROLE_SPATIAL_ADJ if is_derived_rel(r2) else "REL_GRAPH",
                         ),
                         "name": f"ComposeRel({r1},{r2})",
+                    }
+                )
+            if not is_derived_rel(r1):
+                cands.append(
+                    {
+                        "kind": "ComposeRel",
+                        "r1_raw": r1,
+                        "r2_raw": r1,
+                        "transpose_r2": True,
+                        "cost_bits": 3.8,
+                        "role_args": ("REL_GRAPH", "REL_GRAPH_INV"),
+                        "name": f"ComposeRel({r1},{r1}^T)",
                     }
                 )
         return cands
@@ -451,7 +524,7 @@ class ConceptInventor:
         witnesses = mode.witnesses
         n_pos = sum(1 for w in witnesses if w["y"] == 1)
         n_neg = sum(1 for w in witnesses if w["y"] == 0)
-        if n_pos < 3 or n_neg < 3:
+        if n_pos < 2 or n_neg < 2:
             return None, 0.0, 0.0
 
         # Compute current precondition BCE using existing active predicates + latent beliefs + direct edges
@@ -463,7 +536,7 @@ class ConceptInventor:
             # Existing active_predicates + binary latent bucket + direct base edge presence
             key_bits: list[int] = [1 if v is not None else 0]
             ap = w["active_predicates"]
-            for ps in sorted(self.specs.keys()):
+            for ps in sorted(mode.required_pred_slots):
                 key_bits.append(1 if ((u, ps, vt) in ap or (u, ps, -1) in ap) else 0)
             lb = w["latent_beliefs"]
             for ls in mode.required_lat_slots:
@@ -518,9 +591,17 @@ class ConceptInventor:
                     pval = _eval_candidate_on_snapshot(b_spec, w, scope, u, v)
                 if w["y"] == 1 and pval == 1:
                     pos_true += 1
-                key_bits = [1 if v is not None else 0, pval]
+                key_bits = [1 if v is not None else 0]
+                ap = w["active_predicates"]
+                for ps_ex in sorted(mode.required_pred_slots):
+                    key_bits.append(1 if ((u, ps_ex, vt) in ap or (u, ps_ex, -1) in ap) else 0)
+                lb = w["latent_beliefs"]
+                for ls in mode.required_lat_slots:
+                    val = lb.get((ls, vt), lb.get((ls, -1), 0.5))
+                    key_bits.append(1 if val >= 0.65 else 0)
+                key_bits.append(pval)
                 aug_groups.setdefault(tuple(key_bits), []).append(w["y"])
-            if spec.kind in ("WitnessAttrMatch", "NegatedRoleNeighbor") and pos_true < max(2, int(0.65 * n_pos)):
+            if spec.kind in ("WitnessAttrMatch", "NegatedRoleNeighbor", "AttachedAttrEq") and pos_true < max(2, int(0.65 * n_pos)):
                 continue
             aug_nll = _bernoulli_group_nll(aug_groups, alpha=0.15)
             dmdl = (base_nll - aug_nll) - LAMBDA_PRED * 1.0  # Reuse cost is lower!
@@ -532,7 +613,9 @@ class ConceptInventor:
                     self._refine_witness_binding(spec, scope, witnesses, base_nll)
                 return spec, dmdl, cur_bce
 
-        # Enumerate fresh depth-2 combinator candidates
+        # Enumerate fresh depth-2 combinator candidates (require >= 3 pos & >= 3 neg for brand-new invention)
+        if n_pos < 3 or n_neg < 3:
+            return None, 0.0, cur_bce
         cands = self._enumerate_candidates(scope, substrate.role_aligner, witnesses)
         best_cand: dict[str, Any] | None = None
         best_dmdl = -1e9
@@ -550,7 +633,7 @@ class ConceptInventor:
                     pos_true += 1
                 key_bits = [1 if v is not None else 0]
                 ap = w["active_predicates"]
-                for ps in sorted(self.specs.keys()):
+                for ps in sorted(mode.required_pred_slots):
                     key_bits.append(1 if ((u, ps, vt) in ap or (u, ps, -1) in ap) else 0)
                 lb = w["latent_beliefs"]
                 for ls in mode.required_lat_slots:
@@ -558,8 +641,8 @@ class ConceptInventor:
                     key_bits.append(1 if val >= 0.65 else 0)
                 key_bits.append(pval)
                 aug_groups.setdefault(tuple(key_bits), []).append(w["y"])
-            # A genuine positive precondition (WitnessAttrMatch / NegatedRoleNeighbor) must hold on most positive witnesses!
-            if cand["kind"] in ("WitnessAttrMatch", "NegatedRoleNeighbor") and pos_true < max(2, int(0.65 * n_pos)):
+            # A genuine positive precondition must hold on most positive witnesses!
+            if cand["kind"] in ("WitnessAttrMatch", "NegatedRoleNeighbor", "AttachedAttrEq") and pos_true < max(2, int(0.65 * n_pos)):
                 continue
             aug_nll = _bernoulli_group_nll(aug_groups, alpha=0.15)
             dmdl = (base_nll - aug_nll) - LAMBDA_PRED * float(cand["cost_bits"])
@@ -688,5 +771,6 @@ class ConceptInventor:
         }
 
     def load_dict(self, d: dict[str, Any]) -> None:
+        self.enabled = bool(d.get("enabled", self.enabled))
         self.specs = {int(k): RolePredicateSpec.from_dict(v) for k, v in d.get("specs", {}).items()}
         self.stats = {k: int(v) for k, v in d.get("stats", self.stats).items()}

@@ -186,7 +186,7 @@ class SkillLibrary:
     def record_skill_check(self, skill: DeclarativeSkillSpec) -> None:
         skill.eval_checks += 1
         self.stats["skill_checks"] += 1
-        # Update EWMA slightly downward on check (offset by saved expansions when used!)
+        # Update EWMA downward on unused check
         alpha = 0.15
         skill.net_util_ewma = (1.0 - alpha) * skill.net_util_ewma + alpha * (-1.0)
         if skill.net_util_ewma <= 0.0:
@@ -202,15 +202,51 @@ class SkillLibrary:
         skill.net_util_ewma = (1.0 - alpha) * skill.net_util_ewma + alpha * float(sv)
         setattr(skill, "_consec_neg_checks", 0)
 
+    def record_plan_skill_outcome(
+        self,
+        applicable_skills: list[DeclarativeSkillSpec],
+        used_skills: list[tuple[DeclarativeSkillSpec, int]],
+        plan_len: int,
+    ) -> None:
+        """Atomic per-`plan()` check/save accounting (prevents false mid-curriculum suspension).
+
+        Rules:
+          - Never charge a negative check for a skill actually used in `used_skills`.
+          - Never charge a negative check when a short primitive plan (`plan_len < 3`) solved the goal.
+          - Never suspend any skill while `saved_expansions > eval_checks`.
+        """
+        saved_by_id: dict[int, int] = {}
+        skill_by_id: dict[int, DeclarativeSkillSpec] = {}
+        for sk, sv in used_skills:
+            saved_by_id[sk.skill_id] = saved_by_id.get(sk.skill_id, 0) + max(1, int(sv))
+            skill_by_id[sk.skill_id] = sk
+
+        # 1. Atomically record checks + saved expansions for all skills used in this plan
+        for sid, total_sv in saved_by_id.items():
+            sk = skill_by_id[sid]
+            sk.eval_checks += 1
+            self.stats["skill_checks"] += 1
+            sk.saved_expansions += total_sv
+            self.stats["skill_uses"] += 1
+            self.stats["total_saved_expansions"] += total_sv
+            alpha = 0.25
+            sk.net_util_ewma = (1.0 - alpha) * sk.net_util_ewma + alpha * float(max(1, total_sv - 1))
+            setattr(sk, "_consec_neg_checks", 0)
+
+        # 2. Only charge an unused check on non-trivial plans (`plan_len >= 3`)
+        if plan_len < 3:
+            return
+        for sk_idx in applicable_skills:
+            if sk_idx.skill_id in saved_by_id:
+                continue
+            self.record_skill_check(sk_idx)
+
     def _maybe_suspend(self, skill: DeclarativeSkillSpec) -> None:
-        # Enforce §2.5.2.4: suspend if cumulative NetUtil <= 0 AND EWMA <= 0 after >= 12 checks,
-        # OR if EWMA remains negative for >= 15 consecutive applicable evaluations with zero saves!
+        # Enforce §2.5.2.4: NEVER suspend a skill while `saved_expansions > eval_checks`!
         cum_net = skill.saved_expansions - skill.eval_checks
-        consec_neg = int(getattr(skill, "_consec_neg_checks", 0))
-        if not skill.suspended and (
-            (skill.eval_checks >= 12 and cum_net <= 0 and skill.net_util_ewma <= 0.0)
-            or (consec_neg >= 15 and skill.net_util_ewma <= 0.0)
-        ):
+        if cum_net > 0:
+            return
+        if not skill.suspended and skill.eval_checks >= 12 and cum_net <= 0 and skill.net_util_ewma <= 0.0:
             skill.suspended = True
             self.stats["suspended_count"] += 1
             self._rebuild_index()
@@ -426,7 +462,7 @@ class SkillLibrary:
                             required_pred_kind=None,
                             required_latent_kind="setter",
                             origin_scope=scope.scope_id,
-                            start_hash=_state_hash(trace[set_idx].slot, set_idx),
+                            start_hash=hash((_state_hash(trace[set_idx].slot, set_idx), scope.episodes_seen)),
                             cf_example={"tag": "cf", "effect_achieved": True, "len": min(8, i - set_idx + 1)},
                         )
                         if sp is not None:
@@ -497,6 +533,7 @@ class SkillLibrary:
         }
 
     def load_dict(self, d: dict[str, Any]) -> None:
+        self.enabled = bool(d.get("enabled", self.enabled))
         self.skills = {int(k): DeclarativeSkillSpec.from_dict(v) for k, v in d.get("skills", {}).items()}
         self._key_to_id = {
             (sp.skill_kind, sp.goal_kind, sp.target_role_sig): sid
