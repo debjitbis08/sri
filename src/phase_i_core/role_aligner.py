@@ -227,6 +227,10 @@ class StreamSymbolTable:
     # Per-action empirical effect counters for RoleSignature vectors
     act_effect_counts: dict[int, dict[str, int]] = field(default_factory=dict)
 
+    # Ephemeral role-version counters for O(1) cache invalidation (not serialized)
+    _attr_roles_ver: int = 0
+    _rel_roles_ver: int = 0
+
     def local_act(self, raw_act: int, *, freeze: bool = False) -> int:
         ra = int(raw_act)
         if ra in self.act_to_local:
@@ -821,6 +825,10 @@ class RoleAligner:
     def __init__(self) -> None:
         if not RoleAligner._PROTOTYPES:
             RoleAligner._PROTOTYPES = self._build_prototypes()
+        self._ego_cyclic_cache: dict[int, tuple[int, int, list[int]]] = {}
+        self._static_tag_cache: dict[int, tuple[int, int, list[int]]] = {}
+        self._mutable_cache: dict[int, tuple[int, int, list[int]]] = {}
+        self._attach_rel_cache: dict[int, tuple[int, int, list[int]]] = {}
 
     @staticmethod
     def _unit(indices: list[tuple[int, float]]) -> np.ndarray:
@@ -1009,6 +1017,7 @@ class RoleAligner:
                 vec=v,
                 obs_count=f_seen + nf_seen,
             )
+        scope._attr_roles_ver += 1
 
     def _recompute_rel_roles(self, scope: StreamSymbolTable) -> None:
         all_lr = set(scope.rel_seen_count.keys()) | set(scope.rel_add_count.keys()) | set(scope.rel_del_count.keys())
@@ -1047,6 +1056,7 @@ class RoleAligner:
                 vec=v,
                 obs_count=max(1, scope.obs_count),
             )
+        scope._rel_roles_ver += 1
 
     def _recompute_op_role(self, scope: StreamSymbolTable, la_act: int) -> None:
         ec = scope.act_effect_counts.get(la_act, {})
@@ -1142,9 +1152,17 @@ class RoleAligner:
         return rs.role_name if rs is not None else OP_ROLE_UNKNOWN
 
     def get_attachment_rels(self, scope: StreamSymbolTable) -> list[int]:
-        return self.align_role(scope, "rel", REL_ROLE_ATTACHMENT_DEG1)
+        entry = self._attach_rel_cache.get(scope.scope_id)
+        if entry is not None and entry[0] == id(scope) and entry[1] == scope._rel_roles_ver:
+            return entry[2]
+        res = self.align_role(scope, "rel", REL_ROLE_ATTACHMENT_DEG1)
+        self._attach_rel_cache[scope.scope_id] = (id(scope), scope._rel_roles_ver, res)
+        return res
 
     def get_static_tag_attrs(self, scope: StreamSymbolTable) -> list[int]:
+        entry = self._static_tag_cache.get(scope.scope_id)
+        if entry is not None and entry[0] == id(scope) and entry[1] == scope._attr_roles_ver:
+            return entry[2]
         res = self.align_role(scope, "attr", ATTR_ROLE_STATIC_TAG)
         # Also include any attribute seen on non-focal entities without non-focal mutation
         # (e.g., when raw attr 0 is shared by focal direction and non-focal object type!)
@@ -1152,20 +1170,29 @@ class RoleAligner:
             if nf_cnt > 0 and scope.attr_nonfocal_mutated.get(la, 0) == 0 and len(scope.attr_vals_seen.get(la, set())) >= 2:
                 if la not in res:
                     res.append(la)
+        self._static_tag_cache[scope.scope_id] = (id(scope), scope._attr_roles_ver, res)
         return res
 
     def get_mutable_attrs(self, scope: StreamSymbolTable) -> list[int]:
+        entry = self._mutable_cache.get(scope.scope_id)
+        if entry is not None and entry[0] == id(scope) and entry[1] == scope._attr_roles_ver:
+            return entry[2]
         res = self.align_role(scope, "attr", ATTR_ROLE_MUTABLE_STATE)
         for la, nf_mut in sorted(scope.attr_nonfocal_mutated.items()):
             if nf_mut > 0 and la not in res:
                 res.append(la)
+        self._mutable_cache[scope.scope_id] = (id(scope), scope._attr_roles_ver, res)
         return res
 
     def get_ego_cyclic_attrs(self, scope: StreamSymbolTable) -> list[int]:
+        entry = self._ego_cyclic_cache.get(scope.scope_id)
+        if entry is not None and entry[0] == id(scope) and entry[1] == scope._attr_roles_ver:
+            return entry[2]
         res = self.align_role(scope, "attr", ATTR_ROLE_EGO_CYCLIC)
         # Preserve focal-mutated ego-orientation channels even when non-focal entities
         # share the same raw attribute channel for mutable state (e.g., agent_dir & door_state in ch2)!
         for la, f_mut in sorted(scope.attr_focal_mutated.items()):
             if f_mut > 0 and la not in res:
                 res.append(la)
+        self._ego_cyclic_cache[scope.scope_id] = (id(scope), scope._attr_roles_ver, res)
         return res

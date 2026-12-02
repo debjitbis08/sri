@@ -283,6 +283,10 @@ class PerceptualFilter:
     def _update_noise_est(self, state: RelState) -> None:
         if not self._prev_raw_cont:
             return
+        # Discrete multi-trial `maximize_reward` scopes without spatial `coord_fibers` experience
+        # inter-trial entity respawns rather than continuous sensor jitter — skip noise estimation.
+        if (not state.coord_fibers) and any(g.kind == "maximize_reward" for g in state.goal):
+            return
         per_fiber: dict[int, list[tuple[float, int]]] = {}
         for eid in state.entities[: self.max_entities]:
             pf = self._prev_raw_cont.get(eid)
@@ -466,7 +470,7 @@ class PerceptualFilter:
             trial_reset = True
         elif not prev_slot.coord_fibers and len(add_ents) >= 2:
             trial_reset = True
-        elif is_max_rew and not prev_slot.coord_fibers and len(cont_changes) >= 2:
+        elif is_max_rew and not prev_slot.coord_fibers and len({e for e, *_ in cont_changes}) >= 2:
             trial_reset = True
 
         w_change = 1.0 if (disc_changes or struct_changes or max_cont_w > 0.5) else 0.0

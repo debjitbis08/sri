@@ -85,6 +85,8 @@ class ResidualAndRoleExplorer:
         self._ep_probed_after_unk: set[tuple[int, int]] = set()
         self._active_experiment: deque[ActionCall] = deque()
         self._graph_probed_counts: dict[tuple[int, int, int, tuple[tuple[int, int], ...], tuple[tuple[int, int], ...] | None], int] = {}
+        self._step_prep_plan_fails: int = 0
+        self._step_prep_plan_calls: int = 0
 
         self.stats: dict[str, int] = {
             "explore_calls": 0,
@@ -519,6 +521,32 @@ class ResidualAndRoleExplorer:
             np.stack(gs, axis=0),
         )
 
+    def _run_prep_plan(
+        self,
+        slot: BeliefSlotState,
+        goals: tuple[GoalLiteral, ...],
+        *,
+        horizon: int = MAX_PREP_STEPS,
+        adjacent_only: bool = False,
+        require_facing: bool = False,
+    ) -> list[ActionCall] | None:
+        """Bounded prep-prefix `WA*` call (`n_max <= 64`, at most 1 failed search per step)."""
+        if self._step_prep_plan_fails >= 1 or self._step_prep_plan_calls >= 4:
+            return None
+        self._step_prep_plan_calls += 1
+        exp_before = self.planner.stats.get("total_expansions", 0)
+        prep = self.planner.plan(
+            slot,
+            goals,
+            horizon=horizon,
+            adjacent_only=adjacent_only,
+            require_facing=require_facing,
+            max_expansions=64,
+        )
+        if prep is None and self.planner.stats.get("total_expansions", 0) > exp_before:
+            self._step_prep_plan_fails += 1
+        return prep
+
     def _plan_prep_to_entity(
         self,
         slot: BeliefSlotState,
@@ -600,10 +628,12 @@ class ResidualAndRoleExplorer:
                 ]
                 if face_pair is not None:
                     glits.append(GoalLiteral("disc_eq", focal, face_pair[0], face_pair[1]))
-                prep = self.planner.plan(slot, tuple(glits), horizon=MAX_PREP_STEPS)
+                prep = self._run_prep_plan(slot, tuple(glits), horizon=MAX_PREP_STEPS)
                 if prep is not None:
                     self.stats["prep_prefixes_planned"] += 1
                     return prep + [probe_act]
+                if self._step_prep_plan_fails >= 1:
+                    return None
 
         adj_goal = (
             GoalLiteral(
@@ -614,15 +644,15 @@ class ResidualAndRoleExplorer:
                 dst_is_entity=True,
             ),
         )
-        prep = self.planner.plan(
+        prep = self._run_prep_plan(
             slot,
             adj_goal,
             horizon=MAX_PREP_STEPS,
             adjacent_only=True,
             require_facing=has_turns,
         )
-        if prep is None and has_turns:
-            prep = self.planner.plan(
+        if prep is None and has_turns and self._step_prep_plan_fails < 1:
+            prep = self._run_prep_plan(
                 slot,
                 adj_goal,
                 horizon=MAX_PREP_STEPS,
@@ -644,6 +674,8 @@ class ResidualAndRoleExplorer:
     ) -> ActionCall:
         """Select exploratory action via role-grounding, motif probing, or `pi_prep o [a_probe]`."""
         self.stats["explore_calls"] += 1
+        self._step_prep_plan_fails = 0
+        self._step_prep_plan_calls = 0
         avail = list(slot.raw_state.available_actions)
         if not avail:
             raise ValueError("No available actions")
@@ -802,6 +834,13 @@ class ResidualAndRoleExplorer:
                             unprobed.append(a)
         if unprobed:
             self.stats["role_probes"] += 1
+            if any(g.kind == "maximize_reward" for g in slot.raw_state.goal):
+                one_arg = [a for a in unprobed if len(a.args) == 1]
+                if one_arg:
+                    return self._rng.choice(one_arg)
+                non_zero = [a for a in unprobed if len(a.args) > 0]
+                if non_zero:
+                    return self._rng.choice(non_zero)
             return self._rng.choice(unprobed)
 
         # In oriented grids, quickly calibrate all 4 facing deltas (`facing_delta_by_ego`)!
@@ -1061,6 +1100,10 @@ class ResidualAndRoleExplorer:
                 disc_goal_ents = {
                     g.src for g in slot.raw_state.goal if g.kind == "disc_eq" and g.src >= 0 and g.src not in focal_set
                 }
+                has_confirmed_v2 = any(
+                    sp.scope_id == scope.scope_id and not sp.provisional
+                    for sp in self.latents.specs.values()
+                )
                 for e in rare_ents[:6]:
                     esig = self.substrate.entity_local_sig(slot, scope, e)
                     held_sig_r = self._current_held_sig_any(slot, scope)
@@ -1071,9 +1114,22 @@ class ResidualAndRoleExplorer:
                             continue
                         la = scope.act_to_local.get(int(a.act_id), -1)
                         cnt = self._scope_target_probes.get((scope.scope_id, la, esig, held_sig_r), 0)
-                        unk_prio = 0 if a_role_c in (OP_ROLE_UNKNOWN, OP_ROLE_REMOTE_MUTATOR) else 1
+                        is_unk_remote = a_role_c in (OP_ROLE_UNKNOWN, OP_ROLE_REMOTE_MUTATOR)
+                        unk_prio = 0 if is_unk_remote else 1
+                        # Allow up to 8 cross-episode probes (once per episode) on silent UNKNOWN/REMOTE
+                        # candidates while no confirmed V2 latent exists yet so V2 can gather >= 3 positive flips!
+                        probe_cap = (
+                            8
+                            if (
+                                is_unk_remote
+                                and self.latents.enabled
+                                and not has_confirmed_v2
+                                and (la, int(e)) not in self._ep_unk_probed_ents
+                            )
+                            else 3
+                        )
                         cand_key = (cnt, unk_prio, is_goal_prio)
-                        if cnt < 3 and cand_key < best_key:
+                        if cnt < probe_cap and cand_key < best_key:
                             best_key = cand_key
                             best_pair = (e, a)
                 if best_pair is not None:
@@ -1088,7 +1144,7 @@ class ResidualAndRoleExplorer:
                         ep = slot.z_mean.get(e_t, {}).get(cf0)
                         if trans_m is not None and ep is not None:
                             stand = tuple(float(round(ep[k] - trans_m.theta_mean[k])) for k in range(len(ep)))
-                            prep = self.planner.plan(
+                            prep = self._run_prep_plan(
                                 slot,
                                 (GoalLiteral("cont_target", focal, cf0, stand),),
                                 horizon=MAX_PREP_STEPS,

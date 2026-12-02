@@ -573,8 +573,20 @@ class PhaseICoreAgent:
                     break
             if (not any_v1) and cur_bce > 0.35 and max_dmdl < 1.0:
                 # Mechanism V2: hidden state-variable invention ONLY after V1 fails!
+                w_attr_locals = {
+                    sp.scope_bindings[scope.scope_id]["attr_local"]
+                    for sp in self.concepts.specs.values()
+                    if sp.kind == "WitnessAttrMatch"
+                    and scope.scope_id in sp.scope_bindings
+                    and "attr_local" in sp.scope_bindings[scope.scope_id]
+                }
                 spec_v2 = self.latents.audit_aliased_mode(
-                    mode, scope, self.substrate, v1_max_delta_mdl=max_dmdl, current_bce=cur_bce
+                    mode,
+                    scope,
+                    self.substrate,
+                    v1_max_delta_mdl=max_dmdl,
+                    current_bce=cur_bce,
+                    witness_attr_locals=w_attr_locals,
                 )
                 if spec_v2 is not None:
                     vocab_changed = True

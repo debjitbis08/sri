@@ -1226,6 +1226,228 @@ class TestPhaseICoreDev(unittest.TestCase):
         admitted_cf = [sk for sk in ag_cf.skills.skills.values() if sk.admitted]
         self.assertTrue(len(admitted_cf) >= 1, f"Expected real CF-verified skill admitted, got {ag_cf.skills.dump_readable()}")
 
+    def test_21_v6_self_setter_guard_two_fiber_dip_swap_pickup_and_caching(self) -> None:
+        """Dev regression suite for all Phase I.1-v6 fixes (self-setter guard, 2-fiber dip, swap-ATTACH_ADD, caching)."""
+        from src.phase_i_core.latent_state_inventor import _EpisodeStepRecord
+        from src.phase_i_core.planner import _SimState
+
+        # 1. Self-action SetterSplit guard: toggling yellow vs blue doors or walls NEVER promotes act 4 -> act 4,
+        #    while distinct unlatch (act 6) on a rare panel DOES get promoted with color-invariant gated_target_sig!
+        ag_lat = PhaseICoreAgent(PhaseICoreConfig(seed=71))
+        st_b = RelState(
+            entities=(0, 1, 2, 10, 11, 12, 13),
+            disc_attrs={
+                0: {0: 10, 1: 0, 2: 0},
+                1: {0: 4, 1: 1, 2: 1},   # yellow door
+                2: {0: 11, 1: 0, 2: 0},  # rare deadbolt panel
+                10: {0: 2, 1: 0, 2: 0},  # walls (count = 4 > 3)
+                11: {0: 2, 1: 0, 2: 0},
+                12: {0: 2, 1: 0, 2: 0},
+                13: {0: 2, 1: 0, 2: 0},
+            },
+            cont_attrs={
+                0: {0: (1.0, 1.0)},
+                1: {0: (2.0, 1.0)},
+                2: {0: (0.0, 1.0)},
+                10: {0: (0.0, 0.0)},
+                11: {0: (1.0, 0.0)},
+                12: {0: (2.0, 0.0)},
+                13: {0: (3.0, 0.0)},
+            },
+            edges=frozenset(),
+            coord_fibers=(0,),
+            focal_entities=(0,),
+            available_actions=tuple(ActionCall(i) for i in range(7)),
+            goal=(GoalLiteral("cont_target", 0, 0, (4.0, 1.0)),),
+        )
+        slot_b, sc_b = ag_lat._build_belief_slot(st_b)
+        # Register 3 color values on attr 1 so color is detected as an episode-varying static tag
+        la_kind = sc_b.local_attr(0)
+        la_color = sc_b.local_attr(1)
+        la_state = sc_b.local_attr(2)
+        for rv in (0, 1, 2, 3):
+            sc_b.local_val(la_color, rv)
+            sc_b.attr_vals_seen.setdefault(la_color, set()).add(sc_b.local_val(la_color, rv))
+        sc_b.attr_nonfocal_mutated[la_state] = 2
+        ag_lat.substrate.role_aligner._recompute_attr_roles(sc_b)
+        la_toggle = sc_b.local_act(5)
+        la_unlatch = sc_b.local_act(6)
+        mode_tog = ag_lat.substrate.get_or_create_op_slot(sc_b, la_toggle, "disc:nf:2->0")
+        assert mode_tog is not None
+        mode_tog.effect_kind = "disc_overwrite"
+        mode_tog.target_role = "front"
+        mode_tog.disc_attr_local = la_state
+        mode_tog.disc_next_val_local = 0
+        sig_door_y = ag_lat.substrate.entity_local_sig(slot_b, sc_b, 1)
+        sig_door_b = tuple((a, sc_b.local_val(la_color, 2) if a == la_color else v) for a, v in sig_door_y)
+        sig_wall = ag_lat.substrate.entity_local_sig(slot_b, sc_b, 10)
+        sig_panel = ag_lat.substrate.entity_local_sig(slot_b, sc_b, 2)
+        # Build episodes where toggle hits wall/other-color door before succeeding, WITHOUT unlatching:
+        # self-setter (toggle -> toggle) MUST be rejected!
+        fake_ep_self = [
+            _EpisodeStepRecord(la_toggle, 5, 1, sig_door_y, 0.0, 0.0, mode_tog.slot_id, frozenset(), False),
+            _EpisodeStepRecord(la_toggle, 5, 10, sig_wall, 0.0, 0.0, -1, frozenset(), False),
+            _EpisodeStepRecord(la_toggle, 5, 1, sig_door_b, 1.0, 0.0, mode_tog.slot_id, frozenset(), True),
+        ]
+        ag_lat.latents._ep_trajectories[sc_b.scope_id] = [list(fake_ep_self) for _ in range(4)]
+        sp_self = ag_lat.latents.audit_aliased_mode(
+            mode_tog, sc_b, ag_lat.substrate, v1_max_delta_mdl=0.0, current_bce=0.65
+        )
+        self.assertIsNone(sp_self, f"Self-action SetterSplit should have been blocked, got {sp_self}")
+
+        # Now provide genuine unlatch(panel) -> toggle(door) across varying door colors:
+        ep_real_y = [
+            _EpisodeStepRecord(la_toggle, 5, 1, sig_door_y, 0.0, 0.0, mode_tog.slot_id, frozenset(), False),
+            _EpisodeStepRecord(la_unlatch, 6, 2, sig_panel, 0.0, 0.0, -1, frozenset(), False),
+            _EpisodeStepRecord(la_toggle, 5, 1, sig_door_y, 1.0, 0.0, mode_tog.slot_id, frozenset(), True),
+        ]
+        ep_real_b = [
+            _EpisodeStepRecord(la_toggle, 5, 1, sig_door_b, 0.0, 0.0, mode_tog.slot_id, frozenset(), False),
+            _EpisodeStepRecord(la_unlatch, 6, 2, sig_panel, 0.0, 0.0, -1, frozenset(), False),
+            _EpisodeStepRecord(la_toggle, 5, 1, sig_door_b, 1.0, 0.0, mode_tog.slot_id, frozenset(), True),
+        ]
+        ag_lat.latents._ep_trajectories[sc_b.scope_id] = [ep_real_y, ep_real_b, ep_real_y, ep_real_b]
+        sp_real = ag_lat.latents.audit_aliased_mode(
+            mode_tog, sc_b, ag_lat.substrate, v1_max_delta_mdl=0.0, current_bce=0.65
+        )
+        self.assertIsNotNone(sp_real, "Genuine unlatch(panel) -> toggle(door) should be promoted")
+        self.assertEqual(sp_real.setter_local_act, la_unlatch)
+        self.assertNotIn(la_color, dict(sp_real.gated_target_sig or ()), "Door target sig must be color-invariant")
+
+        # 2. Two-fiber stone dip (`fid=0` 3D coords + `fid=1` 1D norm_val) is NOT trial_reset,
+        #    noise estimator does NOT inflate sigma_obs_sq, stop_trial alone fails _has_potentially_achieving_mode,
+        #    and explorer Priority 2 probes 1-arg actions before 0-arg stop_trial!
+        ag_alc = PhaseICoreAgent(PhaseICoreConfig(seed=72))
+        s_a0 = RelState(
+            entities=(0, 1, 2, 10),
+            disc_attrs={10: {0: 2}},
+            cont_attrs={
+                0: {0: (0.0, 0.0, 0.0), 1: (0.2,)},
+                1: {0: (1.0, 0.0, 0.0), 1: (0.5,)},
+                2: {0: (0.0, 1.0, 0.0), 1: (0.5,)},
+            },
+            edges=frozenset(),
+            coord_fibers=(),
+            focal_entities=(),
+            available_actions=(ActionCall(0, (0, 10)), ActionCall(1, (0,)), ActionCall(2, ())),
+            goal=(GoalLiteral("maximize_reward", -1, 0, 1.0),),
+        )
+        s_a1 = RelState(
+            entities=(0, 1, 2),
+            disc_attrs={},
+            cont_attrs={
+                0: {0: (1.0, 0.0, 0.0), 1: (0.5,)},  # Single stone shifted across BOTH fid=0 & fid=1!
+                1: {0: (1.0, 0.0, 0.0), 1: (0.5,)},
+                2: {0: (0.0, 1.0, 0.0), 1: (0.5,)},
+            },
+            edges=frozenset(),
+            coord_fibers=(),
+            focal_entities=(),
+            available_actions=(ActionCall(1, (0,)), ActionCall(2, ())),
+            goal=(GoalLiteral("maximize_reward", -1, 0, 1.0),),
+        )
+        s_a_reset = RelState(
+            entities=(0, 1, 2),
+            disc_attrs={},
+            cont_attrs={
+                0: {0: (0.0, 1.0, 1.0), 1: (0.8,)},
+                1: {0: (0.0, 0.0, 0.0), 1: (0.1,)},
+                2: {0: (1.0, 1.0, 1.0), 1: (0.9,)},
+            },
+            edges=frozenset(),
+            coord_fibers=(),
+            focal_entities=(),
+            available_actions=(ActionCall(1, (0,)), ActionCall(2, ())),
+            goal=(GoalLiteral("maximize_reward", -1, 0, 1.0),),
+        )
+        sl_a0, sc_a = ag_alc._build_belief_slot(s_a0)
+        # Priority 2 must probe 1-arg deposit (act 1) before 0-arg stop_trial (act 2)
+        a_first = ag_alc.select_action(s_a0, remaining_steps=10)
+        self.assertEqual(len(a_first.args), 1, f"Expected 1-arg probe before 0-arg stop_trial, got {a_first}")
+        sl_a1, _ = ag_alc._build_belief_slot(s_a1)
+        _w1, _ce1, _od1, tr_dip = ag_alc.substrate.filter.extract_observed_delta(sl_a0, sl_a1)
+        self.assertFalse(tr_dip, "Single-stone 2-fiber potion dip must NOT trigger trial_reset!")
+        sl_a2, _ = ag_alc._build_belief_slot(s_a_reset)
+        _w2, _ce2, _od2, tr_respawn = ag_alc.substrate.filter.extract_observed_delta(sl_a1, sl_a2)
+        self.assertTrue(tr_respawn, "Multi-stone respawn MUST trigger trial_reset!")
+        self.assertEqual(ag_alc.substrate.filter.sigma_obs_sq.get(1, 0.0), 0.0, "Respawn must not inflate sigma_obs_sq[1]")
+        # stop_trial slot alone (without reward_local_acts) must NOT pass _has_potentially_achieving_mode
+        sl_stop = ag_alc.substrate.get_or_create_op_slot(sc_a, sc_a.local_act(2), "stop_trial")
+        assert sl_stop is not None
+        sl_stop.effect_kind = "reward_terminal"
+        sl_stop.target_role = "focal"
+        self.assertFalse(
+            ag_alc.planner._has_potentially_achieving_mode(sl_a0, sc_a, s_a0.goal),
+            "stop_trial alone without reward_local_acts must not pass _has_potentially_achieving_mode",
+        )
+
+        # 3. Swap-ATTACH_ADD in WA* when no separate ATTACH_DEL exists vs blocking when ATTACH_DEL exists!
+        ag_sw = PhaseICoreAgent(PhaseICoreConfig(seed=73))
+        s_sw = RelState(
+            entities=(0, 1, 2),
+            disc_attrs={0: {0: 0}, 1: {0: 1, 1: 1}, 2: {0: 1, 1: 2}},
+            cont_attrs={0: {0: (1.0, 1.0)}, 1: {0: (0.0, 0.0)}, 2: {0: (1.0, 1.0)}},
+            edges=frozenset({(0, 7, 1)}),  # focal already holds distractor key 1!
+            coord_fibers=(0,),
+            focal_entities=(0,),
+            available_actions=(ActionCall(0),),
+            goal=(),
+        )
+        sl_sw, sc_sw = ag_sw._build_belief_slot(s_sw)
+        lr_hold = sc_sw.local_rel(7)
+        sc_sw.rel_max_outdeg[lr_hold] = 1
+        m_pick = ag_sw.substrate.get_or_create_op_slot(sc_sw, sc_sw.local_act(0), "struct:add7")
+        assert m_pick is not None
+        m_pick.effect_kind = "struct_edge"
+        m_pick.target_role = "front"
+        m_pick.add_rels_local = (lr_hold,)
+        m_pick.pres_change = -1
+        sim_sw = ag_sw.planner._apply_mode_effect(
+            sl_sw, _SimState(), sc_sw, ActionCall(0), m_pick, 0, 2, 0, None, None
+        )
+        self.assertIsNotNone(sim_sw, "Swap-ATTACH_ADD must replace held key when scope has no ATTACH_DEL mode")
+        self.assertIn((0, 7, 2), sim_sw.edges_add)
+        self.assertIn((0, 7, 1), sim_sw.edges_del)
+        # Now add a separate ATTACH_DEL mode -> WA* must block direct pickup while holding!
+        m_drop = ag_sw.substrate.get_or_create_op_slot(sc_sw, sc_sw.local_act(1), "struct:del7")
+        assert m_drop is not None
+        m_drop.effect_kind = "struct_edge"
+        m_drop.target_role = "front"
+        m_drop.del_rels_local = (lr_hold,)
+        m_drop.pres_change = 1
+        sim_blk = ag_sw.planner._apply_mode_effect(
+            sl_sw, _SimState(), sc_sw, ActionCall(0), m_pick, 0, 2, 0, None, None
+        )
+        self.assertIsNone(sim_blk, "Pickup while holding must still block when scope has a separate ATTACH_DEL mode")
+
+        # 4. RoleAligner cache coherence & non-colocated dead-end short-circuit
+        ego_before = list(ag_lat.substrate.role_aligner.get_ego_cyclic_attrs(sc_b))
+        sc_b.attr_focal_mutated[la_state] = 5
+        ag_lat.substrate.role_aligner._recompute_attr_roles(sc_b)
+        ego_after = list(ag_lat.substrate.role_aligner.get_ego_cyclic_attrs(sc_b))
+        self.assertIn(la_state, ego_after)
+        self.assertNotEqual(ego_before, ego_after)
+
+        # Dead-end disc_eq short-circuit even when focal is NOT co-located with g.src (`cur_coloc == False`)
+        ag_lat.planner._ep_failed_ops.add((sc_b.scope_id, la_toggle, sig_door_y, None, True))
+        # Clear any specs in sc_b so has_v2_in_scope == False
+        ag_lat.latents.specs.clear()
+        s_far = RelState(
+            entities=(0, 1),
+            disc_attrs={0: {0: 10, 1: 0, 2: 0}, 1: {0: 4, 1: 1, 2: 1}},
+            cont_attrs={0: {0: (0.0, 0.0)}, 1: {0: (4.0, 4.0)}},  # distance 8 (not co-located!)
+            edges=frozenset(),
+            coord_fibers=(0,),
+            focal_entities=(0,),
+            available_actions=(ActionCall(5),),
+            goal=(GoalLiteral("disc_eq", 1, 2, 0),),
+        )
+        sl_far, _ = ag_lat._build_belief_slot(s_far)
+        self.assertFalse(
+            ag_lat.planner._has_potentially_achieving_mode(sl_far, sc_b, s_far.goal),
+            "Failed non-focal disc_eq with no V2 spec must short-circuit even when far from target",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

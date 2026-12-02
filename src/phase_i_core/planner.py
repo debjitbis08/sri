@@ -2288,15 +2288,33 @@ class UnifiedBeliefPlanner:
                                 edges_add = edges_add - {(focal, rr, old_d)}
                         edges_add = edges_add | {(focal, rr, v_m)}
                         edges_del = edges_del - {(focal, rr, v_m)}
-                # Pure edge additions (e.g. gather(item) / pickup(key): enforce functional cap <= 1!)
+                # Pure edge additions (e.g. gather(item) / pickup(key): enforce functional cap <= 1,
+                # or replace the held edge when no separate `ATTACH_DEL` / drop operator exists in scope!)
                 for lr in add_set - del_set:
                     rr = scope.raw_rel_for_local(lr)
                     if rr is not None and rr != VIRTUAL_PRES_ATTACH_REL:
                         if self._has_base_edge(root, sim, focal, rr, v_m):
                             return None
                         if scope.rel_max_outdeg.get(lr, 1) <= 1:
-                            if any(self._has_base_edge(root, sim, focal, rr, other) for other in root.entities if other != focal):
-                                return None
+                            held_others = [
+                                other for other in root.entities
+                                if other != focal and self._has_base_edge(root, sim, focal, rr, other)
+                            ]
+                            if held_others:
+                                has_sep_attach_del = any(
+                                    sl.scope_id == scope.scope_id
+                                    and sl.effect_kind == "struct_edge"
+                                    and sl.local_act != m.local_act
+                                    and (sl.pres_change > 0 or (bool(sl.del_rels_local) and not sl.add_rels_local))
+                                    for sl in self.substrate.slots.values()
+                                )
+                                if has_sep_attach_del:
+                                    return None
+                                for old_h in held_others:
+                                    edges_del = edges_del | {(focal, rr, old_h)}
+                                    edges_add = edges_add - {(focal, rr, old_h)}
+                                    if m.pres_change < 0 and cf0 >= 0:
+                                        pres_ov = _dict_set(pres_ov, old_h, 1.0)
                         edges_add = edges_add | {(focal, rr, v_m)}
                         edges_del = edges_del - {(focal, rr, v_m)}
                 # Pure edge deletions (e.g. drop(item))
@@ -2438,7 +2456,7 @@ class UnifiedBeliefPlanner:
         )
         for g in goals:
             if g.kind == "maximize_reward":
-                if not any(sl.effect_kind == "reward_terminal" for sl in scope_slots):
+                if not bool(self.substrate.reward_local_acts.get(scope.scope_id)):
                     return False
             elif g.kind == "disc_eq":
                 la = scope.attr_to_local.get(int(g.key))
@@ -2451,11 +2469,6 @@ class UnifiedBeliefPlanner:
                     if (g.src >= 0 and want_focal is False)
                     else None
                 )
-                cur_coloc = (
-                    self._is_colocated_sim(root, sim0, scope, focal, g.src, cf0)
-                    if (g.src >= 0 and want_focal is False and focal >= 0)
-                    else True
-                )
                 ok_disc = False
                 for sl in scope_slots:
                     if sl.effect_kind != "disc_overwrite" or sl.disc_attr_local != la:
@@ -2467,12 +2480,11 @@ class UnifiedBeliefPlanner:
                     # Dead-end short-circuit: if this non-focal mode ALREADY failed on `g.src` under the exact
                     # current `(v_sig, held_sig, co_loc=True)` AND no V2 latent spec exists in this scope AND
                     # no unheld alternative witness can change `held_sig` to an unfailed signature, WA* cannot
-                    # reach `sl` on any trajectory — return False immediately (< 0.3 ms, 0 expansions!).
+                    # reach `sl` on any trajectory — return False immediately from any cell (< 0.3 ms, 0 expansions!).
                     if (
                         self._ep_failed_ops
                         and want_focal is False
                         and cur_v_sig is not None
-                        and cur_coloc
                         and not has_v2_in_scope
                         and (scope.scope_id, sl.local_act, cur_v_sig, cur_held_sig, True) in self._ep_failed_ops
                     ):
@@ -2543,6 +2555,7 @@ class UnifiedBeliefPlanner:
         require_facing: bool = False,
         hyper_belief: HyperoctahedralBelief | None = None,
         remaining_trials: int = 1,
+        max_expansions: int | None = None,
     ) -> list[ActionCall] | None:
         """Single bounded-memory `WA*` search (`w=1.35`, `N_max=384`, `C_TT=512`) across all goal kinds."""
         _ = remaining_trials
@@ -2771,6 +2784,8 @@ class UnifiedBeliefPlanner:
         tie = 0
         macro_milestones: set[tuple[Any, ...]] = set()
         n_max_eff = min(self.n_max, 192) if is_max_rew else self.n_max
+        if max_expansions is not None:
+            n_max_eff = min(n_max_eff, max(1, int(max_expansions)))
 
         try:
             while pq and expansions < n_max_eff:

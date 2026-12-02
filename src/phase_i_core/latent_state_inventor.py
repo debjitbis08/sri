@@ -791,6 +791,7 @@ class LatentStateInventor:
         *,
         v1_max_delta_mdl: float,
         current_bce: float,
+        witness_attr_locals: set[int] | None = None,
     ) -> LatentVarSpec | None:
         """Run operational PSR / U-Tree hypothesis search when `V1` fails (`max_DeltaMDL < 1.0`)."""
         if not self.enabled:
@@ -841,10 +842,53 @@ class LatentStateInventor:
         pos_sigs = [r.target_sig for _, _, r, _ in attempts if r.w_change > 0.5 and r.target_sig is not None]
         gated_sig = max(set(pos_sigs), key=pos_sigs.count) if pos_sigs else None
 
-        # Restrict entity-targeted attempts to matching target_sig so empty-air misses never
-        # masquerade as hidden-state failures (causal non-confounding, Pearl 2009)!
-        if gated_sig is not None and mode.target_role != "focal":
-            sig_attempts = [a for a in attempts if a[2].target_sig == gated_sig]
+        # Compute invariant entity-class signatures (excluding mutable state attrs, bound witness tag attrs,
+        # and any static attribute that varies across positive targets of `mode` while another static
+        # class attribute stays constant) + background abundance counts.
+        excl_cls_attrs: set[int] = set(substrate.role_aligner.get_mutable_attrs(scope))
+        excl_cls_attrs.update(witness_attr_locals or ())
+        last_slot = substrate.filter._last_slot
+        has_last_slot = last_slot is not None and last_slot.scope_id == scope.scope_id
+        pos_sigs_all = list(pos_sigs) + list(mode.pos_target_sigs)
+        if pos_sigs_all:
+            vals_by_attr: dict[int, set[int]] = {}
+            for psg in pos_sigs_all:
+                for a_k, v_k in psg:
+                    if a_k not in excl_cls_attrs:
+                        vals_by_attr.setdefault(a_k, set()).add(v_k)
+            const_attrs = [a_k for a_k, vs in vals_by_attr.items() if len(vs) == 1]
+            if const_attrs:
+                for a_k, vs in vals_by_attr.items():
+                    if len(vs) >= 2:
+                        excl_cls_attrs.add(a_k)
+
+        def _sig_class(
+            sig: tuple[tuple[int, int], ...] | None,
+        ) -> tuple[tuple[int, int], ...] | None:
+            if sig is None:
+                return None
+            filt = tuple((a, v) for a, v in sig if a not in excl_cls_attrs)
+            return filt if filt else sig
+
+        cls_counts: dict[tuple[tuple[int, int], ...], int] = {}
+        if has_last_slot:
+            focal_set_l = set(last_slot.focal_entities)
+            cf0_l = last_slot.coord_fibers[0] if last_slot.coord_fibers else -1
+            for e_l in last_slot.entities:
+                if e_l in focal_set_l:
+                    continue
+                if cf0_l >= 0 and last_slot.pres.get(e_l, {}).get(cf0_l, 0.0) < 0.5:
+                    continue
+                sc_l = _sig_class(substrate.entity_local_sig(last_slot, scope, e_l))
+                if sc_l is not None:
+                    cls_counts[sc_l] = cls_counts.get(sc_l, 0) + 1
+
+        gated_cls = _sig_class(gated_sig)
+
+        # Restrict entity-targeted attempts to matching invariant target class so empty-air/wall misses never
+        # masquerade as hidden-state failures, while pooling episode-varying tags (e.g. door colors)!
+        if gated_cls is not None and mode.target_role != "focal":
+            sig_attempts = [a for a in attempts if _sig_class(a[2].target_sig) == gated_cls]
             n_pos_s = sum(1 for _, _, r, _ in sig_attempts if r.w_change > 0.5)
             n_neg_s = sum(1 for _, _, r, _ in sig_attempts if r.w_change <= 0.5)
             if n_pos_s >= 3 and n_neg_s >= 3:
@@ -859,21 +903,25 @@ class LatentStateInventor:
         for _, _, _rec, prefix in attempts:
             for pr in prefix:
                 if pr.local_act >= 0:
-                    cand_setters.add((pr.local_act, pr.target_sig))
+                    cand_setters.add((pr.local_act, _sig_class(pr.target_sig)))
 
         best_setter: dict[str, Any] | None = None
         best_setter_bf = LOG_BF_THRESHOLD
         gated_raw = scope.raw_act_for_local(la_gated)
         gated_role = substrate.role_aligner.get_op_role_name(scope, gated_raw) if gated_raw is not None else OP_ROLE_UNKNOWN
 
-        for s_act, s_sig in sorted(cand_setters, key=lambda x: (x[0], str(x[1]))):
-            # Ignore self-same (act, target_sig) unless distinct target_sig (e.g., switch vs vault!)
-            if s_act == la_gated and s_sig == gated_sig:
-                continue
+        for s_act, s_cls in sorted(cand_setters, key=lambda x: (x[0], str(x[1]))):
+            # Ignore self-action setters targeting empty air, walls/abundant background, or the same
+            # invariant entity class (e.g. toggling yellow door vs. blue door is NOT a remote enabler!).
+            if s_act == la_gated:
+                if s_cls is None or gated_cls is None or s_cls == gated_cls:
+                    continue
+                if cls_counts and cls_counts.get(s_cls, 0) > 3:
+                    continue
             raw_s = scope.raw_act_for_local(s_act)
             s_role = substrate.role_aligner.get_op_role_name(scope, raw_s) if raw_s is not None else OP_ROLE_UNKNOWN
 
-            # Count interventional within-episode `fail -> do(setter) -> succeed` flips at the same target!
+            # Count interventional within-episode `fail -> do(setter) -> succeed` flips at the same target class!
             n_interv_flips = 0
             by_ep: dict[int, list[tuple[int, _EpisodeStepRecord]]] = {}
             for ep_i, t_i, rec, _prefix in attempts:
@@ -890,10 +938,10 @@ class LatentStateInventor:
                         t2, r2 = ep_recs[idx_b]
                         if r2.w_change <= 0.5:
                             continue
-                        if r1.target_sig != r2.target_sig:
+                        if _sig_class(r1.target_sig) != _sig_class(r2.target_sig):
                             continue
                         if any(
-                            ep_full[ts].local_act == s_act and ep_full[ts].target_sig == s_sig
+                            ep_full[ts].local_act == s_act and _sig_class(ep_full[ts].target_sig) == s_cls
                             for ts in range(t1 + 1, t2)
                         ):
                             found_flip = True
@@ -903,10 +951,14 @@ class LatentStateInventor:
                 if found_flip:
                     n_interv_flips += 1
 
+            # Self-action setters on a distinct rare entity class still require strong interventional proof!
+            if s_act == la_gated and n_interv_flips < 2:
+                continue
+
             # Exclude pure locomotor roles (`EGO_TURN`, `TRANS_SINGLE`) unless strong interventional
             # `fail -> do(setter) -> succeed` evidence holds on a distinct non-empty target entity!
             if s_role in (OP_ROLE_EGO_TURN, OP_ROLE_TRANS_SINGLE):
-                if n_interv_flips < 2 or s_sig is None or s_sig == gated_sig:
+                if n_interv_flips < 2 or s_cls is None or s_cls == gated_cls:
                     continue
             # Exclude observable item attachment (`ATTACH_ADD`, e.g. gather/pickup): holding an item creates
             # an observable relation (`V1` WitnessAttrMatch / ExistsAttachedWithTag), never a hidden V2 state!
@@ -921,7 +973,7 @@ class LatentStateInventor:
             for is_parity in (False, True):
                 k1 = n1 = k0 = n0 = 0
                 for _, _, rec, prefix in attempts:
-                    cnt = sum(1 for pr in prefix if pr.local_act == s_act and pr.target_sig == s_sig)
+                    cnt = sum(1 for pr in prefix if pr.local_act == s_act and _sig_class(pr.target_sig) == s_cls)
                     cond = (cnt % 2 == 1) if is_parity else (cnt >= 1)
                     succ = 1 if rec.w_change > 0.5 else 0
                     if cond:
@@ -943,7 +995,7 @@ class LatentStateInventor:
                     best_setter_bf = eff_score
                     best_setter = {
                         "setter_act": s_act,
-                        "setter_sig": s_sig,
+                        "setter_sig": s_cls,
                         "is_parity": is_parity,
                         "p_off": p_off,
                         "log_bf": lbf,
@@ -955,7 +1007,7 @@ class LatentStateInventor:
                 substrate=substrate,
                 mode=mode,
                 kind="setter",
-                gated_sig=gated_sig,
+                gated_sig=gated_cls,
                 entity_scoped=False,
                 prior_p0=float(best_setter["p_off"]),
                 setter_act=int(best_setter["setter_act"]),
