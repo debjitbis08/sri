@@ -7,6 +7,8 @@ stage whose raw IDs are re-scrambled or recycled opens a new scope without any b
 
 from __future__ import annotations
 
+import hashlib
+
 import numpy as np
 
 MASK64 = (1 << 64) - 1
@@ -20,12 +22,9 @@ D_MAX = 3
 
 
 def hash_ints(a) -> int:
-    """Deterministic FNV-1a style 63-bit hash of an integer array."""
-    h = 1469598103934665603
-    for x in np.asarray(a, dtype=np.int64).ravel().tolist():
-        h ^= int(x) & MASK64
-        h = (h * 1099511628211) & MASK64
-    return int(h >> 1)
+    """Deterministic 63-bit hash of an integer array (BLAKE2b-64 over its little-endian int64 bytes)."""
+    d = hashlib.blake2b(np.ascontiguousarray(np.asarray(a, dtype="<i8")).tobytes(), digest_size=8).digest()
+    return int.from_bytes(d, "little") >> 1
 
 
 class IntTable:

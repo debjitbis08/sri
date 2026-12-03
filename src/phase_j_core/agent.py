@@ -16,7 +16,7 @@ from . import causal as CZ
 from . import skills as SK
 from .composition import RelationalModule
 from .effects import (
-    D_HIST, D_HIST_P, DESC_MAX, H_MAX, N_ROLES, DescriptorTable, EffectBank, PState, ego_slot, extract_delta,
+    eval_row, D_HIST, D_HIST_P, DESC_MAX, H_MAX, N_ROLES, DescriptorTable, EffectBank, PState, ego_slot, extract_delta,
     possession_rels, primary_support, pstate_from_obs, roles_for,
 )
 from .planner import P_EXEC, Planner, goal_entities, goal_satisfied
@@ -333,10 +333,7 @@ class PhaseJCore:
         return g
 
     def dtab_eval_one(self, d: int, ps, rr) -> int:
-        tmp = DescriptorTable()
-        tmp.rows[0] = self.dtab.rows[d]
-        tmp.n = 1
-        return int(tmp.evaluate(ps, self.scope, rr)[0])
+        return eval_row(self.dtab.rows[d], ps, self.scope, rr)
 
     def score_slot(self, s: int, ps, rr) -> tuple[float, float, float]:
         pu, pv = (None, None) if self.explained[s] else self.uv(ps, rr)
@@ -480,14 +477,14 @@ class PhaseJCore:
         parts += q.xd[e].tolist() if e >= 0 else [-5]
         parts += q.xd[h].tolist() if h >= 0 else [-6]
         parts += q.xd[int(rr[2])].tolist() if rr[2] >= 0 else [-8]
-        parts += [int(rr[5])]
+        parts += [int(rr[5]), self.contact(q, rr)]
         if rr[4] == 2 and q.focal >= 0:
             parts += [ego_slot(q, self.scope)]  # undefined locus: orientation distinguishes contexts
         if self.cfg.enable_v2 or self.cfg.enable_history_k:
             goal_patient = e >= 0 and e in self._goal_ents
             mask = self.setter_mask(q) if goal_patient else self.latents.code_mask(self.scope.index, H_MAX)
             parts += (q.hist * mask).tolist()
-            parts += (q.histp[:, e] * mask).tolist() if e >= 0 else [-7]
+            parts += q.histp[:, e].tolist() if e >= 0 else [-7]  # the patient's own history always counts
         return hash_ints(np.asarray(parts, dtype=np.int64))
 
     def nov_count(self, hsh: int) -> int:
@@ -837,6 +834,9 @@ class PhaseJCore:
                 for s in b.slots_of(k).tolist():
                     b.slot[s, 4] += 1
             arity = int(row[1] >= 0) + int(row[2] >= 0)
+            sl_k = b.slots_of(k)
+            predicted_null = bool(sl_k.size and np.all(self.explained[sl_k] == 1)
+                                  and (self.last_pred is None or self.last_pred[1] < P_EXEC))
             if (arity > 0 or rr[4] == 1) and not (arity == 0 and self.is_locomotion_act(int(row[0]))):
                 c = self.htab.add(self.hist_key(ps, rr, k))
                 if c < H_MAX:
@@ -1019,12 +1019,18 @@ class PhaseJCore:
         if pos.shape[0] == 0:
             return []
         cand = np.flatnonzero(elig & np.all(pos == 1, axis=0))
-        if cand.size == 0:
+        if cand.size:
+            excl = np.any(neg[:, cand] == 0, axis=1) if neg.shape[0] else np.zeros(0, dtype=bool)
+            if excl.any():
+                return cand.tolist()  # necessary group (deterministic latent)
+        # stochastic latent: a sufficient setter -- every attempt after it succeeded, every failure lacked it
+        if neg.shape[0] == 0:
             return []
-        excl = np.any(neg[:, cand] == 0, axis=1) if neg.shape[0] else np.zeros(0, dtype=bool)
-        if not excl.any():
+        suff = elig & np.all(neg == 0, axis=0) & (pos.sum(axis=0) >= 1)
+        if not suff.any():
             return []
-        return cand.tolist()
+        best = int(np.argmax(np.where(suff, pos.sum(axis=0).astype(np.int64), -1)))
+        return [best]
 
     def _conjunction(self, bits: np.ndarray, y: np.ndarray, chosen: list[int], k: int = -1, v1_only: bool = False) -> list[int]:
         """Greedy conjunctive cover: keep descriptors true on (nearly) all positives that exclude negatives."""

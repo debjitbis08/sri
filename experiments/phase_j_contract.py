@@ -64,7 +64,7 @@ from src.phase_j_core.agent import (
 from src.phase_j_core.api import PERSISTENT_BUDGET_BYTES
 from src.phase_j_core.causal import IDENTIFIED
 
-FROZEN_PHASE_J_CORE_SHA256 = "UNFROZEN"
+FROZEN_PHASE_J_CORE_SHA256 = "1ce694ec036d4982c324eda5ac06468082a8e095c347e71ade8f2f0def5c6b6a"
 FROZEN_PHASE_I2_CORE_SHA256 = "4bbf760b90f4097d0a340267a92405303be8c1e2863998bffbeb2c54309e921e"
 
 DEV_SEEDS: tuple[int, ...] = (751, 752, 753, 754)

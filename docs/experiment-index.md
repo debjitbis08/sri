@@ -587,3 +587,8 @@ Runner `experiments/phase_i2_contract.py` (`--mode smoke` runs seed 660 only; co
 agent fails Tier A transfer (C1 0.625, C2 0.125, C3 0.375 late), while simple_mlp and several C3
 ablations do better; development seeds were overfitted. Confirmation seeds unused.
 
+
+**Phase J — numeric relational-matrix core** (2026-12-03). [Design](phase-j-design.md),
+[contract](phase-j-contract.md); core `src/phase_j_core/` frozen at SHA `1ce694ec…`; runner
+`experiments/phase_j_contract.py`; tests `tests/test_phase_j_core_dev.py`. Dev seeds 751–754, smoke 755
+only, confirmation 756–760 need human approval.

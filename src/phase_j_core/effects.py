@@ -227,49 +227,54 @@ class DescriptorTable:
 
     def evaluate(self, ps, sc: Scope, rr: np.ndarray) -> np.ndarray:
         out = np.zeros(DESC_MAX, dtype=np.uint8)
-        ent = rr[:4]
-        E = ps.E
         for j in range(self.n):
-            t, a, b, c = (int(x) for x in self.rows[j])
-            v = 0
-            if t == D_ATTR_EQ:
-                ea, eb = ent[a], ent[b]
-                v = int(ea >= 0 and eb >= 0 and ea != eb and ps.xd[ea, c] >= 0 and ps.xd[ea, c] == ps.xd[eb, c])
-            elif t == D_WITNESS:
-                ea, eb = ent[a], ent[b]
-                if ea >= 0 and eb >= 0 and ea != eb:
-                    xa, xb = ps.xd[ea], ps.xd[eb]
-                    m = (xa >= 0) & (xa == xb)
-                    nk = int(np.sum((xa >= 0) & (xb >= 0)))
-                    v = int(m.any() and int(m.sum()) < nk)  # share some but not all attribute values
-            elif t == D_SHARE_NB:
-                ea, eb = ent[a], ent[b]
-                if ea >= 0 and eb >= 0 and E.shape[0]:
-                    na_ = E[(E[:, 0] == ea) & (E[:, 1] == c), 2]
-                    nb_ = E[(E[:, 0] == eb) & (E[:, 1] == c), 2]
-                    v = int(np.intersect1d(na_, nb_).size > 0 or np.any(na_ == eb) or np.any(nb_ == ea))
-            elif t == D_EDGE:
-                ea, eb = ent[a], ent[b]
-                v = int(ea >= 0 and eb >= 0 and E.shape[0] > 0 and bool(np.any((E[:, 0] == ea) & (E[:, 1] == c) & (E[:, 2] == eb))))
-            elif t == D_HAS_OUT:
-                ea = ent[a]
-                v = int(ea >= 0 and E.shape[0] > 0 and bool(np.any((E[:, 0] == ea) & (E[:, 1] == b))))
-            elif t == D_EXISTS:
-                v = int(ent[a] >= 0)
-            elif t == D_BEYOND:
-                v = int(rr[5] == 1)
-            elif t == D_INBOX:
-                v = in_bbox(sc, rr[7 : 7 + D_MAX], ps.dims) if rr[6] == 1 else 1
-            elif t == D_CONST:
-                ea = ent[a]
-                v = int(ea >= 0 and ps.xd[ea, b] == c)
-            elif t == D_HIST:
-                v = int(ps.hist[a] > 0) if a < ps.hist.size else 0
-            elif t == D_HIST_P:
-                e = ent[1]
-                v = int(e >= 0 and a < ps.histp.shape[0] and ps.histp[a, e] > 0)
-            out[j] = v
+            out[j] = eval_row(self.rows[j], ps, sc, rr)
         return out
+
+
+def eval_row(row: np.ndarray, ps, sc: Scope, rr: np.ndarray) -> int:
+    """Evaluate one descriptor row [type, a, b, c] on a state for an action instance's roles."""
+    t, a, b, c = int(row[0]), int(row[1]), int(row[2]), int(row[3])
+    ent = rr
+    E = ps.E
+    v = 0
+    if t == D_ATTR_EQ:
+        ea, eb = int(ent[a]), int(ent[b])
+        v = int(ea >= 0 and eb >= 0 and ea != eb and ps.xd[ea, c] >= 0 and ps.xd[ea, c] == ps.xd[eb, c])
+    elif t == D_WITNESS:
+        ea, eb = int(ent[a]), int(ent[b])
+        if ea >= 0 and eb >= 0 and ea != eb:
+            xa, xb = ps.xd[ea], ps.xd[eb]
+            m = (xa >= 0) & (xa == xb)
+            nk = int(np.sum((xa >= 0) & (xb >= 0)))
+            v = int(m.any() and int(m.sum()) < nk)  # share some but not all attribute values
+    elif t == D_SHARE_NB:
+        ea, eb = int(ent[a]), int(ent[b])
+        if ea >= 0 and eb >= 0 and E.shape[0]:
+            na_ = E[(E[:, 0] == ea) & (E[:, 1] == c), 2]
+            nb_ = E[(E[:, 0] == eb) & (E[:, 1] == c), 2]
+            v = int(np.intersect1d(na_, nb_).size > 0 or np.any(na_ == eb) or np.any(nb_ == ea))
+    elif t == D_EDGE:
+        ea, eb = int(ent[a]), int(ent[b])
+        v = int(ea >= 0 and eb >= 0 and E.shape[0] > 0 and bool(np.any((E[:, 0] == ea) & (E[:, 1] == c) & (E[:, 2] == eb))))
+    elif t == D_HAS_OUT:
+        ea = int(ent[a])
+        v = int(ea >= 0 and E.shape[0] > 0 and bool(np.any((E[:, 0] == ea) & (E[:, 1] == b))))
+    elif t == D_EXISTS:
+        v = int(ent[a] >= 0)
+    elif t == D_BEYOND:
+        v = int(rr[5] == 1)
+    elif t == D_INBOX:
+        v = in_bbox(sc, rr[7 : 7 + D_MAX], ps.dims) if rr[6] == 1 else 1
+    elif t == D_CONST:
+        ea = int(ent[a])
+        v = int(ea >= 0 and ps.xd[ea, b] == c)
+    elif t == D_HIST:
+        v = int(ps.hist[a] > 0) if a < ps.hist.size else 0
+    elif t == D_HIST_P:
+        e = int(ent[1])
+        v = int(e >= 0 and a < ps.histp.shape[0] and ps.histp[a, e] > 0)
+    return v
 
 
 # ----------------------------------------------------------------------------- delta extraction

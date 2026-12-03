@@ -240,11 +240,14 @@ class Planner:
         ag = self.ag
         if goal_satisfied(ps0, goals):
             return 1, [], None
+        if not (ps0.dims > 0 and ps0.focal >= 0 and ps0.haspos[ps0.focal] == 1):
+            budget = 4 * budget  # non-spatial macro nodes are cheap (no navigation layer)
         gents = goal_entities(goals)
         counter = 0
         heap = [(0.0, counter, ps0, [])]
         seen = {ps0.key(): 0.0}
         best_frontier = None
+        dead: set = set()
         n_exp = 0
         while heap and n_exp < budget:
             cost, _, cur, plan = heapq.heappop(heap)
@@ -264,7 +267,12 @@ class Planner:
                     if best_frontier is None or score > best_frontier[0]:
                         best_frontier = (score, plan + fr[1], None)
             for q, path, row in self._candidates(cur, rows, poses):
-                s, p, u, l, rr, k, hz = self.predict(q, row)
+                rr = roles_for(q, ag.scope, row, ag.poss, ag.unary)
+                k = ag.kappa_of(q, row, rr, create=False)
+                ck = ag.ctx_hash(q, row, rr, k)
+                if ck in dead:
+                    continue  # an identical no-effect context was already evaluated closer to the agent
+                s, p, u, l, rr, k, hz = self.predict(q, row, rr)
                 depth = cost + len(path) + 1
                 if s >= 0 and p >= P_EXEC and not (hz and p < P_HAZARD):
                     if poses and ag.is_loco_slot_cached(s) and ag.bank.mv[s, 1] == 0:
@@ -288,6 +296,8 @@ class Planner:
                     heapq.heappush(heap, (depth, counter, nq, plan + path + [row]))
                 else:
                     nq = ag.silent_successor(q, row, rr, k, s, p)
+                    if nq is None:
+                        dead.add(ck)
                     if nq is not None:
                         kk = nq.key()
                         if not (kk in seen and seen[kk] <= depth):
