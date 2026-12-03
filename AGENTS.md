@@ -15,3 +15,10 @@ Before freezing a new contract, review prior work as described in
 `docs/literature-review.md`: name the established methods the design
 corresponds to, what theory or earlier results already predict, known failure
 modes and cheaper alternatives. Record shared findings in `docs/prior-work.md`.
+
+For new core architectures and substantive extensions after Phase I.2, enforce
+strict programming-language independence as specified in
+`docs/language-independent-architecture.md`: represent all states, concepts,
+causal structures, and skills as numerical arrays and relational-matrix
+coordinates rather than host-language AST objects or string role/kind tags, and
+persist checkpoints as raw numeric buffers verified by static audit.
