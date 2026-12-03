@@ -20,26 +20,27 @@ $$\text{Cut } K.i \;=\; \underbrace{\text{(1) Teach & Anchor Skill } S_i}_{\text
 
 Each vertical cut runs on fast, dedicated diagnostic worlds (`<= 120 s` smoke wall, `<= 2.0 ms` P50 step latency) plus cumulative retention of all earlier cuts. Only after all three capability cuts (`K.1`–`K.3`) pass does `K.4` run the full legacy `Tier A + Tier B` regression suite.
 
-### Seed Block Allocation (`761–800`)
+### Seed Block Allocation (`761–810`)
 
 | Stage | Vertical Slice | Dev Seeds | Smoke Seed | Confirmation Seeds (Human Gate) | Status |
 |---|---|---|---|---|---|
-| **`K.1`** | **Spatial & Group Geometry** (`C_4` turns, 2D nav $\to$ maze analogy $\to$ ice/portal/chirality overrides) | `761–764` | **`765`** | `766–770` (`PHASE_K1_CONFIRM_APPROVED=1`) | **Specified below for immediate execution** |
-| **`K.2`** | **Numeric, Strict Order & Value** (`+1/-1`, `<`, LSTD $\to$ ladder analogy $\to$ modulo/polarity overrides) | `771–774` | `775` | `776–780` (`PHASE_K2_CONFIRM_APPROVED=1`) | High-level spec (§2.2); freeze after `K.1` review |
-| **`K.3`** | **Relational Binding & Causal Gating** (possession, prompts, V1/V2, HER slice $\to$ ULTRA analogy $\to$ side-effect overrides) | `781–784` | `785` | `786–790` (`PHASE_K3_CONFIRM_APPROVED=1`) | High-level spec (§2.3); freeze after `K.2` review |
-| **`K.4`** | **Unified Integration & Legacy `Tier A/B` Suite** | `791–794` | `795` | `796–800` (`PHASE_K4_CONFIRM_APPROVED=1`) | Final regression gate after `K.3` |
+| **`K.1` (v1)** | **Spatial Prototype (`src/phase_k_core/`)** | `761–764` | `765` (`6/10` hold) | `766–770` (unburned, closed) | Closed diagnostic prototype ([phase-k1-smoke-results.md](phase-k1-smoke-results.md)) |
+| **`K.1-v2`** | **Domain-General Spatial & Group Slice (`src/phase_k_v2_core/`)** | `771–774` | **`775`** | `776–780` (`PHASE_K1_V2_CONFIRM_APPROVED=1`) | **Active execution spec: [phase-k1-v2-spec.md](phase-k1-v2-spec.md)** |
+| **`K.2`** | **Numeric, Strict Order & Value** (`+1/-1`, `<`, LSTD $\to$ ladder analogy $\to$ modulo/polarity overrides) | `781–784` | `785` | `786–790` (`PHASE_K2_CONFIRM_APPROVED=1`) | High-level spec (§2.2); freeze after `K.1-v2` review |
+| **`K.3`** | **Relational Binding & Causal Gating** (possession, prompts, V1/V2, HER slice $\to$ ULTRA analogy $\to$ side-effect overrides) | `791–794` | `795` | `796–800` (`PHASE_K3_CONFIRM_APPROVED=1`) | High-level spec (§2.2); freeze after `K.2` review |
+| **`K.4`** | **Unified Integration & Legacy `Tier A/B` Suite** | `801–804` | `805` | `806–810` (`PHASE_K4_CONFIRM_APPROVED=1`) | Final regression gate after `K.3` |
 
 ---
 
-## 2. Shared Multi-Cut Numerical Architecture (`src/phase_k_core/`)
+## 2. Shared Multi-Cut Numerical Architecture (`src/phase_k_v2_core/`)
 
-All cuts inhabit a single growing package `src/phase_k_core/` obeying **all four invariants** of [language-independent-architecture.md](language-independent-architecture.md) (fixed-rank `float32`/`float64`/`int64`/`int16`/`uint8` arrays, zero semantic string literals or string-keyed dicts outside a `<= 120`-LOC perimeter `interface.py`, shared relational-matrix coordinates $\{B_h\}$, and raw binary persistence `PI04 < 5.00 MiB` audited by `verify_language_independence`).
+All cuts from `K.1-v2` onward inhabit a single growing package `src/phase_k_v2_core/` (preserving `src/phase_k_core/` frozen at `e7f2b610…`) obeying **all four invariants** of [language-independent-architecture.md](language-independent-architecture.md) (fixed-rank `float32`/`float64`/`int64`/`int16`/`uint8` arrays, zero semantic string literals or string-keyed dicts outside a `<= 120`-LOC perimeter `interface.py`, shared relational-matrix coordinates $\{B_h\}$, and raw binary persistence `PI05 < 5.00 MiB` audited by `verify_language_independence` + `verify_k1_v2_architecture` in [phase-k1-v2-spec.md](phase-k1-v2-spec.md)).
 
 ### 2.1 Four Architectural Pillars Shared Across `K.1`–`K.3`
 
 1. **Pillar 1 — Protected Canonical Bank + Precision-Consolidated Continual Core (`relcore.py`):**
-   - Retains `CalibratedRelMatrixCore` ($M_{s,k} = \sum_h [c_{f,skh}(g) B_h + c_{b,skh}(g) B_h^\top]$, $d = 32, H = 8, K = 2$) alongside matched `fair_adapted_mlp_numeric`.
-   - **Fixes `Phase J` anchor overwrite ([prior-work.md](prior-work.md), Huszár 2018; Schwarz et al. 2018):** At scope consolidation, update diagonal precision $F_{\text{tot}} \leftarrow F_{\text{tot}} + F_{\text{scope}}$ and precision-weighted anchor mean:
+   - Retains `CalibratedRelMatrixCore` ($M_{s,k} = \sum_h [c_{f,skh}(g) B_h + c_{b,skh}(g) B_h^\top]$, $d = 32, H = 8, K = 2$) alongside parameter-matched `fair_adapted_mlp_numeric` (`±5%`).
+   - **Fixes `Phase J` anchor overwrite ([prior-work.md](prior-work.md), Schwarz et al. 2018 Eq. 6 completed-square multi-penalty consolidation; cf. Huszár 2018 re-centered alternative):** At scope consolidation, update diagonal precision $F_{\text{tot}} \leftarrow F_{\text{tot}} + F_{\text{scope}}$ and precision-weighted anchor mean:
      $$\theta^*_{\text{tot}} \leftarrow \frac{F_{\text{tot}} \odot \theta^*_{\text{tot}} + F_{\text{scope}} \odot \theta_{\text{cur}}}{\max(F_{\text{tot}} + F_{\text{scope}},\, 10^{-8})},$$
      paired with **per-scope temperature & Laplace arrays** (`temp[scope]`, never global `temp[0]`) and **stratified cross-scope replay** (`>= 2` retained samples per active slot from every prior scope during consolidation).
    - **Canonical Schema Snapshots:** When a foundational skill stage (`S1` in `K.1`, `K.2`, `K.3`) completes, export its operator-signature tensor $(\sigma^{\text{canon}}, \mathcal{J}^{\text{canon}})$ and canonical transition/heuristic descriptors into a read-only numeric table (`canon_bank`, `<= 64 KB` in `PI04`).

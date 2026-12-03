@@ -611,4 +611,10 @@ confirmation 766–770 need human approval.
 [K.1 smoke results](phase-k1-smoke-results.md) (seed 765, 2026-12-04): hold, 6/10 bars, as pre-registered
 from dev. S4 retention 1.00 vs 0.00 destructive, operator composition 1.00 vs MLP 0.46–0.66, zero-train S2
 late 1.00, rigid trapped on ice/portal, exact PI04 resume, P50 ≤ 1.73 ms pass; S2/S3 transfer gain only
-0.85–0.90× (B2, B5), untrained 0.17 > 0.15 (B3), chirality zone does not trap a replanner (B4) fail.
+0.85–0.90× (B2, B5), untrained 0.17 > 0.15 (B3), chirality zone does not trap a replanner (B4) fail. Closed
+with seeds 766–770 unused after architectural audit identified 2D-grid shortcuts (`D4`/`PERMS` table, `W×H`
+planner, detached `pB`, layout-hash overrides).
+[K.1-v2 specification](phase-k1-v2-spec.md) (design 2026-12-04, nothing run): domain-general reset in
+`src/phase_k_v2_core/` (seeds 771–780) with 5 mechanical anti-shortcut gates (Procrustes SVD + rectangular
+Sinkhorn/FAQ verified across $d_c \in \{2, 1, 0\}$ and $A_2 > A_1$, general multi-entity `PState` + 2-crate
+push learning + `B_sweep <= 16`, single live `self.B` + `±5%` MLP parity, layout-invariant overrides).
