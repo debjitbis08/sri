@@ -3682,3 +3682,61 @@ Search date: `2026-12-01` (four targeted primary-source searches covering BabyAI
 
 
 
+
+## Phase K.1: precision-consolidated anchors, operator alignment, locus overrides and incremental planning (2026-12-04)
+
+Search date `2026-12-04`. Primary PDFs were fetched from arXiv / the authors' site and their text extracted locally
+(`pdftotext`); tags below say what was actually opened. Moore & Atkeson (1993) (Springer login wall) and Korf (1990)
+(publisher 403) could **not** be opened; they stay **[familiar]**.
+
+- **EWC multi-task penalties: Huszár (2018) vs. the program's anchor rule.**
+  - **[read: Eqs. 8–11, "Contrasting with EWC penalties"]** Huszár, "On Quadratic Penalties in Elastic Weight Consolidation"
+    ([arXiv:1712.03847](https://arxiv.org/abs/1712.03847)). Shown: recursive diagonal Laplace keeps **one** penalty with
+    accumulated precision `sum_t lambda_t F_t + lambda_prior`, anchored at the **latest** optimum `theta*_S` (Eq. 11);
+    keeping one penalty per task (Kirkpatrick et al. 2017) "double-counts" earlier data and biases toward early tasks.
+  - **[read: §4, Eqs. 6–9]** Schwarz et al., "Progress & Compress" ([arXiv:1805.06370](https://arxiv.org/abs/1805.06370)).
+    Shown: Eq. 6 is the per-task sum of penalties; "completing the square" makes its cost constant; Eq. 7 is Huszár's
+    re-centred form; online EWC is `||theta - theta*_{i-1}||^2_{gamma F*_{i-1}}` with `F*_i = gamma F*_{i-1} + F_i` (Eqs. 8–9),
+    Fisher normalised per task. They note re-centring means "older tasks will be remembered less well".
+  - *Program implication **[derived]**:* the Phase K program's anchor rule
+    `theta* <- (F_tot theta* + F_scope theta)/(F_tot + F_scope)`, `F_tot <- F_tot + F_scope` is exactly the completed square
+    of the **sum of per-scope penalties** (Schwarz Eq. 6, i.e. original multi-penalty EWC in constant memory), **not**
+    Huszár's recursion, which the program cites for it. `src/phase_k_core/` implements the program's rule as written and
+    records the corrected attribution; Huszár's form (accumulated precision, anchor = latest parameters) and online EWC
+    are the named alternatives. The empirical Fisher used here (squared minibatch gradients) is itself a known weak
+    curvature proxy (Kunstner, Hennig & Balles 2019, [arXiv:1905.12558](https://arxiv.org/abs/1905.12558) **[familiar]**).
+- **Graph matching for operator alignment.**
+  - **[read: Alg. 1, Eqs. 3–11, §"Cubic scaling"]** Vogelstein et al., "Fast Approximate Quadratic Programming for Large
+    (Brain) Graph Matching" ([arXiv:1112.5507](https://arxiv.org/abs/1112.5507)). Shown: FAQ relaxes QAP
+    `min -trace(A P B^T P^T)` to doubly stochastic `P`, runs Frank–Wolfe (gradient `-A P B^T - A^T P B`, LAP direction by
+    the Hungarian algorithm, exact quadratic line search) from the barycentre `11^T/n`, then projects to a permutation by
+    one more LAP; O(n^3) per run, leading constant ~1e-9 s.
+  - *Program use **[derived]**:* K.1 does **not** implement FAQ. With A = 6 actions and the C_4 x Z^2 gauge, alignment is an
+    exact version space over 192 frames (24 ego bijections x |D_4| = 8) with per-action canonical-candidate masks; a
+    Sinkhorn soft assignment on unary signatures (Cuturi 2013 **[familiar]**) only ranks bank entries and is reported.
+    FAQ / seeded graph matching (Fishkind et al. 2019, recorded above) is the scalable replacement once action sets or
+    banks grow; version spaces are Mitchell (1982) **[familiar]**; disagreement-driven probes are query-by-committee
+    (Seung et al. 1992, recorded above).
+- **Prior + episodic value mixing.**
+  - **[read: §3, Eq. 1, Alg. 1, §4]** Hansen et al., "Fast deep reinforcement learning using online adjustments from the
+    past" (EVA, [arXiv:1810.08163](https://arxiv.org/abs/1810.08163)). Shown: `Q = lambda Q_theta + (1 - lambda) Q_NP` with
+    `Q_NP` from trajectory-centric planning over replay neighbours; the adjustment is not stored ("ephemeral");
+    `lambda = 0.4` was best across their tasks.
+  - *Program use **[analogy]**:* `w_prior = exp(-alpha S) tau0/(tau0 + n)` is a per-locus, surprise-driven version of the
+    same parametric/non-parametric blend, applied to transitions rather than values, with a fixed formula instead of a
+    tuned constant. No claim of equivalence.
+- **Incremental and real-time search.**
+  - **[read: "Motivation", "Lifelong Planning A*: The Variables"]** Koenig & Likhachev (2002), "D* Lite" (AAAI-02,
+    idm-lab.org PDF). Shown: the free-space assumption (cells of unknown blockage status are treated as traversable; replan
+    when an untraversable cell is observed); g/rhs local consistency; only locally inconsistent vertices are re-expanded.
+  - **[familiar]** Moore & Atkeson (1993), Prioritized Sweeping (*Machine Learning* 13:103–130): predecessor priority queue
+    with a per-step backup budget. **[familiar]** Korf (1990), LRTA* (*AIJ* 42:189–211): `h(x) <- max(h(x), min_y k(x,y)+h(y))`
+    style update, complete in finite spaces with a reachable goal.
+  - *Program use **[derived]**:* K.1 uses the free-space assumption for never-entered prototypes, but replaces both D* Lite's
+    incremental repair and bounded prioritized sweeping by a **full vectorized Bellman re-solve** whenever the model
+    changes (graphs here have N <= 484 states; measured re-solve cost is in the contract). This is the simple direct
+    equivalent at this size and does not scale like D* Lite; the `no_backward_sweep_ablation` removes re-solves and
+    non-local edges, keeping only the LRTA*-style backup at the current state.
+- **Contribution note:** nothing here is a new consolidation, matching or search algorithm. K.1 tests whether these known
+  pieces, expressed as numeric arrays, combine into fast cross-schema transfer and non-destructive local adaptation on
+  opaque-ID grid worlds.

@@ -45,7 +45,7 @@ from src.phase_k_core.api import (
 )
 from src.phase_k_core.state import Rng, pair_code, phi_of_pairs
 
-FROZEN_PHASE_K1_CORE_SHA256 = "UNFROZEN"
+FROZEN_PHASE_K1_CORE_SHA256 = "e7f2b610534dfe597c69c8f43338f5a736ca8814813a21f4b401fc1917d64ca9"
 FROZEN_PHASE_J_CORE_SHA256 = "1ce694ec036d4982c324eda5ac06468082a8e095c347e71ade8f2f0def5c6b6a"
 
 DEV_SEEDS: tuple[int, ...] = (761, 762, 763, 764)
