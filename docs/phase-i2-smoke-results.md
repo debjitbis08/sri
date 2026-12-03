@@ -1,7 +1,7 @@
 # Phase I.2 smoke results (seed 660)
 
-2026-12-03. Contract: [phase-i2-contract.md](phase-i2-contract.md), frozen at commit `dac0d14`
-(branch `phase-i2-freeze`, core SHA-256 `4bbf760b…`). One run on seed 660. The working tree was
+2026-12-03. Contract: [phase-i2-contract.md](phase-i2-contract.md), frozen at commit `dac0d14` on
+`main` (core SHA-256 `4bbf760b…`). One run on seed 660. The working tree was
 clean at start and at end. Receipts: `reports/phase-i2-smoke.json.gz` and
 `reports/phase-i2-smoke-runtime.json`. **Confirmation seeds 746–750 were not run.**
 
