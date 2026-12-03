@@ -588,10 +588,19 @@ agent fails Tier A transfer (C1 0.625, C2 0.125, C3 0.375 late), while simple_ml
 ablations do better; development seeds were overfitted. Confirmation seeds unused.
 
 
-**Phase J — numeric relational-matrix core** (2026-12-03). [Design](phase-j-design.md),
-[contract](phase-j-contract.md); core `src/phase_j_core/` frozen at SHA `1ce694ec…`; runner
-`experiments/phase_j_contract.py`; tests `tests/test_phase_j_core_dev.py`. Dev seeds 751–754, smoke 755
-only, confirmation 756–760 need human approval.
+**Phase J — numeric relational-matrix core** (2026-12-03, closed). [Design](phase-j-design.md),
+[contract](phase-j-contract.md), [boundary checkpoint](phase-j-boundary-checkpoint.md); core
+`src/phase_j_core/` frozen at SHA `1ce694ec…`; runner `experiments/phase_j_contract.py`; tests
+`tests/test_phase_j_core_dev.py`. Dev seeds 751–754, smoke 755 only, confirmation 756–760 need human
+approval.
 [Smoke results](phase-j-smoke-results.md) (seed 755, 2026-12-03): hold, 12/23 bars. C1/C2 late 1.00,
-CLUTRR full 0.95 vs MLP 0.90 (k5–6), decoy abstention and exact PI03 resume pass; C3 target 0.00 for all
-arms, no early-transfer gain, DoorKey/HiddenLock 0, B6 retention and latency fail. Seeds 756–760 unused.
+B4 pose-invariance 1.00 vs 0.40 pose-leaky, CLUTRR full 0.95 vs MLP 0.90 (k5–6), decoy abstention and
+exact PI03 resume pass; C3 target 0.00 for all arms (821 ms P50), no early-transfer gain,
+DoorKey/HiddenLock 0, B6 retention and latency fail. Closed with seeds 756–760 unused.
+
+**Phase K — vertical-cut developmental program** (program design 2026-12-03, nothing run).
+[Program & K.1 execution spec](phase-k-program.md): progressive vertical cuts (`K.1` Spatial & Group
+Geometry, seeds 761–770; `K.2` Numeric, Order & Value, seeds 771–780; `K.3` Relational Binding & Causal
+Gating, seeds 781–790; `K.4` Unified Suite, seeds 791–800), where every cut couples foundational skill
+acquisition, label-free operator-graph analogy, and fast experience overriding prior biases without
+forgetting.
