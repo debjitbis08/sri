@@ -592,3 +592,6 @@ ablations do better; development seeds were overfitted. Confirmation seeds unuse
 [contract](phase-j-contract.md); core `src/phase_j_core/` frozen at SHA `1ce694ec…`; runner
 `experiments/phase_j_contract.py`; tests `tests/test_phase_j_core_dev.py`. Dev seeds 751–754, smoke 755
 only, confirmation 756–760 need human approval.
+[Smoke results](phase-j-smoke-results.md) (seed 755, 2026-12-03): hold, 12/23 bars. C1/C2 late 1.00,
+CLUTRR full 0.95 vs MLP 0.90 (k5–6), decoy abstention and exact PI03 resume pass; C3 target 0.00 for all
+arms, no early-transfer gain, DoorKey/HiddenLock 0, B6 retention and latency fail. Seeds 756–760 unused.
