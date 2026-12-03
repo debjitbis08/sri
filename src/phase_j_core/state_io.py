@@ -34,14 +34,14 @@ def export_arrays(ag) -> list[np.ndarray]:
     # effect bank
     b = ag.bank
     out += [np.asarray([b.nk, b.ns], dtype=np.int64), b.kap, b.slot, b.mv, b.raw, b.amask, b.cvmask, b.vmap, b.cvkey,
-            b.cvnew, b.cvdel, b.cvdel_ok, b.eops]
+            b.cvnew, b.cvdel, b.cvdel_ok, b.eops, b.cvctx_key, b.cvctx_del, b.cvctx_ok]
     # scopes
     out.append(np.asarray([len(ag.scopes), -1 if ag.scope is None else ag.scope.index], dtype=np.int64))
     for i, sc in enumerate(ag.scopes):
         out.append(np.asarray([sc.sig, sc.index, sc.n_episodes, sc.cv_used, sc.bbox_set, 0], dtype=np.int64))
         out += [sc.acts.to_array(), sc.act_arity, sc.attrs.to_array(), sc.rels.to_array(), sc.fibers.to_array(),
                 sc.fiber_off, sc.fiber_dim, sc.protos.to_array(), sc.egos.to_array(), sc.kin, sc.kin_bad, sc.kin_try,
-                sc.rel_multi, sc.bbox]
+                sc.rel_multi, sc.bbox, sc.face_hint]
         dt = ag.dtabs[i]
         out += [np.asarray([dt.n], dtype=np.int64), dt.rows, ag.htabs[i].to_array(), ag.hcode_k[i], ag.hcode_ng[i],
                 ag.ego_rows[i]]
@@ -57,6 +57,7 @@ def export_arrays(ag) -> list[np.ndarray]:
     out += [rm.rels.to_array(), rm.paths, np.asarray([rm.steps], dtype=np.int64), rm.anchors]
     # counters, calibration log, PRNG counter
     out += [ag.stats, ag.calib, ag.rng_ctr, np.asarray([ag.planner.expansions], dtype=np.int64)]
+    out += [ag.rw_X, ag.rw_y, ag.rw_n]
     return out
 
 
@@ -79,6 +80,7 @@ def import_arrays(ag, arrs: list[np.ndarray]) -> None:
     b.nk, b.ns = (int(x) for x in nxt())
     b.kap, b.slot, b.mv, b.raw, b.amask, b.cvmask = nxt(), nxt(), nxt(), nxt(), nxt(), nxt()
     b.vmap, b.cvkey, b.cvnew, b.cvdel, b.cvdel_ok, b.eops = nxt(), nxt(), nxt(), nxt(), nxt(), nxt()
+    b.cvctx_key, b.cvctx_del, b.cvctx_ok = nxt(), nxt(), nxt()
     n_sc, cur = (int(x) for x in nxt())
     ag.scopes, ag.dtabs, ag.htabs, ag.hcode_k, ag.hcode_ng, ag.ego_rows = [], [], [], [], [], []
     for _ in range(n_sc):
@@ -90,7 +92,7 @@ def import_arrays(ag, arrs: list[np.ndarray]) -> None:
         sc.attrs, sc.rels, sc.fibers = IntTable.from_array(nxt()), IntTable.from_array(nxt()), IntTable.from_array(nxt())
         sc.fiber_off, sc.fiber_dim = nxt(), nxt()
         sc.protos, sc.egos = IntTable.from_array(nxt()), IntTable.from_array(nxt())
-        sc.kin, sc.kin_bad, sc.kin_try, sc.rel_multi, sc.bbox = nxt(), nxt(), nxt(), nxt(), nxt()
+        sc.kin, sc.kin_bad, sc.kin_try, sc.rel_multi, sc.bbox, sc.face_hint = nxt(), nxt(), nxt(), nxt(), nxt(), nxt()
         ag.scopes.append(sc)
         dt = DescriptorTable()
         dt.n = int(nxt()[0])
@@ -118,6 +120,7 @@ def import_arrays(ag, arrs: list[np.ndarray]) -> None:
     rm.anchors = nxt()
     ag.stats, ag.calib, ag.rng_ctr = nxt(), nxt(), nxt()
     ag.planner.expansions = int(nxt()[0])
+    ag.rw_X, ag.rw_y, ag.rw_n = nxt(), nxt(), nxt()
     ag._loco_key = None
     ag._smask_key = None
     assert ACT_MAX and EGO_MAX and A_MAX

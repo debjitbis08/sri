@@ -88,6 +88,8 @@ class Scope:
         self.kin = np.zeros((ACT_MAX, EGO_MAX, 1 + D_MAX), dtype=np.int64)
         self.kin_bad = np.zeros((ACT_MAX, EGO_MAX), dtype=np.int64)
         self.kin_try = np.zeros((ACT_MAX, EGO_MAX), dtype=np.int64)
+        # facing offsets inferred from interactions whose single changed entity was adjacent [set, dx, dy, dz]
+        self.face_hint = np.zeros((EGO_MAX, 1 + D_MAX), dtype=np.int64)
         self._oriented = None
         self.n_episodes = 0
         # observations in which a non-focal entity is the source of relation r (location-like relations)
@@ -143,6 +145,8 @@ class Scope:
             row = self.kin[a, ego]
             if row[0] > 0:
                 return row[1 : 1 + dims].copy()
+        if self.face_hint[ego, 0] > 0:
+            return self.face_hint[ego, 1 : 1 + dims].copy()
         return None
 
 

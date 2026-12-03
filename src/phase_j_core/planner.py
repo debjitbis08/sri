@@ -273,6 +273,12 @@ class Planner:
                     if goal_satisfied(nq, goals):
                         return 1, plan + path + [row], None
                     if unc:
+                        # feasible but the effect on these attribute values is untested: information frontier
+                        if explore and ag.nov_count(ag.ctx_hash(q, row, rr, k)) == 0:
+                            val = 1.0 + (2.0 if int(rr[1]) in gents.tolist() else 0.0)
+                            score = val - 0.04 * depth
+                            if best_frontier is None or score > best_frontier[0]:
+                                best_frontier = (score, plan + path + [row], (k, s))
                         continue
                     kk = nq.key()
                     if kk in seen and seen[kk] <= depth:

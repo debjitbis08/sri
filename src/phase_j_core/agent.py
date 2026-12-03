@@ -23,6 +23,7 @@ from .planner import P_EXEC, Planner, goal_entities, goal_satisfied
 from .relcore import F_IN, G_MAX, RelCore, S_CAP, entity_features
 from .state import A_MAX, ACT_MAX, EGO_MAX, R_MAX, Obs, Scope, build_scope_signature, hash_ints, make_obs
 
+RW_F = 10  # reward-model features: patient continuous values (8), has-position, bias
 MEM_CAP = 3072
 MEM_PER_K = 64
 NOV_CAP = 8192
@@ -101,6 +102,10 @@ class PhaseJCore:
         self.nov_key = np.zeros(NOV_CAP, dtype=np.int64)
         self.nov_cnt = np.zeros(NOV_CAP, dtype=np.int64)
         self.nov_n = 0
+        # reward models per interaction context: ridge sufficient statistics over patient features
+        self.rw_X = np.zeros((512, RW_F, RW_F), dtype=np.float64)
+        self.rw_y = np.zeros((512, RW_F), dtype=np.float64)
+        self.rw_n = np.zeros(512, dtype=np.int64)
         self.latents = CZ.LatentTable()
         self.library = SK.SkillLibrary()
         self._active_skills = np.zeros(SK.LIB_CAP, dtype=bool)
@@ -474,7 +479,10 @@ class PhaseJCore:
         parts = [self.scope.index, int(row[0]), int(rr[4]), k if k >= 0 else -1]
         parts += q.xd[e].tolist() if e >= 0 else [-5]
         parts += q.xd[h].tolist() if h >= 0 else [-6]
+        parts += q.xd[int(rr[2])].tolist() if rr[2] >= 0 else [-8]
         parts += [int(rr[5])]
+        if rr[4] == 2 and q.focal >= 0:
+            parts += [ego_slot(q, self.scope)]  # undefined locus: orientation distinguishes contexts
         if self.cfg.enable_v2 or self.cfg.enable_history_k:
             goal_patient = e >= 0 and e in self._goal_ents
             mask = self.setter_mask(q) if goal_patient else self.latents.code_mask(self.scope.index, H_MAX)
@@ -508,8 +516,8 @@ class PhaseJCore:
         b = self.bank
         if k >= 0:
             sl = b.slots_of(k)
-            if sl.size and bool(np.all(self.explained[sl] == 1)) and p < P_EXEC:
-                return 0.0  # the model already explains why this context fails
+            if sl.size and bool(np.all(self.explained[sl] == 1)) and p < P_EXEC and not (e >= 0 and e in gents.tolist()):
+                return 0.0  # the model already explains why this context fails (goal patients stay explorable)
         if k < 0:
             base = 1.0
         else:
@@ -622,6 +630,59 @@ class PhaseJCore:
             return 2.0
         return 1.0
 
+    # ================================================================== reward-seeking mode (maximize_reward goals)
+    @staticmethod
+    def rw_feat(ps, e: int) -> np.ndarray:
+        x = np.zeros(RW_F, dtype=np.float64)
+        if e >= 0:
+            x[:8] = ps.cv[e, :8]
+            x[8] = float(ps.haspos[e])
+        x[9] = 1.0
+        return x
+
+    def rw_predict(self, k: int, x: np.ndarray) -> float | None:
+        if k < 0 or k >= self.rw_n.size or self.rw_n[k] == 0:
+            return None
+        w = np.linalg.solve(self.rw_X[k] + np.eye(RW_F), self.rw_y[k])
+        return float(w @ x)
+
+    def reward_select(self, ps, rows: np.ndarray):
+        """One-step lookahead: act for predicted reward, transform-then-act, explore unknown transforms."""
+        best, best_v = None, -1e9
+        sc = self.scope
+        for row in rows:
+            rr = roles_for(ps, sc, row, self.poss, self.unary)
+            k = self.kappa_of(ps, row, rr, create=False)
+            e = int(rr[1])
+            v = self.rw_predict(k, self.rw_feat(ps, e))
+            val = 0.0 if v is None else v
+            if k < 0 or self.nov_count(self.ctx_hash(ps, row, rr, k)) == 0:
+                val = max(val, 0.5 if k >= 0 else 1.0)  # information value of an untried context
+            if k >= 0 and e >= 0:
+                s_, p_, u_, l_, rr_, k_, hz = self.planner.predict(ps, row, rr)
+                if s_ >= 0 and p_ >= P_EXEC and self.bank.cvmask[s_, 1]:
+                    nq, unc = self.bank.apply(ps, s_, rr)
+                    if not unc:
+                        gain = self._best_patient_reward(nq, rows, e) - max(0.0, self._best_patient_reward(ps, rows, e))
+                        val = max(val, gain - 0.05)
+            if row[1] < 0 and row[2] < 0:
+                val = max(val, 0.0) + 1e-3  # trial/turn-ending action when nothing else has value
+            if val > best_v:
+                best, best_v = row, val
+        return best
+
+    def _best_patient_reward(self, ps, rows: np.ndarray, e: int) -> float:
+        best = -1e9
+        for row in rows:
+            if int(row[1]) != e or row[2] >= 0:
+                continue
+            rr = roles_for(ps, self.scope, row, self.poss, self.unary)
+            k = self.kappa_of(ps, row, rr, create=False)
+            v = self.rw_predict(k, self.rw_feat(ps, e))
+            if v is not None:
+                best = max(best, v)
+        return best if best > -1e9 else 0.0
+
     def kinematic_frontier(self, cur, poses: dict, rows: np.ndarray):
         """Nearest pose where a known translating action has unknown displacement for that ego code."""
         sc = self.scope
@@ -666,13 +727,19 @@ class PhaseJCore:
                     self.probe_code = int(self.latents.rows[i, 2])
                     self.stats[ST_PROBES] += 1
         row = None
-        if self.plan and self.plan_valid:
+        if goals.shape[0] and np.any(goals[:, 0] == 3):
+            row = self.reward_select(ps, rows)
+            self.plan = []
+        if row is None and self.plan and self.plan_valid:
             cand = self.plan[0]
             m = np.flatnonzero(np.all(rows == cand, axis=1))
             if m.size:
                 row = self.plan.pop(0)
         if row is None:
             self.stats[ST_PLANS] += 1
+            if goals.shape[0] and np.any(goals[:, 0] == 3):
+                row = self._fallback(ps, rows)
+        if row is None:
             kind, plan, info = self.planner.search(ps, goals, rows, budget=int(self.cfg.plan_budget))
             if kind != 1 and self.template_ops.any():
                 self.ep_template = 1
@@ -757,6 +824,8 @@ class PhaseJCore:
             return
         hist_before = self.hist.copy()
         dl = extract_delta(o, o2, rr, reward)
+        if rr[4] == 2 and row[1] < 0 and f >= 0 and o.dims > 0 and not dl.empty:
+            self._infer_facing(o, o2, ps)
         b = self.bank
         b.kap[k, 5] += 1
         solved = bool(o2.solved == 1 or goal_satisfied(self.pstate(o2), o2.goals))
@@ -793,11 +862,16 @@ class PhaseJCore:
             if ps_ >= 0:
                 self.calib = np.vstack([self.calib, np.array([[pp_, y]])])
         # sample memory
-        bits = self.dtab.evaluate(ps, sc, rr) if self.cfg.enable_v1 or self.cfg.enable_v2 else np.zeros(DESC_MAX, dtype=np.uint8)
         self.dtab.add_consts(ps, rr)
+        bits = self.dtab.evaluate(ps, sc, rr) if self.cfg.enable_v1 or self.cfg.enable_v2 else np.zeros(DESC_MAX, dtype=np.uint8)
         pu, pv = self.uv(ps, rr)
         hv = hash_ints(np.concatenate([o.xd[rr[1]] if rr[1] >= 0 else [-1], o.xd[rr[3]] if rr[3] >= 0 else [-1]]))
         self._mem_add(k, fired, bits, pu, pv, hv)
+        if 0 <= k < self.rw_n.size:
+            x = self.rw_feat(ps, int(rr[1]))
+            self.rw_X[k] += np.outer(x, x)
+            self.rw_y[k] += x * float(reward)
+            self.rw_n[k] += 1
         if row[1] < 0 and rr[4] == 2 and not self.unary[int(row[0])] and not self.is_locomotion_act(int(row[0])):
             self.hist_censored = 1
         self.ep_attempts.append((k, fired, hist_before, self.ep_steps, int(self.probe_mode), bits))
@@ -830,6 +904,29 @@ class PhaseJCore:
             self.plan_valid = False if self.plan_kind == 2 else self.plan_valid
         if self.plan_kind == 2 and not self.plan:
             self.plan_valid = False
+
+    def _infer_facing(self, o, o2, ps) -> None:
+        """The locus of an interaction is where its single intrinsic change happened (adjacent cell)."""
+        j2 = np.searchsorted(o2.ids, o.ids)
+        j2 = np.clip(j2, 0, max(0, o2.n - 1))
+        changed = []
+        for i in range(o.n):
+            if i == o.focal or o.haspos[i] == 0:
+                continue
+            j = int(j2[i])
+            if j >= o2.n or o2.ids[j] != o.ids[i]:
+                changed.append(i)
+            elif np.any(o.xd[i] != o2.xd[j]) or o2.haspos[j] == 0 or np.any(o.pos[i] != o2.pos[j]):
+                changed.append(i)
+        if len(changed) != 1:
+            return
+        d = o.pos[changed[0], : o.dims] - o.pos[o.focal, : o.dims]
+        if int(np.abs(d).sum()) != 1:
+            return
+        eg = ego_slot(ps, self.scope, register=True)
+        if 0 <= eg < EGO_MAX and self.scope.face_hint[eg, 0] == 0:
+            self.scope.face_hint[eg, 0] = 1
+            self.scope.face_hint[eg, 1 : 1 + o.dims] = d
 
     def _init_slot(self, s: int) -> None:
         return None
@@ -948,7 +1045,7 @@ class PhaseJCore:
         # literal table over both polarities: column j (< nd) = bit, column nd + j = 1 - bit
         posl = np.concatenate([pos, 1 - pos], axis=1)
         negl = np.concatenate([neg, 1 - neg], axis=1)
-        allowed2 = np.concatenate([allowed, allowed & np.isin(types, (D_HIST, D_HIST_P, 2, 3, 4, 7))])
+        allowed2 = np.concatenate([allowed, allowed.copy()])
         # description-length preference: relational predicates < history bits < attribute constants
         bonus = np.where(types == 5, 0.5, np.where(np.isin(types, (0, 1, 2, 3, 4, 6, 12)), 0.25, 0.0))
         bonus = np.where(np.isin(types, (D_HIST, D_HIST_P)), 0.1, bonus)

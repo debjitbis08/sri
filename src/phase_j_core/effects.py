@@ -306,6 +306,11 @@ def decode_endpoint(ps, rr: np.ndarray, code: int) -> int:
     return -1
 
 
+def cv_key(cv: np.ndarray, ctx: np.ndarray) -> int:
+    """Key of a continuous-attribute value map: old values + attributes of the second argument."""
+    return hash_ints(np.concatenate([np.round(cv * 1000).astype(np.int64), [-99], ctx.astype(np.int64)]))
+
+
 class Delta:
     """Observed primary-state change of one transition, relative to roles."""
 
@@ -403,7 +408,9 @@ def extract_delta(o: Obs, o2: Obs, rr: np.ndarray, reward: float) -> Delta:
             sig += raw[rho].tolist()
     dl.sig = hash_ints(np.asarray(sig, dtype=np.int64))
     dl.mv, dl.raw, dl.attr, dl.other = mv, raw, attr, other
-    dl.cv = [(rho, o2.cv[j].copy(), o.cv[int(rr[rho])].copy()) for rho, j in cvch]
+    q2 = int(rr[2])
+    ctx = o.xd[q2] if q2 >= 0 else np.full(1, -1, dtype=np.int64)
+    dl.cv = [(rho, o2.cv[j].copy(), o.cv[int(rr[rho])].copy(), ctx.copy()) for rho, j in cvch]
     dl.eops = eops
     dl.empty = bool(empty and reward <= 1e-9)
     dl.n_changed = changed
@@ -416,7 +423,7 @@ def primary_support(dl: Delta) -> int:
     ch |= dl.mv != 0
     for rho, _, _, _ in dl.attr:
         ch[rho] = True
-    for rho, _, _ in dl.cv:
+    for rho, _, _, _ in dl.cv:
         ch[rho] = True
     for op, s, r, d in dl.eops:
         if 0 <= s < N_ROLES:
@@ -450,6 +457,10 @@ class EffectBank:
         self.cvdel = np.zeros((S_MAX, N_ROLES, C_MAX), dtype=np.float32)
         self.cvdel_ok = np.zeros((S_MAX, N_ROLES), dtype=np.int64)  # 1 consistent delta, -1 inconsistent
         self.eops = np.zeros((0, 5), dtype=np.int64)  # slot, op, s_code, r, d_code
+        # constant continuous delta per (slot, role, second-argument attributes)
+        self.cvctx_key = np.zeros(0, dtype=np.int64)
+        self.cvctx_del = np.zeros((0, C_MAX), dtype=np.float32)
+        self.cvctx_ok = np.zeros(0, dtype=np.int64)
 
     # -- kappa
     def kappa(self, scope: int, act: int, occ: int, pp: int, pq: int, *, create: bool) -> int:
@@ -482,7 +493,7 @@ class EffectBank:
         self.raw[s] = dl.raw
         for rho, kk, _, _ in dl.attr:
             self.amask[s, rho, kk] = 1
-        for rho, _, _ in dl.cv:
+        for rho, _, _, _ in dl.cv:
             self.cvmask[s, rho] = 1
         for op, sc_, r, dc in dl.eops:
             self.eops = np.vstack([self.eops, np.array([[s, op, sc_, r, dc]], dtype=np.int64)])
@@ -501,8 +512,8 @@ class EffectBank:
                     self.vmap[hit[0], 4:6] = (new, 1)
             else:
                 self.vmap = np.vstack([self.vmap, np.array([[s, rho, kk, old, new, 1]], dtype=np.int64)])
-        for rho, new_cv, old_cv in dl.cv:
-            hk = hash_ints(np.round(old_cv * 1000).astype(np.int64))
+        for rho, new_cv, old_cv, ctx in dl.cv:
+            hk = cv_key(old_cv, ctx)
             hit = np.flatnonzero((self.cvkey[:, 0] == s) & (self.cvkey[:, 1] == rho) & (self.cvkey[:, 2] == hk))
             if hit.size:
                 self.cvnew[hit[0]] = new_cv
@@ -510,6 +521,14 @@ class EffectBank:
                 self.cvkey = np.vstack([self.cvkey, np.array([[s, rho, hk]], dtype=np.int64)])
                 self.cvnew = np.vstack([self.cvnew, new_cv[None, :]])
             d = (new_cv - old_cv).astype(np.float32)
+            ck = hash_ints(np.concatenate([[s, rho], ctx.astype(np.int64)]))
+            hit2 = np.flatnonzero(self.cvctx_key == ck)
+            if hit2.size == 0:
+                self.cvctx_key = np.append(self.cvctx_key, ck)
+                self.cvctx_del = np.vstack([self.cvctx_del, d[None, :]])
+                self.cvctx_ok = np.append(self.cvctx_ok, 1)
+            elif np.any(np.abs(self.cvctx_del[hit2[0]] - d) > 1e-4):
+                self.cvctx_ok[hit2[0]] = 0
             if self.cvdel_ok[s, rho] == 0:
                 self.cvdel[s, rho] = d
                 self.cvdel_ok[s, rho] = 1
@@ -562,10 +581,15 @@ class EffectBank:
                 q.xd[e, k] = nv
                 unc += int(not ok)
             if self.cvmask[s, rho]:
-                hk = hash_ints(np.round(ps.cv[e] * 1000).astype(np.int64))
+                q2 = int(rr[2])
+                hk = cv_key(ps.cv[e], ps.xd[q2] if q2 >= 0 else np.full(1, -1, dtype=np.int64))
                 hit = np.flatnonzero((self.cvkey[:, 0] == s) & (self.cvkey[:, 1] == rho) & (self.cvkey[:, 2] == hk))
+                ck = hash_ints(np.concatenate([[s, rho], (ps.xd[q2] if q2 >= 0 else np.full(1, -1, dtype=np.int64)).astype(np.int64)]))
+                hit2 = np.flatnonzero(self.cvctx_key == ck)
                 if hit.size:
                     q.cv[e] = self.cvnew[hit[0]]
+                elif hit2.size and self.cvctx_ok[hit2[0]] == 1:
+                    q.cv[e] = ps.cv[e] + self.cvctx_del[hit2[0]]
                 elif self.cvdel_ok[s, rho] == 1:
                     q.cv[e] = ps.cv[e] + self.cvdel[s, rho]
                 else:
