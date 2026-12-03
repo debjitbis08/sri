@@ -89,8 +89,9 @@ def backward_slice(agent, trace: list) -> np.ndarray:
         break  # slice from the last goal transition only
     if not out:
         return np.zeros((0, 4), dtype=np.int16)
-    out = sorted(set(out), key=lambda r: r[3])
-    rows = np.asarray([(op, b, g, i) for i, (op, b, g, _) in enumerate(out)], dtype=np.int16)
+    arr = np.unique(np.asarray(out, dtype=np.int64), axis=0)
+    arr = arr[np.argsort(arr[:, 3], kind="stable")]
+    rows = np.asarray([(int(r[0]), int(r[1]), int(r[2]), i) for i, r in enumerate(arr)], dtype=np.int16)
     return rows[:ROWS]
 
 

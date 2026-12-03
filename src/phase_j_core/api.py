@@ -7,7 +7,11 @@ import time
 import numpy as np
 
 from . import interface as IO
+from . import persist as PZ
+from . import state_io as SIO
 from .agent import Config, PhaseJCore
+
+PERSISTENT_BUDGET_BYTES = 5 * 1024 * 1024
 
 
 class PhaseJAgent:
@@ -47,3 +51,30 @@ class PhaseJAgent:
         self.core.learning_frozen = bool(frozen)
         self.core.frozen = bool(frozen) or bool(self.cfg.freeze_weights)
         self.core.core.frozen = self.core.frozen
+
+    # -------------------------------------------------------------- persistence (PI03)
+    def export_persistent_state(self) -> bytes:
+        return PZ.pack(SIO.export_arrays(self.core))
+
+    def import_persistent_state(self, blob: bytes) -> None:
+        SIO.import_arrays(self.core, PZ.unpack(blob))
+
+    def persistent_state_sha256(self) -> str:
+        return PZ.sha256(self.export_persistent_state())
+
+    def inference_subset_bytes(self) -> int:
+        arrs = SIO.export_arrays(self.core)
+        return SIO.inference_bytes(arrs, len(self.core.core.params))
+
+    # -------------------------------------------------------------- Role C protocol (CLUTRR stage)
+    def observe_relational_episode(self, edges, query_triples, online_update: bool = False) -> None:
+        story = IO.encode_story(edges)
+        for s, r, d, pos in query_triples:
+            if pos:
+                self.core.observe_relational(story, int(s), int(d), int(r))
+
+    def consolidate_relational_and_discover(self, steps: int = 65, lr: float = 0.025) -> int:
+        return self.core.consolidate_relational(int(steps), float(lr))
+
+    def predict_relational_query(self, edges, src: int, dst: int, cands) -> int:
+        return self.core.predict_relational(IO.encode_story(edges), int(src), int(dst), np.asarray(list(cands), dtype=np.int64))

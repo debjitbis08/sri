@@ -426,7 +426,7 @@ def primary_support(dl: Delta) -> int:
 
 # ----------------------------------------------------------------------------- effect bank
 
-S_MAX = 480  # bank slots; the top of the core's slot range holds skill initiation slots
+S_MAX = 224  # bank slots; the top of the core's slot range holds skill initiation slots
 K_MAX = 512
 
 

@@ -20,14 +20,16 @@ import torch.nn.functional as F
 from .state import A_MAX, C_MAX
 
 F_HASH = 40
-F_IN = F_HASH + 1 + C_MAX + 1  # hashed attrs, has-position bit, continuous values, bias
+F_POS = 3
+F_IN = F_HASH + 1 + C_MAX + F_POS + 1  # hashed attrs, has-position bit, continuous values, (leaked pose), bias
 G_MAX = 8
-S_CAP = 512
+S_CAP = 256
 REL_CAP = 64
 EPS_NORM = 1e-3
 
 
-def entity_features(xd_row: np.ndarray, haspos: int, cv_row: np.ndarray) -> np.ndarray:
+def entity_features(xd_row: np.ndarray, haspos: int, cv_row: np.ndarray, pos: np.ndarray | None = None) -> np.ndarray:
+    """Translation-invariant by default; `pos` is supplied only by the pose-leak ablation/control."""
     phi = np.zeros(F_IN, dtype=np.float32)
     ks = np.flatnonzero(xd_row >= 0)
     if ks.size:
@@ -35,6 +37,8 @@ def entity_features(xd_row: np.ndarray, haspos: int, cv_row: np.ndarray) -> np.n
         np.add.at(phi, h, 1.0)
     phi[F_HASH] = float(haspos)
     phi[F_HASH + 1 : F_HASH + 1 + C_MAX] = np.clip(cv_row, -20.0, 20.0) / 4.0
+    if pos is not None:
+        phi[F_HASH + 1 + C_MAX : F_HASH + 1 + C_MAX + min(F_POS, pos.size)] = np.tanh(pos[:F_POS] * 0.25)
     phi[-1] = 1.0
     return phi
 
@@ -51,9 +55,12 @@ class CoreParams(torch.nn.Module):
     """Parameters of both backends (only the selected one is used for scoring)."""
 
     def __init__(self, *, backend: int, d: int = 32, H: int = 8, K: int = 2, hidden: int = 64, seed: int = 0,
-                 center: bool = True) -> None:
+                 center: bool = True, legacy: bool = False) -> None:
         super().__init__()
         self.center = bool(center)
+        self.legacy = bool(legacy)
+        # legacy control: three stacked hard normalisations with zero-initialised biases
+        self.lb = torch.nn.Parameter(torch.zeros(3, d))
         g = torch.Generator().manual_seed(int(seed))
         self.backend, self.d, self.H, self.K = int(backend), d, H, K
         # shared entity encoder ("sensory") and null role
@@ -85,6 +92,10 @@ class CoreParams(torch.nn.Module):
         return (self.slot_emb[sl] ** 2).sum() / sl.numel() + 0.1 * (self.W2**2).sum()
 
     def codes(self, phi: torch.Tensor, null: torch.Tensor) -> torch.Tensor:
+        if self.legacy:
+            x = F.normalize(phi @ self.W_e + self.lb[0], eps=1e-8)
+            x = F.normalize(x + self.lb[1], eps=1e-8)
+            return F.normalize(x + self.lb[2], eps=1e-8)
         e = snorm_t(phi @ self.W_e)
         en = self.e_null / torch.sqrt((self.e_null * self.e_null).sum() + EPS_NORM**2)
         return torch.where(null[:, None] > 0.5, en[None, :].expand_as(e), e)
@@ -107,8 +118,9 @@ class RelCore:
     """Training, calibration, epistemic moderation and continual (EWC) anchoring around `CoreParams`."""
 
     def __init__(self, *, backend: int, seed: int, ewc_lambda: float = 1.0, frozen: bool = False, center: bool = True,
-                 calibrate: bool = True) -> None:
-        self.p = CoreParams(backend=backend, seed=seed, center=center)
+                 calibrate: bool = True, legacy: bool = False) -> None:
+        self.p = CoreParams(backend=backend, seed=seed, center=center, legacy=legacy)
+        self.legacy = bool(legacy)
         self.center = bool(center)
         self.calibrate = bool(calibrate)
         self.l2 = 0.05
@@ -144,8 +156,12 @@ class RelCore:
         if hit is not None:
             return hit
         c = self._np()
-        eu = c.en if pu is None else snorm_np(pu @ c.W_e)
-        ev = c.en if pv is None else snorm_np(pv @ c.W_e)
+        if self.legacy:
+            eu = _legacy_np(np.zeros(c.W_e.shape[0], dtype=np.float32) if pu is None else pu, c)
+            ev = _legacy_np(np.zeros(c.W_e.shape[0], dtype=np.float32) if pv is None else pv, c)
+        else:
+            eu = c.en if pu is None else snorm_np(pu @ c.W_e)
+            ev = c.en if pv is None else snorm_np(pv @ c.W_e)
         if self.backend == 0:
             H = c.B.shape[0]
             K = c.C0.shape[1]
@@ -290,6 +306,7 @@ class NumpyCache:
             self.en = en / np.sqrt((en * en).sum() + EPS_NORM**2)
             self.bias = p.bias.detach().numpy().copy()
             self.Wb = p.Wb.detach().numpy().copy()
+            self.lb = p.lb.detach().numpy().copy()
             if p.backend == 0:
                 self.B = p.B.detach().numpy().copy()
                 self.C0 = p.C0.detach().numpy().copy()
@@ -299,6 +316,13 @@ class NumpyCache:
                 self.W1 = p.W1.detach().numpy().copy()
                 self.b1 = p.b1.detach().numpy().copy()
                 self.W2 = p.W2.detach().numpy().copy()
+
+
+def _legacy_np(phi: np.ndarray, c: "NumpyCache") -> np.ndarray:
+    x = phi @ c.W_e + c.lb[0]
+    for j in (1, 2):
+        x = x / max(float(np.linalg.norm(x)), 1e-8) + c.lb[j]
+    return x / max(float(np.linalg.norm(x)), 1e-8)
 
 
 def _sig(x: float) -> float:

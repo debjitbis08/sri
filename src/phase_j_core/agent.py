@@ -14,6 +14,7 @@ import numpy as np
 
 from . import causal as CZ
 from . import skills as SK
+from .composition import RelationalModule
 from .effects import (
     D_HIST, D_HIST_P, DESC_MAX, H_MAX, N_ROLES, DescriptorTable, EffectBank, PState, ego_slot, extract_delta,
     possession_rels, primary_support, pstate_from_obs, roles_for,
@@ -33,35 +34,43 @@ N_STATS = 16
 
 
 class Config:
-    """Numeric configuration (all fields are numbers)."""
+    """Numeric configuration (every field is a number; explicit keywords, no reflection)."""
 
-    def __init__(self, **kw) -> None:
-        self.seed = 0
-        self.backend = 0  # 0 relmatrix, 1 MLP
-        self.freeze_weights = 0
-        self.enable_v1 = 1
-        self.enable_v2 = 1
-        self.enable_skills = 1
-        self.enable_confirm = 1
-        self.enable_transport = 1
-        self.enable_history_k = 0
-        self.center_lse = 1
-        self.calibrate = 1
-        self.ewc_lambda = 1.0
-        self.plan_budget = 60
-        self.train_steps = 40
-        self.lr = 0.03
-        self.probe_cap = 4
-        for k, v in kw.items():
-            setattr(self, k, v)
+    def __init__(self, *, seed: int = 0, backend: int = 0, freeze_weights: int = 0, enable_v1: int = 1, enable_v2: int = 1,
+                 enable_skills: int = 1, enable_confirm: int = 1, enable_transport: int = 1, enable_history_k: int = 0,
+                 center_lse: int = 1, calibrate: int = 1, ewc_lambda: float = 1.0, plan_budget: int = 30,
+                 train_steps: int = 40, lr: float = 0.03, probe_cap: int = 4, pose_leak: int = 0, legacy_norm: int = 0,
+                 skill_gate: int = 1, skill_compose: int = 1, transport_revoke: int = 1) -> None:
+        self.seed = seed
+        self.backend = backend  # 0 relmatrix, 1 MLP
+        self.freeze_weights = freeze_weights
+        self.enable_v1 = enable_v1
+        self.enable_v2 = enable_v2
+        self.enable_skills = enable_skills
+        self.enable_confirm = enable_confirm
+        self.enable_transport = enable_transport
+        self.enable_history_k = enable_history_k
+        self.center_lse = center_lse
+        self.calibrate = calibrate
+        self.ewc_lambda = ewc_lambda
+        self.plan_budget = plan_budget
+        self.train_steps = train_steps
+        self.lr = lr
+        self.probe_cap = probe_cap
+        self.pose_leak = pose_leak  # ablation: absolute coordinates leak into entity features
+        self.legacy_norm = legacy_norm  # control: triple hard normalisation (eps 1e-8) with zero partner vectors
+        self.skill_gate = skill_gate  # skill initiation slot gates transport
+        self.skill_compose = skill_compose  # union (call) of library skills vs single flat skill
+        self.transport_revoke = transport_revoke  # revoke transported skills after repeated failure
 
 
 class PhaseJCore:
     def __init__(self, cfg: Config) -> None:
         self.cfg = cfg
-        self.rng = np.random.default_rng(int(cfg.seed))
+        self.rng_ctr = np.zeros(1, dtype=np.int64)  # counter-derived generators: state is one integer
         self.core = RelCore(backend=int(cfg.backend), seed=int(cfg.seed), ewc_lambda=float(cfg.ewc_lambda),
-                            frozen=bool(cfg.freeze_weights), center=bool(cfg.center_lse), calibrate=bool(cfg.calibrate))
+                            frozen=bool(cfg.freeze_weights), center=bool(cfg.center_lse), calibrate=bool(cfg.calibrate),
+                            legacy=bool(cfg.legacy_norm))
         self.bank = EffectBank()
         self.scopes: list[Scope] = []
         self.dtabs: list[DescriptorTable] = []
@@ -102,14 +111,20 @@ class PhaseJCore:
         self.time_train = 0.0
         self.time_invent = 0.0
         self.planner = Planner(self)
+        self.rel = RelationalModule(self.core, int(cfg.seed))
         self.frozen = bool(cfg.freeze_weights)
         self.learning_frozen = False
         self.unary = np.zeros(ACT_MAX, dtype=bool)
         self._loco_key = None
         self.poss = np.zeros(R_MAX, dtype=bool)
         self._goal_ents = []
+        self._ptc_key = None
         self._ep_start = True
         self.reset_episode()
+
+    def draw(self) -> np.random.Generator:
+        self.rng_ctr[0] += 1
+        return np.random.default_rng([int(self.cfg.seed), int(self.rng_ctr[0])])
 
     # ================================================================== episode / scope
     def reset_episode(self) -> None:
@@ -166,7 +181,7 @@ class PhaseJCore:
             g = self.sk_rows[:, 2 : 2 + G_MAX].astype(np.float32)
             rows = (self.sk_rows[:, 0].copy(), z, np.ones(n, dtype=np.uint8), z, np.ones(n, dtype=np.uint8), g,
                     self.sk_rows[:, 1].astype(np.float32))
-            n_steps, _ = self.core.train(rows, np.unique(self.sk_rows[:, 0]), steps=15, lr=float(self.cfg.lr), rng=self.rng,
+            n_steps, _ = self.core.train(rows, np.unique(self.sk_rows[:, 0]), steps=15, lr=float(self.cfg.lr), rng=self.draw(),
                                          class_balance=False)
             self.stats[ST_OPT_STEPS] += n_steps
 
@@ -182,14 +197,21 @@ class PhaseJCore:
             self.ep_init_bits = bits.astype(np.int64)
         if bits[0] == 0 or lib.n == 0:
             return
+        best, best_sup = -1, -1
         for i in range(lib.n):
-            if not self.cfg.enable_transport and int(lib.meta[i, 0]) != self.scope.index:
-                continue
             p, u, l = self.core.predict(lib.slot_of(i, S_CAP), None, None, bits)
-            if p >= 0.5 and not (lib.meta[i, 2] >= 3 and u < 0.35):
-                self._active_skills[i] = True
-                for r in range(int(lib.nrows[i])):
-                    self.template_ops[int(lib.code[i, r, 0])] = True
+            gate_ok = p >= 0.5 or not self.cfg.skill_gate
+            revoked = bool(self.cfg.transport_revoke) and lib.meta[i, 2] >= 6 and lib.meta[i, 3] == 0
+            if gate_ok and not revoked:
+                if self.cfg.skill_compose:
+                    self._active_skills[i] = True
+                elif int(lib.meta[i, 1]) > best_sup:
+                    best, best_sup = i, int(lib.meta[i, 1])
+        if best >= 0:
+            self._active_skills[best] = True
+        for i in np.flatnonzero(self._active_skills).tolist():
+            for r in range(int(lib.nrows[i])):
+                self.template_ops[int(lib.code[i, r, 0])] = True
 
     def _enter_scope(self, raw) -> None:
         sig = build_scope_signature(raw)
@@ -286,8 +308,9 @@ class PhaseJCore:
 
     def feats(self, ps, i: int) -> np.ndarray | None:
         if i < 0:
-            return None
-        return entity_features(ps.xd[i], int(ps.haspos[i]), ps.cv[i])
+            return None if not self.cfg.legacy_norm else np.zeros(F_IN, dtype=np.float32)
+        pos = ps.pos[i] if (self.cfg.pose_leak and ps.dims > 0 and ps.haspos[i]) else None
+        return entity_features(ps.xd[i], int(ps.haspos[i]), ps.cv[i], pos)
 
     def uv(self, ps, rr):
         u = int(rr[0]) if rr[0] >= 0 else int(rr[2])
@@ -337,9 +360,29 @@ class PhaseJCore:
         """Silent-interaction code key: goal/witness patients are identified by role (context only), other
         patients by context + attribute values (separates e.g. a unique switch from identical walls)."""
         e = int(rr[1])
+        contact = self.contact(ps, rr)
         if e < 0 or self.goal_related(ps, e):
-            return hash_ints(np.array([k, -1]))
-        return hash_ints(np.concatenate([[k], ps.xd[e]]))
+            return hash_ints(np.array([k, -1, contact]))
+        return hash_ints(np.concatenate([[k, contact], ps.xd[e]]))
+
+    def contact(self, ps, rr) -> int:
+        """Focal-patient contact: spatial locus, a direct edge, or a shared relation neighbour."""
+        f, e = int(rr[0]), int(rr[1])
+        if f < 0 or e < 0:
+            return 0
+        if rr[6] == 1:
+            return 1
+        E = ps.E
+        if E.shape[0] == 0:
+            return 0
+        if np.any((E[:, 0] == f) & (E[:, 2] == e)) or np.any((E[:, 0] == e) & (E[:, 2] == f)):
+            return 1
+        nf = E[E[:, 0] == f][:, 1:]
+        ne = E[E[:, 0] == e][:, 1:]
+        for r, x in nf.tolist():
+            if np.any((ne[:, 0] == r) & (ne[:, 1] == x)):
+                return 1
+        return 0
 
     def vetoed(self, ps, row, rr, k) -> bool:
         """A context whose predicted effect already failed this episode is not planned again."""
@@ -359,7 +402,7 @@ class PhaseJCore:
         b = self.bank
         if b.mv[s, 0] == 0 and not b.amask[s, 0].any():
             return False
-        if b.amask[s, 1:].any() or b.cvmask[s].any() or b.slot[s, 6] != 0:
+        if b.amask[s, 1:].any() or b.cvmask[s].any():
             return False
         if np.any(b.mv[s, 2:] != 0) or b.mv[s, 1] not in (0, 6):
             return False
@@ -463,6 +506,10 @@ class PhaseJCore:
         if self.nov_count(hsh) > 0:
             return 0.0
         b = self.bank
+        if k >= 0:
+            sl = b.slots_of(k)
+            if sl.size and bool(np.all(self.explained[sl] == 1)) and p < P_EXEC:
+                return 0.0  # the model already explains why this context fails
         if k < 0:
             base = 1.0
         else:
@@ -485,7 +532,54 @@ class PhaseJCore:
         h = int(rr[3])
         if h >= 0 and e >= 0 and np.any((q.xd[h] >= 0) & (q.xd[h] == q.xd[e])):
             rel += 0.5
-        return base * rel * self.template_weight(q, e, h)
+        return base * rel * self.template_weight(q, e, h) * self.prior_weight(q, rr)
+
+    def parent_type_counts(self) -> np.ndarray:
+        """How many slots (all scopes) use each scope-free predicate type as a parent:
+        [contact(focal, patient), witness(patient, inventory), inventory exists]."""
+        key = (self.bank.ns, int(self.stats[ST_INVENT]))
+        if self._ptc_key == key:
+            return self._ptc
+        cnt = np.zeros(3, dtype=np.int64)
+        for s_ in range(self.bank.ns):
+            sc_i = int(self.bank.kap[int(self.bank.slot[s_, 0]), 0])
+            if sc_i >= len(self.dtabs):
+                continue
+            rows = self.dtabs[sc_i].rows
+            seen = np.zeros(3, dtype=bool)
+            for d in self.parents[s_].tolist():
+                if d < 0 or d >= DESC_MAX:
+                    continue
+                t, a, b_, _ = (int(x) for x in rows[d])
+                if t in (1, 2) and {a, b_} == {0, 1}:
+                    seen[0] = True
+                elif t in (0, 5) and {a, b_} == {1, 3}:
+                    seen[1] = True
+                elif t == 4 and a == 3:
+                    seen[2] = True
+            cnt += seen
+        self._ptc_key, self._ptc = key, cnt
+        return cnt
+
+    def prior_weight(self, q, rr) -> float:
+        cnt = self.parent_type_counts()
+        w = 1.0
+        if cnt[0] >= 2 and rr[6] != 1:  # graph-world contact prior (spatial loci are contact by construction)
+            w *= 2.0 if self.contact(q, rr) else 0.4
+        e, h = int(rr[1]), int(rr[3])
+        if cnt[1] >= 2 and e >= 0:
+            sh = h >= 0 and bool(np.any((q.xd[h] >= 0) & (q.xd[h] == q.xd[e])))
+            w *= 1.5 if sh else 1.0
+        return w
+
+    @staticmethod
+    def shares(q, a: int, b: int) -> bool:
+        """a and b share some (not all) attribute values: witness relation."""
+        if a < 0 or b < 0 or a == b:
+            return False
+        xa, xb = q.xd[a], q.xd[b]
+        m = (xa >= 0) & (xa == xb)
+        return bool(m.any()) and int(m.sum()) < int(((xa >= 0) & (xb >= 0)).sum())
 
     def setter_mask(self, q) -> np.ndarray:
         """History codes that can act as setters for goal entities: silent interactions with non-goal-related
@@ -510,14 +604,7 @@ class PhaseJCore:
         if not G:
             return 1.0
 
-        def shares(a: int, b: int) -> bool:
-            if a < 0 or b < 0 or a == b:
-                return False
-            xa, xb = q.xd[a], q.xd[b]
-            m = (xa >= 0) & (xa == xb)
-            return bool(m.any()) and int(m.sum()) < int(((xa >= 0) & (xb >= 0)).sum())
-
-        witness_ok = any(shares(h, g) for g in G)
+        witness_ok = any(self.shares(q, h, g) for g in G)
         if e in G:
             ok = True
             if T[SK.OP_ACQUIRE]:
@@ -527,11 +614,11 @@ class PhaseJCore:
             if T[SK.OP_SET]:
                 ok &= self.setter_done(q, G)
             return 4.0 if ok else 0.25
-        if T[SK.OP_ACQUIRE] and not witness_ok and any(shares(e, g) for g in G):
+        if T[SK.OP_ACQUIRE] and not witness_ok and any(self.shares(q, e, g) for g in G):
             return 3.0
         if T[SK.OP_TRANSFORM] and witness_ok and not self.ep_inv_changed:
             return 2.5
-        if T[SK.OP_SET] and not any(shares(e, g) for g in G):
+        if T[SK.OP_SET] and not any(self.shares(q, e, g) for g in G):
             return 2.0
         return 1.0
 
@@ -567,7 +654,8 @@ class PhaseJCore:
         self._cur_rows = rows
         ps = self.pstate(o)
         goals = o.goals
-        self._goal_ents = goal_entities(goals).tolist()
+        open_goals = np.asarray([g for g in goals if not goal_satisfied(ps, g[None, :])]).reshape(-1, goals.shape[1]) if goals.size else goals
+        self._goal_ents = goal_entities(open_goals).tolist()
         self.update_template(ps, goals)
         if self.probe_pending:
             self.probe_pending = 0
@@ -636,7 +724,7 @@ class PhaseJCore:
                 best.append(row)
         if not best:
             return rows[0]
-        return best[int(self.rng.integers(len(best)))]
+        return best[int(self.draw().integers(len(best)))]
 
     # ================================================================== learning from a transition
     def learn(self, raw0, act_idx: int, raw1, reward: float, done: bool, remaining_steps: int) -> None:
@@ -781,7 +869,7 @@ class PhaseJCore:
             bits = self.m_bits[idx]
             chosen = [d for d in self.parents[s].tolist() if d >= 0]
             # V1: greedy cover over observable predicates (recomputed from scratch: literals can be retracted)
-            par = self._conjunction(bits, y, [], k, v1_only=True)
+            par = self._conjunction(bits, y, [], k, v1_only=not self.cfg.enable_history_k)
             # V2: if outcomes remain unexplained, the setter group = history codes present before every success
             if self.cfg.enable_v2 and not self._separates(bits, y, par):
                 clean = self.m_cens[idx] == 0
@@ -796,7 +884,7 @@ class PhaseJCore:
                     self.core.and_gate_init(s, len(par[:G_MAX]))
                 self.core.invalidate()
                 for d in par:
-                    if d >= DESC_MAX:
+                    if d >= DESC_MAX or not self.cfg.enable_v2:
                         continue
                     t = int(self.dtab.rows[d, 0])
                     if t in (D_HIST, D_HIST_P):
@@ -852,7 +940,7 @@ class PhaseJCore:
             own = [c for c in range(min(self.htab.n, H_MAX)) if self.hcode_k[self.scope.index][c] == k]
             if own:
                 allowed &= ~(np.isin(types, (D_HIST, D_HIST_P)) & np.isin(self.dtab.rows[:nd, 1], own))
-        if not self.cfg.enable_v2:
+        if not self.cfg.enable_v2 and not self.cfg.enable_history_k:
             allowed &= (types != D_HIST) & (types != D_HIST_P)
         if not self.cfg.enable_v1:
             allowed &= (types == D_HIST) | (types == D_HIST_P)
@@ -935,7 +1023,7 @@ class PhaseJCore:
             return
         t0 = time.perf_counter()
         rows = self._rows_for_slots(slots)
-        n_steps, _ = self.core.train(rows, slots, steps=steps, lr=float(self.cfg.lr), rng=self.rng,
+        n_steps, _ = self.core.train(rows, slots, steps=steps, lr=float(self.cfg.lr), rng=self.draw(),
                                      class_balance=bool(self.cfg.calibrate))
         self.stats[ST_OPT_STEPS] += n_steps
         self.time_train += time.perf_counter() - t0
@@ -950,8 +1038,24 @@ class PhaseJCore:
         slots = np.flatnonzero(np.isin(self.bank.slot[: self.bank.ns, 0], ks))
         if slots.size:
             rows = self._rows_for_slots(slots)
-            n_steps, _ = self.core.train(rows, slots, steps=int(self.cfg.train_steps), lr=float(self.cfg.lr), rng=self.rng,
+            n_steps, _ = self.core.train(rows, slots, steps=int(self.cfg.train_steps), lr=float(self.cfg.lr), rng=self.draw(),
                                          class_balance=bool(self.cfg.calibrate))
             self.stats[ST_OPT_STEPS] += n_steps
             self.stats[ST_TRAIN] += 1
         self.time_train += time.perf_counter() - t0
+
+    # ================================================================== Role C (relational stories)
+    def observe_relational(self, story: np.ndarray, src: int, dst: int, target: int) -> None:
+        if not self.learning_frozen:
+            self.rel.observe(story, int(src), int(dst), int(target))
+
+    def consolidate_relational(self, steps: int, lr: float) -> int:
+        if self.frozen:
+            return 0
+        n, _ = self.rel.train(steps=int(steps), lr=float(lr), rng=self.draw())
+        self.stats[ST_OPT_STEPS] += n
+        return n
+
+    def predict_relational(self, story: np.ndarray, src: int, dst: int, cands: np.ndarray) -> int:
+        self.stats[ST_INFER] += int(cands.size)
+        return self.rel.predict(story, int(src), int(dst), cands)
