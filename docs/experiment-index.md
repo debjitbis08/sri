@@ -604,3 +604,11 @@ Geometry, seeds 761–770; `K.2` Numeric, Order & Value, seeds 771–780; `K.3` 
 Gating, seeds 781–790; `K.4` Unified Suite, seeds 791–800), where every cut couples foundational skill
 acquisition, label-free operator-graph analogy, and fast experience overriding prior biases without
 forgetting.
+[K.1 contract](phase-k1-contract.md): core `src/phase_k_core/` frozen at SHA `e7f2b610…` (commit `f1b13b8`);
+runner `experiments/phase_k1_contract.py`, worlds `experiments/phase_k1_worlds.py`, ledger
+`experiments/k1_cost_ledger.py`, tests `tests/test_phase_k1_dev.py`. Dev seeds 761–764, smoke 765,
+confirmation 766–770 need human approval.
+[K.1 smoke results](phase-k1-smoke-results.md) (seed 765, 2026-12-04): hold, 6/10 bars, as pre-registered
+from dev. S4 retention 1.00 vs 0.00 destructive, operator composition 1.00 vs MLP 0.46–0.66, zero-train S2
+late 1.00, rigid trapped on ice/portal, exact PI04 resume, P50 ≤ 1.73 ms pass; S2/S3 transfer gain only
+0.85–0.90× (B2, B5), untrained 0.17 > 0.15 (B3), chirality zone does not trap a replanner (B4) fail.
