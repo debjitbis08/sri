@@ -583,4 +583,7 @@ Phase I.2, Causal Compositional Constructor (`src/phase_i2_core/`):
 [remediation](phase-i2-remediation.md), [contract](phase-i2-contract.md) (frozen 2026-12-03).
 Runner `experiments/phase_i2_contract.py` (`--mode smoke` runs seed 660 only; confirmation seeds
 746–750 need human approval). Tests in `tests/test_phase_i2_core_dev.py`.
+[Smoke results](phase-i2-smoke-results.md) (seed 660, 2026-12-03): hold, 10/22 bars. The full
+agent fails Tier A transfer (C1 0.625, C2 0.125, C3 0.375 late), while simple_mlp and several C3
+ablations do better; development seeds were overfitted. Confirmation seeds unused.
 
