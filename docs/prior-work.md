@@ -3748,3 +3748,24 @@ Search date `2026-12-04`. Primary PDFs were fetched from arXiv / the authors' si
 - **Contribution note:** nothing here is a new consolidation, matching or search algorithm. K.1 tests whether these known
   pieces, expressed as numeric arrays, combine into fast cross-schema transfer and non-destructive local adaptation on
   opaque-ID grid worlds.
+
+## Phase K.1-v2: primary-source checks for Procrustes alignment and seeded graph matching (2026-12-04)
+
+Search date `2026-12-04`; sources opened through a fetch agent.
+
+- **[read: §§2.1–2.5, Eqs. 1–4, 8, Algs. 1–2]** Fishkind, Adali, Patsolic, Meng, Singh, Lyzinski & Priebe, "Seeded graph
+  matching" ([arXiv:1209.0367](https://arxiv.org/abs/1209.0367), v4 HTML). Shown: seeds enter as a fixed identity block
+  `I_m ⊕ P` (Eq. 1); relaxation to doubly stochastic matrices (Eq. 4) solved by Frank–Wolfe with Hungarian linear
+  assignment steps, exact quadratic line search and a final LAP projection (Alg. 1, 20 iterations in their examples);
+  O(n³) time, O(n²) space (§2.3). Graphs of different orders (§2.5, Alg. 2): naive zero padding matches to the best
+  *subgraph* and attracts padding to sparse regions; the adopted scheme maps edges to ±1 (`2A − J`) before zero padding so
+  padding is neutral (matches to the best *induced* subgraph). Journal reference not shown on the fetched pages; the
+  "Pattern Recognition 87 (2019)" citation stays unconfirmed.
+  - *Program use **[derived]**:* K.1-v2 pads canonical operators with one identity (null) column, the analogue of padding
+    with neutral elements. Its exact assignment step is a consistency filter over partial assignments, not FAQ; the
+    Sinkhorn/FAQ soft assignment (`align.soft_align`) only ranks bank entries and hypotheses.
+- **[abstract]** Schönemann (1966), "A generalized solution of the orthogonal Procrustes problem", *Psychometrika*
+  31(1):1–10. Only the abstract could be opened (publisher paywall): least squares `AT = B + E` with `T'T = I`, applicable
+  to `A`, `B` of less than full column rank. The SVD form `Q = UVᵀ` and the resolved-subspace projector used in
+  `align.procrustes` are therefore **[familiar]** for this source, not read from it.
+
