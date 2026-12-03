@@ -1,0 +1,24 @@
+D1_BundledBellBasin 1.0 [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+D2_SealedAltar 1.0 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+[audit] slot=9 act=1 role=arg0 eff=struct_edge npos=10 nneg=0 req_pred=[] req_lat=[] -> None dmdl=0.00 bce=0.000
+   EAWT cands: ['ExistsAttachedWithTag(attach=1,attr=0,val=2)', 'ExistsAttachedWithTag(attach=1,attr=2,val=0)', 'ExistsAttachedWithTag(attach=1,attr=2,val=2)', 'ExistsAttachedWithTag(attach=1,attr=3,val=0)', 'ExistsAttachedWithTag(attach=1,attr=3,val=1)'] specs: [(0, 'WitnessAttrMatch', True)]
+   pos u,v 0 9 edges_from_u [(0, 460839, 8)]
+   pos u,v 0 13 edges_from_u [(0, 460839, 9)]
+[audit] slot=10 act=2 role=arg0 eff=struct_edge npos=2 nneg=0 req_pred=[] req_lat=[] -> None dmdl=0.00 bce=0.000
+   EAWT cands: [] specs: [(0, 'WitnessAttrMatch', True)]
+   pos u,v 0 2 edges_from_u [(0, 460839, 13)]
+   pos u,v 0 4 edges_from_u [(0, 460839, 13)]
+[audit] slot=11 act=4 role=arg0 eff=disc_overwrite npos=1 nneg=0 req_pred=[] req_lat=[] -> None dmdl=0.00 bce=0.000
+   EAWT cands: ['ExistsAttachedWithTag(attach=1,attr=0,val=2)', 'ExistsAttachedWithTag(attach=1,attr=2,val=0)', 'ExistsAttachedWithTag(attach=1,attr=3,val=0)'] specs: [(0, 'WitnessAttrMatch', True)]
+   pos u,v 0 1 edges_from_u [(0, 507248, 2), (0, 460839, 8)]
+[audit] slot=12 act=3 role=arg0 eff=struct_edge npos=1 nneg=0 req_pred=[] req_lat=[] -> None dmdl=0.00 bce=0.000
+   EAWT cands: [] specs: [(0, 'WitnessAttrMatch', True)]
+   pos u,v 0 2 edges_from_u [(0, 507248, 2), (0, 460839, 11)]
+[audit] slot=13 act=6 role=held eff=disc_overwrite npos=1 nneg=0 req_pred=[] req_lat=[] -> None dmdl=0.00 bce=0.000
+   EAWT cands: ['ExistsAttachedWithTag(attach=1,attr=0,val=2)', 'ExistsAttachedWithTag(attach=1,attr=2,val=2)', 'ExistsAttachedWithTag(attach=1,attr=3,val=0)'] specs: [(0, 'WitnessAttrMatch', True)]
+   pos u,v 0 5 edges_from_u [(0, 460839, 9), (0, 507248, 4)]
+[audit] slot=14 act=5 role=arg0 eff=disc_overwrite npos=1 nneg=0 req_pred=[0] req_lat=[1] -> None dmdl=0.00 bce=0.000
+   EAWT cands: ['ExistsAttachedWithTag(attach=1,attr=0,val=2)', 'ExistsAttachedWithTag(attach=1,attr=2,val=2)', 'ExistsAttachedWithTag(attach=1,attr=3,val=1)'] specs: [(0, 'WitnessAttrMatch', True)]
+   pos u,v 0 7 edges_from_u [(0, 507248, 4), (0, 460839, 11)]
+D3_CompositeSanctum 0.0 [1, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+specs: 

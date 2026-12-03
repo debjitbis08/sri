@@ -1,0 +1,39 @@
+test_01_ast_audit_zero_skill_kind_and_zero_z_ctx (tests.test_phase_i2_core_dev.TestPhaseI2CoreDev.test_01_ast_audit_zero_skill_kind_and_zero_z_ctx)
+AST audit: ZERO `skill_kind` branches in `planner.py` + zero-`z_ctx` pooler at `t=0`. ... ok
+test_02_l2_randomized_setter_confirm_vs_2strike_and_timer_decoy (tests.test_phase_i2_core_dev.TestPhaseI2CoreDev.test_02_l2_randomized_setter_confirm_vs_2strike_and_timer_decoy)
+Exact one-sided BF_+0 + block-randomized trials reject 2-strike & timer decoys, confirm deadbolt. ... ok
+test_03_deterministic_abduction_pruning_backward_slice_and_abstention (tests.test_phase_i2_core_dev.TestPhaseI2CoreDev.test_03_deterministic_abduction_pruning_backward_slice_and_abstention)
+Verify Z_0 abduction keeps V2 setter (PN=1), strips D1 ACT_CHIME (PN=0), detour contrast, & abstention. ... ok
+test_04_shared_arity5_hierarchy_flat_unpruned_vm_and_budgets (tests.test_phase_i2_core_dev.TestPhaseI2CoreDev.test_04_shared_arity5_hierarchy_flat_unpruned_vm_and_budgets)
+Verify max_arity=5, Seq<=8, InvokeModule call_depth==2, flat/unpruned parity, bytecode vs AST, & budgets. ... ok
+test_05_three_state_selection_diagram_and_tier3_suspension (tests.test_phase_i2_core_dev.TestPhaseI2CoreDev.test_05_three_state_selection_diagram_and_tier3_suspension)
+Verify UNKNOWN -> EMPIRICALLY_INVARIANT -> HETEROGENEOUS on surprise & Tier-3 scope-local suspension. ... ok
+test_06_universal_cutset_cont_target_deadend_zero_expansions (tests.test_phase_i2_core_dev.TestPhaseI2CoreDev.test_06_universal_cutset_cont_target_deadend_zero_expansions)
+Cut-set `cont_target` behind a failed door must return None with 0 expansions & 1 anti-bypass neural call. ... ok
+test_07_contact_gating_blocks_remote_exposure_dilution (tests.test_phase_i2_core_dev.TestPhaseI2CoreDev.test_07_contact_gating_blocks_remote_exposure_dilution)
+Non-colocated remote failures must NOT increment `n_neg` or `_graph_probed_counts` (B2 fix). ... ok
+test_08_pi02_roundtrip_dual_backend_and_untrained_check (tests.test_phase_i2_core_dev.TestPhaseI2CoreDev.test_08_pi02_roundtrip_dual_backend_and_untrained_check)
+PI02 checkpoint `< 5 MiB` & exact SHA-256 roundtrip for `views3` and `simple_mlp` + untrained collapse. ... ok
+test_09_tier_a_c1_c2_c3_dev_competence (tests.test_phase_i2_core_dev.TestPhaseI2CoreDev.test_09_tier_a_c1_c2_c3_dev_competence)
+Dev end-to-end verification on C1, C2, and C3 source + target stages. ... ok
+test_alien_id_scrambling_zero_delta_and_roundtrip (tests.test_general_core_dev.TestGeneralCoreDev.test_alien_id_scrambling_zero_delta_and_roundtrip) ... ok
+test_core_sha256_and_adapter_audit_utility (tests.test_general_core_dev.TestGeneralCoreDev.test_core_sha256_and_adapter_audit_utility) ... ok
+test_dev_d1_foil_myopia_snlp_threat_and_clobbering (tests.test_general_core_dev.TestGeneralCoreDev.test_dev_d1_foil_myopia_snlp_threat_and_clobbering) ... ok
+test_dev_d2a_cg_orientation_coupling_and_cegar (tests.test_general_core_dev.TestGeneralCoreDev.test_dev_d2a_cg_orientation_coupling_and_cegar) ... ok
+test_dev_d2a_cutset_escalation_and_cpu_speedup (tests.test_general_core_dev.TestGeneralCoreDev.test_dev_d2a_cutset_escalation_and_cpu_speedup) ... ok
+test_dev_d2b_scope_splitting_and_ec2_probing (tests.test_general_core_dev.TestGeneralCoreDev.test_dev_d2b_scope_splitting_and_ec2_probing) ... ok
+test_dev_d2c_cross_situational_prompt_grounder_unary_and_relmod (tests.test_general_core_dev.TestGeneralCoreDev.test_dev_d2c_cross_situational_prompt_grounder_unary_and_relmod) ... ok
+test_dev_global_reset_action_bounded_vars (tests.test_general_core_dev.TestGeneralCoreDev.test_dev_global_reset_action_bounded_vars)
+A global scene-reset action mutating 15 entities simultaneously must stay O(1) ... ok
+test_dev_online_unscripted_lockswitch_no_repeat_probe_loop (tests.test_general_core_dev.TestGeneralCoreDev.test_dev_online_unscripted_lockswitch_no_repeat_probe_loop)
+Purely online unscripted exploration on Dev-D1 (zero scripted teaching): ... ok
+test_unrealizability_h0_r1_r2_r3_recovery (tests.test_general_core_dev.TestGeneralCoreDev.test_unrealizability_h0_r1_r2_r3_recovery) ... ok
+test_all_adapters_pass_loc_and_ast_audit (tests.test_phase_h1a_adapters_and_freeze.TestPhaseH1aFreezeAndAdapters.test_all_adapters_pass_loc_and_ast_audit) ... ok
+test_frozen_core_sha256_locked (tests.test_phase_h1a_adapters_and_freeze.TestPhaseH1aFreezeAndAdapters.test_frozen_core_sha256_locked) ... ok
+test_verify_freeze_and_adapters_entrypoint (tests.test_phase_h1a_adapters_and_freeze.TestPhaseH1aFreezeAndAdapters.test_verify_freeze_and_adapters_entrypoint) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 82.061s
+
+OK
+EXIT=0

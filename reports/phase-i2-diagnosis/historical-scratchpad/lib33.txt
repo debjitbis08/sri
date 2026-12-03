@@ -1,0 +1,324 @@
+D1_BundledBellBasin [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+D2_SealedAltar [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+D3_CompositeSanctum [1, 0, 1, 0, 1, 1, 1, 1, 1, 1]
+{
+ "pruning_mode": "rollout_cf",
+ "allow_invoke_module": true,
+ "use_bytecode_vm": true,
+ "fixed_skill_families_mode": false,
+ "hierarchical_dag_admitted": true,
+ "total_library_ast_nodes": 30,
+ "stats": {
+  "backward_slice_time_s": 0.0,
+  "backward_slices": 0,
+  "bind_attempts": 49,
+  "bytecode_compile_time_s": 0.00021,
+  "bytecode_total_bytes": 92,
+  "candidates_admitted": 6,
+  "candidates_enumerated": 15,
+  "candidates_rejected": 9,
+  "deletion_rollouts": 331,
+  "forward_ps_rollouts": 38,
+  "hierarchical_uses": 3,
+  "program_checks": 11,
+  "program_uses": 8,
+  "rollout_prune_time_s": 0.232,
+  "suspended_count": 0,
+  "synthesis_time_s": 0.34377,
+  "total_saved_expansions": 36,
+  "vm_instructions_executed": 543
+ },
+ "programs": [
+  {
+   "prog_id": 0,
+   "name": "AcquireWitnessApply_0",
+   "role_params": [
+    "?focal",
+    "?target",
+    "?witness"
+   ],
+   "goal_index": [
+    "disc_eq",
+    "MUTABLE_STATE"
+   ],
+   "ast_nodes": 7,
+   "callees": [],
+   "call_depth": 1,
+   "bytecode_bytes": 18,
+   "recurrence": 6,
+   "ps_hat": 0.5,
+   "pn_min_stmt": 0.0,
+   "admitted": false,
+   "suspended": false,
+   "eval_checks": 0,
+   "saved_expansions": 0,
+   "net_util_ewma": 2.0,
+   "body": {
+    "node": "Seq",
+    "steps": [
+     {
+      "node": "Seq",
+      "steps": [
+       {
+        "node": "AchieveSubgoal",
+        "kind": "colocate",
+        "src_param": 0,
+        "dst_param": 2,
+        "max_exp": 24
+       },
+       {
+        "node": "PrimCall",
+        "op_role": "ATTACH_ADD",
+        "arg_params": [
+         2
+        ],
+        "effect_hint": "attach_add"
+       }
+      ]
+     },
+     {
+      "node": "Seq",
+      "steps": [
+       {
+        "node": "AchieveSubgoal",
+        "kind": "colocate",
+        "src_param": 0,
+        "dst_param": 1,
+        "max_exp": 24
+       },
+       {
+        "node": "PrimCall",
+        "op_role": "STATE_TOGGLE",
+        "arg_params": [
+         1
+        ],
+        "effect_hint": "disc_overwrite"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "prog_id": 1,
+   "name": "PurifyResourceWithAux_1",
+   "role_params": [
+    "?focal",
+    "?target",
+    "?aux",
+    "?station"
+   ],
+   "goal_index": [
+    "disc_eq",
+    "HELD_MUTABLE"
+   ],
+   "ast_nodes": 10,
+   "callees": [],
+   "call_depth": 1,
+   "bytecode_bytes": 0,
+   "recurrence": 1,
+   "ps_hat": 0.0,
+   "pn_min_stmt": 0.0,
+   "admitted": false,
+   "suspended": false,
+   "eval_checks": 0,
+   "saved_expansions": 0,
+   "net_util_ewma": 2.0,
+   "body": {
+    "node": "Seq",
+    "steps": [
+     {
+      "node": "Seq",
+      "steps": [
+       {
+        "node": "AchieveSubgoal",
+        "kind": "colocate",
+        "src_param": 0,
+        "dst_param": 1,
+        "max_exp": 24
+       },
+       {
+        "node": "PrimCall",
+        "op_role": "ATTACH_ADD",
+        "arg_params": [
+         1
+        ],
+        "effect_hint": "attach_add"
+       }
+      ]
+     },
+     {
+      "node": "Seq",
+      "steps": [
+       {
+        "node": "AchieveSubgoal",
+        "kind": "colocate",
+        "src_param": 0,
+        "dst_param": 2,
+        "max_exp": 24
+       },
+       {
+        "node": "PrimCall",
+        "op_role": "STATE_TOGGLE",
+        "arg_params": [
+         2
+        ],
+        "effect_hint": "aux_toggle"
+       }
+      ]
+     },
+     {
+      "node": "Seq",
+      "steps": [
+       {
+        "node": "AchieveSubgoal",
+        "kind": "colocate",
+        "src_param": 0,
+        "dst_param": 3,
+        "max_exp": 24
+       },
+       {
+        "node": "PrimCall",
+        "op_role": "HELD_MUTATOR",
+        "arg_params": [
+         3
+        ],
+        "effect_hint": "held_mutator"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "prog_id": 2,
+   "name": "PurifyResourceWithAux_2",
+   "role_params": [
+    "?focal",
+    "?target",
+    "?aux",
+    "?station"
+   ],
+   "goal_index": [
+    "disc_eq",
+    "HELD_MUTABLE"
+   ],
+   "ast_nodes": 10,
+   "callees": [],
+   "call_depth": 1,
+   "bytecode_bytes": 0,
+   "recurrence": 1,
+   "ps_hat": 0.0,
+   "pn_min_stmt": 0.0,
+   "admitted": false,
+   "suspended": false,
+   "eval_checks": 0,
+   "saved_expansions": 0,
+   "net_util_ewma": 2.0,
+   "body": {
+    "node": "Seq",
+    "steps": [
+     {
+      "node": "Seq",
+      "steps": [
+       {
+        "node": "AchieveSubgoal",
+        "kind": "colocate",
+        "src_param": 0,
+        "dst_param": 2,
+        "max_exp": 24
+       },
+       {
+        "node": "PrimCall",
+        "op_role": "STATE_TOGGLE",
+        "arg_params": [
+         2
+        ],
+        "effect_hint": "aux_toggle"
+       }
+      ]
+     },
+     {
+      "node": "Seq",
+      "steps": [
+       {
+        "node": "AchieveSubgoal",
+        "kind": "colocate",
+        "src_param": 0,
+        "dst_param": 1,
+        "max_exp": 24
+       },
+       {
+        "node": "PrimCall",
+        "op_role": "ATTACH_ADD",
+        "arg_params": [
+         1
+        ],
+        "effect_hint": "attach_add"
+       }
+      ]
+     },
+     {
+      "node": "Seq",
+      "steps": [
+       {
+        "node": "AchieveSubgoal",
+        "kind": "colocate",
+        "src_param": 0,
+        "dst_param": 3,
+        "max_exp": 24
+       },
+       {
+        "node": "PrimCall",
+        "op_role": "HELD_MUTATOR",
+        "arg_params": [
+         3
+        ],
+        "effect_hint": "held_mutator"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "prog_id": 3,
+   "name": "PurifyResource_3",
+   "role_params": [
+    "?focal",
+    "?target",
+    "?station"
+   ],
+   "goal_index": [
+    "disc_eq",
+    "HELD_MUTABLE"
+   ],
+   "ast_nodes": 7,
+   "callees": [],
+   "call_depth": 1,
+   "bytecode_bytes": 18,
+   "recurrence": 10,
+   "ps_hat": 1.0,
+   "pn_min_stmt": 1.0,
+   "admitted": true,
+   "suspended": false,
+   "eval_checks": 0,
+   "saved_expansions": 0,
+   "net_util_ewma": 2.0,
+   "body": {
+    "node": "Seq",
+    "steps": [
+     {
+      "node": "Seq",
+      "steps": [
+       {
+        "node": "AchieveSubgoal",
+        "kind": "colocate",
+        "src_param": 0,
+        "dst_param": 1,
+        "max_exp": 24
+       },
+       {
+        "no
+V1: [(0, 'WitnessAttrMatch(attach=1,attr=1)'), (1, 'ExistsAttachedWithTag(attach=1,attr=3,val=1)')]
+V2: {'stats': {'audits': 7, 'promoted_setter': 1, 'promoted_diagnostic': 0, 'motif_activations': 2, 'provisional_proposed': 2, 'l2_trials_started': 6, 'l2_trials_treat': 3, 'l2_trials_ctrl': 3, 'l2_trials_confirmed': 1, 'l2_trials_rejected': 0, 'abduction_calls': 40, 'abduction_abstentions': 11}, 'latent_vars': [{'lat_slot': 0, 'scope_id': 1, 'kind': 'setter', 'name': 'LatentSetter(act=3->gate=1)', 'prior_p0': 0.0, 'log_bf': 2.848, 'provisional': False, 'confirmed_by_l2': True}, {'lat_slot': 1, 'scope_id': 2, 'kind': 'setter', 'name': 'LatentMotif_Setter(act=0->gate=6)', 'prior_p0': 0.0, 'log_bf': 3.5, 'provisional': False, 'confirmed_by_l2': False}], 'motifs': [{'kind': 'setter', 'setter_op_role': 'REMOTE_MUTATOR', 'setter_target_role': 'RARE_ENTITY', 'gated_op_role': 'STATE_TOGGLE', 'is_parity_toggle': False, 'prior_p0': 0.0, 'origin_scope': 1}], 'provisional_candidates': [{'cand_id': 0, 'scope_id': 1, 'gated_local_act': 1, 'setter_local_act': 3, 'status': 'confirmed', 'treat_outcomes': {'c=((0, 3),)|w=((0, 1), (2, 0))': [3, 3]}, 'ctrl_outcomes': {'c=((0, 3),)|w=((0, 1), (2, 0))': [0, 3]}, 'last_log_bf_plus0': 2.848, 'last_tau_do': 1.0}, {'cand_id': 1, 'scope_id': 1, 'gated_local_act': 1, 'setter_local_act': 3, 'status': 'superseded', 'treat_outcomes': {}, 'ctrl_outcomes': {}, 'last_log_bf_plus0': 0.0, 'last_tau_do': 0.0}]}

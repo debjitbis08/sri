@@ -1,0 +1,204 @@
+Sampling rejected: unreachable object at (5, 1)
+Sampling rejected: unreachable object at (3, 5)
+Sampling rejected: unreachable object at (1, 1)
+{
+ "B1_clutrr": {
+  "accuracy_k3_to_k6": 0.95,
+  "accuracy_k5_k6": 0.96,
+  "per_k_accuracy": {
+   "3": 0.96,
+   "4": 0.92,
+   "5": 0.98,
+   "6": 0.94
+  },
+  "n_train": 1000,
+  "n_eval": 200,
+  "n_compose_rules": 62,
+  "inference_calls": 4000,
+  "train_wall_s": 18.8317
+ },
+ "B2_alchemycraft": {
+  "n_episodes": 10,
+  "ep_solved": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "solve_rate_all": 1.0,
+  "solve_rate_late": 1.0,
+  "total_steps": 97,
+  "inference_calls": 748
+ },
+ "B3_unlock": {
+  "level": "MiniGrid-Unlock-v0",
+  "mode": "structural",
+  "hidden_lock": false,
+  "n_episodes": 10,
+  "ep_solved": [
+   0,
+   1,
+   1,
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "early_solve_1_4": 0.5,
+  "solve_rate_all": 0.8,
+  "solve_rate_late": 1.0,
+  "total_steps": 209,
+  "steps_to_first_solve": 70,
+  "inference_calls": 2636
+ },
+ "B4_boxpush": {
+  "n_episodes": 10,
+  "ep_solved": [
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "solve_rate_all": 0.9,
+  "solve_rate_late": 1.0,
+  "total_steps": 115,
+  "inference_calls": 1062
+ },
+ "B5a_doorkey_5x5": {
+  "level": "MiniGrid-DoorKey-5x5-v0",
+  "mode": "structural",
+  "hidden_lock": false,
+  "n_episodes": 12,
+  "ep_solved": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "early_solve_1_4": 1.0,
+  "solve_rate_all": 1.0,
+  "solve_rate_late": 1.0,
+  "total_steps": 118,
+  "steps_to_first_solve": 13,
+  "inference_calls": 849
+ },
+ "B5b_hiddenlock_doorkey_5x5": {
+  "level": "MiniGrid-DoorKey-5x5-v0",
+  "mode": "structural",
+  "hidden_lock": true,
+  "n_episodes": 12,
+  "ep_solved": [
+   1,
+   0,
+   1,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   1,
+   0
+  ],
+  "early_solve_1_4": 0.75,
+  "solve_rate_all": 0.416667,
+  "solve_rate_late": 0.333333,
+  "total_steps": 643,
+  "steps_to_first_solve": 26,
+  "inference_calls": 10016
+ },
+ "B5c_pickup_loc": {
+  "level": "BabyAI-PickupLoc-v0",
+  "mode": "prompt",
+  "hidden_lock": false,
+  "n_episodes": 16,
+  "ep_solved": [
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   1,
+   1,
+   0,
+   0,
+   0,
+   0,
+   1
+  ],
+  "early_solve_1_4": 0.25,
+  "solve_rate_all": 0.3125,
+  "solve_rate_late": 0.5,
+  "total_steps": 723,
+  "steps_to_first_solve": 47,
+  "inference_calls": 9600
+ },
+ "B5d_symbolic_alchemy": {
+  "n_episodes": 6,
+  "ep_rewards": [
+   89.0,
+   235.0,
+   103.0,
+   236.0,
+   134.0,
+   253.0
+  ],
+  "mean_reward_early_1_2": 162.0,
+  "mean_reward_eval_3_6": 181.5,
+  "mean_reward_all": 175.0,
+  "oracle_mean_reward": 255.5,
+  "oracle_ratio": 0.710372,
+  "total_steps": 425,
+  "inference_calls": 2004
+ },
+ "B6_retention": {
+  "clutrr": {
+   "post_accuracy": 0.95,
+   "stage_end_accuracy": 0.95,
+   "retention_ratio": 1.0
+  },
+  "alchemycraft": {
+   "post_solve_rate": 1.0,
+   "stage_end_solve_rate": 1.0,
+   "retention_ratio": 1.0
+  },
+  "unlock": {
+   "post_solve_rate": 1.0,
+   "stage_end_solve_rate": 1.0,
+   "retention_ratio": 1.0
+  },
+  "boxpush": {
+   "post_solve_rate": 0.0,
+   "stage_end_solve_rate": 1.0,
+   "retention_ratio": 0.0
+  }
+ }
+}

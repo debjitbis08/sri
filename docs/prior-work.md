@@ -8,6 +8,36 @@ studies are not yet reviewed.
 
 ## Search record and evidence levels
 
+2026-12-03: [Phase I.2 Contract](phase-i2-contract.md), review of the four development changes made after
+the design review above ([phase-i2-regression-diagnosis.md](phase-i2-regression-diagnosis.md),
+[phase-i2-remediation.md](phase-i2-remediation.md)). No new literature search was run for these changes;
+every source below is cited from memory **[familiar]**, so none of this is a novelty claim. Local evidence
+is **[read: local logs]** under `reports/phase-i2-diagnosis/`.
+- **Sleep at episode boundaries (timeouts included).** Corresponds to updating at the end of every
+  episode, as in episodic Monte Carlo and Dyna-style planning updates (Sutton & Barto 2018) **[familiar]**.
+  Nothing new; it removes a defect where consolidation ran only on success or on enough surprises, so
+  failures absorbed by a latent flip were never audited **[read: local logs]**.
+- **Repair refutation bound to the target's entity class.** Corresponds to keeping hypothesis
+  elimination conditional on its context: context-specific independence (Boutilier et al. 1996)
+  **[familiar]**, and object-class abstraction in object-oriented MDPs (Diuk, Cohen & Littman 2008)
+  **[familiar]**. Known failure mode: a wrong class key splits one class or merges two; here the key is the
+  same `_class_sig` used everywhere else in the SCM. Cheaper alternative considered: refusing diagnostics
+  on non-goal entities (the diagnosis doc's intervention) is narrower and needs goal access.
+- **Kind-attribute fallback for entity classes.** When unrefined witness bindings claim every static
+  attribute, the class falls back to the attribute(s) seen on almost all non-focal entities, i.e. the
+  entity type. This is the object-type abstraction of relational and object-oriented RL (Diuk et al. 2008;
+  Džeroski, De Raedt & Driessens 2001) **[familiar]**. Known failure: a domain whose type attribute is not
+  the most frequent one; the fallback then keeps too much or too little.
+- **Relative-entropy trigger for latent (V2) discovery.** The trigger compares V1's residual NLL with the
+  unconditional outcome entropy, i.e. the fraction of outcome entropy left unexplained (one minus Theil's
+  uncertainty coefficient) **[familiar]**. An absolute log-loss threshold depends on class prevalence (the
+  class-imbalance problem; He & Garcia 2009) **[familiar]**, which is exactly the B5b failure. Known
+  failure modes: noisy estimates at small counts (minimum 2 successes / 3 failures), and more audits that
+  can start spurious candidate trials. That cost was observed: B5c fell from 1.00 to 0.875 late
+  **[read: local logs]**. A cheaper or standard alternative is a Fisher exact or Beta-binomial test of
+  failure dependence on candidate preconditions; not used, because the existing L2 confirmation already
+  supplies the Bayes-factor test downstream.
+
 2026-12-03: [Phase I.2 Design — Causal Compositional Constructor (`UC` × Structural Causal World Models, `src/phase_i2_core/`)](phase-i2-design.md) & [Phase I.1 Boundary Closure (`seeds 530–535`)](phase-i1-boundary-checkpoint.md)
 (revised after external methodological review; post-smoke closure of [phase-i1-v6-contract.md](phase-i1-v6-contract.md) on `seed 535` at commit `7ee3a8f` **[read: local artifacts & code]**, leaving confirmation seeds `741–745` unburned; pre-contract literature review for `Phase I.2` conducted 2026-12-03 via `"On Pearl's Hierarchy and the Foundations of Causal Inference" Bareinboim Correa Ibeling Icard`, `"Top-Down Synthesis for Library Learning" Bowers Olausson Wong Grand Tenenbaum Ellis Stitch POPL 2023`, `"Transportability of Causal and Statistical Relations" Bareinboim Pearl selection diagrams`, `"Causal inference and the data-fusion problem" Bareinboim Pearl PNAS doi`, `"Woulda, Coulda, Shoulda: Counterfactually-Guided Policy Search" Buesing arxiv`, `"Causal Curiosity" Sontakke arxiv OR "Causal Influence Detection" Seitzer arxiv OR "Robust agents learn causal world models" Richens Everitt arxiv`, plus [universal-constructor-abstraction-notes.md](universal-constructor-abstraction-notes.md) **[read]**):
 - **Post-run empirical outcome of `Phase I.1-v6` (`seed 535`, `reports/phase-i1-v6-smoke.json.gz`) & `v1–v6` synthesis** **[read: local receipt, derived]**:

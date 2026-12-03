@@ -1,0 +1,151 @@
+{
+  "c2": {
+    "refuted_repairs": {
+      "2": [
+        3,
+        5
+      ]
+    },
+    "target_latents_remaining": 0
+  },
+  "b5b": {
+    "door_slot": 63,
+    "positive_witnesses": 3,
+    "total_witnesses": 61,
+    "v1_audit_result": [
+      null,
+      0.0,
+      0.1961452800165316
+    ],
+    "before": {
+      "stats": {
+        "audits": 48,
+        "promoted_setter": 0,
+        "promoted_diagnostic": 0,
+        "motif_activations": 0,
+        "provisional_proposed": 0,
+        "l2_trials_started": 0,
+        "l2_trials_treat": 0,
+        "l2_trials_ctrl": 0,
+        "l2_trials_confirmed": 0,
+        "l2_trials_rejected": 0,
+        "abduction_calls": 37,
+        "abduction_abstentions": 5
+      },
+      "latent_vars": [],
+      "motifs": [],
+      "provisional_candidates": []
+    },
+    "after_forced_audit": {
+      "stats": {
+        "audits": 49,
+        "promoted_setter": 0,
+        "promoted_diagnostic": 0,
+        "motif_activations": 0,
+        "provisional_proposed": 4,
+        "l2_trials_started": 0,
+        "l2_trials_treat": 0,
+        "l2_trials_ctrl": 0,
+        "l2_trials_confirmed": 0,
+        "l2_trials_rejected": 0,
+        "abduction_calls": 37,
+        "abduction_abstentions": 5
+      },
+      "latent_vars": [],
+      "motifs": [],
+      "provisional_candidates": [
+        {
+          "cand_id": 0,
+          "scope_id": 4,
+          "gated_local_act": 4,
+          "setter_local_act": 4,
+          "status": "provisional",
+          "treat_outcomes": {},
+          "ctrl_outcomes": {},
+          "last_log_bf_plus0": 0.0,
+          "last_tau_do": 0.0
+        },
+        {
+          "cand_id": 1,
+          "scope_id": 4,
+          "gated_local_act": 4,
+          "setter_local_act": 4,
+          "status": "provisional",
+          "treat_outcomes": {},
+          "ctrl_outcomes": {},
+          "last_log_bf_plus0": 0.0,
+          "last_tau_do": 0.0
+        },
+        {
+          "cand_id": 2,
+          "scope_id": 4,
+          "gated_local_act": 4,
+          "setter_local_act": 6,
+          "status": "provisional",
+          "treat_outcomes": {},
+          "ctrl_outcomes": {},
+          "last_log_bf_plus0": 0.0,
+          "last_tau_do": 0.0
+        },
+        {
+          "cand_id": 3,
+          "scope_id": 4,
+          "gated_local_act": 4,
+          "setter_local_act": 6,
+          "status": "provisional",
+          "treat_outcomes": {},
+          "ctrl_outcomes": {},
+          "last_log_bf_plus0": 0.0,
+          "last_tau_do": 0.0
+        }
+      ]
+    }
+  },
+  "c3": {
+    "wrong_spec": "LatentVarSpec(lat_slot=2, scope_id=3, kind='setter', name='LatentMotif_Setter(act=5->gate=0)', gated_local_act=0, gated_slot_id=-1, gated_target_sig=((0, 6), (3, 1), (5, 0)), entity_scoped=False, prior_p0=0.0, setter_local_act=5, setter_target_sig=((0, 5),), is_parity=False, resetter_local_act=-1, resetter_target_sig=None, diag_local_act=0, repair_local_act=-1, obs_lik_given_1=0.95, obs_lik_given_0=0.05, log_bf=0.0, provisional=True, confirmed_by_l2=False)",
+    "witness_attrs": [
+      0,
+      3,
+      4,
+      5
+    ],
+    "mutable_attrs": [
+      2,
+      4
+    ],
+    "stored_gate_class": [
+      [
+        0,
+        6
+      ],
+      [
+        3,
+        1
+      ],
+      [
+        5,
+        0
+      ]
+    ],
+    "episode3_failed_probe_class": [
+      [
+        0,
+        6
+      ],
+      [
+        3,
+        0
+      ],
+      [
+        5,
+        0
+      ]
+    ],
+    "probe_predicates": [
+      0,
+      1
+    ],
+    "probe_contact": true,
+    "probe_latent_beliefs": "{(2, -1): 0.98}"
+  }
+}

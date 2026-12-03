@@ -1,0 +1,76 @@
+D1_BundledBellBasin [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+D2_SealedAltar [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+=== reset; consolidations so far 0
+  slot=5 la=1 role=arg0 eff=struct_edge n_pos=64 n_neg=0 ncneg=0 wit+=64 wit-=0 req_pred=[] req_lat=[] pts={((0, 4),)}
+  slot=6 la=2 role=arg0 eff=struct_edge n_pos=17 n_neg=0 ncneg=0 wit+=17 wit-=0 req_pred=[] req_lat=[] pts={((0, 1), (1, 2), (2, 0)), ((0, 1), (1, 1), (2, 0)), ((0, 1), (1, 0), (2, 0))}
+  slot=7 la=3 role=arg0 eff=struct_edge n_pos=5 n_neg=0 ncneg=0 wit+=5 wit-=0 req_pred=[] req_lat=[] pts={((0, 1), (1, 2), (2, 0)), ((0, 1), (1, 1), (2, 0)), ((0, 1), (1, 0), (2, 0))}
+  slot=8 la=4 role=arg0 eff=disc_overwrite n_pos=12 n_neg=17 ncneg=0 wit+=12 wit-=17 req_pred=[0] req_lat=[0] pts={((0, 3), (1, 1), (3, 0)), ((0, 3), (1, 2), (3, 0)), ((0, 3), (1, 0), (3, 0))}
+=== reset; consolidations so far 0
+  slot=5 la=1 role=arg0 eff=struct_edge n_pos=64 n_neg=0 ncneg=0 wit+=64 wit-=0 req_pred=[] req_lat=[] pts={((0, 4),)}
+  slot=6 la=2 role=arg0 eff=struct_edge n_pos=17 n_neg=0 ncneg=0 wit+=17 wit-=0 req_pred=[] req_lat=[] pts={((0, 1), (1, 2), (2, 0)), ((0, 1), (1, 1), (2, 0)), ((0, 1), (1, 0), (2, 0))}
+  slot=7 la=3 role=arg0 eff=struct_edge n_pos=5 n_neg=0 ncneg=0 wit+=5 wit-=0 req_pred=[] req_lat=[] pts={((0, 1), (1, 2), (2, 0)), ((0, 1), (1, 1), (2, 0)), ((0, 1), (1, 0), (2, 0))}
+  slot=8 la=4 role=arg0 eff=disc_overwrite n_pos=12 n_neg=17 ncneg=0 wit+=12 wit-=17 req_pred=[0] req_lat=[0] pts={((0, 3), (1, 1), (3, 0)), ((0, 3), (1, 2), (3, 0)), ((0, 3), (1, 0), (3, 0))}
+=== reset; consolidations so far 1
+  slot=9 la=1 role=arg0 eff=struct_edge n_pos=10 n_neg=0 ncneg=0 wit+=10 wit-=0 req_pred=[] req_lat=[] pts={((0, 6),)}
+  slot=10 la=2 role=arg0 eff=struct_edge n_pos=2 n_neg=0 ncneg=0 wit+=2 wit-=0 req_pred=[] req_lat=[] pts={((0, 2), (2, 2), (3, 0)), ((0, 2), (2, 0), (3, 0))}
+  slot=11 la=4 role=arg0 eff=disc_overwrite n_pos=1 n_neg=0 ncneg=0 wit+=1 wit-=0 req_pred=[] req_lat=[] pts={((0, 1), (1, 0))}
+  slot=12 la=3 role=arg0 eff=struct_edge n_pos=1 n_neg=0 ncneg=0 wit+=1 wit-=0 req_pred=[] req_lat=[] pts={((0, 2), (2, 0), (3, 0))}
+  slot=13 la=6 role=held eff=disc_overwrite n_pos=1 n_neg=0 ncneg=0 wit+=1 wit-=0 req_pred=[] req_lat=[] pts={((0, 3),)}
+  slot=14 la=5 role=arg0 eff=disc_overwrite n_pos=1 n_neg=0 ncneg=0 wit+=1 wit-=0 req_pred=[0] req_lat=[1] pts={((0, 5), (2, 2), (4, 0))}
+=== reset; consolidations so far 1
+  slot=9 la=1 role=arg0 eff=struct_edge n_pos=27 n_neg=0 ncneg=0 wit+=27 wit-=0 req_pred=[] req_lat=[] pts={((0, 6),)}
+  slot=10 la=2 role=arg0 eff=struct_edge n_pos=3 n_neg=0 ncneg=0 wit+=3 wit-=0 req_pred=[] req_lat=[] pts={((0, 2), (2, 2), (3, 0)), ((0, 2), (2, 0), (3, 0))}
+  slot=11 la=4 role=arg0 eff=disc_overwrite n_pos=2 n_neg=0 ncneg=0 wit+=2 wit-=0 req_pred=[] req_lat=[] pts={((0, 1), (1, 0))}
+  slot=12 la=3 role=arg0 eff=struct_edge n_pos=1 n_neg=0 ncneg=0 wit+=1 wit-=0 req_pred=[] req_lat=[] pts={((0, 2), (2, 0), (3, 0))}
+  slot=13 la=6 role=held eff=disc_overwrite n_pos=2 n_neg=1 ncneg=0 wit+=2 wit-=1 req_pred=[] req_lat=[] pts={((0, 3),)}
+  slot=14 la=5 role=arg0 eff=disc_overwrite n_pos=1 n_neg=7 ncneg=0 wit+=1 wit-=7 req_pred=[0] req_lat=[1] pts={((0, 5), (2, 2), (4, 0))}
+=== reset; consolidations so far 1
+  slot=9 la=1 role=arg0 eff=struct_edge n_pos=44 n_neg=0 ncneg=0 wit+=44 wit-=0 req_pred=[] req_lat=[] pts={((0, 6),)}
+  slot=10 la=2 role=arg0 eff=struct_edge n_pos=4 n_neg=0 ncneg=0 wit+=4 wit-=0 req_pred=[] req_lat=[] pts={((0, 2), (2, 2), (3, 0)), ((0, 2), (2, 0), (3, 0))}
+  slot=11 la=4 role=arg0 eff=disc_overwrite n_pos=3 n_neg=0 ncneg=0 wit+=3 wit-=0 req_pred=[] req_lat=[] pts={((0, 1), (1, 0))}
+  slot=12 la=3 role=arg0 eff=struct_edge n_pos=1 n_neg=0 ncneg=0 wit+=1 wit-=0 req_pred=[] req_lat=[] pts={((0, 2), (2, 0), (3, 0))}
+  slot=13 la=6 role=held eff=disc_overwrite n_pos=2 n_neg=1 ncneg=0 wit+=2 wit-=1 req_pred=[] req_lat=[] pts={((0, 3),)}
+  slot=14 la=5 role=arg0 eff=disc_overwrite n_pos=1 n_neg=15 ncneg=0 wit+=1 wit-=15 req_pred=[0] req_lat=[1] pts={((0, 5), (2, 2), (4, 0))}
+=== reset; consolidations so far 1
+  slot=9 la=1 role=arg0 eff=struct_edge n_pos=61 n_neg=0 ncneg=0 wit+=61 wit-=0 req_pred=[] req_lat=[] pts={((0, 6),)}
+  slot=10 la=2 role=arg0 eff=struct_edge n_pos=5 n_neg=0 ncneg=0 wit+=5 wit-=0 req_pred=[] req_lat=[] pts={((0, 2), (2, 2), (3, 0)), ((0, 2), (2, 1), (3, 0)), ((0, 2), (2, 0), (3, 0))}
+  slot=11 la=4 role=arg0 eff=disc_overwrite n_pos=4 n_neg=0 ncneg=0 wit+=4 wit-=0 req_pred=[] req_lat=[] pts={((0, 1), (1, 0))}
+  slot=12 la=3 role=arg0 eff=struct_edge n_pos=1 n_neg=0 ncneg=0 wit+=1 wit-=0 req_pred=[] req_lat=[] pts={((0, 2), (2, 0), (3, 0))}
+  slot=13 la=6 role=held eff=disc_overwrite n_pos=2 n_neg=1 ncneg=0 wit+=2 wit-=1 req_pred=[] req_lat=[] pts={((0, 3),)}
+  slot=14 la=5 role=arg0 eff=disc_overwrite n_pos=1 n_neg=23 ncneg=0 wit+=1 wit-=23 req_pred=[0] req_lat=[1] pts={((0, 5), (2, 2), (4, 0))}
+=== reset; consolidations so far 1
+  slot=9 la=1 role=arg0 eff=struct_edge n_pos=78 n_neg=0 ncneg=0 wit+=45 wit-=0 req_pred=[] req_lat=[] pts={((0, 6),)}
+  slot=10 la=2 role=arg0 eff=struct_edge n_pos=6 n_neg=0 ncneg=0 wit+=6 wit-=0 req_pred=[] req_lat=[] pts={((0, 2), (2, 2), (3, 0)), ((0, 2), (2, 1), (3, 0)), ((0, 2), (2, 0), (3, 0))}
+  slot=11 la=4 role=arg0 eff=disc_overwrite n_pos=5 n_neg=0 ncneg=0 wit+=5 wit-=0 req_pred=[] req_lat=[] pts={((0, 1), (1, 0))}
+  slot=12 la=3 role=arg0 eff=struct_edge n_pos=1 n_neg=0 ncneg=0 wit+=1 wit-=0 req_pred=[] req_lat=[] pts={((0, 2), (2, 0), (3, 0))}
+  slot=13 la=6 role=held eff=disc_overwrite n_pos=2 n_neg=1 ncneg=0 wit+=2 wit-=1 req_pred=[] req_lat=[] pts={((0, 3),)}
+  slot=14 la=5 role=arg0 eff=disc_overwrite n_pos=1 n_neg=31 ncneg=0 wit+=1 wit-=31 req_pred=[0] req_lat=[1] pts={((0, 5), (2, 2), (4, 0))}
+=== reset; consolidations so far 1
+  slot=9 la=1 role=arg0 eff=struct_edge n_pos=95 n_neg=0 ncneg=0 wit+=62 wit-=0 req_pred=[] req_lat=[] pts={((0, 6),)}
+  slot=10 la=2 role=arg0 eff=struct_edge n_pos=7 n_neg=0 ncneg=0 wit+=7 wit-=0 req_pred=[] req_lat=[] pts={((0, 2), (2, 2), (3, 0)), ((0, 2), (2, 1), (3, 0)), ((0, 2), (2, 0), (3, 0))}
+  slot=11 la=4 role=arg0 eff=disc_overwrite n_pos=6 n_neg=0 ncneg=0 wit+=6 wit-=0 req_pred=[] req_lat=[] pts={((0, 1), (1, 0))}
+  slot=12 la=3 role=arg0 eff=struct_edge n_pos=1 n_neg=0 ncneg=0 wit+=1 wit-=0 req_pred=[] req_lat=[] pts={((0, 2), (2, 0), (3, 0))}
+  slot=13 la=6 role=held eff=disc_overwrite n_pos=2 n_neg=1 ncneg=0 wit+=2 wit-=1 req_pred=[] req_lat=[] pts={((0, 3),)}
+  slot=14 la=5 role=arg0 eff=disc_overwrite n_pos=1 n_neg=39 ncneg=0 wit+=1 wit-=39 req_pred=[0] req_lat=[1] pts={((0, 5), (2, 2), (4, 0))}
+=== reset; consolidations so far 1
+  slot=9 la=1 role=arg0 eff=struct_edge n_pos=112 n_neg=0 ncneg=0 wit+=46 wit-=0 req_pred=[] req_lat=[] pts={((0, 6),)}
+  slot=10 la=2 role=arg0 eff=struct_edge n_pos=8 n_neg=0 ncneg=0 wit+=8 wit-=0 req_pred=[] req_lat=[] pts={((0, 2), (2, 2), (3, 0)), ((0, 2), (2, 1), (3, 0)), ((0, 2), (2, 0), (3, 0))}
+  slot=11 la=4 role=arg0 eff=disc_overwrite n_pos=7 n_neg=0 ncneg=0 wit+=7 wit-=0 req_pred=[] req_lat=[] pts={((0, 1), (1, 0))}
+  slot=12 la=3 role=arg0 eff=struct_edge n_pos=1 n_neg=0 ncneg=0 wit+=1 wit-=0 req_pred=[] req_lat=[] pts={((0, 2), (2, 0), (3, 0))}
+  slot=13 la=6 role=held eff=disc_overwrite n_pos=2 n_neg=1 ncneg=0 wit+=2 wit-=1 req_pred=[] req_lat=[] pts={((0, 3),)}
+  slot=14 la=5 role=arg0 eff=disc_overwrite n_pos=1 n_neg=47 ncneg=0 wit+=1 wit-=47 req_pred=[0] req_lat=[1] pts={((0, 5), (2, 2), (4, 0))}
+=== reset; consolidations so far 1
+  slot=9 la=1 role=arg0 eff=struct_edge n_pos=129 n_neg=0 ncneg=0 wit+=63 wit-=0 req_pred=[] req_lat=[] pts={((0, 6),)}
+  slot=10 la=2 role=arg0 eff=struct_edge n_pos=9 n_neg=0 ncneg=0 wit+=9 wit-=0 req_pred=[] req_lat=[] pts={((0, 2), (2, 2), (3, 0)), ((0, 2), (2, 1), (3, 0)), ((0, 2), (2, 0), (3, 0))}
+  slot=11 la=4 role=arg0 eff=disc_overwrite n_pos=8 n_neg=0 ncneg=0 wit+=8 wit-=0 req_pred=[] req_lat=[] pts={((0, 1), (1, 0))}
+  slot=12 la=3 role=arg0 eff=struct_edge n_pos=1 n_neg=0 ncneg=0 wit+=1 wit-=0 req_pred=[] req_lat=[] pts={((0, 2), (2, 0), (3, 0))}
+  slot=13 la=6 role=held eff=disc_overwrite n_pos=2 n_neg=1 ncneg=0 wit+=2 wit-=1 req_pred=[] req_lat=[] pts={((0, 3),)}
+  slot=14 la=5 role=arg0 eff=disc_overwrite n_pos=1 n_neg=55 ncneg=0 wit+=1 wit-=55 req_pred=[0] req_lat=[1] pts={((0, 5), (2, 2), (4, 0))}
+=== reset; consolidations so far 1
+  slot=9 la=1 role=arg0 eff=struct_edge n_pos=146 n_neg=0 ncneg=0 wit+=47 wit-=0 req_pred=[] req_lat=[] pts={((0, 6),)}
+  slot=10 la=2 role=arg0 eff=struct_edge n_pos=10 n_neg=0 ncneg=0 wit+=10 wit-=0 req_pred=[] req_lat=[] pts={((0, 2), (2, 2), (3, 0)), ((0, 2), (2, 1), (3, 0)), ((0, 2), (2, 0), (3, 0))}
+  slot=11 la=4 role=arg0 eff=disc_overwrite n_pos=9 n_neg=0 ncneg=0 wit+=9 wit-=0 req_pred=[] req_lat=[] pts={((0, 1), (1, 0))}
+  slot=12 la=3 role=arg0 eff=struct_edge n_pos=1 n_neg=0 ncneg=0 wit+=1 wit-=0 req_pred=[] req_lat=[] pts={((0, 2), (2, 0), (3, 0))}
+  slot=13 la=6 role=held eff=disc_overwrite n_pos=2 n_neg=1 ncneg=0 wit+=2 wit-=1 req_pred=[] req_lat=[] pts={((0, 3),)}
+  slot=14 la=5 role=arg0 eff=disc_overwrite n_pos=1 n_neg=63 ncneg=0 wit+=1 wit-=63 req_pred=[0] req_lat=[1] pts={((0, 5), (2, 2), (4, 0))}
+D3_CompositeSanctum [1, 0, 0, 0, 0, 0, 0, 0, 0, 0]

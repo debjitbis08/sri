@@ -1,0 +1,238 @@
+{
+  "git_revision": "d85c366f3db425d8de0b11c73aecbb8ae6ae9090",
+  "git_status": "?? experiments/phase_i2_curricula.py\n?? reports/phase-i2-diagnosis/\n?? src/phase_i2_core/\n?? tests/test_phase_i2_core_dev.py\n",
+  "source_sha256": {
+    "src/phase_i2_core/transport.py": "414ecdd8b96178355e071e0abf9bc920c476870aa62bd5917603229f2d47eda5",
+    "src/phase_i2_core/scm.py": "6c804f516d3f5d1fca9d2948b5cd791cd112a1045141a57b60d63fa5308aeea3",
+    "src/phase_i2_core/planner.py": "b42c514ae0ee30784d53609ae7d82eb3d4281ef80aa4f004e977ea65610089b5",
+    "src/phase_i2_core/explorer.py": "cc28def365cb841c645d197d4dac3f37cdbaf323724e60f89c8a76e343666601",
+    "src/phase_i2_core/__init__.py": "bf6c4d2938e3df118f205545a85d6b0163050be743a55575f2371d9c428ad3c0",
+    "src/phase_i2_core/constructor.py": "b787a57f6d17247be12ea35e61bf9479b3dd959616d8cd386da0d04636d11a98",
+    "src/phase_i2_core/role_aligner.py": "a40ae5d9fa8cac836ff72b3a59d82cf20f3f8b9f727619492376f08de2654161",
+    "src/phase_i2_core/grounder.py": "fb83a199b71036f3cbbde348adc1a8c68b077f848291e5075fe31909e4a9e061",
+    "src/phase_i2_core/substrate.py": "aae5e713a90250c453dafa59491cca1ef68bde9bb7a9ae6b40df5a4d213e93b8",
+    "src/phase_i2_core/agent.py": "9d7f9966b22fc99bf35b46db9a4541eb38b60cece39bb633cb7606728ab67c2d",
+    "experiments/phase_i2_curricula.py": "f8f0f5c073143b1ff4c32136bdac66c14ece874454c54ad725bf883975244d5b",
+    "experiments/phase_i_curricula.py": "dfea2e116a53576d6360c9dac4583ffd4785dae14b955e8642f4c93557ca0152",
+    "experiments/phase_i1_contract.py": "f9528e372dbf578f3563b0bd8f81c143090487b41ce884d7c8ecb2d920f5cee7"
+  },
+  "log_sha256_before_timing_separation": {
+    "i2_c2.log": "1af131de97a2ff1086edb742cede8018df13b615b0953df35e5a1dfad6077252",
+    "i2_c3.log": "08db7c3f7f3800f72f59feb9eeab7cb9aaee8356c490aadba60d773847037f04",
+    "i2_c1.log": "132ae5cde5a6449b3ab50f6a428bdc885f2fb1de4b60a7de97534c53b536ef40",
+    "i2_b5b.log": "7775f23f4d2961fae528723250917da215f0242ee2cc47d034ba97e0c8a7e1dc",
+    "i2_c2_fix.log": "1b56f11ed34f47a1343216bdec21dcd77c771d68f73e5853aef3bb9ecd191969",
+    "i2_c2_31.log": "fa6b9c62f76549d5dfa313b67109494eb172be77db9533973eada230104d6db8",
+    "i2_c2_lat.log": "013a1bd20037981542d67efb28a2c822f6c52df7b4a42a15cb1189dfcfd6dcad",
+    "i2_c2_target.log": "e699775a8f20fc4e65a3a4ff95f589748c9356fc3cb00533fe3a178f8713b4d5",
+    "i2_c3_prep.log": "82f38d0f5e4abdeffcaaf09723b3622c7e6fc448fd288a588365b01eb39d15ca",
+    "i2_c3_expire.log": "c6685c79dd1bb62937dea417e98d18143dbb4517a5962e78a8fd564a1c5b9c65",
+    "trace_c2.log": "510c99d26ad108a0db18675206159d24405fa66e8ea8c1674e14a20fe4fd7426",
+    "trace_c3.log": "7e12293dabeb3e591135a69045918ad7cc28c96f7dcc267f03c1bb72df89bb5f",
+    "trace_b37.log": "ae92a7ff88ed6084ddca84cc0a5123f5538c376770d7e6de5898c2bc1b71f923",
+    "b37_audit.log": "28460a73b5e2a10b3ccef06280130f36ae3d7afd23035b79ed17ba2c778a19e0",
+    "b37_forced.log": "60ea43ef11c6d846f5c03aadb8dd563abefa1c30ac33b2a3c84d27295286a974"
+  },
+  "runtime": {
+    "i2_c2.log": {
+      "measurements": [
+        {
+          "wall_s": 44.52565913973376,
+          "cpu_s": 44.472420174,
+          "peak_rss_kib": 393872
+        }
+      ],
+      "missing_reason": null,
+      "command": "OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 .venv/bin/python reports/phase-i2-diagnosis/scripts/i2_diag.py c2 32"
+    },
+    "i2_c3.log": {
+      "measurements": [
+        {
+          "wall_s": 69.53963312879205,
+          "cpu_s": 69.504559708,
+          "peak_rss_kib": 528616
+        }
+      ],
+      "missing_reason": null,
+      "command": "OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 .venv/bin/python reports/phase-i2-diagnosis/scripts/i2_diag.py c3 35"
+    },
+    "i2_c1.log": {
+      "measurements": [
+        {
+          "wall_s": 19.55508005991578,
+          "cpu_s": 19.54598871,
+          "peak_rss_kib": 398960
+        }
+      ],
+      "missing_reason": null,
+      "command": "OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 .venv/bin/python reports/phase-i2-diagnosis/scripts/i2_diag.py c1 35"
+    },
+    "i2_b5b.log": {
+      "measurements": [
+        {
+          "wall_s": 12.681635561864823,
+          "cpu_s": 12.670360319,
+          "peak_rss_kib": 418128
+        }
+      ],
+      "missing_reason": null,
+      "command": "OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 .venv/bin/python reports/phase-i2-diagnosis/scripts/i2_diag.py b5b 35"
+    },
+    "i2_c2_fix.log": {
+      "measurements": [
+        {
+          "wall_s": 42.48894862784073,
+          "cpu_s": 42.479197441000004,
+          "peak_rss_kib": 395240
+        }
+      ],
+      "missing_reason": null,
+      "command": "OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 .venv/bin/python reports/phase-i2-diagnosis/scripts/i2_diag.py c2 32 sim_contact"
+    },
+    "i2_c2_31.log": {
+      "measurements": [
+        {
+          "wall_s": 31.944821887649596,
+          "cpu_s": 31.929883086999997,
+          "peak_rss_kib": 394152
+        }
+      ],
+      "missing_reason": null,
+      "command": "OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 .venv/bin/python reports/phase-i2-diagnosis/scripts/i2_diag.py c2 31"
+    },
+    "i2_c2_lat.log": {
+      "measurements": [
+        {
+          "wall_s": 35.34029368823394,
+          "cpu_s": 35.325102036000004,
+          "peak_rss_kib": 404420
+        }
+      ],
+      "missing_reason": null,
+      "command": "OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 .venv/bin/python reports/phase-i2-diagnosis/scripts/i2_diag.py c2 31 invalidate_lat"
+    },
+    "i2_c2_target.log": {
+      "measurements": [
+        {
+          "wall_s": 27.316743701230735,
+          "cpu_s": 27.311133348,
+          "peak_rss_kib": 393500
+        }
+      ],
+      "missing_reason": null,
+      "command": "OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 .venv/bin/python reports/phase-i2-diagnosis/scripts/i2_diag.py c2 31 diag_target"
+    },
+    "i2_c3_prep.log": {
+      "measurements": [
+        {
+          "wall_s": 82.9054362801835,
+          "cpu_s": 82.886033894,
+          "peak_rss_kib": 517088
+        }
+      ],
+      "missing_reason": null,
+      "command": "OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 .venv/bin/python reports/phase-i2-diagnosis/scripts/i2_diag.py c3 35 prep_loco"
+    },
+    "i2_c3_expire.log": {
+      "measurements": [
+        {
+          "wall_s": 48.60546069126576,
+          "cpu_s": 48.5933817,
+          "peak_rss_kib": 486188
+        }
+      ],
+      "missing_reason": null,
+      "command": "OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 .venv/bin/python reports/phase-i2-diagnosis/scripts/i2_diag.py c3 35 expire_provisional"
+    },
+    "trace_c2.log": {
+      "measurements": [
+        {
+          "raw": "43.42608760530129 43.411041448999995 397668",
+          "scope": "target only; source timing unavailable"
+        }
+      ],
+      "missing_reason": null,
+      "command": "OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 .venv/bin/python reports/phase-i2-diagnosis/scripts/i2_trace.py c2 31"
+    },
+    "trace_c3.log": {
+      "measurements": [
+        {
+          "raw": "100.8444721121341 100.80708794799999 540116",
+          "scope": "target only; source timing unavailable"
+        }
+      ],
+      "missing_reason": null,
+      "command": "OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 .venv/bin/python reports/phase-i2-diagnosis/scripts/i2_trace.py c3 35"
+    },
+    "trace_b37.log": {
+      "measurements": null,
+      "missing_reason": "Instrumentation aborted at B5d after requested B5b completed; whole-run timing not emitted.",
+      "command": "OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 .venv/bin/python reports/phase-i2-diagnosis/scripts/i2_trace.py b5b 37"
+    },
+    "b37_audit.log": {
+      "measurements": [
+        {
+          "wall_s": 125.39369694283232,
+          "cpu_s": 125.364654297,
+          "peak_rss_kib": 627540
+        }
+      ],
+      "missing_reason": null,
+      "command": "OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 .venv/bin/python reports/phase-i2-diagnosis/scripts/i2_baudit.py b5b 37"
+    },
+    "b37_forced.log": {
+      "measurements": [
+        {
+          "wall_s": 49.5854815565981,
+          "cpu_s": 49.575755367,
+          "peak_rss_kib": 569228
+        }
+      ],
+      "missing_reason": null,
+      "command": "OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 .venv/bin/python reports/phase-i2-diagnosis/scripts/i2_breplay.py"
+    }
+  },
+  "environment": {
+    "python": "3.12.3 (main, Jun 19 2026, 12:46:00) [GCC 13.3.0]",
+    "platform": "Linux-7.0.11-76070011-generic-x86_64-with-glibc2.39",
+    "cpu": "x86_64",
+    "workers": "independent single-process probes launched concurrently; timings are process-specific",
+    "OMP_NUM_THREADS": 1,
+    "OPENBLAS_NUM_THREADS": 1,
+    "torch_num_threads": 1,
+    "torch": "2.14.1+cpu",
+    "numpy": "2.5.4",
+    "torch_config": "PyTorch built with:\n  - GCC 13.3\n  - C++ Version: 202002\n  - Intel(R) oneAPI Math Kernel Library Version 2024.2-Product Build 20240605 for Intel(R) 64 architecture applications\n  - Intel(R) MKL-DNN v3.12.0 (Git Hash 80afa71049cd69a3df32adcccb623b12cd7baa22)\n  - OpenMP 201511 (a.k.a. OpenMP 4.5)\n  - LAPACK is enabled (usually provided by MKL)\n  - NNPACK is enabled\n  - CPU capability usage: AVX2\n  - Build settings: BLAS_INFO=mkl, BUILD_TYPE=Release, COMMIT_SHA=5c4886908584029761b579af026dcfb627c84070, CUDA_FLAGS= -DLIBCUDACXX_ENABLE_SIMPLIFIED_COMPLEX_OPERATIONS -Xfatbin -compress-all  -Wno-deprecated-gpu-targets --expt-extended-lambda -DCUB_WRAPPED_NAMESPACE=at_cuda_detail -DDISABLE_CUSPARSE_DEPRECATED -DCUDA_HAS_FP16=1 -D__CUDA_NO_HALF_OPERATORS__ -D__CUDA_NO_HALF_CONVERSIONS__ -D__CUDA_NO_HALF2_OPERATORS__ -D__CUDA_NO_BFLOAT16_CONVERSIONS__ -DC10_NODEPRECATED, CXX_COMPILER=/opt/rh/gcc-toolset-13/root/usr/bin/c++, CXX_FLAGS= -fvisibility-inlines-hidden -DUSE_PTHREADPOOL -DNDEBUG -DUSE_KINETO -DUSE_FBGEMM -DUSE_PYTORCH_QNNPACK -DSYMBOLICATE_MOBILE_DEBUG_HANDLE -O2 -fPIC -DC10_NODEPRECATED -Wall -Wextra -Werror=return-type -Werror=non-virtual-dtor -Werror=range-loop-construct -Werror=bool-operation -Wnarrowing -Wno-missing-field-initializers -Wno-unknown-pragmas -Wno-unused-parameter -Wno-strict-overflow -Wno-strict-aliasing -Wno-stringop-overflow -Wsuggest-override -Wno-psabi -Wno-error=old-style-cast -faligned-new -Wno-maybe-uninitialized -fno-math-errno -fno-trapping-math -Werror=format -Wno-dangling-reference -Wno-error=dangling-reference -Wno-stringop-overflow, LAPACK_INFO=mkl, PERF_WITH_AVX=1, PERF_WITH_AVX2=1, TORCH_VERSION=2.14.1, USE_CUDA=0, USE_CUDNN=OFF, USE_CUSPARSELT=OFF, USE_GFLAGS=OFF, USE_GLOG=OFF, USE_GLOO=ON, USE_HIPSPARSELT=OFF, USE_MKL=ON, USE_MKLDNN=ON, USE_MPI=OFF, USE_NCCL=OFF, USE_NNPACK=ON, USE_OPENMP=ON, USE_ROCM=OFF, USE_ROCM_KERNEL_ASSERT=OFF, USE_XCCL=OFF, USE_XPU=OFF, \n",
+    "dtype": "Torch default float32; NumPy beliefs and geometry float64",
+    "machine": "x86_64",
+    "cpu_model": "AMD Ryzen 5 3600 6-Core Processor"
+  },
+  "limitations": [
+    "Historical scratchpad runs have no complete cost receipts.",
+    "Trace C2/C3 timing encloses target only; source-stage timing unavailable.",
+    "Manual inspection and one-off checkpoint queries not timed; total selection cost is therefore a lower bound.",
+    "Peak RSS is per-process Linux KiB, not simultaneous whole-job peak.",
+    "No deployment or confirmation-seed runs.",
+    "No timing benchmark claim; profiling traces materially increase cost."
+  ],
+  "measured_run_wall_s_lower_bound": 589.8828912661411,
+  "measured_run_cpu_s_lower_bound": 589.658470081,
+  "constructor_phase_times": {
+    "trace_c2.txt": {
+      "backward_slice_time_s": 0.0,
+      "bytecode_compile_time_s": 0.00011,
+      "rollout_prune_time_s": 0.00448,
+      "synthesis_time_s": 0.12625
+    },
+    "trace_c3.txt": {
+      "backward_slice_time_s": 0.0,
+      "bytecode_compile_time_s": 0.00016,
+      "rollout_prune_time_s": 0.14341,
+      "synthesis_time_s": 0.22291
+    }
+  },
+  "unavailable_counters": {
+    "optimizer_steps": null,
+    "reason": "Not captured by diagnostic wrappers; do not interpret as zero."
+  }
+}

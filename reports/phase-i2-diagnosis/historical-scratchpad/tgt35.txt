@@ -1,0 +1,33 @@
+ep0 n=0 sab=False uns=False held=None pur=[] tr=False altar_c=1 ores={2: 1, 3: 2, 4: 0} cnt={}
+   seq: 
+ep1 n=60 sab=True uns=False held=None pur=[] tr=False altar_c=2 ores={2: 0, 3: 2, 4: 1} cnt={'TOG': 5, 'DIP': 7, 'CHIME': 9, 'F': 8, 'R': 8, 'INF': 4, 'PICK': 6, 'L': 13}
+   seq: TOG DIP CHIME F R INF PICK L L CHIME L CHIME R L F L F F L L L PICK DIP PICK TOG DIP INF TOG INF CHIME R PICK CHIME DIP TOG R R CHIME F CHIME DIP L L L F R PICK TOG INF CHIME DIP R F CHIME PICK L L F R DIP
+ep2 n=60 sab=False uns=False held=3 pur=[3] tr=False altar_c=2 ores={2: 0, 3: 2, 4: 1} cnt={'INF': 4, 'CHIME': 7, 'TOG': 5, 'PICK': 2, 'DIP': 4, 'R': 5, 'F': 23, 'L': 9, 'PICK*': 1}
+   seq: INF CHIME TOG PICK CHIME DIP CHIME R CHIME PICK INF TOG CHIME DIP CHIME R CHIME TOG F F L F F R F L PICK* DIP TOG INF L F L F F F DIP L L F F F L F F F TOG L F F F F R INF R F F F F L
+ep3 n=60 sab=False uns=False held=3 pur=[3] tr=False altar_c=0 ores={2: 2, 3: 0, 4: 1} cnt={'L': 18, 'F': 29, 'INF': 5, 'R': 1, 'PICK*': 1, 'DIP': 3, 'TOG': 3}
+   seq: L F F L F INF L F L F F F R F F F F L PICK* L F L F F F DIP L L F F F L F F F TOG INF TOG INF DIP L L F F L DIP TOG L F F INF L L F F L INF L F F
+ep4 n=60 sab=False uns=False held=6 pur=[] tr=False altar_c=0 ores={2: 1, 3: 2, 4: 0} cnt={'F': 31, 'L': 14, 'INF': 1, 'R': 1, 'PICK*': 9, 'DIP': 3, 'CHIME': 1}
+   seq: F F L F INF L F L F F F R F F F L PICK* F PICK* L PICK* PICK* PICK* L F F F F DIP L L F F F F L PICK* PICK* L F F F F DIP L L F F F F L PICK* PICK* L F F F F DIP CHIME
+ep5 n=60 sab=False uns=False held=4 pur=[4] tr=False altar_c=1 ores={2: 2, 3: 0, 4: 1} cnt={'L': 15, 'F': 28, 'INF': 5, 'R': 4, 'PICK*': 1, 'DIP': 3, 'TOG': 4}
+   seq: L F F L F INF L F L F F R F PICK* F F R F F DIP R F R F F F L F F TOG INF TOG INF DIP L L F F L DIP TOG L F F INF L L F F L INF L F F TOG L F F F L
+ep6 n=60 sab=False uns=False held=3 pur=[] tr=False altar_c=1 ores={2: 0, 3: 1, 4: 2} cnt={'F': 11, 'L': 11, 'INF': 4, 'R': 9, 'PICK*': 5, 'CHIME': 10, 'DIP': 7, 'TOG': 3}
+   seq: F F L F INF L F L F F R F PICK* L F L F PICK* R CHIME DIP R CHIME DIP TOG L F L F L PICK* R DIP CHIME TOG L PICK* R CHIME INF L PICK* R CHIME L R R DIP CHIME TOG CHIME DIP INF CHIME DIP R CHIME DIP INF CHIME
+ep7 n=60 sab=False uns=False held=4 pur=[] tr=False altar_c=1 ores={2: 2, 3: 0, 4: 1} cnt={'R': 9, 'F': 11, 'L': 5, 'INF': 7, 'PICK*': 1, 'DIP': 8, 'CHIME': 15, 'TOG': 4}
+   seq: R F F L F INF L F L F F R F PICK* DIP CHIME INF CHIME TOG CHIME F DIP CHIME INF TOG CHIME R CHIME DIP INF CHIME R CHIME INF DIP CHIME TOG CHIME L TOG R L CHIME R R CHIME DIP R F CHIME DIP INF CHIME DIP F INF F R CHIME DIP
+ep8 n=60 sab=False uns=False held=2 pur=[] tr=False altar_c=2 ores={2: 2, 3: 1, 4: 0} cnt={'R': 8, 'F': 31, 'L': 9, 'INF': 1, 'PICK*': 5, 'TOG': 4, 'DIP': 1, 'CHIME': 1}
+   seq: R R F F L F INF L F L F F F R F F F F L PICK* L F F F F TOG TOG PICK* L F F F F R PICK* R F F F F L TOG PICK* L F F F F R PICK* R F F F F L TOG DIP CHIME R
+ep9 n=60 sab=True uns=False held=4 pur=[] tr=False altar_c=0 ores={2: 1, 3: 2, 4: 0} cnt={'R': 7, 'F': 9, 'L': 5, 'INF': 6, 'PICK*': 1, 'CHIME': 18, 'DIP': 8, 'TOG': 6}
+   seq: R F F L F INF L F L F F R F PICK* CHIME DIP TOG CHIME R CHIME DIP TOG CHIME INF CHIME L R F DIP CHIME CHIME TOG DIP CHIME TOG INF DIP CHIME L CHIME DIP TOG CHIME INF CHIME F CHIME DIP INF CHIME TOG CHIME R CHIME R CHIME DIP INF CHIME R
+ep10 n=60 sab=False uns=False held=3 pur=[] tr=False altar_c=2 ores={2: 0, 3: 2, 4: 1} cnt={'R': 11, 'F': 16, 'L': 14, 'INF': 3, 'PICK*': 1, 'TOG': 11, 'DIP': 2, 'CHIME': 2}
+   seq: R R F F L F INF L F L F F F R F F F L PICK* L F F F TOG TOG DIP CHIME R L TOG INF TOG DIP CHIME F INF F L R TOG F L R TOG R L TOG R L TOG R L TOG L R TOG R L TOG L
+ep11 n=60 sab=False uns=False held=5 pur=[] tr=False altar_c=2 ores={2: 2, 3: 0, 4: 1} cnt={'L': 8, 'F': 20, 'INF': 4, 'R': 8, 'PICK*': 2, 'CHIME': 9, 'DIP': 4, 'TOG': 5}
+   seq: L L F F L F INF L F L F F F R F F F L PICK* CHIME DIP TOG CHIME INF CHIME R CHIME DIP INF CHIME TOG CHIME R CHIME DIP TOG CHIME L F F R F INF DIP F CHIME R R PICK* L F F F F TOG TOG R R F F
+ep12 n=60 sab=False uns=False held=4 pur=[] tr=False altar_c=1 ores={2: 0, 3: 2, 4: 1} cnt={'L': 10, 'F': 16, 'INF': 2, 'R': 7, 'PICK*': 10, 'DIP': 6, 'CHIME': 5, 'TOG': 4}
+   seq: L F F L F INF L F L F F F R F F F F L PICK* R PICK* R PICK* L PICK* R PICK* DIP CHIME L DIP CHIME TOG PICK* R PICK* L PICK* R PICK* DIP TOG L PICK* CHIME DIP F TOG F L CHIME DIP R INF DIP F CHIME F TOG F
+ep13 n=60 sab=False uns=False held=2 pur=[] tr=False altar_c=2 ores={2: 2, 3: 0, 4: 1} cnt={'L': 11, 'F': 12, 'INF': 7, 'R': 3, 'PICK*': 1, 'CHIME': 14, 'DIP': 8, 'TOG': 4}
+   seq: L F F L F INF L F L F F F R F F L PICK* CHIME DIP INF CHIME TOG CHIME L CHIME DIP TOG CHIME R L L CHIME DIP TOG DIP CHIME INF DIP CHIME F R CHIME DIP INF CHIME L INF F TOG F L CHIME DIP INF CHIME L DIP CHIME INF CHIME
+ep14 n=60 sab=False uns=False held=2 pur=[] tr=False altar_c=0 ores={2: 0, 3: 2, 4: 1} cnt={'R': 9, 'F': 16, 'L': 6, 'INF': 5, 'PICK*': 1, 'CHIME': 10, 'DIP': 9, 'TOG': 4}
+   seq: R R F F L F INF L F L F F F R F F F L PICK* CHIME DIP F F DIP TOG F DIP INF F DIP CHIME F L CHIME DIP TOG DIP CHIME INF DIP CHIME TOG CHIME R DIP CHIME TOG INF R R CHIME DIP INF CHIME R R CHIME F L R
+ep15 n=60 sab=False uns=False held=6 pur=[] tr=False altar_c=0 ores={2: 1, 3: 0, 4: 2} cnt={'R': 16, 'F': 25, 'L': 7, 'INF': 1, 'PICK*': 8, 'DIP': 3}
+   seq: R R F F L F INF L F L F F F R F F L PICK* L L PICK* L F R F F F DIP R F R F PICK* PICK* R F R F DIP R F R F PICK* PICK* R F R F DIP R F R F PICK* PICK* R F R F
+[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]

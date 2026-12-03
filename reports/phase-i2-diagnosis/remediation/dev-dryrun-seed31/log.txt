@@ -1,0 +1,92 @@
+
+Running Phase I.2 seed=31 (40 jobs, workers=12)...
+  [done] tier_a/C3/untrained_random_weights_core: early=0.000 late=0.000 (2.9436s)
+Sampling rejected: unreachable object at (3, 6)
+Sampling rejected: unreachable object at (5, 1)
+Sampling rejected: unreachable object at (6, 6)
+Sampling rejected: unreachable object at (6, 1)
+Sampling rejected: unreachable object at (1, 3)
+Sampling rejected: unreachable object at (1, 2)
+  [done] tier_b/stream/untrained_random_weights_core: hdk=0.00 pick=0.12 (15.7523s)
+  [done] tier_a/C3/cold_start_full: early=0.000 late=0.000 (41.2522s)
+  [done] tier_a/C3/no_cf_pruning_stitch_ablation: early=0.667 late=1.000 (102.253s)
+  [done] tier_a/C3/incompatible_curriculum_control: early=0.000 late=0.000 (119.6102s)
+  [done] tier_a/C3/no_l2_setter_confirm_ablation: early=0.500 late=1.000 (119.5112s)
+  [done] tier_a/C3/continual_weights_only_no_vocab: early=0.000 late=0.000 (127.824s)
+Sampling rejected: unreachable object at (3, 6)
+Sampling rejected: unreachable object at (5, 1)
+Sampling rejected: unreachable object at (6, 6)
+Sampling rejected: unreachable object at (6, 1)
+Sampling rejected: unreachable object at (1, 3)
+Sampling rejected: unreachable object at (1, 2)
+  [done] tier_b/stream/matched_simple_transition_baseline: hdk=0.83 pick=0.00 (147.8813s)
+  [done] tier_a/C3/no_latent_var_invention: early=0.000 late=0.000 (162.8165s)
+  [done] tier_a/C3/no_transport_s_nodes_ablation: early=0.500 late=1.000 (162.7192s)
+  [done] tier_a/C1/causal_constructor_full: early=1.000 late=0.875 (46.1704s)
+  [done] tier_a/C1/matched_simple_transition_baseline: early=0.833 late=1.000 (7.2102s)
+  [done] tier_a/C3/causal_constructor_full: early=0.333 late=1.000 (173.9487s)
+  [done] tier_a/C1/untrained_random_weights_core: early=0.000 late=0.000 (0.8355s)
+  [done] tier_a/C3/flat_synthesized_constructor_ablation: early=0.333 late=1.000 (161.1879s)
+  [done] tier_a/C1/cold_start_full: early=0.167 late=0.000 (46.6057s)
+  [done] tier_a/C2/causal_constructor_full: early=0.667 late=1.000 (57.747s)
+  [done] tier_a/C1/continual_weights_only_no_vocab: early=0.333 late=0.000 (104.8825s)
+  [done] tier_a/C3/backward_relevance_slicing_ablation: early=0.167 late=0.375 (235.4393s)
+  [done] tier_a/C1/history_k_baseline: early=0.000 late=0.000 (62.5241s)
+  [done] tier_a/C2/continual_weights_only_no_vocab: early=0.000 late=0.250 (61.4632s)
+  [done] tier_a/C2/untrained_random_weights_core: early=0.000 late=0.000 (0.6355s)
+  [done] tier_a/C3/fixed_skill_families_i1_baseline: early=0.500 late=1.000 (213.0596s)
+  [done] tier_a/C2/cold_start_full: early=0.000 late=0.250 (32.5993s)
+  [done] tier_b/cold/B5a_doorkey_5x5: late=1.0 (15.2689s)
+  [done] tier_a/C3/interpreted_constructor_ablation: early=0.333 late=1.000 (174.7776s)
+  [done] tier_a/C1_recycled_ids/causal_constructor_full: early=1.000 late=0.875 (53.7908s)
+  [done] tier_a/C2/matched_simple_transition_baseline: early=0.000 late=1.000 (58.023s)
+  [done] tier_a/C2/no_latent_var_invention: early=0.000 late=0.250 (63.7475s)
+  [done] tier_a/C2/incompatible_curriculum_control: early=0.167 late=0.250 (87.9991s)
+Sampling rejected: unreachable object at (3, 6)
+Sampling rejected: unreachable object at (5, 1)
+Sampling rejected: unreachable object at (6, 6)
+Sampling rejected: unreachable object at (6, 1)
+Sampling rejected: unreachable object at (1, 3)
+Sampling rejected: unreachable object at (1, 2)
+  [done] tier_b/cold/B5c_pickup_loc: late=1.0 (32.6331s)
+  [done] tier_b/cold/B5b_hiddenlock_doorkey_5x5: late=0.0 (37.9247s)
+  [done] tier_a/C1/no_latent_var_invention: early=0.167 late=0.125 (139.1156s)
+  [done] tier_b/hdk_history_k: late=0.166667 (20.019s)
+  [done] tier_a/C3/l1_observational_system_baseline: early=0.000 late=0.000 (194.9879s)
+  [done] tier_a/C2/history_k_baseline: early=0.000 late=0.125 (79.4622s)
+  [done] tier_b/hdk_no_v2: late=0.0 (22.3286s)
+  [done] tier_a/C1/incompatible_curriculum_control: early=0.167 late=0.125 (169.5195s)
+  [done] tier_b/cold/B5d_symbolic_alchemy: late=246.25 (47.5773s)
+Sampling rejected: unreachable object at (3, 6)
+Sampling rejected: unreachable object at (5, 1)
+Sampling rejected: unreachable object at (6, 6)
+Sampling rejected: unreachable object at (6, 1)
+Sampling rejected: unreachable object at (1, 3)
+Sampling rejected: unreachable object at (1, 2)
+  [done] tier_b/stream/causal_constructor_full: hdk=0.50 pick=0.38 (367.9916s)
+
+Wrote /tmp/claude-1000/-home-debjit-code-sri/de9b783e-a4bc-4abe-8bac-80584ca1090e/scratchpad/devrun/phase-i2-dev.json.gz (43031 B) and /tmp/claude-1000/-home-debjit-code-sri/de9b783e-a4bc-4abe-8bac-80584ca1090e/scratchpad/devrun/phase-i2-dev-runtime.json
+
+Seed 31 pass bars: 17/22 (all_passed=False)
+  [PASS] tier_a_C1_late_ge_0_80_and_no_v2_le_0_35
+  [PASS] tier_a_C1_early_beats_controls
+  [PASS] tier_a_C1_untrained_collapse_and_inference
+  [PASS] tier_a_C2_late_ge_0_80_and_no_v2_le_0_35
+  [PASS] tier_a_C2_early_beats_controls
+  [PASS] tier_a_C2_untrained_collapse_and_inference
+  [PASS] tier_a_C3_late_ge_0_80_and_no_v2_le_0_35
+  [PASS] tier_a_C3_early_beats_controls
+  [PASS] tier_a_C3_untrained_collapse_and_inference
+  [FAIL] c3_h1a_full_beats_no_cf_pruning
+  [FAIL] c3_h2a_synthesis_beats_fixed_families
+  [PASS] c3_h2b_hierarchical_dag_and_uses_ge_8_of_16
+  [PASS] tier_b_clutrr_ge_0_85_and_views3_beats_mlp_k56
+  [FAIL] tier_b_external_competence
+  [PASS] tier_b_doorkey_late_ge_0_70_and_early_acquisition
+  [FAIL] tier_b_hiddenlock_late_ge_0_70_and_early_acquisition
+  [PASS] tier_b_b6_retention_ge_0_90
+  [PASS] anti_minton_le_1_10x
+  [PASS] c1_recycled_ids_late_and_retention_ge_0_875
+  [FAIL] p50_latency_le_8_0_ms_all_tracks
+  [PASS] pi02_budget_and_roundtrip_sha_exact
+  [PASS] tier_b_untrained_inference_gt_0_all_tracks
