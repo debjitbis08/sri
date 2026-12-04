@@ -631,10 +631,28 @@ user's direction), B5 and B7 coin flips.
 0.00 for the controls, zero-train 0.92, S3 overrides 1.00 vs rigid 0.00, S4 retention 1.00, exact PI05 resume. Failed:
 B1 (two-crate S1 0.33, not pre-registered), B7 composition gap 0.12, B8 latency (expected). Closed at smoke;
 776–780 unburned; B1 cause (blocked crate contact reused for the empty-beyond context) recorded for the next core.
-[K.2 specification](phase-k2-spec.md) (design v2, 2026-12-04, nothing run): numeric, strict-order and value slice in
+[K.2 specification](phase-k2-spec.md) (design v2, 2026-12-04): numeric, strict-order and value slice in
 `src/phase_k2_core/` (seeds 781–790; dev 781–784, smoke 785, confirmation 786–790). Enforces Hamiltonian chain vs.
 branching-poset rank criterion, local operator identification vs. unvisited-ID grounding across held-out ladder sizes
 $M_2 \in \{7, 10, 13, 16\}$ (taught on $M_1 = 10$), policy-independent ridge payout priors protected from `N3b` cliff
 contradictions (compared against `tabular_payout_only_ablation` and `off_policy_lstd_continuation_baseline`), explicit
 `N1b` 3-feature cube-value teaching and `N3c` clamped-noop belief + memory-boundary audits, single-factor ablations,
 `symbolic_tabular_planner_baseline`, and separated interior-retention vs. sparse-pair completion evaluations.
+[K.2 frozen contract](phase-k2-contract.md) (commit `f1457d3`, core `69ae25ae…`) records both N3a scoring versions.
+[K.2 smoke results](phase-k2-smoke-results.md) (seed 785, 2026-12-04) record 5/10 amended and 4/10 original bars.
+Blocked-first 2-crate S1 (1.00, fixing K.1-v2 B1), GK_ATTR ladder transfer (1.00), N3b value override (1.00 vs 0.00),
+N3c trial-memory margin (1.00), ridge+DP over LSTD (0.6944 vs 0.2500), multi-hop interior retention (0.9660 vs 0.5332
+MLP, 0.2244 naive anchor, 0.1543 no replay), and exact PI05 resume succeeded. First-episode GK_MAX_VAL ladder transfer
+(0.25), zero-training solve (0.75), early LRTA* ratio (0.7285), and N4_N2 (0.875) all traced to a single
+`order_invariants`/`rk_rep` rank-orientation gauge bug (masked by 4/4 `inc_id < dec_id` dev draws); key-arm P95 was
+11.25 ms. Closed at smoke hold with 786–790 unburned.
+[K.3 specification](phase-k3-spec.md) (design v2, 2026-12-04, nothing run): relational binding, ordered prompt
+grounding, and causal gating slice in `src/phase_k3_core/` (seeds 791–800; dev 791–794, smoke 795, confirmation
+796–800). Carries forward the `K.2` rank-orientation gauge fix + two-sided unclamped slack, grounded-rank `R_VALUE`
+override guard, and open-addressed A*/CSR Sweep hashing, while adding functional possession/containment (`ΔE`),
+ordered pivot-precedence prompt-to-goal binding (`GK_PROMPT`, tested zero-shot from a cloned post-`R1c` checkpoint on
+held-out `(color, shape)` pairs and 4-object mutual-neighbor role reversals against `symbolic_tabular_planner_baseline`),
+single-pass $O(T)$ `HER` causal slicing on `ep_solved == 0`, bypass-admissible subgoal heuristics, exact conjugate
+Beta-Binomial `IDENTIFIED`/`CONFOUNDED`/`UNRESOLVED` `V2` setter gating (`R3c`), 6-channel `ULTRA` operator-incidence
+analogy, coupled multi-entity side-effect overrides (`R3a`/`R3b`), stream-aligned `zero_train` checkpoints, and
+cumulative `K.1-v2 + K.2 + K.3` retention.
