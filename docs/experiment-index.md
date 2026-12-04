@@ -627,3 +627,6 @@ ablation cannot reach Role C), B8 latency (A* 4–5 ms per search). 775–780 un
 injectivity, sweep radius INF when finished, frontier step; PAR-2 step ratios and S4-based destructive check, both
 changed after dev and disclosed). Dev bars 3/8/7/8 of 10 on 771–774; B8 latency expected to fail (left as is at the
 user's direction), B5 and B7 coin flips.
+[K.1-v2 smoke results](phase-k1-v2-smoke-results.md) (seed 775, 2026-12-04): hold, 7/10. S2 first-episode 0.75 vs
+0.00 for the controls, zero-train 0.92, S3 overrides 1.00 vs rigid 0.00, S4 retention 1.00, exact PI05 resume. Failed:
+B1 (two-crate S1 0.33, not pre-registered), B7 composition gap 0.12, B8 latency (expected). 776–780 untouched.
