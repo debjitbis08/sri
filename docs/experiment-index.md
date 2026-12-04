@@ -631,3 +631,10 @@ user's direction), B5 and B7 coin flips.
 0.00 for the controls, zero-train 0.92, S3 overrides 1.00 vs rigid 0.00, S4 retention 1.00, exact PI05 resume. Failed:
 B1 (two-crate S1 0.33, not pre-registered), B7 composition gap 0.12, B8 latency (expected). Closed at smoke;
 776–780 unburned; B1 cause (blocked crate contact reused for the empty-beyond context) recorded for the next core.
+[K.2 specification](phase-k2-spec.md) (design v2, 2026-12-04, nothing run): numeric, strict-order and value slice in
+`src/phase_k2_core/` (seeds 781–790; dev 781–784, smoke 785, confirmation 786–790). Enforces Hamiltonian chain vs.
+branching-poset rank criterion, local operator identification vs. unvisited-ID grounding across held-out ladder sizes
+$M_2 \in \{7, 10, 13, 16\}$ (taught on $M_1 = 10$), policy-independent ridge payout priors protected from `N3b` cliff
+contradictions (compared against `tabular_payout_only_ablation` and `off_policy_lstd_continuation_baseline`), explicit
+`N1b` 3-feature cube-value teaching and `N3c` clamped-noop belief + memory-boundary audits, single-factor ablations,
+`symbolic_tabular_planner_baseline`, and separated interior-retention vs. sparse-pair completion evaluations.

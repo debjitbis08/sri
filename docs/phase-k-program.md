@@ -25,16 +25,16 @@ Each vertical cut runs on fast, dedicated diagnostic worlds (`<= 120 s` smoke wa
 | Stage | Vertical Slice | Dev Seeds | Smoke Seed | Confirmation Seeds (Human Gate) | Status |
 |---|---|---|---|---|---|
 | **`K.1` (v1)** | **Spatial Prototype (`src/phase_k_core/`)** | `761–764` | `765` (`6/10` hold) | `766–770` (unburned, closed) | Closed diagnostic prototype ([phase-k1-smoke-results.md](phase-k1-smoke-results.md)) |
-| **`K.1-v2`** | **Domain-General Spatial & Group Slice (`src/phase_k_v2_core/`)** | `771–774` | **`775`** | `776–780` (`PHASE_K1_V2_CONFIRM_APPROVED=1`) | **Active execution spec: [phase-k1-v2-spec.md](phase-k1-v2-spec.md)** |
-| **`K.2`** | **Numeric, Strict Order & Value** (`+1/-1`, `<`, LSTD $\to$ ladder analogy $\to$ modulo/polarity overrides) | `781–784` | `785` | `786–790` (`PHASE_K2_CONFIRM_APPROVED=1`) | High-level spec (§2.2); freeze after `K.1-v2` review |
+| **`K.1-v2`** | **Domain-General Spatial & Group Slice (`src/phase_k_v2_core/`)** | `771–774` | `775` (`7/10` hold) | `776–780` (unburned, closed) | Closed domain-general spatial cut ([phase-k1-v2-smoke-results.md](phase-k1-v2-smoke-results.md)) |
+| **`K.2`** | **Numeric, Strict Order & Value (`src/phase_k2_core/`)** (`+1/-1/+2` Hamiltonian chains vs. posets, protected reward prior $\to$ held-out-length analogy $\to$ wrap/cliff/cube-polarity overrides) | `781–784` | **`785`** | `786–790` (`PHASE_K2_CONFIRM_APPROVED=1`) | **Active execution spec: [phase-k2-spec.md](phase-k2-spec.md)** |
 | **`K.3`** | **Relational Binding & Causal Gating** (possession, prompts, V1/V2, HER slice $\to$ ULTRA analogy $\to$ side-effect overrides) | `791–794` | `795` | `796–800` (`PHASE_K3_CONFIRM_APPROVED=1`) | High-level spec (§2.2); freeze after `K.2` review |
 | **`K.4`** | **Unified Integration & Legacy `Tier A/B` Suite** | `801–804` | `805` | `806–810` (`PHASE_K4_CONFIRM_APPROVED=1`) | Final regression gate after `K.3` |
 
 ---
 
-## 2. Shared Multi-Cut Numerical Architecture (`src/phase_k_v2_core/`)
+## 2. Shared Multi-Cut Numerical Architecture (`src/phase_k_v2_core/` $\to$ `src/phase_k2_core/`)
 
-All cuts from `K.1-v2` onward inhabit a single growing package `src/phase_k_v2_core/` (preserving `src/phase_k_core/` frozen at `e7f2b610…`) obeying **all four invariants** of [language-independent-architecture.md](language-independent-architecture.md) (fixed-rank `float32`/`float64`/`int64`/`int16`/`uint8` arrays, zero semantic string literals or string-keyed dicts outside a `<= 120`-LOC perimeter `interface.py`, shared relational-matrix coordinates $\{B_h\}$, and raw binary persistence `PI05 < 5.00 MiB` audited by `verify_language_independence` + `verify_k1_v2_architecture` in [phase-k1-v2-spec.md](phase-k1-v2-spec.md)).
+Each cut after a frozen checkpoint seeds the next versioned core package (`src/phase_k2_core/` for `K.2`, preserving `src/phase_k_core/` frozen at `e7f2b610…` and `src/phase_k_v2_core/` frozen at `6232f6a2…`) obeying **all four invariants** of [language-independent-architecture.md](language-independent-architecture.md) (fixed-rank `float32`/`float64`/`int64`/`int16`/`uint8` arrays, zero semantic string literals or string-keyed dicts outside a `<= 120`-LOC perimeter `interface.py`, shared relational-matrix coordinates $\{B_h\}$, and raw binary persistence `PI05 < 5.00 MiB` audited by `verify_language_independence` + mechanical anti-shortcut gates).
 
 ### 2.1 Four Architectural Pillars Shared Across `K.1`–`K.3`
 
@@ -69,17 +69,17 @@ All cuts from `K.1-v2` onward inhabit a single growing package `src/phase_k_v2_c
 
 ---
 
-### 2.2 Overview of Subsequent Vertical Cuts (`K.2` & `K.3` — Freeze Only After `K.1` Review)
+### 2.2 Overview of Subsequent Vertical Cuts (`K.2` & `K.3`)
 
-- **Vertical Cut 2 (`K.2` — Numeric, Strict Order & Value Slice, Seeds `771–780`):**
-  - *(1) Basic Skill:* Teach successor/predecessor ($+1/-1$), strict transitive order ($<$), and monotone scalar/count accumulation; plan via tropical min-plus ordered distance + closed-form LSTD($\lambda$) ($O(m^2)$ sufficient statistics, $m \le 32$).
-  - *(2) Analogy:* Map unknown non-spatial tier/potency/counter domains onto canonical strict-order operators via asymmetry ($\mathcal{J}_{\text{sym}} = 0$), transitivity containment ($R ; R \subseteq R$), and nilpotent/acyclic trace invariants $\operatorname{tr}(A_r^m) = 0$.
-  - *(3) Experience Override + `K.1–K.2` Retention:* Override modular wrap-around ($N \to 0$), non-monotone toxicity cliffs, and per-episode stone polarity flips (`SymbolicAlchemy`-class) within $1\text{–}2$ trials via episodic sign/wrap belief + LSTD backward sweeps, maintaining `>= 0.95` frozen retention on both `K.1` and `K.2`.
+- **Vertical Cut 2 (`K.2` — Numeric, Strict Order & Value Slice, Seeds `781–790`; [phase-k2-spec.md](phase-k2-spec.md)):**
+  - *(1) Basic Skill:* Induce total-order Hamiltonian chains ($n_{\text{fix}} = 1, |\operatorname{Im}(T_{a^*})| = M - 1$, distinguishing branching posets) and length-parametric rank steps $\delta_a \in \{+1, -1, +2, 0\}$ (`N1a`), plus explicit 3D `cv` stone-value regression (`N1b`); plan finite-horizon undiscounted return over policy-independent ridge reward priors (compared directly against `tabular_payout_only_ablation`, `off_policy_lstd_continuation_baseline`, and `symbolic_tabular_planner_baseline`).
+  - *(2) Analogy:* Identify rank-shift operators locally on unseen opaque ladders across **held-out sizes $M_2 \in \{7, 10, 13, 16\}$** (`N2`), maintaining shift-interval uncertainty on visited states and ungrounded status on unvisited opaque IDs until clamped or visited.
+  - *(3) Experience Override + `K.1-v2–K.2` Retention:* Override modular wrap-around (`N3a`), non-monotone toxicity cliffs (`N3b`, routing contradictions to `R_VALUE` with zero drift on frozen `canon_bank` safe-tier payouts), and 4-trial `SymbolicAlchemy`-class cube polarity permutations (`N3c`, preserving clamped no-op ambiguity and strict `begin_episode()` memory boundaries), verified by single-factor ablations and cumulative frozen retention (`N4`).
 
-- **Vertical Cut 3 (`K.3` — Relational Binding, Containment & Causal Gating Slice, Seeds `781–790`):**
+- **Vertical Cut 3 (`K.3` — Relational Binding, Containment & Causal Gating Slice, Seeds `791–800`):**
   - *(1) Basic Skill:* Teach functional possession (`acquire/drop`), relational prompt-to-goal binding (`o.prompt` $\to$ target entity/attribute descriptors, solving `PickupLoc`-class grounding), `V1`/`V2` causal precondition gating, and online hindsight `backward_slice` on salient non-locomotion primary deltas even when `ep_solved == 0` (`OP_SET` strictly gated on `IDENTIFIED`).
   - *(2) Analogy:* Full 6-channel operator-incidence + entity-role response norms (`‖M_s E‖`) aligning multi-entity key/catalyst/container schemas across opaque vocabularies (`C1`/`C2`-class early-episode transfer).
-  - *(3) Experience Override + `K.1–K.3` Retention:* Override sabotaged side-effects (`C3`-class) and abstain on confounded decoys (`C_confounded`) within $1\text{–}2$ surprises via locus skill suspension + informed multi-step replanning (`<= 4 ms` P50), preserving `>= 0.95` frozen retention across `K.1`, `K.2`, and `K.3` before `K.4` (`791–800`) runs the legacy `Tier A + Tier B` suite.
+  - *(3) Experience Override + `K.1–K.3` Retention:* Override sabotaged side-effects (`C3`-class) and abstain on confounded decoys (`C_confounded`) within $1\text{–}2$ surprises via locus skill suspension + informed multi-step replanning (`<= 4 ms` P50), preserving `>= 0.95` frozen retention across `K.1-v2`, `K.2`, and `K.3` before `K.4` (`801–810`) runs the legacy `Tier A + Tier B` suite.
 
 ---
 
