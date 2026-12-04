@@ -168,6 +168,8 @@ Every ablation below alters **strictly one** architectural factor relative to `k
 
 ### 5.3 Pre-Committed Pass Bars (`docs/phase-k2-contract.md`, Smoke `seed 785`)
 
+The [approved N3a scoring amendment](phase-k2-contract.md#approved-n3a-scoring-amendment) retains the full-arm competence floor in B4 and keeps both N3a ablation gaps as diagnostics. The clauses below record the original scoring rules. Reports include both scores.
+
 Bars test positive capabilities and single-factor causal contributions without requiring competent baselines (`symbolic_tabular_planner_baseline`, `fair_adapted_mlp_numeric`) to artificially collapse:
 
 1. **`B1` (`S1` + `N1a/b` Foundational Competence, incl. Blocked-First 2-Crate Fix):** `k2_relmatrix_full` achieves `>= 0.90` late solve on `S1` (with 2-crate late solve `>= 0.90`), `>= 0.90` on `N1a`, and `R^2 >= 0.95` stone-value fit on `N1b`.
