@@ -412,13 +412,25 @@ class Sweep:
         return cur
 
     def step(self, ctx: Ctx, budget: int) -> int:
-        """Pop up to `budget` open positions in distance order; relax their predecessors. Returns pops."""
+        """Pop up to `budget` open positions in distance order, relaxing predecessors after each batch, so a
+        small frontier near the goal does not cap the step at one distance layer. Returns pops."""
+        pops = 0
+        while pops < budget:
+            k = self._pop_batch(ctx, int(budget) - pops)
+            if k == 0:
+                break
+            pops += k
+        return pops
+
+    def _pop_batch(self, ctx: Ctx, budget: int) -> int:
+        """Pop the lowest-distance open positions (at most `budget`, all at the minimum distance layer first)."""
         if not self.active or self.done or budget <= 0:
             return 0
         op = np.flatnonzero(self.state[: self.n] == 1)
         if op.size == 0:
             self.done = True
             return 0
+        op = op[self.dist[op] <= float(self.dist[op].min()) + 1e-9]  # one distance layer: exact for any costs
         k = min(int(budget), op.size)
         sel = op[np.argsort(self.dist[op], kind="stable")[:k]]
         self.state[sel] = 2

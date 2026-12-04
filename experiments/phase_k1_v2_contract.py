@@ -195,14 +195,17 @@ def _roundtrip_audit(agent: PhaseK1V2Agent, arm: str, seed: int) -> dict[str, An
             "sha256": sha1}
 
 
-def _composition(agent: PhaseK1V2Agent, seed: int) -> dict[str, Any]:
-    """k-step unsnapped Role C rollouts on the live parameters (fixed evaluation RNG per seed)."""
+def _composition(agent: PhaseK1V2Agent, seed: int, T_ref: np.ndarray | None = None) -> dict[str, Any]:
+    """k-step unsnapped Role C rollouts on the live parameters (fixed evaluation RNG per seed), scored against
+    T_ref: the canonical transition table as written at the end of S1 (overwritten targets count as errors)."""
     if int(agent.core.rc_meta[0]) == 0:
         return {"trained": False}
     rng = Rng(seed * 31 + 5)
     out: dict[str, Any] = {"trained": True}
+    if T_ref is not None:
+        out["targets_overwritten"] = int((agent.core.rc_T != T_ref).sum())
     for k in COMP_K:
-        out[str(k)] = round(agent.core.compose_accuracy(k, COMP_SEQ, rng), 6)
+        out[str(k)] = round(agent.core.compose_accuracy(k, COMP_SEQ, rng, T_ref), 6)
     out["mean_4_6"] = round(float(np.mean([out[str(k)] for k in (4, 5, 6)])), 6)
     return out
 
@@ -213,12 +216,13 @@ def run_arm(arm: str, seed: int) -> dict[str, Any]:
     res: dict[str, Any] = {"arm": arm, "stages": {}, "audits": {}}
     lat: dict[str, list[float]] = {}
     costs: dict[str, dict[str, float]] = {}
+    t_ref = None
     for stage, fresh, frozen in ARM_PLAN[arm]:
         if fresh:
             agent = make_agent(arm, seed)
         agent.set_frozen(frozen)
         if stage == "S4_S1" and arm in COMPOSITION_ARMS:
-            res["composition_post_s3"] = _composition(agent, seed)
+            res["composition_post_s3"] = _composition(agent, seed, t_ref)
         r, agent = run_stage(agent, seed, stage, schemas, arm=arm, frozen=frozen)
         lat[stage] = r.pop("_latencies_ms")
         costs[stage] = {"wall_s": r.pop("_wall_s"), "cpu_s": r.pop("_cpu_s")}
@@ -226,7 +230,8 @@ def run_arm(arm: str, seed: int) -> dict[str, Any]:
         r["fresh_agent"] = bool(fresh)
         res["stages"][stage] = r
         if stage == "S1" and arm in COMPOSITION_ARMS:
-            res["composition_post_s1"] = _composition(agent, seed)
+            t_ref = agent.core.rc_T.copy()
+            res["composition_post_s1"] = _composition(agent, seed, t_ref)
         res["audits"][stage] = _roundtrip_audit(agent, arm, seed)
     kin = agent.kin
     res["final_counters"] = {"scopes": int(kin.s_n[0]), "canon_entries": int(kin.c_n[0]),

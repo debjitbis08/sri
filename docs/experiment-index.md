@@ -618,3 +618,8 @@ planner, detached `pB`, layout-hash overrides).
 `src/phase_k_v2_core/` (seeds 771–780) with 5 mechanical anti-shortcut gates (Procrustes SVD + rectangular
 Sinkhorn/FAQ verified across $d_c \in \{2, 1, 0\}$ and $A_2 > A_1$, general multi-entity `PState` + 2-crate
 push learning + `B_sweep <= 16`, single live `self.B` + `±5%` MLP parity, layout-invariant overrides).
+[K.1-v2 dev notes](phase-k1-v2-dev-notes.md) (dev 771–774, unfrozen, 2026-12-04): two backward-sweep bugs
+fixed (one distance layer per step; restart on every model rebuild); frozen ephemeral scope kept within a
+domain; navigable agents move toward the goal instead of probing. S2 first-episode 0.50–1.00, S4 retention
+1.00, B4 passes on 772–774, G1–G5 pass. Still failing: B2/B5 step ratios, B3 on 771/773, B6 destructive (the
+ablation cannot reach Role C), B8 latency (A* 4–5 ms per search). 775–780 untouched.

@@ -2,8 +2,10 @@
 
 Episode protocol: begin_episode(); loop { a = select(obs); observe(next_obs) }; end_episode().
 weights_frozen disables Role A/C training, effect-slot creation, canonical-bank writes, persistent scope
-creation and persistent override writes; live episode state (ephemeral scope tables, the episode contact
-table, the episode override table, sweep values, plans) keeps updating from observed transitions.
+creation and persistent override writes; live state (ephemeral scope tables, the episode contact table, the
+episode override table, sweep values, plans) keeps updating from observed transitions. The ephemeral scope and
+its contact table carry over between consecutive frozen episodes with the same raw action set (one unseen
+domain); a different action set replaces them.
 learn_transitions = 0 additionally disables every kinematic table update (untrained control).
 """
 
@@ -81,6 +83,8 @@ class PhaseK1V2Agent:
         self.lrta_key = np.zeros(LRTA_CAP, dtype=np.int64)
         self.lrta_h = np.zeros(LRTA_CAP)
         self.lrta_n = 0
+        self.eph_eff = None  # ephemeral-scope contact table carried between consecutive frozen episodes
+        self.eph_seen = None
         self._ep_reset()
 
     # ------------------------------------------------------------------ episode protocol
@@ -136,14 +140,24 @@ class PhaseK1V2Agent:
             self.core.n_slots[0] = self.kin.sl_n[0]
             self.stats[ST_OPT] += self.core.train(s, pu, pv, g, y, self.rng)
         self.stats[ST_EPISODES] += 1
+        if s == EPH:
+            self.eph_eff, self.eph_seen = self.ep_eff.copy(), self.ep_seen.copy()
+        else:
+            self.eph_eff, self.eph_seen = None, None
         self._ep_reset()
 
     # ------------------------------------------------------------------ scope entry and alignment
     def _enter_scope(self, p) -> int:
         kin = self.kin
         s = kin.find_scope(p.raw_acts)
-        if s == EPH and self.weights_frozen:
-            s = -1  # the ephemeral scope is live episode state only
+        if s == EPH and self.weights_frozen and self.eph_eff is not None:
+            # same action set as the previous frozen episode: the ephemeral scope (alignment, kinematic tables,
+            # prototype contacts) is live stream state and carries over; nothing persistent is written
+            self.ep_eff[:] = self.eph_eff
+            self.ep_seen[:] = self.eph_seen
+            self.ep_eff_ver += 1
+        elif s == EPH and self.weights_frozen:
+            s = -1
         if s < 0:
             s = kin.add_scope(p.raw_acts, p.d, ephemeral=self.weights_frozen)
             if self.cfg.use_align and int(kin.c_n[0]) > 0:
@@ -354,6 +368,16 @@ class PhaseK1V2Agent:
             return False
         return b.ex_in.size == a.ex_in.size
 
+    @staticmethod
+    def _sweep_inputs_equal(a: PL.Ctx, b: PL.Ctx) -> bool:
+        """Same goal, translation set, static map, passability, hazards, slides and portal exits."""
+        if a.d != b.d or a.goal_kind != b.goal_kind or a.ncols != b.ncols or a.cls.size != b.cls.size:
+            return False
+        pairs = ((a.goal_pos, b.goal_pos), (a.disp_set, b.disp_set), (a.s_keys, b.s_keys), (a.s_proto, b.s_proto),
+                 (a.cls, b.cls), (a.hazard, b.hazard), (a.has_exit, b.has_exit), (a.exit_pos, b.exit_pos),
+                 (a.surf[:, -1], b.surf[:, -1]), (a.novel, b.novel))
+        return all(x.shape == y.shape and np.array_equal(x, y) for x, y in pairs)
+
     def _ctx_version(self, s: int) -> tuple:
         return (int(self.kin.version[s]), int(self.ovr.version[0]), int(self.ovr_ep.version[0]), self.ep_eff_ver,
                 int(self.kin.sl_n[0]))
@@ -365,6 +389,8 @@ class PhaseK1V2Agent:
             self.ctx = self._build_ctx(s, p)
             self.ctx_ver = ver
             if self.cfg.sweep:
+                if old is not None and self._sweep_inputs_equal(old, self.ctx):
+                    return self.ctx  # nothing the backward sweep reads changed: keep its settled distances
                 if old is not None and self._costs_only_rose(old, self.ctx):
                     self.sweep.keep_lower_bounds()
                 else:
@@ -408,9 +434,8 @@ class PhaseK1V2Agent:
                 self.ep[EP_IDENTIFIED] = self.ep[EP_PROBES]  # probe steps until every raw action is identified
         a = -1
         if not self._following(ctx, pos, v, mov):
-            if (self.kin.aligned(s) and v >= 0 and not self.cfg.planner_lrta and ctx.disp_rank == ctx.d
-                    and self._goal_plan(ctx, pos, v, mov)):
-                a = -1  # transfer: exploit as soon as the known operators reach the goal
+            if self._navigable(s, ctx, v) and (self._goal_plan(ctx, pos, v, mov) or self._goal_progress(ctx, pos, v, mov)):
+                a = -1  # transfer: exploit as soon as the known operators reach (or make progress toward) the goal
             else:
                 a = self._probe_action(p, s, ctx, pos, v)
         if a >= 0:
@@ -472,7 +497,11 @@ class PhaseK1V2Agent:
             return self._attempt(unk[int(np.argmax(ctx.nd[unk, v]))], pos, p.d, rs)
         if not self._free_here(p, pos):
             return -1
-        # move by known in-place transitions toward a state that still has unknown actions
+        return self._move_to_unknown(p, s, ctx, pos, v)
+
+    def _move_to_unknown(self, p, s: int, ctx: PL.Ctx, pos: np.ndarray, v: int) -> int:
+        """First action of the shortest known in-place path to a state that still has unknown actions."""
+        na = ctx.na
         target = np.zeros(ctx.nst, dtype=bool)
         for u in range(ctx.nst):
             ru = self.kin.raw_of(s, u)
@@ -568,6 +597,15 @@ class PhaseK1V2Agent:
         self._search_step, self._search_res = int(self.stats[ST_STEPS]), res
         return res
 
+    def _navigable(self, s: int, ctx: PL.Ctx, v: int) -> bool:
+        """Aligned scope whose known translations span every coordinate: the planner can move anywhere."""
+        return bool(self.kin.aligned(s) and v >= 0 and not self.cfg.planner_lrta and ctx.disp_rank == ctx.d)
+
+    def _goal_progress(self, ctx: PL.Ctx, pos: np.ndarray, v: int, mov: np.ndarray) -> bool:
+        """A partial goal search that still lowers the heuristic: moving along it beats probing more actions."""
+        acts, _, out, _, prog = self._goal_search(ctx, pos, v, mov)
+        return bool(ctx.d > 0 and acts.size and out != PL.EX_GOAL and prog > 1e-9)
+
     def _goal_plan(self, ctx: PL.Ctx, pos: np.ndarray, v: int, mov: np.ndarray) -> bool:
         acts, keys, out, _, _ = self._goal_search(ctx, pos, v, mov)
         if acts.size and out == PL.EX_GOAL:
@@ -590,6 +628,10 @@ class PhaseK1V2Agent:
         if v >= 0:
             acts, keys, out, exp, prog = self._goal_search(ctx, pos, v, mov)
             if acts.size and out == PL.EX_GOAL:
+                self.plan_a, self.plan_k, self.plan_i, self.plan_goal, self.plan_ver = acts, keys, 1, True, self.ctx_ver
+                return int(acts[0])
+            if acts.size and prog > 1e-9 and self._navigable(self.scope, ctx, v):
+                # navigable model: real-time progress toward the goal comes before completing the kinematics
                 self.plan_a, self.plan_k, self.plan_i, self.plan_goal, self.plan_ver = acts, keys, 1, True, self.ctx_ver
                 return int(acts[0])
         if live and incomplete:
@@ -744,8 +786,11 @@ class PhaseK1V2Agent:
             if self.cfg.use_override:
                 self._record_override(s, ctx, p, p2, pos, v, c, pdl, rpos, v2)
             elif self.cfg.destructive and not self.weights_frozen and v2 >= 0:
-                if self.kin.overwrite_canon(s, a, v, v2, rpos - pos):
+                ca = self.kin.overwrite_canon(s, a, v, v2, rpos - pos)
+                if ca >= 0:
                     self.stats[ST_DESTRUCT] += 1
+                    if int(self.kin.c_meta[int(self.kin.s_canon[s]), 3]) == int(self.core.rc_meta[2]):
+                        self.stats[ST_OPT] += self.core.overwrite_roleC(ca, v, v2, s, self.rng)
         self.step_latencies_ms.append((self._t_select + time.perf_counter() - t0) * 1000.0)
 
     def _weak_identity(self, s: int, p, pos: np.ndarray, a: int, rs: int) -> None:
@@ -919,6 +964,7 @@ class PhaseK1V2Agent:
         for x, y in zip(dst[1:], arrs[1:]):
             x[...] = y
         self.ovr.version[0] += 1
+        self.eph_eff, self.eph_seen = None, None
         self._ep_reset()
 
     def persistent_state_sha256(self) -> str:

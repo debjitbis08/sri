@@ -415,14 +415,15 @@ class Kinematics:
             return int(self.hVi[s, 0, v])
         return v if v < int(self.s_meta[s, 2]) else -1
 
-    def overwrite_canon(self, s: int, a: int, v: int, v2: int, dl: np.ndarray) -> bool:
-        """Destructive control only: write a surprising transition into the shared canonical entry."""
+    def overwrite_canon(self, s: int, a: int, v: int, v2: int, dl: np.ndarray) -> int:
+        """Destructive control only: write a surprising transition into the shared canonical entry.
+        Returns the overwritten canonical column (-1 when nothing was written)."""
         if not self.aligned(s) or v < 0 or v2 < 0:
-            return False
+            return -1
         c = int(self.s_canon[s])
         ca = int(self.hA[s, 0, a])
         if ca < 0 or ca == NULL:
-            return False
+            return -1
         Q = self.hQ[s, 0]
         self.c_T[c, ca, v] = v2
         self.c_D[c, ca, v] = Q.T @ dl.astype(np.float64)
@@ -430,7 +431,7 @@ class Kinematics:
         for t in range(SCOPE_CAP):
             if int(self.s_canon[t]) == c:
                 self.version[t] += 1
-        return True
+        return ca
 
     def arrays(self) -> list[np.ndarray]:
         return [self.c_n, self.c_meta, self.c_T, self.c_D, self.c_cls, self.c_sig, self.c_J, self.c_version, self.s_n,

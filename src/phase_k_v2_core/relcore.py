@@ -13,7 +13,8 @@ Continual learning (both backends): empirical diagonal Fisher from squared minib
 consolidation (Schwarz et al. 2018 Eq. 6, completed square of the per-scope penalty sum)
   F_tot <- F_tot + F_scope,  theta* <- (F_tot theta* + F_scope theta) / max(F_tot + F_scope, 1e-8)   (mode 0)
   theta* <- theta, F_tot <- F_scope, no cross-scope replay                                       (mode 1, naive)
-  no anchor, no replay                                                                            (mode 2, destructive)
+  no anchor, no replay; a surprise that changes a canonical state transition overwrites the Role C
+  target and refits B to it at once, unanchored                                                   (mode 2, destructive)
 with stratified cross-scope replay in mode 0 (>= 2 rows per prior scope and slot, plus the canonical Role C
 transitions). Per-scope temperature calibration of Role A.
 """
@@ -262,11 +263,25 @@ class RelCore:
         k = y >= 0
         return v[k], c[k], y[k]
 
-    def compose_accuracy(self, k: int, n_seq: int, rng: Rng) -> float:
-        """k-step unsnapped rollouts on the live parameters over the canonical transitions."""
+    def overwrite_roleC(self, c: int, v: int, v2: int, scope: int, rng: Rng) -> int:
+        """Destructive control only: a surprise rewrites a Role C target transition and B is refit to the
+        rewritten table at once (no anchor, no replay). Returns optimizer steps."""
+        if not (0 <= c < int(self.rc_meta[0]) and 0 <= v < int(self.rc_meta[1]) and 0 <= v2 < int(self.rc_meta[1])):
+            return 0
+        if int(self.rc_T[c, v]) == int(v2):
+            return 0
+        self.rc_T[c, v] = v2
+        return self.train(scope, np.zeros((0, PAIR_CAP), dtype=np.int64), np.zeros((0, PAIR_CAP), dtype=np.int64),
+                          np.zeros((0, G)), np.zeros(0, dtype=np.int64), rng, force_roleC=True)
+
+    def compose_accuracy(self, k: int, n_seq: int, rng: Rng, T_ref: np.ndarray | None = None) -> float:
+        """k-step unsnapped rollouts on the live parameters, scored against T_ref (default: the current
+        Role C targets; evaluations pass the canonical table as first written, so overwritten targets count
+        as errors)."""
         nc, ns = int(self.rc_meta[0]), int(self.rc_meta[1])
         if nc == 0:
             return 0.0
+        T = self.rc_T if T_ref is None else T_ref
         E, _ = snorm(self.E_c[:ns])
         hits = 0
         for _ in range(int(n_seq)):
@@ -275,7 +290,7 @@ class RelCore:
             h = E[v][None, :]
             for _ in range(int(k)):
                 c = rng.integers(nc)
-                truth = int(self.rc_T[c, truth])
+                truth = int(T[c, truth])
                 h = self._roleC_step(h, np.array([c], dtype=np.int64))[0]
             hits += int(int(np.argmax(E @ h[0])) == truth)
             self.inference_calls += int(k)
@@ -360,14 +375,14 @@ class RelCore:
             p -= lr * (self.m[i] / (1 - 0.9**tt)) / (np.sqrt(self.v[i] / (1 - 0.999**tt)) + 1e-8)
 
     def train(self, scope: int, pu: np.ndarray, pv: np.ndarray, g: np.ndarray, y: np.ndarray, rng: Rng,
-              steps: int = 40, lr: float = 0.02) -> int:
+              steps: int = 40, lr: float = 0.02, force_roleC: bool = False) -> int:
         """One consolidation pass at episode end over episode rows + replay (+ Role C rows). Returns steps."""
         for i in range(pv.shape[0]):
             self.register(pv[i])
         if pu.shape[0]:
             self.add_rows(scope, pu, pv, g, y, rng)
         rpu, rpv, rg, ry = self._replay(scope, rng)
-        useC = self._use_roleC(scope)
+        useC = self._use_roleC(scope) or (force_roleC and int(self.rc_meta[0]) > 0)
         if rpu.shape[0] == 0 and not useC:
             return 0
         cv, cc, cy = self.roleC_rows()
