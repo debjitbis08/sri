@@ -629,4 +629,5 @@ changed after dev and disclosed). Dev bars 3/8/7/8 of 10 on 771–774; B8 latenc
 user's direction), B5 and B7 coin flips.
 [K.1-v2 smoke results](phase-k1-v2-smoke-results.md) (seed 775, 2026-12-04): hold, 7/10. S2 first-episode 0.75 vs
 0.00 for the controls, zero-train 0.92, S3 overrides 1.00 vs rigid 0.00, S4 retention 1.00, exact PI05 resume. Failed:
-B1 (two-crate S1 0.33, not pre-registered), B7 composition gap 0.12, B8 latency (expected). 776–780 untouched.
+B1 (two-crate S1 0.33, not pre-registered), B7 composition gap 0.12, B8 latency (expected). Closed at smoke;
+776–780 unburned; B1 cause (blocked crate contact reused for the empty-beyond context) recorded for the next core.

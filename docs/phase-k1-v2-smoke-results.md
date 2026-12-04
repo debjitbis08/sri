@@ -35,3 +35,19 @@ G1–G5 pass (14.7 s). Confirmation seeds 776–780 not run.
 Total wall 43.5 s (gates 14.7 s, 12 jobs 28.6 s), aggregate worker CPU 149.1 s.
 
 Next step is the user's (776–780 untouched).
+
+## Closure (2026-12-04)
+
+K.1-v2 is closed at the smoke hold. Confirmation seeds 776–780 stay unused, following the program rule (I.2, J
+and K.1 v1 also closed at a smoke hold without confirmation). B8 is deterministic, and B7's composition gap
+matches the dev spread.
+
+**B1, likely cause (read from the code, not traced on any seed).** When no contact has been seen with
+`beyond_empty = 1`, `_effect_pattern` (`src/phase_k_v2_core/api.py`) reuses an observed contact from
+`beyond_empty = 0` whose partner did not move. One bump into a crate standing against a wall therefore predicts
+every crate as immovable. The prototype is then marked seen, so novelty exploration does not retry it. This fits
+the S1 pattern (two-crate episodes fail until episode 11) and S4_S1 = 1.00 after a push effect had been
+observed. A fix belongs in the next core, not in the frozen one.
+
+What K.1-v2 established out of sample: G1–G5 pass, including alignment on a signed axis (d = 1) and on a
+relational graph (d = 0); B2–B6 and B9 pass on seed 775; the K.1 v1 failures B2–B5 now pass.
