@@ -450,6 +450,7 @@ class Sweep:
         op = np.flatnonzero(self.state[: self.n] == 1)
         if op.size == 0:
             self.done = True
+            self.radius = INF
             return 0
         op = op[self.dist[op] <= float(self.dist[op].min()) + 1e-9]  # one distance layer: exact for any costs
         k = min(int(budget), op.size)
@@ -476,9 +477,9 @@ class Sweep:
                     ds.append(np.full(hit.size, qd[i] + 1.0))
         self._relax(np.concatenate(ps), np.concatenate(ds), d)
         rest = np.flatnonzero(self.state[: self.n] == 1)
-        self.radius = float(self.dist[rest].min()) if rest.size else float(qd.max())
+        self.radius = float(self.dist[rest].min()) if rest.size else INF
         if rest.size == 0:
-            self.done = True
+            self.done = True  # every position never settled is unreachable under the model: h = INF
         return k
 
     def value(self, ctx: Ctx, pos: np.ndarray, use_portal: bool) -> np.ndarray:
@@ -640,6 +641,10 @@ def astar(ctx: Ctx, sw: Sweep, pos0: np.ndarray, v0: int, mov0: np.ndarray, use_
             return np.zeros(0, dtype=np.int64), np.zeros(0, dtype=np.int64), EX_NONE, exp, 0.0
         cand = np.arange(1, S.n)
         found = int(cand[np.lexsort((S.g[cand], S.h[cand]))[0]])
+        op = np.flatnonzero(S.open[1: S.n] & (S.h[1: S.n] < INF / 2)) + 1
+        if S.h[found] >= S.h[0] - 1e-9 and op.size:
+            # no node lowers h: head for the open frontier node with the lowest g + h (RTAA*-style)
+            found = int(op[np.lexsort((S.h[op], S.g[op] + S.h[op]))[0]])
         if S.h[found] >= INF / 2:
             return np.zeros(0, dtype=np.int64), np.zeros(0, dtype=np.int64), EX_NONE, exp, 0.0
     acts, keys = [], []

@@ -54,7 +54,7 @@ from src.phase_k_v2_core import planner as PL
 from src.phase_k_v2_core import relcore as RC
 from src.phase_k_v2_core.state import Rng
 
-FROZEN_PHASE_K1_V2_CORE_SHA256 = "UNFROZEN"
+FROZEN_PHASE_K1_V2_CORE_SHA256 = "6232f6a21c95285540984536015233c6b570fa9b4b06ff1c0c505155f7fcb326"
 FROZEN_PHASE_K1_CORE_SHA256 = "e7f2b610534dfe597c69c8f43338f5a736ca8814813a21f4b401fc1917d64ca9"
 
 DEV_SEEDS: tuple[int, ...] = (771, 772, 773, 774)

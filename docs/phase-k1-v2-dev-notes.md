@@ -123,3 +123,31 @@ on 775. Each claim was checked first.
 B8 fails on every seed. A* costs about 0.05 ms per expansion, so a 96-expansion search costs about 5 ms
 single-process, and about 25% of steps run one. Under the spec's own rule ("do not freeze if a bar is structurally
 broken on dev"), B8 blocks the freeze. The freeze and the seed-775 smoke were not run.
+
+## Round 4 (2026-12-04): sweep finish and frontier step; performance work dropped
+
+Two changes from a third pasted list were kept:
+
+1. **Sweep radius when finished.** When the backward sweep runs out of open positions, every position it never
+   settled is unreachable under the model. Its heuristic is now INF; before, it was the last popped distance.
+2. **Frontier step while the sweep runs.** When no searched node lowers h, A* now returns the path to the open
+   frontier node with the lowest g + h (RTAA*-style). While the sweep has not finished, the agent takes one step
+   along that path instead of exploring novel prototypes. Once the sweep finishes, the unreachable goal gets
+   INF and novelty exploration still finds the S3b pad.
+
+A scalar-integer planner kernel was built and checked against the vectorised one: 4,768 node predictions,
+0 mismatches. With a per-column successor dedupe and a vectorised `soft_align`, it brought single-process P50
+from about 1.3 to 0.85 ms. P95 stayed at about 6.7 ms. Its one-node-at-a-time heap order changed search
+results, and dev bars fell: 772 8 → 6, 773 4 → 3, 774 7 → 4. The user then said to stop performance work and
+leave B8 as is, so all performance changes were reverted.
+
+Dev results with only changes 1–2 (`--workers 6`; gates G1–G5 pass on 771):
+
+| Seed | B1 | B2 first / late / PAR-2 ratio vs cold, no-analogy | B3 | B4 S3a/b/c | B5 vs cold / LRTA* | B6 full S4 S1/S2; destructive S4; naive comp | B7 MLP comp | B8 P50/P95 | Bars (B10 counted) |
+|---|---|---|---|---|---|---|---|---|---|
+| 771 | 1.00 | 0.50 / 0.88 / 0.75, 0.74 | 0.83 | 1.00 / 0.83 / 1.00 | 0.80 / 0.65 | 1.00/0.75; 0.00; 0.68 | 0.93 | 3.0 / 12.0 | 3 |
+| 772 | 1.00 | 1.00 / 1.00 / 0.60, 0.60 | 1.00 | 1.00 / 1.00 / 1.00 | 0.84 / 0.64 | 1.00/1.00; 0.06; 0.45 | 0.73 | 4.5 / 11.7 | 8 |
+| 773 | 0.83 | 1.00 / 1.00 / 0.61, 0.66 | 1.00 | 1.00 / 1.00 / 1.00 | 0.70 / 0.49 | 1.00/1.00; 0.00; 1.00 | 0.94 | 5.4 / 11.6 | 7 |
+| 774 | 1.00 | 1.00 / 1.00 / 0.53, 0.53 | 1.00 | 1.00 / 1.00 / 1.00 | 0.67 / 0.48 | 1.00/1.00; 0.38; 0.41 | 0.71 | 4.5 / 12.0 | 8 |
+
+Totals 26/40 (round 3: 24/40). Frozen at this state; see [phase-k1-v2-contract.md](phase-k1-v2-contract.md).

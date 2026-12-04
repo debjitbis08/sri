@@ -662,6 +662,11 @@ class PhaseK1V2Agent:
             # real-time search: move along the whole path to the most promising frontier node, then replan
             self.plan_a, self.plan_k, self.plan_i, self.plan_goal, self.plan_ver = acts, keys, 1, True, self.ctx_ver
             return int(acts[0])
+        if acts.size and self.cfg.sweep and self.sweep.active and not self.sweep.done:
+            # the goal may still be reachable: the sweep has not settled yet, so step toward the best frontier
+            # node (one step, then replan) instead of exploring novel prototypes
+            self.plan_a, self.plan_k, self.plan_i, self.plan_goal, self.plan_ver = acts[:1], keys[:1], 1, True, self.ctx_ver
+            return int(acts[0])
         if v >= 0:
             self.stats[ST_EXPLORE] += 1
             self.ep[EP_EXPLORE] += 1

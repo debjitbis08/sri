@@ -623,3 +623,7 @@ fixed (one distance layer per step; restart on every model rebuild); frozen ephe
 domain; navigable agents move toward the goal instead of probing. S2 first-episode 0.50–1.00, S4 retention
 1.00, B4 passes on 772–774, G1–G5 pass. Still failing: B2/B5 step ratios, B3 on 771/773, B6 destructive (the
 ablation cannot reach Role C), B8 latency (A* 4–5 ms per search). 775–780 untouched.
+[K.1-v2 contract](phase-k1-v2-contract.md) (frozen 2026-12-04, core `6232f6a2…`): after dev rounds 3–4 (operator
+injectivity, sweep radius INF when finished, frontier step; PAR-2 step ratios and S4-based destructive check, both
+changed after dev and disclosed). Dev bars 3/8/7/8 of 10 on 771–774; B8 latency expected to fail (left as is at the
+user's direction), B5 and B7 coin flips.
