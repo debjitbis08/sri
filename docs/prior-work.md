@@ -3769,3 +3769,19 @@ Search date `2026-12-04`; sources opened through a fetch agent.
   to `A`, `B` of less than full column rank. The SVD form `Q = UVᵀ` and the resolved-subspace projector used in
   `align.procrustes` are therefore **[familiar]** for this source, not read from it.
 
+
+## Phase K.1-v2 round 3: scoring and matching choices before freeze (2026-12-04)
+
+No new search; recorded from general knowledge, so every item below is **[familiar]**, not checked against a source in
+this session.
+
+- **PAR-2 (penalized average runtime, factor 2).** The SAT Competition ranking score: an unsolved instance is charged
+  twice the time limit. K.1-v2 uses it for step ratios (B2, B5): an unsolved episode costs 2 × its step budget. *Why:*
+  charging a failure at the budget censors the control's cost at 1.85 × optimal, which puts a floor of about 0.85 on any
+  agent/control step ratio on these worlds (dev seeds 771–774; derivation in
+  [phase-k1-v2-dev-notes.md](phase-k1-v2-dev-notes.md)). *Known failure mode:* the factor is arbitrary. PAR-2 makes the ratio
+  mostly a solve-rate contrast, so B2/B5 now reward solving more than saving steps. Raw charged steps stay in the receipts.
+- **Injective assignment in matching.** Graph matching and Procrustes analysis assume a bijection (or an injection into a
+  padded set). The K.1-v2 consistency filter now holds each active canonical action class to its S1 size, so two raw
+  actions cannot both be "forward"; identity and null columns stay unlimited because distractors map there. This is the
+  standard constraint, previously missing from the implementation, not a new method.

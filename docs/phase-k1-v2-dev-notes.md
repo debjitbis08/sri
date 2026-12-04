@@ -95,3 +95,31 @@ on 773 (S1 late 0.83); B9 passes everywhere.
 | unit-tests | 1 | 56.1 | 56.1 |
 
 The ledger total for all of K.1-v2 dev is 134 runs, 1,699 s wall, 6,569 s CPU.
+
+## Round 3 (2026-12-04): pre-freeze changes requested from a second root-cause list
+
+The user pasted a plan: fix three code issues, change the B2/B5/B6 formulas, verify on 771–774, freeze, then smoke
+on 775. Each claim was checked first.
+
+| Claim | Checked finding | Kept? |
+|---|---|---|
+| S2 first episodes fail because the alignment filter lets several raw actions take the same active operator (no injectivity), so probes look unsafe | Injectivity was indeed missing, though the module docstring says the assignments are injective. Each active action class is now capped at its S1 size; identity and null stay unlimited. But the traced failures on 771/773 are a different mechanism: the first contact with an unseen wall colour, then a detour while the restarted sweep catches up. With the goal search stuck, novelty exploration walks back to touch unseen entity types. Dropping novelty exploration in that case gives S3b late solve 0.0 (it is how the pad is found), so that was reverted | Injectivity kept (774 first-episode 0.75 → 1.00). It does not fix 771/773 |
+| B7: the MLP has disjoint Role A / Role C weights, so it avoids interference | True of the code. But MLP composition *rises* from S1 to S3 (772: 0.51 → 0.73), so interference is not its problem. A shared MLP trunk was not built: it could only help B7 by weakening the baseline after seeing dev data | Not done |
+| B7: uniform operator sampling is dominated by identity operators | Tested by sampling only state-changing operators. MLP composition rose to 1.00 on 773/774 and B7 then failed where it had passed. Identity hops are the MLP's weak point, not filler | Reverted to uniform sampling |
+| B8: the expand memo re-sorts all arrays every batch | True; replaced with append-only buffers and a sorted key index. Gain: 0.057 → 0.051 ms per expansion | Kept |
+| B8: 11 workers on 6 physical cores inflates latency | True. Runner default is now `--workers 6`. Wall time is unchanged (27–28 s per seed) | Kept |
+| B2/B5 step ratios have a floor of about 0.85 under 1.85× censoring | Consistent with the dev ratios. B2/B5 now use PAR-2 steps (an unsolved episode costs 2 × budget); charged steps are still reported | Kept (formula change after dev, disclosed) |
+| B6: tie the destructive check to S4 competence | Destructive ≤ 0.35 is now the mean of its S4_S1 and S4_S2 solve rates. Full ≥ 0.90 composition and full > naive-EWC are unchanged | Kept (formula change after dev, disclosed) |
+
+### Dev results after round 3 (`--workers 6`; gates on 771, G1–G5 pass)
+
+| Seed | B1 S1 late | B2 first / ratio cold, no-analogy | B3 | B4 S3a/b/c | B5 vs cold / LRTA* | B6 destructive S4 / naive comp | B7 full / MLP comp | B8 P50 / P95 ms | Bars (B10 counted for all) |
+|---|---|---|---|---|---|---|---|---|---|
+| 771 | 1.00 | 0.50 / 0.68, 0.67 | 0.83 | 1.00 / 0.83 / 1.00 | 0.64 / 0.52 | 0.31 / 0.71 | 1.00 / 0.93 | 3.1 / 12.2 | 5 |
+| 772 | 1.00 | 1.00 / 0.62, 0.57 | 1.00 | 1.00 / 1.00 / 1.00 | 0.76 / 0.58 | 0.25 / 0.28 | 1.00 / 0.73 | 5.6 / 13.3 | 8 |
+| 773 | 0.83 | 0.50 / 0.76, 0.83 | 0.83 | 1.00 / 1.00 / 1.00 | 0.77 / 0.54 | 0.06 / 0.99 | 1.00 / 0.94 | 5.6 / 11.9 | 4 |
+| 774 | 1.00 | 1.00 / 0.53, 0.53 | 1.00 | 1.00 / 1.00 / 1.00 | 0.73 / 0.52 | 0.44 / 0.44 | 0.99 / 0.71 | 2.9 / 11.9 | 7 |
+
+B8 fails on every seed. A* costs about 0.05 ms per expansion, so a 96-expansion search costs about 5 ms
+single-process, and about 25% of steps run one. Under the spec's own rule ("do not freeze if a bar is structurally
+broken on dev"), B8 blocks the freeze. The freeze and the seed-775 smoke were not run.

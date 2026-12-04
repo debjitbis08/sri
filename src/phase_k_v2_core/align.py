@@ -250,13 +250,23 @@ def soft_align(sig_n: np.ndarray, msk_n: np.ndarray, J_n: np.ndarray, n_new: int
 
 
 # ---------------------------------------------------------------------- exact consistency filter
+def column_counts(hA: np.ndarray) -> np.ndarray:
+    """Raw actions assigned to each canonical column, per hypothesis row: [n, A_MAX + 1]."""
+    n = hA.shape[0]
+    out = np.zeros((n, A_MAX + 1), dtype=np.int64)
+    r, a = np.nonzero(hA >= 0)
+    np.add.at(out, (r, hA[r, a]), 1)
+    return out
+
+
 def vs_extend(hA: np.ndarray, hV: np.ndarray, hVi: np.ndarray, oa: np.ndarray, ow: np.ndarray, od: np.ndarray,
               a: int, w: int, w2: int, dl: np.ndarray, Tc: np.ndarray, Dc: np.ndarray, cand: np.ndarray,
-              nst: int, d: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+              nst: int, d: int, cap: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Extend every hypothesis row with one clean observation; return the consistent rows.
 
     oa/ow/od: previously consumed observations (raw action, raw state, displacement), assigned in every row.
-    Tc[A_MAX + 1, M_MAX] / Dc[A_MAX + 1, M_MAX, D_MAX] include the null column.
+    Tc[A_MAX + 1, M_MAX] / Dc[A_MAX + 1, M_MAX, D_MAX] include the null column; cap[A_MAX + 1] is the number of
+    raw actions each column may absorb in one row (action-class size; unlimited for identity and null).
     """
     n = hA.shape[0]
     ca = hA[:, a]
@@ -285,6 +295,9 @@ def vs_extend(hA: np.ndarray, hV: np.ndarray, hVi: np.ndarray, oa: np.ndarray, o
         g_h = np.einsum("kjd,kd->kj", Dj, Dn)
         g_o = od[:, :d] @ dl[:d]
         ok &= np.all(np.abs(g_h - g_o[None, :]) < TOL, axis=1)
+    # class capacity: a newly assigned column must still have room in its row (injective on active operators)
+    newa = ca[h2] < 0
+    ok &= ~newa | (column_counts(hA)[h2, c2] < cap[c2])
     h2, c2, v2, nxt, neww = h2[ok], c2[ok], v2[ok], nxt[ok], neww[ok]
     nA = hA[h2].copy()
     nV = hV[h2].copy()

@@ -249,6 +249,18 @@ class Kinematics:
             return reps.astype(np.int64)
         return np.concatenate([reps, [NULL]]).astype(np.int64)
 
+    def capacity(self, c: int) -> np.ndarray:
+        """How many raw actions each canonical column may absorb in one hypothesis row: the size of its action
+        class in the canonical entry; unlimited for the identity class and the null column (distractors)."""
+        na, ns = int(self.c_meta[c, 0]), int(self.c_meta[c, 1])
+        cap = np.bincount(self.c_cls[c, :na], minlength=NC).astype(np.int64)
+        big = A_MAX + 1
+        cap[NULL] = big
+        for r in np.flatnonzero(cap[:na] > 0).tolist():
+            if np.array_equal(self.c_T[c, r, :ns], np.arange(ns)) and not self.c_D[c, r, :ns].any():
+                cap[r] = big
+        return cap
+
     # ------------------------------------------------------------------ alignment
     def eligible(self, s: int, c: int) -> bool:
         return bool(int(self.c_meta[c, 2]) == int(self.s_meta[s, 1]) and int(self.s_meta[s, 2]) <= int(self.c_meta[c, 1]))
@@ -300,7 +312,7 @@ class Kinematics:
         hA, hV, hVi = (x[s, :n].astype(np.int64) for x in (self.hA, self.hV, self.hVi))
         nA, nV, nVi = AL.vs_extend(hA, hV, hVi, self.obs[s, :k, 0], self.obs[s, :k, 1], self.obs_d[s, :k], a, u, v,
                                    self.obs_d[s, k], self.c_T[c], self.c_D[c], self.cands_for(s, a),
-                                   int(self.c_meta[c, 1]), d)
+                                   int(self.c_meta[c, 1]), d, self.capacity(c))
         m = nA.shape[0]
         if m == 0:
             self.hyp_n[s] = 0
@@ -393,6 +405,11 @@ class Kinematics:
         cand = self.cands_for(s, a)
         rows = np.concatenate([np.flatnonzero(ca >= 0), np.repeat(np.flatnonzero(ca < 0), cand.size)])
         cols = np.concatenate([ca[ca >= 0], np.tile(cand, int((ca < 0).sum()))])
+        # an unassigned action cannot take a column whose class is already full in that row
+        used = AL.column_counts(self.hA[s, :n].astype(np.int64))[rows, np.clip(cols, 0, NC - 1)]
+        assigned = np.arange(rows.size) < int((ca >= 0).sum())
+        keep = assigned | (used < self.capacity(c)[np.clip(cols, 0, NC - 1)])
+        rows, cols = rows[keep], cols[keep]
         Dl = self.c_D[c, cols, va[rows]]
         dw = np.einsum("nij,nj->ni", self.hQ[s, rows], Dl)
         res = np.sqrt(((dw - np.einsum("nij,nj->ni", self.hP[s, rows], dw)) ** 2).sum(axis=1)) < 1e-3

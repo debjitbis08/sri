@@ -275,9 +275,9 @@ class RelCore:
                           np.zeros((0, G)), np.zeros(0, dtype=np.int64), rng, force_roleC=True)
 
     def compose_accuracy(self, k: int, n_seq: int, rng: Rng, T_ref: np.ndarray | None = None) -> float:
-        """k-step unsnapped rollouts on the live parameters, scored against T_ref (default: the current
-        Role C targets; evaluations pass the canonical table as first written, so overwritten targets count
-        as errors)."""
+        """k-step unsnapped rollouts on the live parameters over all canonical operators, scored against T_ref
+        (default: the current Role C targets; evaluations pass the canonical table as first written, so
+        overwritten targets count as errors)."""
         nc, ns = int(self.rc_meta[0]), int(self.rc_meta[1])
         if nc == 0:
             return 0.0

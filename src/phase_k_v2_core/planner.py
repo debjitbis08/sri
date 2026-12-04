@@ -38,6 +38,7 @@ SW_CAP = 4096
 P_NOVEL = 0.0
 INF = 1e9
 SLIDE_MAX = 32
+MEMO_CAP = 4096  # expanded nodes memoized per planner context
 NM_MAX = 8
 CL_PASS, CL_BLOCK = 0, 1
 EX_NONE, EX_GOAL, EX_EXPLORE = 0, 1, 2
@@ -86,6 +87,8 @@ class Ctx:
         self.use_override = True
         # memo of expanded nodes for this context: node key -> successor rows (filled lazily by `expand`)
         self.mc_key = np.zeros(0, dtype=np.int64)
+        self.mc_idx = np.zeros(0, dtype=np.int64)
+        self.mc_n = 0
         self.mc_pos = np.zeros((0, 0, D_MAX), dtype=np.int64)
         self.mc_v = np.zeros((0, 0), dtype=np.int64)
         self.mc_mov = np.zeros((0, 0, 1, D_MAX), dtype=np.int64)
@@ -221,43 +224,61 @@ def successors(ctx: Ctx, pos: np.ndarray, v: np.ndarray, mov: np.ndarray, use_ov
     return np_, nv, m0, cost, valid, nov, moved_j
 
 
+def _grow(a: np.ndarray, cap: int, n: int) -> np.ndarray:
+    out = np.zeros((cap,) + a.shape[1:], dtype=a.dtype)
+    out[:n] = a[:n]
+    return out
+
+
 def expand(ctx: Ctx, keys: np.ndarray, pos: np.ndarray, v: np.ndarray, mov: np.ndarray, use_override: bool) -> tuple:
-    """`successors` with a per-context memo keyed by node key (rows ordered node-major, action-minor)."""
+    """`successors` with a per-context memo keyed by node key (rows ordered node-major, action-minor).
+
+    Rows live in append-only buffers (grown by doubling); only the sorted key index is rebuilt per insert."""
     na = ctx.na
-    if use_override != ctx.use_override or ctx.mc_key.size > 4096:
+    nmw = mov.shape[1]
+    if (use_override != ctx.use_override or ctx.mc_n > MEMO_CAP or ctx.mc_pos.shape[1:] != (na, D_MAX)
+            or ctx.mc_mov.shape[2] != nmw):
         ctx.mc_key = np.zeros(0, dtype=np.int64)
+        ctx.mc_idx = np.zeros(0, dtype=np.int64)
+        ctx.mc_n = 0
         ctx.use_override = use_override
-    B = keys.size
-    hit_i = np.full(B, -1, dtype=np.int64)
+        cap = 64
+        ctx.mc_pos = np.zeros((cap, na, D_MAX), dtype=np.int64)
+        ctx.mc_v = np.zeros((cap, na), dtype=np.int64)
+        ctx.mc_mov = np.zeros((cap, na, nmw, D_MAX), dtype=np.int64)
+        ctx.mc_cost = np.zeros((cap, na))
+        ctx.mc_valid = np.zeros((cap, na), dtype=bool)
+        ctx.mc_nov = np.zeros((cap, na), dtype=bool)
+    hit_i = np.full(keys.size, -1, dtype=np.int64)
     if ctx.mc_key.size:
         j = np.minimum(np.searchsorted(ctx.mc_key, keys), ctx.mc_key.size - 1)
-        hit_i = np.where(ctx.mc_key[j] == keys, j, -1)
+        hit_i = np.where(ctx.mc_key[j] == keys, ctx.mc_idx[j], -1)
     miss = np.flatnonzero(hit_i < 0)
     if miss.size:
-        npos, nv, nmov, cost, valid, nov, _ = successors(ctx, pos[miss], v[miss], mov[miss], use_override)
-        m = miss.size
-        rp = npos.reshape(m, na, D_MAX)
-        rv = nv.reshape(m, na)
-        rm = nmov.reshape(m, na, mov.shape[1], D_MAX)
-        rc = cost.reshape(m, na)
-        rva = valid.reshape(m, na)
-        rno = nov.reshape(m, na)
-        if ctx.mc_key.size == 0 or ctx.mc_pos.shape[1:] != (na, D_MAX) or ctx.mc_mov.shape[2] != mov.shape[1]:
-            ctx.mc_key, ctx.mc_pos, ctx.mc_v, ctx.mc_mov = keys[miss][:0], rp[:0], rv[:0], rm[:0]
-            ctx.mc_cost, ctx.mc_valid, ctx.mc_nov = rc[:0], rva[:0], rno[:0]
         uk, ui = np.unique(keys[miss], return_index=True)
+        um = miss[ui]
+        npos, nv, nmov, cost, valid, nov, _ = successors(ctx, pos[um], v[um], mov[um], use_override)
+        m = um.size
+        n0 = ctx.mc_n
+        if n0 + m > ctx.mc_pos.shape[0]:
+            cap = max(2 * ctx.mc_pos.shape[0], n0 + m)
+            ctx.mc_pos, ctx.mc_v, ctx.mc_mov = _grow(ctx.mc_pos, cap, n0), _grow(ctx.mc_v, cap, n0), _grow(ctx.mc_mov, cap, n0)
+            ctx.mc_cost, ctx.mc_valid, ctx.mc_nov = _grow(ctx.mc_cost, cap, n0), _grow(ctx.mc_valid, cap, n0), _grow(ctx.mc_nov, cap, n0)
+        r = slice(n0, n0 + m)
+        ctx.mc_pos[r] = npos.reshape(m, na, D_MAX)
+        ctx.mc_v[r] = nv.reshape(m, na)
+        ctx.mc_mov[r] = nmov.reshape(m, na, nmw, D_MAX)
+        ctx.mc_cost[r] = cost.reshape(m, na)
+        ctx.mc_valid[r] = valid.reshape(m, na)
+        ctx.mc_nov[r] = nov.reshape(m, na)
+        ctx.mc_n = n0 + m
         allk = np.concatenate([ctx.mc_key, uk])
+        alli = np.concatenate([ctx.mc_idx, np.arange(n0, n0 + m, dtype=np.int64)])
         o = np.argsort(allk, kind="stable")
-        ctx.mc_key = allk[o]
-        ctx.mc_pos = np.concatenate([ctx.mc_pos, rp[ui]])[o]
-        ctx.mc_v = np.concatenate([ctx.mc_v, rv[ui]])[o]
-        ctx.mc_mov = np.concatenate([ctx.mc_mov, rm[ui]])[o]
-        ctx.mc_cost = np.concatenate([ctx.mc_cost, rc[ui]])[o]
-        ctx.mc_valid = np.concatenate([ctx.mc_valid, rva[ui]])[o]
-        ctx.mc_nov = np.concatenate([ctx.mc_nov, rno[ui]])[o]
+        ctx.mc_key, ctx.mc_idx = allk[o], alli[o]
         j = np.minimum(np.searchsorted(ctx.mc_key, keys), ctx.mc_key.size - 1)
-        hit_i = j
-    return (ctx.mc_pos[hit_i].reshape(-1, D_MAX), ctx.mc_v[hit_i].reshape(-1), ctx.mc_mov[hit_i].reshape(-1, mov.shape[1], D_MAX),
+        hit_i = ctx.mc_idx[j]
+    return (ctx.mc_pos[hit_i].reshape(-1, D_MAX), ctx.mc_v[hit_i].reshape(-1), ctx.mc_mov[hit_i].reshape(-1, nmw, D_MAX),
             ctx.mc_cost[hit_i].reshape(-1), ctx.mc_valid[hit_i].reshape(-1), ctx.mc_nov[hit_i].reshape(-1))
 
 

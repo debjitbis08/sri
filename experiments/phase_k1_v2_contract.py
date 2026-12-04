@@ -134,7 +134,7 @@ def run_stage(agent: PhaseK1V2Agent, seed: int, stage: str, schemas: dict, ep_ra
     eps = ep_range if ep_range is not None else range(STAGE_EPISODES[stage])
     keys = ("solved", "steps", "failed", "probes", "surprises", "align_done_step", "fallback_steps", "explore_plans", "plans",
             "identified_after_probes")
-    out: dict[str, Any] = {"stage": stage, **{f"ep_{k}": [] for k in keys}, "ep_charged": [], "ep_optimal": [], "ep_budget": []}
+    out: dict[str, Any] = {"stage": stage, **{f"ep_{k}": [] for k in keys}, "ep_charged": [], "ep_par2": [], "ep_optimal": [], "ep_budget": []}
     n_lat = len(agent.step_latencies_ms)
     lat: list[float] = []
     st0 = agent.stats.copy()
@@ -151,6 +151,7 @@ def run_stage(agent: PhaseK1V2Agent, seed: int, stage: str, schemas: dict, ep_ra
         for k in keys:
             out[f"ep_{k}"].append(r[k])
         out["ep_charged"].append(int(w.steps) if r["solved"] else int(w.max_steps))
+        out["ep_par2"].append(int(w.steps) if r["solved"] else 2 * int(w.max_steps))
         out["ep_optimal"].append(int(w.optimal))
         out["ep_budget"].append(int(w.max_steps))
     lat += agent.step_latencies_ms[n_lat:]
@@ -166,6 +167,9 @@ def run_stage(agent: PhaseK1V2Agent, seed: int, stage: str, schemas: dict, ep_ra
     out["overall_solve_rate"] = round(float(sol.mean()), 6) if n else None
     out["early4_mean_charged_steps"] = round(float(np.mean(out["ep_charged"][:4])), 4) if n else None
     out["mean_charged_steps"] = round(float(np.mean(out["ep_charged"])), 4) if n else None
+    # PAR-2: an unsolved (timed-out or failed) episode costs twice its step budget
+    out["early4_mean_par2_steps"] = round(float(np.mean(out["ep_par2"][:4])), 4) if n else None
+    out["mean_par2_steps"] = round(float(np.mean(out["ep_par2"])), 4) if n else None
     d = agent.stats - st0 if agent.stats.shape == st0.shape else agent.stats
     out["counters"] = {"inference_calls": int(d[API.ST_INFER]) + int(agent.core.inference_calls - core0 if agent.core.inference_calls >= core0 else agent.core.inference_calls),
                        "probes": int(d[API.ST_PROBES]), "surprises": int(d[API.ST_SURPRISE]),
@@ -699,12 +703,13 @@ def evaluate_pass_bars(sci: dict[str, Any], rt: dict[str, Any]) -> dict[str, Any
         x = st[c]["S2"]
         by[c] = {"first_episode_solve": x["first_episode_solve_rate"],
                  "first_episode_delta": round(f2["first_episode_solve_rate"] - x["first_episode_solve_rate"], 6),
-                 "mean_charged_steps": x["mean_charged_steps"],
-                 "step_ratio": round(f2["mean_charged_steps"] / x["mean_charged_steps"], 6)}
+                 "mean_charged_steps": x["mean_charged_steps"], "mean_par2_steps": x["mean_par2_steps"],
+                 "step_ratio": round(f2["mean_par2_steps"] / x["mean_par2_steps"], 6)}
     b2 = bool(f2["first_episode_solve_rate"] >= 0.75 and all(v["first_episode_delta"] >= 0.40 and v["step_ratio"] <= 0.70 for v in by.values())
               and f2["late_solve_rate"] >= 0.95)
     chk["B2_s2_first_episode_multi_domain_transfer"] = {"passed": b2, "full_first_episode_solve": f2["first_episode_solve_rate"],
                                                          "full_mean_charged_steps": f2["mean_charged_steps"],
+                                                         "full_mean_par2_steps": f2["mean_par2_steps"],
                                                          "full_late": f2["late_solve_rate"], "by_control": by}
     z, u = st["zero_train_analogy_probe"]["S2"]["overall_solve_rate"], st[unt]["S2"]["overall_solve_rate"]
     chk["B3_s2_zero_training_ge_0_85_untrained_le_0_10"] = {"passed": bool(z >= 0.85 and u <= 0.10),
@@ -716,24 +721,28 @@ def evaluate_pass_bars(sci: dict[str, Any], rt: dict[str, Any]) -> dict[str, Any
         "by_subworld": per}
 
     def s3_steps(arm: str) -> float:
-        return float(np.mean([st[arm][w]["early4_mean_charged_steps"] for w in S3]))
+        return float(np.mean([st[arm][w]["early4_mean_par2_steps"] for w in S3]))
 
     fs, cs, ls = s3_steps(full), s3_steps("cold_start_k1_v2"), s3_steps("tabular_lrta_star_baseline")
     fb, nb = st[full]["S3b"], st["no_backward_sweep_ablation"]["S3b"]
-    sweep_ok = bool(fb["overall_solve_rate"] - nb["overall_solve_rate"] >= 0.35 or fb["mean_charged_steps"] <= 0.65 * nb["mean_charged_steps"])
+    sweep_ok = bool(fb["overall_solve_rate"] - nb["overall_solve_rate"] >= 0.35 or fb["mean_par2_steps"] <= 0.65 * nb["mean_par2_steps"])
     chk["B5_s3_analogy_override_sweep_synergy"] = {
         "passed": bool(fs <= 0.72 * cs and fs <= 0.65 * ls and sweep_ok),
-        "full_mean_charged_steps_eps1_4": round(fs, 4), "cold_mean_charged_steps_eps1_4": round(cs, 4),
-        "lrta_mean_charged_steps_eps1_4": round(ls, 4), "ratio_vs_cold": round(fs / cs, 4), "ratio_vs_lrta": round(fs / ls, 4),
+        "full_mean_par2_steps_eps1_4": round(fs, 4), "cold_mean_par2_steps_eps1_4": round(cs, 4),
+        "lrta_mean_par2_steps_eps1_4": round(ls, 4), "ratio_vs_cold": round(fs / cs, 4), "ratio_vs_lrta": round(fs / ls, 4),
         "s3b_full_solve": fb["overall_solve_rate"], "s3b_no_sweep_solve": nb["overall_solve_rate"],
-        "s3b_full_mean_charged_steps": fb["mean_charged_steps"], "s3b_no_sweep_mean_charged_steps": nb["mean_charged_steps"],
+        "s3b_full_mean_par2_steps": fb["mean_par2_steps"], "s3b_no_sweep_mean_par2_steps": nb["mean_par2_steps"],
         "sweep_clause": sweep_ok}
     r1, r2 = st[full]["S4_S1"]["overall_solve_rate"], st[full]["S4_S2"]["overall_solve_rate"]
     comp = {a: A[a].get("composition_post_s3", {}).get("mean_4_6") for a in COMPOSITION_ARMS}
-    cf, cd, cn = comp[full], comp["destructive_global_update_ablation"], comp["naive_ewc_overwrite_control"]
+    cf, cn = comp[full], comp["naive_ewc_overwrite_control"]
+    d1 = st["destructive_global_update_ablation"]["S4_S1"]["overall_solve_rate"]
+    d2 = st["destructive_global_update_ablation"]["S4_S2"]["overall_solve_rate"]
+    ds4 = round((d1 + d2) / 2.0, 6)
     chk["B6_s4_interactive_and_live_basis_retention"] = {
-        "passed": bool(r1 >= 0.95 and r2 >= 0.95 and cf is not None and cf >= 0.90 and cd is not None and cd <= 0.35
+        "passed": bool(r1 >= 0.95 and r2 >= 0.95 and cf is not None and cf >= 0.90 and ds4 <= 0.35
                        and cn is not None and cf > cn),
+        "destructive_s4_mean": ds4,
         "full_s4_s1": r1, "full_s4_s2": r2, "composition_post_s3_mean_4_6": comp,
         "destructive_s4_s1": st["destructive_global_update_ablation"]["S4_S1"]["overall_solve_rate"],
         "destructive_s4_s2": st["destructive_global_update_ablation"]["S4_S2"]["overall_solve_rate"],
@@ -807,7 +816,7 @@ def run_seed(seed: int, *, workers: int, gates: dict[str, Any], locks: bool, onl
 def main() -> None:
     ap = argparse.ArgumentParser(description="Phase K.1-v2 evaluation runner")
     ap.add_argument("--mode", choices=("smoke", "confirm", "dev"), default="smoke")
-    ap.add_argument("--workers", type=int, default=11)
+    ap.add_argument("--workers", type=int, default=6, help="worker processes; 6 = physical cores, so latency is not measured under hyperthread contention")
     ap.add_argument("--seed", type=int, default=None, help="dev mode only: one of DEV_SEEDS")
     ap.add_argument("--out", type=str, default=None, help="dev mode only: output directory (not reports/)")
     ap.add_argument("--only", type=str, default=None, help="dev mode only: run jobs whose tag starts with this prefix")
