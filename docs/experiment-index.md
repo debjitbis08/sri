@@ -646,7 +646,7 @@ MLP, 0.2244 naive anchor, 0.1543 no replay), and exact PI05 resume succeeded. Fi
 (0.25), zero-training solve (0.75), early LRTA* ratio (0.7285), and N4_N2 (0.875) all traced to a single
 `order_invariants`/`rk_rep` rank-orientation gauge bug (masked by 4/4 `inc_id < dec_id` dev draws); key-arm P95 was
 11.25 ms. Closed at smoke hold with 786–790 unburned.
-[K.3 specification](phase-k3-spec.md) (design v2, 2026-12-04, nothing run): relational binding, ordered prompt
+[K.3 specification](phase-k3-spec.md) (design v2, 2026-12-04): relational binding, ordered prompt
 grounding, and causal gating slice in `src/phase_k3_core/` (seeds 791–800; dev 791–794, smoke 795, confirmation
 796–800). Carries forward the `K.2` rank-orientation gauge fix + two-sided unclamped slack, grounded-rank `R_VALUE`
 override guard, and open-addressed A*/CSR Sweep hashing, while adding functional possession/containment (`ΔE`),
@@ -655,4 +655,5 @@ held-out `(color, shape)` pairs and 4-object mutual-neighbor role reversals agai
 single-pass $O(T)$ `HER` causal slicing on `ep_solved == 0`, bypass-admissible subgoal heuristics, exact conjugate
 Beta-Binomial `IDENTIFIED`/`CONFOUNDED`/`UNRESOLVED` `V2` setter gating (`R3c`), 6-channel `ULTRA` operator-incidence
 analogy, coupled multi-entity side-effect overrides (`R3a`/`R3b`), stream-aligned `zero_train` checkpoints, and
-cumulative `K.1-v2 + K.2 + K.3` retention.
+cumulative `K.1-v2 + K.2 + K.3` retention. See the [contract draft](phase-k3-contract.md) and
+[development results](phase-k3-dev-results.md).
