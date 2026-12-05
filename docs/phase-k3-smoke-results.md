@@ -21,7 +21,7 @@ The six-worker smoke ran from clean commit `5adc5742b7bf6459fb5c595fb5107d54f364
 
 ## Where the full arm does not solve
 
-The user's stated goal for the next step is solve rate, with latency unimportant. The full arm's unsolved stages on seed 795 are below. Late solve is the stage's late window, overall solve covers every episode.
+The full arm's unsolved stages on seed 795 are below. Late solve is the stage's late window, overall solve covers every episode.
 
 | Stage | Late solve | Overall solve | Best other arm (late) |
 | --- | ---: | ---: | --- |

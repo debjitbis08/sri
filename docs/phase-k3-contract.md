@@ -2,7 +2,7 @@
 
 **Frozen 2026-12-05.** Core `src/phase_k3_core/` SHA-256 `3896dec7ccb739f720ad7f992640a691b3179978f7dff37dc642deed05f1d8dd`, recorded in the [runner](../experiments/phase_k3_contract.py). At freeze, G1–G5 passed on gate seed 791 (G5 coupled planning call 4.20 ms against the 5 ms limit) and all 14 development tests passed.
 
-**Latency waiver (user ruling, 2026-12-05).** The user closed K.3 with the instruction that the system should solve the tasks and that latency does not matter. The freeze precondition S1 P95 < 9.0 ms was therefore waived and not rechecked on the final core. B8 is still computed and reported, but it does not count toward the K.3 verdict. The runner's startup gate still includes G5's 5 ms planning-call check, unchanged from the specification.
+**Latency waiver (user ruling, 2026-12-05).** The user closed K.3 with the instruction that the system should solve the tasks and that latency does not matter. The freeze precondition S1 P95 < 9.0 ms was therefore waived and not rechecked on the final core. B8 is still computed and reported, but it does not count toward the K.3 verdict. The waiver applies only to closing K.3 and does not carry over to later phases. The runner's startup gate still includes G5's 5 ms planning-call check, unchanged from the specification.
 
 The development results table predates the final core. The four development seeds were not rerun after the last core changes.
 
