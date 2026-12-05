@@ -655,5 +655,9 @@ held-out `(color, shape)` pairs and 4-object mutual-neighbor role reversals agai
 single-pass $O(T)$ `HER` causal slicing on `ep_solved == 0`, bypass-admissible subgoal heuristics, exact conjugate
 Beta-Binomial `IDENTIFIED`/`CONFOUNDED`/`UNRESOLVED` `V2` setter gating (`R3c`), 6-channel `ULTRA` operator-incidence
 analogy, coupled multi-entity side-effect overrides (`R3a`/`R3b`), stream-aligned `zero_train` checkpoints, and
-cumulative `K.1-v2 + K.2 + K.3` retention. See the [contract draft](phase-k3-contract.md) and
-[development results](phase-k3-dev-results.md).
+cumulative `K.1-v2 + K.2 + K.3` retention. See the [frozen contract](phase-k3-contract.md) (commit `5adc574`, core
+`3896dec7…`, latency bar waived by the user) and [development results](phase-k3-dev-results.md).
+[K.3 smoke results](phase-k3-smoke-results.md) (seed 795, 2026-12-05): 2/10 bars (B9, B10). R2b prompt grounding
+(12/12 zero-shot, 6/6 role-reversed), N2 ladder transfer (1.00 vs 0.00 controls), R3c confounded-decoy abstention (1.00
+vs 0.00 observational) and Role C multi-hop retention (0.98 vs 0.73 MLP) worked; R1a (0.33 late), R2a (0.50), R1c (0.80),
+R3a (0.83) and R4 retention (mean 0.857) did not solve. Closed at smoke with 796–800 unburned.
