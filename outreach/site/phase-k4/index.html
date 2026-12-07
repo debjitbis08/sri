@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An interactive explanation of how Phase K.4 recognizes familiar roles in unfamiliar worlds.">
+  <title>What makes a key a key? · Relational Core</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="explainer.js"></script>
+  <script type="module" src="planning.js"></script>
+  <script type="module" src="relational-core.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#intro"><span class="brand-mark" aria-hidden="true"></span> Relational Core</a>
+    <nav aria-label="On this page"><a href="#demo">Experiment</a><a href="#system">How it works</a><a href="#results">Results</a></nav>
+  </header>
+
+  <main id="intro">
+    <section class="hero wrap">
+      <div>
+        <p class="eyebrow">Phase K.4 · Development report</p>
+        <h1>What makes<br>a key <em>a key?</em></h1>
+        <p class="lede">A familiar-looking object and a strange one sit near a locked door. Can an agent work out which object plays the key’s role?</p>
+        <p class="hero-core">K.4 represents objects as vectors and learns matrices that score what they can do together.</p>
+        <div class="hero-actions"><a class="button primary" href="#demo">Explore the experiment</a><a class="button" href="#relations">See the core idea</a></div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="art-object diamond"></div><span class="art-path one"></span><span class="art-path two"></span>
+        <div class="art-object lookalike"></div><div class="art-object door"></div>
+        <span class="art-tag real">Unfamiliar object</span><span class="art-tag decoy">Familiar shape</span><span class="art-tag gate">Locked door</span>
+      </div>
+    </section>
+
+    <section id="demo" class="lab">
+      <div class="wrap">
+        <p class="eyebrow">Interactive experiment</p>
+        <h2>Same role, different room</h2>
+        <p class="section-intro">Follow K.4 from a familiar room into a world with unfamiliar objects and action codes. The colors, shapes, and action names in the replay are labels for us. The agent receives numeric observations.</p>
+        <noscript><p>The replay and live run require JavaScript. The explanation and results below are available on this page.</p></noscript>
+
+        <div class="demo-panel">
+          <div class="scenes" role="group" aria-label="Choose a scene">
+            <button type="button" data-scene="0" disabled aria-pressed="true">Familiar room</button>
+            <button type="button" data-scene="1" disabled aria-pressed="false">Lookalike room</button>
+            <button type="button" data-scene="2" disabled aria-pressed="false">Return visit</button>
+          </div>
+          <div class="demo-body">
+            <div>
+              <div class="board" id="board" role="img" aria-label="Loading experiment board"></div>
+              <div class="legend" aria-label="Map legend"><span><i class="agent"></i>Agent</span><span><i class="door"></i>Door</span><span><i class="goal"></i>Goal</span></div>
+            </div>
+            <div class="narration">
+              <p id="scene-label" class="eyebrow">Familiar room</p>
+              <h3 id="scene-title">A job for a key</h3>
+              <p id="scene-note">Watch the agent carry an object to a locked door and use it to reach the goal.</p>
+
+              <div id="prediction" class="prediction" hidden>
+                <p class="small-heading">Which object would you try?</p>
+                <div class="choices" role="group" aria-label="Make a prediction">
+                  <button type="button" id="pick-unknown" aria-pressed="false"><i class="diamond"></i> Teal diamond</button>
+                  <button type="button" id="pick-decoy" aria-pressed="false"><i class="lookalike"></i> Key lookalike</button>
+                </div>
+                <p id="prediction-note" class="muted">Pick one, then step through the episode to see what happened.</p>
+              </div>
+
+              <div class="action-box">
+                <p id="step-label" class="eyebrow">Loading replay</p>
+                <p id="action" class="action-text"></p>
+                <p id="consequence" class="muted"></p>
+                <div id="moments" class="choices" aria-label="Jump to an interaction"></div>
+              </div>
+
+              <div id="belief" hidden>
+                <p class="small-heading">Support for the familiar key role</p>
+                <div id="scores"></div>
+                <p class="muted score-note">The first scores come from attributes and scene cues. A pickup tests whether an object can be carried. That result updates how well it matches the familiar role. A dash means there is no active score yet.</p>
+              </div>
+            </div>
+          </div>
+          <div class="controls">
+            <div class="transport">
+              <button type="button" id="back" disabled aria-label="Previous step">Back</button>
+              <button type="button" id="play" disabled>Play</button>
+              <button type="button" id="next" disabled aria-label="Next step">Step</button>
+              <input type="range" id="position" disabled min="0" max="0" value="0" aria-label="Episode step">
+            </div>
+            <div class="run-controls">
+              <button type="button" id="recorded" disabled aria-pressed="true">Recorded run</button>
+              <button type="button" id="live" class="primary" disabled>Run K.4 live</button>
+            </div>
+          </div>
+          <p id="status" class="status" role="status">Loading the recorded startup fixture.</p>
+        </div>
+        <p class="fixture-note">The recorded run uses startup seed 791. Live mode starts from the same prepared checkpoint and computes all three episodes on your device. <a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/experiments/phase_k4_gates.py#L110">Startup fixture source</a></p>
+      </div>
+    </section>
+
+    <section class="wrap section" id="system">
+      <p class="eyebrow">Inside K.4</p>
+      <h2>How does it know what to do?</h2>
+      <p class="section-intro">K.4 observes a structured world. It gets a list of entities, numeric attributes and positions, available action codes, and a goal. It learns what actions do, uses that knowledge to search for a plan, and checks the plan against what actually happens.</p>
+
+      <nav class="chapter-nav" aria-label="System walkthrough">
+        <a href="#architecture">Architecture</a><a href="#relations">Relational core</a><a href="#state">World state</a><a href="#movement">Movement</a><a href="#training">Training</a>
+        <a href="#analogy">Analogy</a><a href="#planning">Planning</a><a href="#comparison">Neural network comparison</a>
+      </nav>
+
+      <figure class="architecture" id="architecture" aria-labelledby="architecture-title">
+        <div class="arch-heading">
+          <h3 id="architecture-title">The K.4 architecture</h3>
+          <p>Follow one action from observation to outcome.</p>
+        </div>
+        <div class="arch-world">
+          <strong>Simulator</strong>
+          <span>Runs the world’s rules and reports what happened.</span>
+        </div>
+        <div class="arch-exchange">
+          <span><i class="arch-wire arch-down" aria-hidden="true"></i>Numeric observation</span>
+          <span><i class="arch-wire arch-up" aria-hidden="true"></i>Chosen action ID</span>
+        </div>
+        <div class="arch-agent">
+          <p class="arch-boundary">K.4 agent</p>
+          <ol class="arch-path">
+            <li>
+              <a href="#state">Read the scene</a>
+              <span>Entities, positions, observed relations, controls, and goal</span>
+            </li>
+            <li>
+              <a href="#movement">Predict effects</a>
+              <span>Align controls and combine <a href="#neural-weights">neural scores</a> with recorded outcomes and <a href="#analogy">entity analogy</a></span>
+            </li>
+            <li>
+              <a href="#planning">Search for a plan</a>
+              <span>KinWave finds options. Option-BRTDP compares possible outcomes.</span>
+            </li>
+            <li>
+              <a href="#planning">Choose an action</a>
+              <span>Use the plan’s first control or try a probe to gather evidence</span>
+            </li>
+          </ol>
+          <div class="arch-feedback">
+            <div class="arch-learning">
+              <a href="#training">Learn from the outcome</a>
+              <span>Compare the scene before and after the chosen control</span>
+            </div>
+            <div class="arch-memory">
+              <div class="arch-memory-feed"><i class="arch-wire arch-up" aria-hidden="true"></i>Informs predictions</div>
+              <a href="#state">Numeric memory</a>
+              <ul>
+                <li>Movement tables</li>
+                <li>Concept bank</li>
+                <li>Interaction counts</li>
+              </ul>
+              <p class="arch-neural"><a href="#neural-weights">Neural weights</a><span>The <a href="#relations">relational core</a> uses learned vectors and matrices to score familiar roles and predict interaction effects.</span></p>
+              <p class="arch-mlp"><a href="#mlp-swap">What the MLP replaces</a> — the scoring and state-update functions that use the shared matrix basis.</p>
+            </div>
+          </div>
+        </div>
+        <figcaption>The simulator sends the next observation after each action. K.4 records effects as it goes and updates neural weights at training points such as episode end.</figcaption>
+      </figure>
+
+      <article class="chapter" id="relations">
+        <p class="eyebrow">The core idea</p>
+        <h3>Vectors for objects. Matrices for learned relations.</h3>
+        <p>Being a key is about what happens <em>between</em> an object and a door. K.4 gives each object a vector of numbers, then uses a learned matrix to score the two vectors together. The same matrix can score a key with a door, a ball with that door, or an unfamiliar object with a different door. The object vectors change with the pair. The learned relation weights are shared.</p>
+
+        <div class="core-example" id="relation-example">
+          <h4>Try the same relation on a different pair</h4>
+          <p>These are made-up two-number vectors and a small matrix so you can follow every multiplication. In this example, the score represents how much the two vectors fit the carry-to-unlock relation.</p>
+          <div class="choices" role="group" aria-label="Choose two vectors to score">
+            <button type="button" data-relation-pair="key" aria-pressed="true" disabled>Key and door</button>
+            <button type="button" data-relation-pair="ball" aria-pressed="false" disabled>Ball and door</button>
+            <button type="button" data-relation-pair="reversed" aria-pressed="false" disabled>Swap the order</button>
+          </div>
+          <div class="core-math" aria-label="Ordered pair calculation">
+            <div class="core-term"><span id="pair-left-label">Carried key</span><code id="pair-left-vector">[1, 0]</code></div>
+            <span class="core-operator" aria-hidden="true">×</span>
+            <div class="core-term"><span>Relation matrix</span>
+              <table class="core-matrix" aria-label="Two by two relation matrix"><tbody><tr><td>0</td><td>2</td></tr><tr><td>−1</td><td>0</td></tr></tbody></table>
+            </div>
+            <span class="core-operator" aria-hidden="true">×</span>
+            <div class="core-term"><span id="pair-right-label">Target door</span><code id="pair-right-vector">[0, 1]</code></div>
+          </div>
+          <ol class="core-steps">
+            <li><strong>Apply the matrix to the right-hand vector.</strong> <code id="pair-transform">M × [0, 1] = [2, 0]</code></li>
+            <li><strong>Take the dot product with the left-hand vector.</strong> <code id="pair-dot">1 × 2 + 0 × 0 = 2</code></li>
+            <li><strong>Apply the sigmoid.</strong> This maps the score to a number between 0 and 1. <code id="pair-sigmoid">1 / (1 + exp(−2)) ≈ 88%</code></li>
+          </ol>
+          <p id="pair-explanation" class="core-result" role="status">The key and door get a high compatibility score in this example.</p>
+        </div>
+
+        <h4>Where the real vectors and matrices come from</h4>
+        <p><strong>The object vector is learned from attributes.</strong> K.4 hashes an object’s numeric attribute pairs into feature buckets. A trained projection <var>W<sub>e</sub></var> turns those features into a 32-number vector. The projection is shared across objects. Position and observed links also remain available in explicit state arrays.</p>
+        <p><strong>The relation matrix is built from shared pieces.</strong> K.4 learns eight 32 × 32 basis matrices. Each relation or action operator has its own set of coefficients for mixing those matrices and their transposes. Changing the coefficients changes the resulting matrix. The little example above could be built from a single basis matrix <code>[[0, 1], [0, 0]]</code> as <code>2B − Bᵀ</code>.</p>
+        <div class="equation"><code>object vector e = normalize(features × W<sub>e</sub>)<br>relation matrix M = ∑<sub>i</sub> (α<sub>i</sub>B<sub>i</sub> + β<sub>i</sub>B<sub>i</sub><sup>T</sup>)<br>carry-to-unlock score = e<sub>carried</sub><sup>T</sup> M<sub>guard</sub> e<sub>target</sub> + bias</code></div>
+        <p><strong>The same basis serves several jobs.</strong> A relation matrix can score an ordered pair, as above. A control operator can instead act on a single state vector. If <var>M<sub>a</sub></var> is the matrix for a control, applying it and normalizing predicts the next state vector. Repeating that update composes several controls. K.4 also uses the basis for contact effects, role matching, and picking out the object an instruction refers to.</p>
+        <p><strong>Training changes the projection, basis, and mixing coefficients.</strong> The simulator tells the agent what happened after each trial. For the carry-dependent score, an observed success is a 1 and a failure is a 0. If the model predicts 0.88 on a success, the loss sends a gradient of <code>0.88 − 1 = −0.12</code> back through the calculation, pushing that prediction upward. Other trials push other scores down. The shared matrices let learning on one task affect the representations used elsewhere.</p>
+        <p>The score is one input to planning. K.4 also looks at prior trials in the current context and explicit role-to-role counts. The planner uses that evidence to weigh what could happen if it tries the door.</p>
+        <p class="chapter-source"><a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/src/phase_k4_core/relcore.py#L551">Shared matrix construction</a> · <a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/src/phase_k4_core/relcore.py#L776">Carry-guard forward pass and gradients</a></p>
+      </article>
+
+      <article class="chapter" id="state">
+        <h3>What the agent receives</h3>
+        <p>In this experiment, the simulator has already separated the scene into objects. It supplies their numeric IDs, positions, and attributes, and a list of controls the agent may issue. The colors, drawings, and names on this page are for the reader. A new world can use different numeric codes for the same kinds of attributes and actions, so carrying knowledge over requires learning a correspondence. <a href="#control-sources">Where the controls come from</a></p>
+        <p>For one observation, an entity row is an address. It lets the agent look up the same object across several arrays. Attribute pairs describe the object’s current state. A separate <em>prototype</em> groups matching attribute patterns within a world. Two doors can be distinct entities with the same prototype, and a door can keep its entity ID while changing from a locked prototype to an open one.</p>
+
+        <h4 id="relation-sources">Where do the relations come from?</h4>
+        <ul class="walkthrough">
+          <li><strong>Given by the simulator.</strong> After a successful pickup, the simulator sends an edge reporting that the agent <em>is carrying this object right now</em>. K.4’s input convention tells it how to read the carrying edge. The edge is part of the next observation, just like the door’s changed state attribute after an unlock.</li>
+          <li><strong>Computed from observations.</strong> Some relations follow directly from the numbers provided. For example, in grid-based prompt tasks K.4 can compute which objects are adjacent from their positions.</li>
+          <li><strong>Learned from trials.</strong> K.4 estimates which objects <em>can be picked up</em> and which carried objects <em>enable a door interaction</em>. The simulator implements the real door rule internally and reports the outcome of each attempt. K.4 builds its own predictive rule from those observations, using counts and trained relation scores.</li>
+        </ul>
+
+        <div class="worked" id="numeric-example">
+          <h4>Inspect the numeric observation</h4>
+          <p>These rows come from the lookalike-room run. Switch between the observations before and after a move, pickup, or unlock. The table shows three of the room’s entities.</p>
+          <div class="choices" role="group" aria-label="Choose an observed transition">
+            <button type="button" data-inspect="move" aria-pressed="false" disabled>Movement</button>
+            <button type="button" data-inspect="pickup" aria-pressed="true" disabled>Key pickup</button>
+            <button type="button" data-inspect="unlock" aria-pressed="false" disabled>Unlock</button>
+          </div>
+          <div class="choices" role="group" aria-label="Choose before or after the action">
+            <button type="button" data-percept="before" aria-pressed="true" disabled>Before</button>
+            <button type="button" data-percept="after" aria-pressed="false" disabled>After</button>
+          </div>
+          <p id="numeric-action" class="mono-line" aria-live="polite">Loading the recorded observation…</p>
+          <div class="comparison">
+            <table>
+              <caption>Entity IDs, positions, and attribute pairs</caption>
+              <thead><tr><th scope="col">Display name</th><th scope="col">Row</th><th scope="col">ID</th><th scope="col">Position</th><th scope="col">Attribute pairs</th></tr></thead>
+              <tbody id="numeric-entities"></tbody>
+            </table>
+          </div>
+          <p><strong>Relation edges supplied by the simulator</strong> <code id="numeric-edges">[]</code></p>
+          <p id="numeric-note"></p>
+          <a href="#demo" id="numeric-jump" hidden>Show this step on the board</a>
+        </div>
+
+        <div class="comparison">
+          <table class="data-table">
+            <caption>How K.4 stores a world and what it learns</caption>
+            <thead><tr><th scope="col">Array</th><th scope="col">What a row or cell means</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><code>xd[n, 16]</code> and <code>pos[n, 3]</code></th><td>Up to 16 packed attribute codes and three coordinate slots per entity. A separate <code>haspos</code> flag marks entities with coordinates. The rooms here use two dimensions.</td></tr>
+              <tr><th scope="row"><code>E[m, 3]</code></th><td>One triple <code>[source row, relation ID, target row]</code> for each edge supplied in the simulator’s current observation. A carrying edge links the agent to the object in its hand. An empty edge list describes what was observed at that instant.</td></tr>
+              <tr><th scope="row"><code>c_T</code> and <code>c_D</code></th><td>For each stored world template, action, and focal state, these give the predicted next focal state and displacement. The lookup for a turning action can change the heading state with zero displacement.</td></tr>
+              <tr><th scope="row"><code>e_star[32, 32]</code>, <code>beta_k</code>, <code>beta_n</code></th><td>The concept bank has room for 32 learned roles. Each has a 32-number vector and success/trial counts for eight behavior features, including pickup and whether an object can change state.</td></tr>
+              <tr><th scope="row"><code>C_k[32, 32, 3]</code> and <code>C_n[32, 32, 3]</code></th><td>Success and trial counts for <em>ordered pairs of roles</em>, across carry-to-unlock, action-to-enable, and coupled side effects. These tables store learned interaction evidence in addition to the current scene’s edge list.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The persistent checkpoint stores model weights, learned control tables, causal records, concept counts, and other numeric buffers. Temporary role matches and branches of the current search are rebuilt as needed. For scale, the full backend’s checkpoint in the development report was about 3.75 MiB. Of that, about 170 KiB were neural weights and about 39 KiB were the concept bank.</p>
+        <p class="chapter-source"><a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/experiments/phase_k3_worlds.py#L390">Simulator’s carrying edge</a> · <a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/src/phase_k4_core/state.py#L273">How K.4 reads the edge</a> · <a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/src/phase_k4_core/analogy.py#L40">Learned concept-bank arrays</a></p>
+      </article>
+
+      <article class="chapter" id="movement">
+        <h3>How it learns which control moves it</h3>
+        <h4 id="control-sources">Where do the controls come from?</h4>
+        <ul class="walkthrough">
+          <li><strong>Given by the simulator.</strong> Each observation lists the available controls by opaque numeric ID. An action row has space for a target-entity row, when the simulator binds that control to a particular entity, and a flag for actions that end a trial or episode. In the replayed room, the controls act from the agent’s current position and heading. The simulator runs the actual movement, pickup, and door rules when a code is issued.</li>
+          <li><strong>Built into K.4.</strong> The agent knows how to issue one of those IDs, compare the old and new numeric observations, and store what changed in a transition table. It can also test whether a new scene’s controls fit the movement patterns it has already learned.</li>
+          <li><strong>Learned from trials.</strong> K.4 learns which codes move it, which turn it, which can pick up an object or open a door, and under what conditions. It uses those learned effects to choose a control to try or to find the first step of a plan.</li>
+        </ul>
+        <p>At step 8 in the lookalike room, the agent issues <code>1846272</code>. Its position changes from <code>[1, 5]</code> to <code>[2, 5]</code> while the heading attribute stays the same. That supplies a transition with displacement <code>[1, 0]</code> for this control and heading. A turn can change the heading with zero displacement. A blocked move can also produce zero displacement, so clean probes help establish what the control does in free space. Select <strong>Movement</strong> in the <a href="#numeric-example">numeric inspector</a> to see both observations.</p>
+        <div class="equation"><code>(action slot, old focal state) ↦ (new focal state, displacement)<br>next position = old position + displacement</code></div>
+        <p>When a new scene changes the action IDs, K.4 keeps candidate mappings from local controls and states to a familiar template. Each new transition can eliminate mappings that predicted a different outcome. In suitable settings it can select a probe by <em>entropy</em>, favoring a control whose possible outcomes divide the remaining guesses. Once a mapping is supported, known movement patterns can be reused to plan a route.</p>
+        <p>The room’s interaction controls work on the cell the agent faces. To test one on a particular object, the agent must get into position, issue an action code, and observe the effect. “Try a pickup” and “Try the door” are the replay’s translations of issued codes. The learned evidence comes from the result, such as a carrying edge appearing or a door attribute changing.</p>
+        <p class="chapter-source"><a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/experiments/phase_k3_worlds.py#L92">Simulator action rows</a> · <a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/src/phase_k4_core/effects.py#L263">Kinematic observation update</a> · <a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/docs/phase-k4-design.md#L113">Probe selection in the K.4 design</a></p>
+      </article>
+
+      <article class="chapter" id="training">
+        <h3>Where the training examples come from</h3>
+        <p>Most of what K.4 learns here comes from before-and-after observations. In the ordinary learning loop it chooses a control, applies it, sees the resulting world, and records the outcome. It can register a changed heading, a newly carried object, or a door that changed state before an episode is over. A failed pickup supplies evidence too. The optimizer runs at designated points, including episode boundaries, using batches of observed transitions and replayed examples.</p>
+        <ol class="walkthrough">
+          <li><strong>Act and measure.</strong> An observation tells the agent who is carrying what and what changed. When the system learns a contact effect, its training row can contain the attribute codes of the two participants, contact context, and the observed effect slot as the label.</li>
+          <li><strong>Keep the relevant evidence.</strong> A backward pass through the trajectory can connect an earlier state change to a later result. For carry-to-unlock, K.4 looks for a real contrast. It needs a success while carrying something and a failure in the same interaction context without that carried kind before it uses that context to train its carry-dependent relation. Opening an unlocked door while holding a ball supplies no such contrast.</li>
+          <li><strong>Update weights and memory.</strong> Training uses gradients and Adam for the neural scores. The contact head uses a cross-entropy loss over effects. The carry-dependent head uses binary cross-entropy on observed successes and failures. The system also writes counts and records to its numeric tables. At consolidation, it can add a new concept or align a confirmed match to an existing concept. Replay and an online elastic-weight penalty help preserve earlier learning.</li>
+        </ol>
+        <div class="worked">
+          <h4>What had already been learned in the replay?</h4>
+          <p>The startup fixture first gives the agent spatial practice and then supplies three scripted source-room trajectories containing successful pickups and contrasting door attempts. The checkpoint is saved after this preparation. From that checkpoint, the three episodes you can replay or run live use the agent’s own action choices. The script supplies experience to learn from. The transfer room still has to be explored and solved.</p>
+          <p id="training-observed" class="mono-line" aria-live="polite"></p>
+        </div>
+        <p class="chapter-source"><a href="https://arxiv.org/abs/1412.6980">Adam</a> · <a href="https://proceedings.mlr.press/v80/schwarz18a.html">Online elastic weight consolidation</a> · <a href="https://proceedings.neurips.cc/paper/2017/hash/453fadbd8a1a3af50a9df4df899537b5-Abstract.html">Hindsight experience replay</a> · <a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/experiments/phase_k4_gates.py#L592">Startup fixture preparation</a></p>
+      </article>
+
+      <article class="chapter" id="analogy">
+        <h3>How an unfamiliar object becomes “key-like”</h3>
+        <p>A role is a learned combination of an embedding, behavior counts, and relationships to other roles. <strong>“Can be picked up and carried” is one of K.4’s behavior features.</strong> The concept bank stores how often pickup succeeded for each familiar role. When a trial creates a carrying edge, K.4 records a successful pickup and favors roles for which that result was expected. A ball can be carried too. Opening the door while carrying the object supplies separate evidence about the relationship between those two objects.</p>
+        <p>For each candidate role, K.4 starts with an embedding-and-scene prior. Its embedding similarity includes a cosine dot product and a learned matrix score for the object–concept pair. Then behavior comes in. If a role predicts pickup success with probability <var>β</var>, seeing a successful pickup adds <code>log(β)</code> to its score. A failed pickup adds <code>log(1 − β)</code>. K.4 keeps successes <var>k</var> and trials <var>n</var> for each observed feature, with extra penalties for contradictions. Softmax turns the scores into a distribution that includes a “none of these roles” option.</p>
+        <div class="equation"><code>β ≈ (successes + prior) / (trials + 1)<br>role score = prior score + ∑ [k log β + (n − k) log(1 − β)] − penalties<br>match weight = exp(role score) / [∑ exp(each role score) + exp(no-match score)]</code></div>
+        <p>Suppose one role predicts a successful pickup 90% of the time and another predicts it 20% of the time. A failed pickup has likelihoods 0.10 and 0.80 respectively, so that observation gives the second role eight times as much support relative to the first. An observed carry-to-unlock relation is stronger evidence about unlocking than being portable alone. Once an analogy is confirmed, the training step can pull that object’s embedding toward the familiar concept and train the analogy scorer to recognize it again.</p>
+        <p>In the recorded run, the diamond and the lookalike start near <strong>96%</strong> and <strong>93%</strong> before either pickup has been tested. For this seed, one of the diamond’s numeric attributes happens to land in the same signed feature bucket as a source-key attribute, which boosts its initial embedding match. Each score compares roles <em>for that object</em>, so both can start high. As the agent explores, the scores change. At step 86, the diamond’s successful pickup takes its score from about <strong>78% to 87%</strong>. The lookalike’s score falls below 0.1% after later evidence.</p>
+        <p>The coupled-door failure illustrates why the numbers matter. In the diagnosed run, the no-match score included a term that grew with the concept count. Support for the second door’s ability to open fell below the threshold used to create an interaction option. With that option absent, the route through the door disappeared from the planner’s model.</p>
+        <p class="chapter-source"><a href="https://groups.psych.northwestern.edu/gentner/papers/Gentner83.2b.pdf">Gentner on structure-mapping</a> · <a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/src/phase_k4_core/analogy.py#L280">Role-score update in K.4</a> · <a href="https://github.com/debjitbis08/sri/blob/6fd0b63/docs/phase-k4-step-a-r3a-r1c-diagnosis.md#L63">Coupled-door diagnosis</a></p>
+      </article>
+
+      <article class="chapter" id="planning">
+        <h3>How K.4 plans what to do next</h3>
+        <p>K.4 combines two kinds of search. <strong>KinWave</strong> is a breadth-first search over movements. It finds where the agent can get to and how many steps it takes. <strong>Option-BRTDP</strong> is bounded real-time dynamic programming over those routes and interactions. It compares what could happen after each choice and spends its search budget where the uncertainty matters most. “Real-time” here means the agent can do a bounded amount of search, act, and plan again from the next observation.</p>
+
+        <ol class="plan-flow" aria-label="A planning cycle">
+          <li><strong>Build a model</strong><span>Observed state and learned action effects</span></li>
+          <li><strong>Find options</strong><span>KinWave finds reachable goals and interactions</span></li>
+          <li><strong>Compare futures</strong><span>Option-BRTDP tests the most promising branches</span></li>
+          <li><strong>Act and observe</strong><span>The next observation updates the model</span></li>
+        </ol>
+
+        <h4>KinWave finds the useful places to go</h4>
+        <p>Breadth-first search visits everything reachable in one move, then two moves, and so on. Here a search position includes the agent’s heading. Standing beside the key and facing away from it is a different state from standing in the same spot ready to pick it up. KinWave uses K.4’s learned movement tables and current obstacle model to grow this wave through legal moves.</p>
+        <p>When the wave reaches something useful, it can produce an <em>option</em>, a small plan the higher-level search can evaluate as a unit. “Walk to the key, turn to face it, try pickup” is one option. “Walk directly to the goal through the open passage” is another. An option records its first control, how many steps its possible outcomes cost, what changes after each outcome, and their estimated probabilities. A single wave can supply routes to several interactions.</p>
+
+        <h4>Option-BRTDP imagines both outcomes</h4>
+        <p>Suppose the agent is holding an object and can try a locked door. K.4 looks at that particular combination of control, target state, and carried object. A success already observed in that context can make the option deterministic in the model. An untested context can branch into “door opens” and “door stays shut,” with probabilities informed by what the agent has learned about controls, objects, and their roles.</p>
+        <p>Each node in the search keeps a <em>belief state</em>: the predicted physical state, the remaining step budget, and which interaction guesses have been confirmed or refuted along that hypothetical branch. Picking up and dropping the object can return the agent to the same physical state as a failed pickup, but the two histories provide different evidence for the next choice. Two branches can share a node when their state, evidence, and remaining budget agree. The budget decreases along every branch, so the search graph has no cycles even if the hallways do.</p>
+
+        <h4>Search concentrates on choices that could still win</h4>
+        <p>K.4 keeps a lower bound and an upper bound on each option’s value. Think of the lower bound as the value already supported by a concrete plan in the model, and the upper bound as how good the option could still turn out to be. A simulated search trial follows the option with the highest upper bound. Among its unfinished outcomes, it prioritizes likely outcomes with wide gaps between the bounds, and discounts outcomes it has already visited many times.</p>
+        <p>After expanding a branch, the search works backward to update the earlier bounds. This dynamic-programming step is called a <em>Bellman backup</em>. It averages the value of each possible outcome using that outcome’s probability, and uses the best available option at a decision point. The same calculation can average lower bounds and upper bounds separately. Running out of steps before reaching the goal carries a failure penalty.</p>
+        <div class="equation"><code>option value = ∑ outcome probability × (reward on the way + value afterward)<br>remaining budget afterward = current budget − steps spent</code></div>
+
+        <div class="worked" id="planning-example">
+          <h4>Work through a route choice</h4>
+          <p>In this simplified example, each step costs one point, so higher values are better. The bypass reliably reaches the goal in 8 steps for a value of −8. Trying the door costs 4 steps. If it opens, the goal is 2 steps farther. If it stays shut, the planner knows a 10-step way around from there and initially allows for a route as short as 3 steps. Checking the failure route establishes that 10 is the shortest.</p>
+          <label class="plan-slider" for="door-probability">Estimated chance the door opens <output id="door-probability-value" for="door-probability">60%</output></label>
+          <input id="door-probability" type="range" min="0" max="100" value="60" disabled>
+          <div class="choices" role="group" aria-label="Choose how much the planner has searched">
+            <button data-plan-search="initial" type="button" aria-pressed="true" disabled>Initial bounds</button>
+            <button data-plan-search="expanded" type="button" aria-pressed="false" disabled>Check the failure route</button>
+          </div>
+          <div class="plan-options">
+            <div><strong>Take the bypass</strong><span class="plan-value">[−8.0, −8.0]</span></div>
+            <div><strong>Try the door</strong><span class="plan-value" id="door-bounds">[−9.2, −6.4]</span></div>
+          </div>
+          <p id="plan-calculation" class="mono-line">Lower = −4 + 0.60 × (−2) + 0.40 × (−10) = −9.2<br>Upper = −4 + 0.60 × (−2) + 0.40 × (−3) = −6.4</p>
+          <p id="plan-verdict" role="status">The bypass leads on its lower bound, but the door route could still beat it. Check the failure route to see if the choice changes.</p>
+        </div>
+
+        <h4>Stop when the choice is settled, then act</h4>
+        <p>In a discrete world, the planner can certify a choice when its lower bound meets or exceeds every alternative’s upper bound within a small tolerance. If the wave was cut short by a search limit, the planner also accounts for the best route it might have missed. If simulations run out first, it favors the highest lower bound, breaking a tie with the upper bound. The certificate applies to the current learned model. Continuous worlds use an approximate spatial model.</p>
+        <p>In the actual startup gate, the known 8-step bypass beats the known 12-step key route. In the lookalike room, an uncertain pickup can be worth trying because success lets the agent continue with the object and failure changes what it should try next. In both cases, the goal planner returns a first control. The controller may also request a calibration probe or an exploration search when it needs more evidence or has no usable goal plan. After execution K.4 observes what actually happened, updates the model, and can replan from there.</p>
+        <p class="chapter-source"><a href="https://ics.uci.edu/~dechter/courses/ics-295/winter-2018/papers/Sutton-Precup-Singh-AIJ99.pdf">Sutton, Precup &amp; Singh on options</a> · <a href="https://www.cs.cmu.edu/~ggordon/mcmahan-likhachev-gordon.brtdp.pdf">McMahan and colleagues on BRTDP</a> · <a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/docs/phase-k4-design.md#L22">K.4 planner design</a> · <a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/src/phase_k4_core/planner_brtdp.py#L1047">Search loop implementation</a></p>
+      </article>
+
+      <article class="chapter" id="comparison">
+        <h3>What does the MLP replace?</h3>
+        <p>In the adapted multilayer perceptron (MLP) experiment, K.4 swaps the <strong>learned scoring and state-update functions</strong> inside its neural model. The changed block sits between the numeric representations and the rest of the agent. The movement tables, concept bank, causal records, KinWave, Option-BRTDP, and action controller use the same code in both runs. Because the neural outputs can differ, the two agents can collect different observations and learn different contents for those tables.</p>
+        <ol class="mlp-swap" id="mlp-swap" aria-label="Where the MLP fits in K.4">
+          <li><strong>Same input format</strong><span>Numeric observations and a learned 32-number embedding per entity</span></li>
+          <li class="mlp-changed"><strong>Swapped computation</strong><span>Shared-basis matrix scores and state operators, or separate learned functions on concatenated vectors</span></li>
+          <li><strong>Same agent machinery</strong><span>Movement and causal tables, concept memory, planner, and controller</span></li>
+        </ol>
+        <p>For a concrete example, both versions take a carried-object vector and a door vector and return a score for that pair. The relational version multiplies the vectors through the carry-to-unlock matrix. The MLP version joins the same two kinds of vectors end to end and passes them through a hidden layer. Both scores can be used by the same downstream code.</p>
+        <div class="equation"><code>Relational score = e<sub>carried</sub><sup>T</sup> M<sub>guard</sub> e<sub>door</sub> + bias<br>MLP score = output layer(tanh(hidden layer([e<sub>carried</sub>, e<sub>door</sub>])))</code></div>
+        <h4 id="neural-weights">What the neural weights do</h4>
+        <ul class="walkthrough">
+          <li><strong>Represent entities.</strong> A trained projection turns hashed attribute features into a vector. The same projection lets the agent compare an unfamiliar object with a familiar concept.</li>
+          <li><strong>Score roles and interaction effects.</strong> Learned matrices help estimate whether an object fits a role, what happens when entities interact, and whether an item makes a particular door interaction succeed.</li>
+          <li><strong>Predict state transitions and ground prompts.</strong> Other trained operators predict how a sequence of controls transforms a stored state vector and help score which object an instruction refers to.</li>
+        </ul>
+        <p>These scores help K.4 build its model of possible outcomes. The planner uses that model with the explicit movement tables and recorded outcomes to compare routes. The controller then issues an action.</p>
+        <div class="comparison">
+          <table class="data-table">
+            <caption>Computations changed by the MLP swap</caption>
+            <thead><tr><th scope="col">Job</th><th scope="col">Shared-basis core</th><th scope="col">Adapted MLP</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Contact and carry-dependent effects</th><td>Score an ordered pair through matrices built from the shared basis.</td><td>Score joined entity vectors with hidden layers. The contact scorer also takes contact context.</td></tr>
+              <tr><th scope="row">Predict the next state vector</th><td>Apply a learned action matrix to the current state vector.</td><td>Join the state vector with a numeric indicator of the action and stored world template, then predict the next vector with a hidden layer.</td></tr>
+              <tr><th scope="row">Match an instruction to an object</th><td>Compare the instruction and candidate entities through basis matrices.</td><td>Score joined instruction and entity vectors with hidden layers.</td></tr>
+              <tr><th scope="row">Score resemblance to a familiar role</th><td>Add a learned matrix score to cosine similarity.</td><td>Add a learned nonlinear score on the joined vectors to the same cosine similarity.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The adapted MLP has 22,494 trainable parameters and the shared-basis version has 21,765, a difference of about 3.3%. A third comparison uses numeric lookup tables and counts with zero neural parameters. On development seeds 802–804, the adapted MLP solved 7/18 spatial transfers and 8/18 relational transfers. The shared-basis version solved 8/18 and 10/18.</p>
+        <p>A pixel-to-action network would have a different job at the input: it would also need to derive useful scene features from pixels. Here the simulator supplies entities and attributes. The comparisons below test learning and transfer within that structured setting.</p>
+        <p class="chapter-source"><a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/experiments/phase_k4_step_a.py#L61">Experiment’s backend switch</a> · <a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/src/phase_k4_core/relcore.py#L1">Backend definitions in the implementation</a> · <a href="https://arxiv.org/abs/1706.01427">Santoro and colleagues on neural relational reasoning</a></p>
+      </article>
+    </section>
+
+    <section class="results" id="results">
+      <div class="wrap section">
+        <p class="eyebrow">Step (a) evidence</p>
+        <h2>Where analogy helped</h2>
+        <p class="section-intro">The table shows how many episodes K.4 solved with entity analogy enabled and disabled. With analogy enabled, it solved more episodes in both transfer tasks. The two versions tied on first exposure to a separate prompt task.</p>
+        <p>Here, <strong>transfer</strong> means using earlier experience in unfamiliar worlds with different codes for actions and object attributes.</p>
+        <dl class="transfer-terms">
+          <div><dt>Spatial transfer</dt><dd>In a new grid room, navigate to the working key, pick it up, and use it to get through a locked door to the goal.</dd></div>
+          <div><dt>Relational transfer</dt><dd>In a world with discrete states and no grid coordinates, pick up the right reagent, use the switch that enables processing, and finish processing the vessel.</dd></div>
+        </dl>
+        <div class="comparison">
+          <table>
+            <caption>Episodes solved on development seeds 802–804</caption>
+            <thead><tr><th scope="col">Task</th><th scope="col">With analogy</th><th scope="col">Without analogy</th></tr></thead>
+            <tbody><tr><th scope="row">Spatial transfer</th><td>8 / 18</td><td>0 / 18</td></tr>
+            <tr><th scope="row">Relational transfer</th><td>10 / 18</td><td>4 / 18</td></tr>
+            <tr><th scope="row">First exposure to the prompt task</th><td>11 / 12</td><td>11 / 12</td></tr></tbody>
+          </table>
+        </div>
+        <div class="evidence-grid">
+          <article>
+            <h3>What passed</h3>
+            <p>The recorded Step (a) run passed 73 unit tests, six startup gates on seed 791, and the static audit. The gates check specific behaviors, including rejecting a lookalike, reopening a plan after a side effect, and resuming from a numeric checkpoint.</p>
+            <a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/docs/phase-k4-design.md#L135">Read the gate criteria</a>
+          </article>
+          <article>
+            <h3>Where it broke</h3>
+            <p>The full agent solved 10/12, 0/12, and 1/12 coupled-door episodes across those seeds. The diagnosis traces part of the collapse to falling confidence that a door could open as the concept bank grew. An exploration bug also let a dropped key block the doorway. The proposed fixes await validation.</p>
+            <a href="https://github.com/debjitbis08/sri/blob/6fd0b63/docs/phase-k4-step-a-r3a-r1c-diagnosis.md">Read the diagnosis</a>
+          </article>
+        </div>
+        <p class="fixture-note">These are development results. Step (b), smoke, and confirmation were pending at this snapshot. The <a href="https://github.com/debjitbis08/sri/blob/323f63bc6a33de0f13efbd49dbf0446e2b645c76/docs/phase-k4-step-a-results.md">full report</a> covers the other comparisons, compute costs, and provenance.</p>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap"><a href="../">All research explainers</a><a href="https://github.com/debjitbis08/sri">View the repository</a></footer>
+</body>
+</html>
