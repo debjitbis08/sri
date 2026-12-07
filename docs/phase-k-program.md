@@ -20,7 +20,7 @@ $$\text{Cut } K.i \;=\; \underbrace{\text{(1) Teach & Anchor Skill } S_i}_{\text
 
 Each vertical cut runs on fast, dedicated diagnostic worlds (`<= 120 s` smoke wall, `<= 2.0 ms` P50 step latency) plus cumulative retention of all earlier cuts. Only after all three capability cuts (`K.1`–`K.3`) pass does `K.4` run the full legacy `Tier A + Tier B` regression suite.
 
-### Seed Block Allocation (`761–810`)
+### Seed Block Allocation (`761–820`)
 
 | Stage | Vertical Slice | Dev Seeds | Smoke Seed | Confirmation Seeds (Human Gate) | Status |
 |---|---|---|---|---|---|
@@ -28,6 +28,7 @@ Each vertical cut runs on fast, dedicated diagnostic worlds (`<= 120 s` smoke wa
 | **`K.1-v2`** | **Domain-General Spatial & Group Slice (`src/phase_k_v2_core/`)** | `771–774` | `775` (`7/10` hold) | `776–780` (unburned, closed) | Closed domain-general spatial cut ([phase-k1-v2-smoke-results.md](phase-k1-v2-smoke-results.md)) |
 | **`K.2`** | **Numeric, Strict Order & Value (`src/phase_k2_core/`)** (`+1/-1/+2` Hamiltonian chains vs. posets, protected reward prior $\to$ held-out-length analogy $\to$ wrap/cliff/cube-polarity overrides) | `781–784` | `785` (`5/10` amended, `4/10` orig hold) | `786–790` (unburned, closed) | Closed order & value cut ([phase-k2-smoke-results.md](phase-k2-smoke-results.md)) |
 | **`K.3`** | **Relational Binding, Prompt Grounding & Causal Gating (`src/phase_k3_core/`)** (`K.2` gauge fix + possession, cross-situational prompts, `V1`/`V2`, `HER` slice $\to$ `ULTRA` analogy $\to$ coupled side-effect overrides & `C_confounded` abstention) | `791–794` | **`795`** | `796–800` (`PHASE_K3_CONFIRM_APPROVED=1`) | Closed at smoke 2/10 ([results](phase-k3-smoke-results.md)); 796–800 unburned |
+| **`K-Dyna`** | **Table-Free Neural-Relational Dyna-2 & Entity Analogy (`src/phase_kdyna_core/`)** (sibling block before `K.4`) | `811–814` | `815` (unburned) | `816–820` (unburned) | Closed at pre-smoke dev hold ([closure](phase-kdyna-closure.md)); entity analogy carried forward to `K.4` |
 | **`K.4`** | **Unified Integration & Legacy `Tier A/B` Suite** | `801–804` | `805` | `806–810` (`PHASE_K4_CONFIRM_APPROVED=1`) | Final regression gate after `K.3` |
 
 ---

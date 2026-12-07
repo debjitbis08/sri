@@ -604,6 +604,9 @@ Geometry, seeds 761–770; `K.2` Numeric, Order & Value, seeds 771–780; `K.3` 
 Gating, seeds 781–790; `K.4` Unified Suite, seeds 791–800), where every cut couples foundational skill
 acquisition, label-free operator-graph analogy, and fast experience overriding prior biases without
 forgetting.
+[Phase K explorer](phase-k-explorer.html) (interactive, self-contained HTML; open it in a browser): architecture map
+with per-cut module changes, an agent-step walkthrough, curriculum and smoke results per cut, interactive ML-concept
+widgets and the parts that need attention. It summarizes the docs below, which remain authoritative.
 [K.1 contract](phase-k1-contract.md): core `src/phase_k_core/` frozen at SHA `e7f2b610…` (commit `f1b13b8`);
 runner `experiments/phase_k1_contract.py`, worlds `experiments/phase_k1_worlds.py`, ledger
 `experiments/k1_cost_ledger.py`, tests `tests/test_phase_k1_dev.py`. Dev seeds 761–764, smoke 765,
@@ -661,3 +664,13 @@ cumulative `K.1-v2 + K.2 + K.3` retention. See the [frozen contract](phase-k3-co
 (12/12 zero-shot, 6/6 role-reversed), N2 ladder transfer (1.00 vs 0.00 controls), R3c confounded-decoy abstention (1.00
 vs 0.00 observational) and Role C multi-hop retention (0.98 vs 0.73 MLP) worked; R1a (0.33 late), R2a (0.50), R1c (0.80),
 R3a (0.83) and R4 retention (mean 0.857) did not solve. Closed at smoke with 796–800 unburned.
+[Phase K-Dyna closure](phase-kdyna-closure.md) (sibling block 811–820, 2026-12-07): table-free Neural-Relational
+Dyna-2 with temporary-to-permanent entity analogy ([design](phase-k-dyna-q-design.md), [draft contract](phase-kdyna-contract.md),
+[remediation checklist](phase-kdyna-remediation.md); `src/phase_kdyna_core/`, never frozen, final SHA `6ea117fb…`).
+Closed at pre-smoke development hold; smoke 815 and confirmation 816–820 unburned; dev 812–814 used only by the
+rejected `v1` Q-table draft. After a generality audit removed disguised search heuristics, the final core passed 1/6
+strict gates on gate seed 791 (G-D6 integrity) and 23/29 unit tests; on dev seed 811 Dyna solved at most 7/16 late
+`R1a/R2a/R3a` episodes against 12/16 for the frozen K.3 A* parent. Entity analogy worked in G-D1 (disjoint-domain
+transfer, Domain A retained, consolidation margin 1.0232) and is carried forward to K.4; the planner failed for four
+structural reasons (cyclic pocket depression, linear-tile divergence, wall aliasing, physical-state-only planning).
+Ledger: 579 commands, 17,744.6 s wall, 46,915.3 s CPU; early `v2` runs unledgered.

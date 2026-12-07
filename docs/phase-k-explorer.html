@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase K Explorer — architecture, concepts, results</title>
+<!--
+  Self-contained (no network). Open in any browser: docs/phase-k-explorer.html
+  Sources: docs/phase-k-program.md, phase-k1*-, phase-k2-*, phase-k3-*, phase-k-dyna-q-design.md,
+  phase-kdyna-contract.md, src/phase_k3_core/*.py (module docstrings), smoke receipts summarized in docs.
+  This page explains; the frozen contracts and results docs remain authoritative.
+-->
+<style>
+:root{--bg:#fbfbfd;--card:#fff;--ink:#1d2330;--mute:#5b6475;--line:#d9dde6;--acc:#2f6fde;--acc2:#e08a1e;
+--teach:#3a8f5c;--ana:#2f6fde;--ovr:#c4572e;--ret:#7a4fc4;--pass:#2e9d5b;--fail:#d2453c;--warn:#e0a21e;--soft:#eef2fa}
+@media (prefers-color-scheme:dark){:root{--bg:#12151c;--card:#1b2029;--ink:#e6e9f0;--mute:#9aa3b5;--line:#323a48;--soft:#232a37}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:18px 24px 6px}
+header h1{margin:0;font-size:22px}
+header p{margin:4px 0 0;color:var(--mute);max-width:980px}
+nav{display:flex;flex-wrap:wrap;gap:6px;padding:10px 24px;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line)}
+nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px;border-radius:18px;cursor:pointer;font-size:14px}
+nav button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+main{padding:16px 24px 60px;max-width:1360px}
+section{display:none}section.on{display:block}
+h2{font-size:19px;margin:6px 0 10px}h3{font-size:16px;margin:14px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:0 0 14px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(320px,1fr);gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+@media (max-width:980px){.grid2{grid-template-columns:1fr}}
+.mute{color:var(--mute)}.small{font-size:13px}
+.m{font-family:"Cambria Math",Cambria,Georgia,serif;font-style:italic;white-space:nowrap}
+.eq{font-family:"Cambria Math",Cambria,Georgia,serif;background:var(--soft);padding:6px 10px;border-radius:6px;margin:6px 0;overflow-x:auto;white-space:nowrap}
+code{font-size:12.5px;background:var(--soft);padding:1px 4px;border-radius:4px}
+.pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;margin:0 4px 4px 0;border:1px solid var(--line)}
+.p-teach{background:#3a8f5c22;border-color:var(--teach)}.p-ana{background:#2f6fde22;border-color:var(--ana)}
+.p-ovr{background:#c4572e22;border-color:var(--ovr)}.p-ret{background:#7a4fc422;border-color:var(--ret)}
+.flag{border-left:4px solid var(--acc2);padding:4px 10px;margin:6px 0;background:#e08a1e14;border-radius:0 6px 6px 0}
+.inno{border-left:4px solid var(--acc);padding:4px 10px;margin:6px 0;background:#2f6fde12;border-radius:0 6px 6px 0}
+.risk{border-left:4px solid var(--fail);padding:4px 10px;margin:6px 0;background:#d2453c12;border-radius:0 6px 6px 0}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.btns button,.w button{border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:4px 10px;border-radius:6px;cursor:pointer;font-size:13px}
+.btns button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+svg text{fill:var(--ink)}
+.node rect{fill:var(--card);stroke:var(--line);stroke-width:1.5;rx:8}
+.node{cursor:pointer}.node:hover rect{stroke:var(--acc)}
+.node.sel rect{stroke:var(--acc);stroke-width:3}
+.node.hl rect{fill:#2f6fde26;stroke:var(--acc);stroke-width:3}
+.node.dim{opacity:.22}
+.node .t{font-weight:600;font-size:13.5px}.node .s{font-size:11.5px;fill:var(--mute)}
+.edge{stroke:var(--mute);stroke-width:1.4;fill:none;marker-end:url(#arr)}
+.edge.d{stroke-dasharray:4 3}
+.edge.flow{stroke-dasharray:6 4;animation:flow 1.2s linear infinite}@keyframes flow{to{stroke-dashoffset:-20}}
+.flowpic{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}.flowpic .big{font-size:26px;color:var(--mute)}
+.cap{font-size:12.5px;color:var(--mute);text-align:center;margin:4px 0 8px}.mpic{background:var(--soft);border-radius:10px;padding:10px;margin:6px 0 10px}.mpic svg{display:block;margin:auto}
+.badge{font-size:10px;font-weight:700}
+#panel h3{margin-top:0}
+#panel ul{padding-left:18px;margin:4px 0}
+table{border-collapse:collapse;font-size:13px}td,th{border:1px solid var(--line);padding:3px 7px;text-align:center}
+th{background:var(--soft)}
+.w{background:var(--soft);border-radius:8px;padding:10px;margin-top:8px;overflow-x:auto}
+.w label{font-size:13px;display:inline-flex;align-items:center;gap:6px;margin-right:12px}
+.w input[type=range]{width:120px}
+.w input[type=number]{width:52px}
+canvas{background:var(--card);border:1px solid var(--line);border-radius:6px;max-width:100%}
+.out{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;white-space:pre-wrap;margin-top:6px}
+.chip{display:inline-block;margin:3px;padding:5px 9px;border-radius:7px;cursor:pointer;font-size:13px;border:1px solid var(--line);background:var(--card)}
+.chip.on{outline:2px solid var(--acc)}
+.chip.p-teach{background:#3a8f5c22}.chip.p-ana{background:#2f6fde22}.chip.p-ovr{background:#c4572e22}.chip.p-ret{background:#7a4fc422}
+.bar{display:inline-block;width:30px;height:26px;margin:1px;border-radius:4px;color:#fff;font-size:11px;text-align:center;line-height:26px;cursor:help}
+.bar.P{background:var(--pass)}.bar.F{background:var(--fail)}.bar.W{background:var(--warn)}
+.tok{display:inline-block;padding:3px 8px;margin:2px;border-radius:5px;border:1px solid var(--line);cursor:pointer;background:var(--card)}
+.tok.piv{background:#e08a1e33;border-color:var(--acc2)}
+details summary{cursor:pointer;font-weight:600;margin:6px 0}
+.legend span{margin-right:10px;font-size:12.5px}
+.stgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.stg{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--card)}
+.sh{display:flex;align-items:center;gap:6px;margin-bottom:6px}.sh .pill{margin:0}
+.pic{text-align:center;margin:4px 0 8px}
+.acts{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;margin-top:4px}.acts span{font-size:10.5px;border:1px solid var(--line);border-radius:4px;padding:0 4px;background:var(--soft)}
+.rb{display:grid;grid-template-columns:118px 1fr 34px;align-items:center;gap:6px;font-size:12px;margin:2px 0}
+.rl{cursor:help;border-bottom:1px dotted var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rt{background:var(--soft);height:12px;border-radius:3px;overflow:hidden}.rf{display:block;height:100%}
+.rv{text-align:right;font-variant-numeric:tabular-nums}
+.note{margin-top:6px;border-left:3px solid var(--acc2);padding:2px 8px;background:#e08a1e14}
+#armLegend .pill{display:block;border:none;margin:2px 0}
+</style>
+</head>
+<body>
+<header>
+<h1>Phase K Explorer</h1>
+<p>An interactive map of the Phase K architecture (K.1 → K.1-v2 → K.2 → K.3, plus the K-Dyna planner draft): how one agent step works, the ML ideas behind each module, what each cut tested and found, and the parts that deserve close attention. The frozen contracts and results docs remain authoritative; links point to them.</p>
+</header>
+<nav id="tabs">
+<button data-t="big" class="on">1 · Big picture</button>
+<button data-t="map">2 · Architecture map</button>
+<button data-t="cur">3 · Curriculum &amp; results</button>
+<button data-t="ml">4 · ML concepts (interactive)</button>
+<button data-t="att">5 · Pay attention here</button>
+<button data-t="glo">6 · Glossary &amp; method</button>
+</nav>
+<main>
+
+<!-- ============================================================ 1 BIG PICTURE -->
+<section id="big" class="on">
+<div class="grid2">
+<div class="card">
+<h2>What Phase K is trying to build</h2>
+<p>One persistent agent that sees the world only as <b>numbers with no meaning attached</b> (action 7 is just “7”, a wall is an attribute code). In that setting it has to:</p>
+<ol>
+<li><b>Learn a skill</b> from experience and store it as a read-only <i>canonical schema</i>.</li>
+<li><b>Reuse it by analogy</b> in a new domain whose actions, attributes and coordinate frame are all relabelled. It works out the mapping by matching <i>how the actions behave</i> and never uses names.</li>
+<li><b>Override</b> the reused prior locally after 1–2 surprises (ice, portals, cliffs, sabotaged keys) <i>without</i> damaging the skill.</li>
+<li><b>Retain</b> all earlier skills with weights frozen (≥ 0.90–0.95 target).</li>
+</ol>
+<p>Each <b>vertical cut</b> (K.1, K.2, K.3) runs all four steps end to end on a new capability. Later cuts carry the earlier stages forward and must keep passing them.</p>
+<svg viewBox="0 0 560 210" width="100%" style="max-width:600px">
+<defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#888"/></marker></defs>
+<g font-size="13">
+<rect x="10" y="20" width="118" height="62" rx="10" fill="#3a8f5c22" stroke="#3a8f5c"/><text x="69" y="45" text-anchor="middle" font-weight="700">1 Teach</text><text x="69" y="64" text-anchor="middle" font-size="11">skill → canon_bank</text>
+<rect x="150" y="20" width="118" height="62" rx="10" fill="#2f6fde22" stroke="#2f6fde"/><text x="209" y="45" text-anchor="middle" font-weight="700">2 Analogy</text><text x="209" y="64" text-anchor="middle" font-size="11">align new domain</text>
+<rect x="290" y="20" width="118" height="62" rx="10" fill="#c4572e22" stroke="#c4572e"/><text x="349" y="45" text-anchor="middle" font-weight="700">3 Override</text><text x="349" y="64" text-anchor="middle" font-size="11">local exceptions</text>
+<rect x="430" y="20" width="118" height="62" rx="10" fill="#7a4fc422" stroke="#7a4fc4"/><text x="489" y="45" text-anchor="middle" font-weight="700">4 Retain</text><text x="489" y="64" text-anchor="middle" font-size="11">frozen re-test</text>
+<path d="M128,51H148M268,51H288M408,51H428" stroke="#888" marker-end="url(#a1)"/>
+<path d="M489,84 V120 H69 V86" stroke="#888" fill="none" stroke-dasharray="4 3" marker-end="url(#a1)"/>
+<text x="280" y="138" text-anchor="middle" font-size="12" class="mute">next cut adds a capability and carries every earlier stage forward</text>
+<text x="10" y="172" font-size="12" font-weight="700">Cuts:</text>
+<text x="52" y="172" font-size="12">K.1 space &amp; group geometry → K.1-v2 domain-general reset → K.2 order &amp; value</text>
+<text x="52" y="192" font-size="12">→ K.3 relations, prompts, causes → K-Dyna planner study → K.4 regression</text>
+</g></svg>
+</div>
+<div class="card">
+<h2>Why Phase K exists (lessons from Phase J)</h2>
+<p class="small">Phase J showed that a small numeric relational-matrix core works and beats a matched MLP on multi-hop composition (CLUTRR k=5,6: 0.95 vs 0.90). Testing a partial architecture against a 46-job suite exposed four missing links, which became Phase K's four pillars:</p>
+<details><summary class="small">Show the four gaps and their fixes</summary><table class="small" style="width:100%">
+<tr><th>Phase J gap</th><th>Phase K answer</th></tr>
+<tr><td>Blind search: <span class="m">h = 0</span>, 500-node BFS per macro (821 ms P50)</td><td><b>Pillar 4</b> informed weighted A* + bounded backward sweep</td></tr>
+<tr><td>No cross-domain operator alignment (0.00 transfer gain)</td><td><b>Pillar 2</b> label-free operator-graph analogy</td></tr>
+<tr><td>No numeric/order belief; no prompt → goal binding</td><td>K.2 order &amp; value, K.3 prompt grounding</td></tr>
+<tr><td>EWC anchors overwritten, global calibration drift, retention collapse</td><td><b>Pillar 1</b> precision-weighted consolidation + replay; <b>Pillar 3</b> protected prior + scoped overrides</td></tr>
+</table></details>
+<h3>The four pillars in one line each</h3>
+<ul class="small">
+<li><b>P1 Shared-basis core</b> (<code>relcore.py</code>): a single learned tensor <span class="m">B</span> (8 × 32 × 32). Every relation, guard, prompt score and multi-hop operator is a mix of its slices.</li>
+<li><b>P2 Analogy</b> (<code>align.py</code>): match a new domain's actions and states to a stored schema by behaviour, using signatures, commutation and inverses. Sinkhorn/FAQ ranks the candidates and an exact consistency filter decides.</li>
+<li><b>P3 Overrides</b> (<code>override.py</code>): the prior gives way at a locus after one surprise, <span class="m">w = e<sup>−2S</sup>/(1+n)</span>, and the prior itself is never edited.</li>
+<li><b>P4 Planner</b> (<code>planner.py</code>): search over a learned, factored model: weighted A*, a 16-pop backward sweep and a relational heuristic.</li>
+</ul>
+<p class="small mute">Plus, in K.2/K.3: reward model + DP (<code>value.py</code>), episodic belief (<code>chem.py</code>), prompt grounding (<code>prompt.py</code>), causal gating + hindsight slicing (<code>causal.py</code>).</p>
+</div>
+</div>
+<div class="card">
+<h2>Scorecard so far (single out-of-sample smoke seed per cut)</h2>
+<div id="scorecards"></div>
+<p class="small mute">Every cut was closed at the smoke “hold”. No confirmation seeds were run. Bar definitions differ by cut; hover a bar to see it. Green = pass, red = fail, amber = waived or amended. Details are in tab 3.</p>
+</div>
+</section>
+
+<!-- ============================================================ 2 MAP -->
+<section id="map">
+<div class="btns" id="cutf"><b class="small" style="align-self:center">Show cut:</b>
+<button data-c="all" class="on">All (K.3 core)</button><button data-c="k1">K.1</button><button data-c="k1v2">K.1-v2</button><button data-c="k2">K.2</button><button data-c="k3">K.3</button><button data-c="kdyna">K-Dyna</button>
+<b class="small" style="align-self:center;margin-left:14px">Walk through:</b>
+<button id="wStep">One agent step</button><button id="wEp">Episode end</button>
+</div>
+<div class="grid2" style="grid-template-columns:minmax(0,2.1fr) minmax(300px,1fr)">
+<div class="card" style="padding:8px">
+<svg id="arch" viewBox="0 0 990 590" width="100%"></svg>
+<div class="legend small mute">Click any box. <span style="color:var(--acc2)">● new</span> <span style="color:var(--acc)">● changed</span> in the selected cut; faded = absent in that cut.</div>
+</div>
+<div class="card" id="panel"><h3>Click a module</h3><p class="mute">Each module card covers what it does and how, the ML ideas involved, what to watch, the evidence, and which ablation removes it. Use “Walk through” to watch one <code>select → observe</code> step move through the modules.</p></div>
+</div>
+</section>
+
+<!-- ============================================================ 3 CURRICULUM -->
+<section id="cur">
+<div class="card"><h2>First: what “a new domain” means</h2>
+<div class="grid2" style="grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)">
+<div><div id="demoPic" style="text-align:center"></div>
+<div class="btns" style="justify-content:center"><button id="d_things">1 · Rename things</button><button id="d_frame">2 · Rotate/mirror the map</button><button id="d_acts">3 · Rename actions</button><button id="d_new">↻ New domain</button></div></div>
+<div class="small"><p>The agent never gets names. Click the three buttons to see what changes when it enters a new domain:</p>
+<ol><li><b>Things</b>: walls, crates and the goal become arbitrary numbers, and the numbers are new in every domain.</li>
+<li><b>Map</b>: coordinates are secretly rotated or mirrored, so “up” may now mean “left”.</li>
+<li><b>Actions</b>: the buttons get new random numbers, and some useless extra buttons are added.</li></ol>
+<p>All three happen at once. The agent has to work out the mapping from <i>how things behave</i>, e.g. “pressing 734120 four times brings me back to where I started, so it must be a turn.”</p>
+<p class="mute"><b>Try</b> = one attempt, from the start until the goal or the step limit. <b>Solve rate</b> = fraction of tries that reach the goal.</p></div></div></div>
+<div class="btns"><span id="cutc" class="btns" style="margin:0"></span><button id="av" style="margin-left:auto">👁 Human view (click to see what the agent sees)</button></div>
+<div class="card"><h2 id="curTitle" style="margin-bottom:2px"></h2><p id="curIntro" class="small"></p>
+<div id="stages" class="stgrid"></div>
+<div id="curBars" style="margin-top:12px"></div>
+<details style="margin-top:8px"><summary class="small">Who are the comparison agents in the bar charts?</summary><div id="armLegend" style="margin-top:6px"></div></details></div>
+</section>
+
+<!-- ============================================================ 4 ML CONCEPTS -->
+<section id="ml">
+<p class="small mute">Each card gives the idea in plain terms, where Phase K uses it, and (where it helps) a small interactive model. The widgets are simplified illustrations of the real mechanism, not the actual code.</p>
+<div class="grid3" id="mlcards"></div>
+</section>
+
+<!-- ============================================================ 5 ATTENTION -->
+<section id="att"><div id="attBody"></div></section>
+
+<!-- ============================================================ 6 GLOSSARY -->
+<section id="glo"><div id="gloBody"></div></section>
+</main>
+<script>
+"use strict";
+window.onerror=(m,s,l)=>{document.body.insertAdjacentHTML("afterbegin",`<div style="background:#d2453c;color:#fff;padding:6px 24px">Script error: ${m} (line ${l})</div>`);};
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const el=(t,a={},h="")=>{const e=document.createElement(t);for(const k in a)e.setAttribute(k,a[k]);e.innerHTML=h;return e;};
+const SRC="../src/phase_k3_core/";
+// ---------------------------------------------------------------- tabs
+$$("#tabs button").forEach(b=>b.onclick=()=>{$$("#tabs button").forEach(x=>x.classList.remove("on"));b.classList.add("on");
+ $$("main>section").forEach(s=>s.classList.toggle("on",s.id===b.dataset.t));window.scrollTo(0,0);});
+
+// ---------------------------------------------------------------- modules
+const CUTS=["k1","k1v2","k2","k3","kdyna"];
+const M={
+world:{x:12,y:258,w:112,h:74,t:"Environment",s:"numbers only",in:CUTS,ext:1,
+ title:"Environment (benchmark worlds)",file:"../experiments/phase_k3_worlds.py",
+ what:"Grid rooms, ladders, potion cubes and relational graphs. Every schema draws fresh opaque action IDs and attribute codes; spatial domains also get a hidden rotation or reflection of the coordinate frame (D₄ / O(2)).",
+ how:["Each stage has a step budget (e.g. 1.85 × optimal). Solving = reaching the goal or a payout threshold within the budget.","Optimal step counts come from an exact BFS over the true dynamics, which the agent never sees."],
+ ml:["Procedurally generated evaluation, held-out domains, held-out sizes"],
+ att:["The worlds decide what is <i>identifiable</i>. Several failed bars were traced to fixture design rather than to the agent (K.1 S3c was not a real trap; K.2 N3a was explainable by a shifted ladder)."],ev:[],abl:"—"},
+perimeter:{x:138,y:258,w:118,h:74,t:"Perimeter",s:"interface.py",in:CUTS,
+ title:"Perimeter adapter",file:SRC+"interface.py",
+ what:"The <b>only</b> place where host-language objects are allowed. It copies a world observation into fixed-shape typed arrays: <code>(ids, focal, disc, cont, dims, edges, acts, goals, prompt, flags, reward)</code>.",
+ how:["≤ 120 effective lines; a prompt is an <code>int64</code> token array, and no strings are parsed.","<code>acts</code> carries each action's arity (1 = unary, 2 = acts on a partner) and a terminal flag; that is all the agent knows about actions in advance."],
+ ml:["Interface / tokenization boundary","Opaque-ID (label-free) learning"],
+ att:["Rule G1 (language independence): past this point there are no strings, no <code>isinstance</code> dispatch and no string-keyed dicts. Ported line by line to C, the core should make the same choices."],
+ ev:["G1 static AST audit passes with 0 violations in every cut."],abl:"—", cut:{k3:"c"}},
+perceive:{x:270,y:258,w:118,h:74,t:"Perception",s:"state.py → PState",in:CUTS,
+ title:"Perception → PState",file:SRC+"state.py",
+ what:"Builds an entity-centric state as flat arrays: per-entity attribute-pair codes <code>xd</code>, positions <code>pos</code> (d = 2, 1 or 0 dimensions), continuous values <code>cv</code>, relational edges <code>E</code> (an edge from the focal = possession), and prompt tokens.",
+ how:["Each entity's attribute set is hashed (splitmix-style <code>mix64</code>) into a <b>prototype</b> id. Entities that look alike share knowledge.","The focal agent's discrete state (e.g. orientation, ladder tier, cube corner) is a hash of its attributes, so no state count is fixed in advance.","Features for the neural core use signed feature hashing (two buckets per code)."],
+ ml:["Object-centric / factored state","Feature hashing (hashing trick)"],
+ att:["Nothing here knows what an entity <i>is</i>. A new domain is a new set of codes."],ev:[],abl:"—"},
+relcore:{x:412,y:52,w:168,h:74,t:"P1 · Shared-basis core",s:"relcore.py · one B",in:CUTS,
+ title:"Pillar 1 — CalibratedRelMatrixCore (one live shared basis B)",file:SRC+"relcore.py",
+ what:"A small neural core whose only “weight tensor of meaning” is <span class='m'>B ∈ ℝ<sup>8×32×32</sup></span>. Every relational operator is a learned mixture of its slices and their transposes: <div class='eq'>M = Σ<sub>h</sub> c<sub>f,h</sub> B<sub>h</sub> + c<sub>b,h</sub> B<sub>h</sub><sup>⊤</sup></div>",
+ how:["<b>Entity embedding:</b> e = normalize(φ(attributes) · W<sub>e</sub>), d = 32.",
+ "<b>Role A, contact effects:</b> for focal u touching partner v, logit<sub>s</sub> = logsumexp<sub>k</sub>(e<sub>u</sub><sup>⊤</sup> M<sub>s,k</sub>(g) e<sub>v</sub>) − log K + b<sub>s</sub>, with context g = (1, beyond_empty). It predicts which effect slot happens (pass, push, block…) for entities it has never touched.",
+ "<b>Role A, V1 guard:</b> e<sub>carried</sub><sup>⊤</sup> M<sub>v1</sub>(B) e<sub>partner</sub> scores whether holding X lets you act on Y (K.3).",
+ "<b>Prompt scorer:</b> q<sub>tgt</sub><sup>⊤</sup> M<sub>int</sub>(B) e(i) + ρ · max<sub>j∈N(i)</sub> q<sub>anc</sub><sup>⊤</sup> M<sub>rel</sub>(B) e(j) (K.3).",
+ "<b>Role C, multi-hop operators:</b> h<sub>t+1</sub> = normalize(M<sub>a</sub> h<sub>t</sub>) over the states of each canonical entry, decoded against learned state codes. If the operators represent a group action they compose exactly over k hops.",
+ "<b>Continual learning:</b> diagonal empirical Fisher + completed-square multi-penalty EWC at scope switches, stratified replay from every earlier scope, and per-scope temperature calibration.",
+ "Backends: 0 = this core (~21.7k params), 1 = MLP matched to ±5%, 2 = symbolic tabular (0 neural params)."],
+ ml:["Bilinear / RESCAL-style relational models","Low-rank shared basis (parameter tying)","Group representations (exact composition)","EWC / Laplace consolidation","Experience replay","Temperature scaling (calibration)"],
+ att:["<b>G3 gate: exactly one live B</b> used by every role, with no detached copies. K.1 v1 had cheated with <code>pB = B.copy()</code>, so retention of B was never really tested.","Most decisions are made by tables and planners around this core. B7 shows the matched MLP ties on solve rate, and the symbolic arm nearly ties at about 1/3 of the CPU. The core's measured unique value is <b>multi-hop composition</b> and <b>recombinant generalization</b>."],
+ ev:["Composition k=4–6: operator 1.00 vs MLP 0.655/0.545/0.455 (K.1 smoke).","Post-N3c N1a interior k=4–6: 0.966 vs naive anchor 0.224, no replay 0.154, MLP 0.533 (K.2 smoke).","K.3 Role C retention: 0.980 mean vs MLP 0.733."],
+ abl:"<code>fair_adapted_mlp_numeric</code>, <code>symbolic_tabular_planner_baseline</code>, <code>naive_anchor_only_ablation</code>, <code>no_replay_only_ablation</code>, <code>destructive_global_update_ablation</code>, <code>untrained_random_weights_core</code>",
+ cut:{k1:"n",k1v2:"c",k2:"c",k3:"c"}},
+override:{x:596,y:52,w:168,h:74,t:"P3 · Overrides",s:"override.py",in:CUTS,
+ title:"Pillar 3 — Protected prior + scoped residual overrides",file:SRC+"override.py",
+ what:"When reality contradicts the reused prior at some <i>locus</i>, store a residual exception there instead of editing the prior. The prior's weight at a locus is <div class='eq'>w<sub>prior</sub>(ℓ) = e<sup>−2·S<sub>ℓ</sub></sup> / (1 + n<sub>ℓ</sub>)</div> where S = accumulated surprise and n = local count. The override is active when w &lt; 0.5. One deterministic contradiction already gives w ≤ 0.068.",
+ how:["Keys are <code>mix64(scope, role, prototype hash, canonical op)</code>, with <b>no coordinates or map hash</b>, so an override learned in room A applies in a shifted room B (gate G5).",
+ "Modes: BLOCK, SLIDE (ice), LINEAR_FRAME (mirrored motion), OP_SUB (turn/polarity swap), DISC_MAP, PORTAL, HAZARD; K.2 adds STATE (wraps, barriers) and VALUE (payout exceptions); K.3 adds COUPLED (acting on X also changes Y, e.g. key_A seals door_2).",
+ "VALUE rows blend: r<sub>eff</sub> = w·r<sub>canon</sub> + (1−w)·r̄<sub>observed</sub>. Canonical reward weights are never touched.",
+ "Only the episode table may hold coordinate-keyed rows (portal landing on bare floor); it is cleared every episode."],
+ ml:["Residual / exception learning","Parametric + episodic blending (cf. EVA)","Non-destructive continual adaptation"],
+ att:["<b>The canon_bank is never mutated</b> (outside the destructive control). This is the main retention mechanism: dev showed destructive overwrites drop S4 to 0.00.","K.2 lesson: an override must only be written when the state's rank is <i>grounded</i>. Ungrounded R_VALUE rows were spurious (fixed in K.3)."],
+ ev:["K.1/K.1-v2: rigid prior 0.00 on ice/portal vs full 1.00.","K.2 N3b cliff: 1.00 vs 0.00 without overrides; safe-tier predictions change by exactly 0.0.","K.3 R3b: 1.00 vs 0.00; R3a: 0.83 vs 0.67."],
+ abl:"<code>rigid_analogy_no_override</code> / <code>no_override_ablation</code>, <code>destructive_global_update_ablation</code>",
+ cut:{k1:"n",k1v2:"c",k2:"c",k3:"c"}},
+scope:{x:412,y:160,w:168,h:74,t:"World-model tables",s:"effects.py · canon_bank",in:CUTS,
+ title:"Scopes, empirical tables and the canonical bank",file:SRC+"effects.py",
+ what:"A <b>scope</b> is a domain, identified by the hash of its sorted raw action IDs. Inside it the agent keeps an empirical table (action a, focal state u) → (next state, displacement δ ∈ ℝ<sup>d</sup>), learned <i>effect slots</i> (contact patterns such as “focal and partner both move by δ”), reward observations and transition logs.",
+ how:["When a scope's table is <b>closed</b> (all actions × states seen, no contradictions), it is snapshotted into <code>canon_bank</code>: tables T[c,u], Δ[c,u], operator signatures σ, interaction tensor J, order invariants (total order / poset), and a reward snapshot. The entry is <b>read-only</b> afterwards.",
+ "Pushing a crate is not coded anywhere. A coupled two-entity move is discovered as an effect slot and gated by Role A plus <code>beyond_empty</code>.",
+ "K.2 fix: contact novelty is indexed by (prototype, beyond_empty). One bump into a crate against a wall no longer marks every crate immovable (the K.1-v2 B1 bug).",
+ "Frozen mode: an unknown scope becomes an <i>ephemeral</i> scope, re-aligned live and never persisted."],
+ ml:["Tabular world model","Schema / skill library","Model-based RL (learned dynamics)"],
+ att:["“Scope = action-ID set” is a strong assumption: the same domain with a renamed action set is a new scope, and two domains with the same IDs would be merged."],
+ ev:["K.2/K.3 S1 two-crate late solve 1.00 after the context-separation fix (0.33 in K.1-v2)."],abl:"<code>cold_start_*</code> (fresh agent per domain), <code>untrained_random_weights_core</code> (learn_transitions = 0)",
+ cut:{k1:"n",k1v2:"c",k2:"c",k3:"c"}},
+align:{x:596,y:160,w:168,h:74,t:"P2 · Analogy",s:"align.py",in:CUTS,
+ title:"Pillar 2 — Label-free operator-graph analogy",file:SRC+"align.py",
+ what:"Maps a new scope's raw actions and states onto a canon_bank schema <b>by how actions behave</b>, never by names or features.",
+ how:["<b>Signatures</b> σ<sub>a</sub> ∈ ℝ<sup>10</sup>: arity, mutation rates, mean/var |δ|, self-inverse rate, idempotence, has-inverse, 1/cycle length, discrete-change rate.",
+ "<b>Pairwise tensor</b> J<sub>ab</sub> ∈ ℝ<sup>6</sup>: commutation, inverse pairing, conjugation; K.3 adds causal enabling (a flips b's guard), slot exclusivity (acquire/drop) and shared partner (ULTRA-style incidences).",
+ "<b>Soft ranking:</b> 8 alternations of Sinkhorn over actions (signature distance + FAQ quadratic term on J) and over states, plus <b>orthogonal Procrustes</b> (SVD) for the hidden frame Q ∈ O(d).",
+ "<b>Exact decision:</b> a version space of injective partial assignments (≤128 rows). Each clean observation keeps only consistent rows. A prediction is <b>“known” only if every surviving row agrees</b>.",
+ "<b>Active probes:</b> try each untried action once, then take the step that best splits the surviving hypotheses (≈ A + d probes).",
+ "<b>Orders (K.2/K.3):</b> Hamiltonian-chain test (an operator with 1 fixed point and image size M−1 ⇒ total order), rank-shift steps δ ∈ {+1,−1,+2,0}, online rank rows with a feasibility bitmap over (anchor offset, unknown length M<sub>s</sub>)."],
+ ml:["Graph matching (QAP, FAQ)","Optimal transport / Sinkhorn","Orthogonal Procrustes","Version spaces / candidate elimination","Active learning (query-by-committee)","Gauge symmetry & identifiability"],
+ att:["<b>Soft methods rank; the exact filter decides.</b> This is what makes zero-shot execution safe.","K.2 smoke failed on a <b>gauge bug</b>: ±1 orientation was chosen by raw action-ID order. All four dev seeds happened to hide it (1/16 chance). See the gauge widget in tab 4.","K.1 v1 hard-coded a 192-frame D₄ × S₄ table. Gate G2 now forbids any built-in symmetry group, and the same code must align d = 2, 1 and 0 domains."],
+ ev:["K.1-v2 S2 first-episode solve 0.75 vs 0.00 (cold, no-analogy); zero-train 0.92.","K.3 N2 held-out ladder lengths: episode-1 solve 1.00 vs 0.00 (after the gauge fix)."],
+ abl:"<code>no_analogy_ablation</code>, <code>zero_train_*_probe</code>, <code>cold_start_*</code>",
+ cut:{k1:"n",k1v2:"c",k2:"c",k3:"c"}},
+causal:{x:412,y:268,w:168,h:74,t:"Causal gating + HER",s:"causal.py",in:["k3","kdyna"],
+ title:"Causal preconditions, interventional setter test, hindsight slicing (K.3)",file:SRC+"causal.py",
+ what:"Learns <i>when</i> an action works. <b>V1</b> = observable guards (“toggle door works when carrying key”). <b>V2</b> = latent setters (“process works only if switch was activated earlier”), confirmed by experiments rather than co-occurrence.",
+ how:["<b>V1</b>: per context (scope, action, partner prototype), test candidate guards g with Laplace rates p̂<sub>+</sub>(g) = (n<sub>+,g</sub>+1)/(n<sub>+,g</sub>+n<sub>−,g</sub>+2). Accept the minimal guard with p̂ ≥ 0.85, recall ≥ 0.90 and contrast ≥ 0.50.",
+ "<b>V2</b>: an unexplained bimodal outcome makes the preceding actions PROVISIONAL. The agent then schedules ≤4 <i>isolated active</i> trials and ≤4 <i>matched-delay controls</i> (do(A=0), target tried at the same time t ≥ t<sub>ref</sub>), and scores a closed-form Beta-Binomial log Bayes factor ⇒ IDENTIFIED / CONFOUNDED / UNRESOLVED. Only IDENTIFIED setters become planner preconditions.",
+ "<b>HER backward slice</b>: one reverse pass over the episode (even a failed one) that keeps salient deltas and links each step to the earlier step that satisfied its precondition. Cost O(T)."],
+ ml:["Laplace smoothing","Bayesian model comparison (Bayes factors)","Interventions, do-operator, confounding","Hindsight experience relabeling (HER)"],
+ att:["The <b>matched-delay control</b> is the clever part. A lever pulled at t=1 before a gate that opens on a timer at t≥6 looks causal, until doing nothing also opens the gate.","Under-budget evidence stays UNRESOLVED and is never promoted."],
+ ev:["K.3 R3c: decoy classified CONFOUNDED, 0 false setters, transfer 1.00 vs 0.00 for the observational arm (8 pulls, 8 failures).","HER slicing showed no gain on smoke (0.50 = 0.50 early R1a+R1c)."],
+ abl:"<code>observational_no_confirm_ablation</code>, <code>no_her_slice_ablation</code>",cut:{k3:"n"}},
+prompt:{x:596,y:268,w:168,h:74,t:"Prompt grounding",s:"prompt.py",in:["k3","kdyna"],
+ title:"Ordered cross-situational prompt grounding (K.3)",file:SRC+"prompt.py",
+ what:"Learns what opaque instruction tokens mean purely from which object choice got rewarded, including <b>role order</b>: “blue gem adj red box” ≠ “red box adj blue gem”.",
+ how:["<b>Informativeness</b> g(τ) = 1 − H(referent attrs | τ)/H<sub>max</sub>. Tokens present in every prompt carry no information and are suppressed (like IDF).",
+ "<b>Pivot gate</b> ρ(τ): high for tokens that predict “the referent has a neighbour” but say nothing about its own attributes (e.g. <i>adj</i>).",
+ "<b>Ordered spans</b>: c<sub>pre</sub>(k) = (1−ρ<sub>k</sub>)∏<sub>m&lt;k</sub>(1−ρ<sub>m</sub>), c<sub>post</sub>(k) = (1−ρ<sub>k</sub>)(1−∏<sub>m&lt;k</sub>(1−ρ<sub>m</sub>)). A learned 2×2 W<sub>dir</sub> decides which span is the target and which the anchor.",
+ "Neural score through the shared B; tabular baseline = log-likelihood-ratio table (Viterbi IBM Model 1) with a 2-way direction score."],
+ ml:["Cross-situational word learning","Entropy / IDF-style weighting","Alignment models (IBM Model 1)","Compositional generalization"],
+ att:["No position is hard-coded (no <code>prompt[2:4]</code>). The mutual-neighbour test keeps the token multiset fixed, so only order can separate the two readings.","The tabular arm also scored 12/12 here, so this capability is not unique to the neural core."],
+ ev:["K.3 R2b frozen zero-shot 12/12 including 6/6 role-reversed; no-prompt arm 0.25; MLP 0.50."],
+ abl:"<code>no_prompt_grounding_ablation</code>",cut:{k3:"n"}},
+value:{x:412,y:376,w:168,h:74,t:"Reward model + DP",s:"value.py",in:["k2","k3","kdyna"],
+ title:"Policy-independent reward model + finite-horizon DP (K.2)",file:SRC+"value.py",
+ what:"Predicts the <i>immediate</i> reward of each action from state features, then plans the exact undiscounted return within the remaining step budget.",
+ how:["Features φ = [1, r<sub>norm</sub>, r<sub>norm</sub>², cv₀, cv₁, cv₂]; ridge w = (ΦᵀΦ + 0.01 I)<sup>−1</sup>Φᵀr, one regression per action class.",
+ "<b>Identifiability</b>: a prediction counts only if its feature row lies in the row space of the observed design. Otherwise plan optimistically (max observed + 1).",
+ "DP: V<sub>h</sub>(s) = max(max<sub>k</sub> R(s,k), max<sub>a</sub> r(s,a) + V<sub>h−1</sub>(T(s,a))).",
+ "Snapshot into canon_bank (read-only); later contradictions go to VALUE overrides only."],
+ ml:["Ridge regression","Finite-horizon dynamic programming","LSTD(λ) (baseline)","Optimism under uncertainty"],
+ att:["Why not LSTD? It estimates the value of the <i>exploration</i> policy (policy-dependent). An immediate-reward model can be paired with any control objective.","A single smooth fit would spread a sharp cliff into the safe tiers. The protected prior + VALUE override is what prevents that (widget in tab 4)."],
+ ev:["K.2: full 0.694 vs LSTD 0.250 overall solve on N1a+N2+N3b; tabular payouts 49/92 vs 69/92."],
+ abl:"<code>tabular_payout_only_ablation</code>, <code>off_policy_lstd_continuation_baseline</code>",cut:{k2:"n"}},
+chem:{x:596,y:376,w:168,h:74,t:"Episodic belief",s:"chem.py",in:["k2","k3","kdyna"],
+ title:"Episodic bounded-cube belief (K.2 N3c, “alchemy”)",file:SRC+"chem.py",
+ what:"Each episode re-shuffles which opaque potion sets which axis (j, sign) of a 3-bit stone on {−1,+1}³. The agent keeps an <b>episode-local candidate mask</b> ok[action, axis, sign] and plans potions to the highest-payout corner.",
+ how:["A move z → z′ ≠ z pins (j, s) everywhere.","A no-op z → z (clamped) rules out only the pairs that would have moved; the others stay uncertain.","Probes are chosen to maximize candidate elimination. The mask persists across trial resets and is wiped at <code>begin_episode()</code>."],
+ ml:["Belief state / hypothesis elimination","Information-gain exploration","Within-episode fast memory (meta-RL-like)"],
+ att:["Episode memory boundaries are tested exactly: after <code>begin_episode()</code>, nothing about the last shuffle may remain."],
+ ev:["K.2 N3c late solve 1.00; no-trial-memory ablation 0.00 (margin 1.00)."],abl:"<code>no_trial_memory_ablation</code>",cut:{k2:"n"}},
+persist:{x:412,y:492,w:352,h:62,t:"Checkpoint PI06",s:"persist.py · raw typed buffers, < 5 MiB",in:CUTS,
+ title:"Persistence (PI04 → PI05 → PI06)",file:SRC+"persist.py",
+ what:"The whole learner state (parameters, Adam, EWC anchors, replay, tables, canon_bank, overrides, causal and prompt statistics) saved as raw numeric buffers behind a binary header. No JSON, no pickle.",
+ how:["Exact SHA-256 round-trip after every stage.","Mid-stream resume: save at a stage boundary, reload into a fresh agent, continue; parameters must match bit for bit (max |Δθ| = 0).","Frozen stages are verified by hashing learned state before and after."],
+ ml:["Deterministic reproducibility","Continual-learning checkpointing"],
+ att:["The K-Dyna v1 draft stored 831 KB of transient room data in PI06 and broke the boundary-resume design. Dyna-2 separates permanent from transient memory for this reason."],
+ ev:["B9 passed in every cut (largest 3.93 MB in K.3)."],abl:"—",cut:{k1:"n",k1v2:"c",k3:"c"}},
+planner:{x:806,y:160,w:170,h:74,t:"P4 · Planner",s:"planner.py",in:CUTS,
+ title:"Pillar 4 — Search over the learned factored model",file:SRC+"planner.py",
+ what:"Plans in the agent's <i>learned</i> model. A node is (focal pos, focal state, carried entity, states and positions of ≤8 active entities, V2 setter bits).",
+ how:["<b>Successors</b> come only from learned knowledge: aligned/empirical kinematics, locus overrides, contact effect slots (Role A), interaction effects with V1/V2 guards, coupled side effects. There is no push rule, grid shape or orientation count in the code.",
+ "<b>Weighted A*</b>: f = g + 1.25·h, at most 96 expansions per call in batches of 24, an open-addressed 64-bit node hash table (K.3 latency fix).",
+ "<b>Backward sweep</b>: a bounded Dijkstra from the goal, at most 16 pops per environment step (prioritized-sweeping style). Unsettled cells use max(L1, sweep radius).",
+ "<b>h_rel</b> (K.3): min(bypass distance with closed doors treated as walls, cheapest key → door → goal lower bound). It is admissible either way.",
+ "Free-space assumption (D* Lite): never-touched prototypes are assumed passable and become exploration targets.","<b>LRTA*</b> is the cheaper classical baseline arm."],
+ ml:["Heuristic search (A*, weighted A*)","Admissible heuristics","Prioritized sweeping","Real-time search (LRTA*, RTAA*)","Optimism / free-space assumption"],
+ att:["<b>The current weak link.</b> In K.3 R3a, h_rel scored the near trap key ahead of the safe far key even after the override recorded the trap. R1a was 0.33. Latency (B8) failed in K.1-v2, K.2 and K.3 (waived in K.3).","K-Dyna proposes replacing A* + h_rel + sweep with Dyna-2 / RTDP / prioritized sweeping over the same successor model."],
+ ev:["K.1 S3b portal: full 1.00 vs no-sweep 0.08. K.1-v2: 0.92 vs 0.33.","K.3 R3a: full 0.67 vs no-sweep 0.17 overall solve."],
+ abl:"<code>no_backward_sweep_ablation</code> / <code>no_sweep_ablation</code>, <code>tabular_lrta_star_baseline</code>",cut:{k1:"n",k1v2:"c",k2:"c",k3:"c",kdyna:"c"}},
+controller:{x:806,y:286,w:170,h:74,t:"Controller",s:"api.py",in:CUTS,
+ title:"Controller: select() priority dispatch and observe() learning",file:SRC+"api.py",
+ what:"Decides <i>which kind</i> of action to take this step, then hands it to the right module.",
+ how:["Before dispatch, the trial controller sets forbidden actions (CONFOUNDED setters, trial constraints) and the event target.",
+ "<b>Priority:</b> ① goal is “maximize value” → DP value action. ② Matched-delay wait (do not touch the trial target before t<sub>ref</sub>). ③ Local generalization probe. ④ Exploit: follow a goal plan if the model is good enough. ⑤ Link action (place unranked states on a ladder). ⑥ Probe (alignment / kinematics / interactions). ⑦ Weighted A* toward goal, else novelty (or LRTA* in that arm).",
+ "<b>observe()</b>: reward → ridge buffers or a VALUE override; clean transition → empirical table + alignment filter; contradiction → override row; interaction → causal counts, coupled effects; contact → Role A training rows.",
+ "<b>end_episode()</b>: HER slice + causal update, prompt refresh, 40 Adam steps (96 with prompt rows) with replay + EWC, canon snapshot if the table is closed."],
+ ml:["Hierarchical arbitration (explore vs exploit)","Online + episodic learning loop"],
+ att:["The ordering is hand-designed and long (api.py ≈ 3.6k lines). Much of the behaviour emerges from this dispatcher, and K-Dyna must keep its exact priority order."],
+ ev:[],abl:"<code>planner_lrta</code> path for the LRTA* arm",cut:{k1:"n",k1v2:"c",k2:"c",k3:"c",kdyna:"c"}},
+kdyna:{x:806,y:40,w:170,h:74,t:"K-Dyna (draft)",s:"Dyna-2 · RTDP · PS",in:["kdyna"],dash:1,
+ title:"K-Dyna — planner replacement study (draft, not frozen)",file:"phase-k-dyna-q-design.md",
+ what:"Replaces weighted A*, h_rel, the position-only sweep and open-loop plan caching with <b>closed-loop Bellman backups over K.3's learned successor model</b>.",
+ how:["A transient episodic graph (≤ 8,192 Markov nodes, 0 bytes in PI06) with Q, V and a certified goal distance g.",
+ "Undiscounted shortest-path formulation, optimistic metric prior V₀ (no key/door rules), <b>RTDP</b> rollouts from the current state plus <b>prioritized sweeping</b> on |ΔV|.",
+ "A self-loop is pruned in one backup. A trap key gets its value depressed in simulation before any real step toward it.",
+ "Optional <b>Dyna-2</b> permanent relational value guide w<sub>V</sub> (8 features, < 1 KiB) that only orders frontier expansion."],
+ ml:["Dyna / Dyna-2","RTDP","Prioritized sweeping","Stochastic shortest path"],
+ att:["v1 (flat Q-table keyed by time-indexed rows) solved 0.00 of late R1a/R2a/R3a. The six causes are listed in the design doc and are a useful catalogue of Dyna pitfalls.","Seeds 811–814 already used; smoke 815 unburned."],
+ ev:["Not yet run in its v2 form."],abl:"Planned arms: <code>dyna_ps</code>, <code>dyna2_relval</code>, <code>dyna_uniform</code>, <code>dyna_b0</code>, <code>dyna_empirical</code>",cut:{kdyna:"n"}}
+};
+const EDGES=[["world","perimeter"],["perimeter","perceive"],["perceive","scope"],["perceive","causal","d"],["perceive","prompt","d"],
+ ["align","scope"],["relcore","scope"],["GROUP","planner"],["GROUP","controller"],["planner","controller"],["kdyna","planner","d"],["controller","world"]];
+const ICO={world:"🗺️",perimeter:"🔢",perceive:"👁",relcore:"🧠",override:"📝",scope:"📚",align:"🔗",causal:"🧪",prompt:"💬",value:"💰",chem:"⚗️",persist:"💾",planner:"🧭",controller:"🎛️",kdyna:"🔁"};
+function renderArch(){
+ const s=$("#arch");
+ let h=`<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#8a93a5"/></marker></defs>`;
+ h+=`<rect x="4" y="222" width="392" height="128" rx="12" fill="#3a8f5c12" stroke="#3a8f5c"/><text x="14" y="242" font-size="14" font-weight="700" fill="#3a8f5c">① SENSE</text>
+ <rect x="398" y="18" width="380" height="448" rx="12" fill="#2f6fde0d" stroke="#2f6fde" stroke-dasharray="5 4"/><text x="408" y="38" font-size="14" font-weight="700" fill="#2f6fde">② KNOW · learned memory</text>
+ <rect x="796" y="138" width="190" height="236" rx="12" fill="#e08a1e12" stroke="#e08a1e"/><text x="806" y="157" font-size="14" font-weight="700" fill="#e08a1e">③ DECIDE</text>`;
+ const c=id=>{const n=M[id];return [n.x+n.w/2,n.y+n.h/2];};
+ for(const [a,b,d] of EDGES){
+  let p;
+  if(a==="GROUP"){const [x2,y2]=c(b);p=`M778,${y2} H${M[b].x-2}`;}
+  else if(a==="controller"&&b==="world"){p=`M${M.controller.x+85},${M.controller.y+74} V575 H68 V${M.world.y+76}`;}
+  else if(a==="world"){p=`M124,295 H136`;}else if(a==="perimeter"){p=`M256,295 H268`;}
+  else if(a==="perceive"){const t=M[b];p=`M388,${b==="scope"?285:305} C400,${b==="scope"?285:305} 400,${t.y+37} ${t.x-2},${t.y+37}`;
+   if(b==="prompt")p=`M329,332 C329,372 680,372 ${t.x+84},${t.y+76}`;}
+  else if(a==="align"){p=`M596,197 H582`;}
+  else if(a==="relcore"){p=`M496,126 V158`;}
+  else if(a==="planner"){p=`M891,234 V284`;}
+  else if(a==="kdyna"){p=`M891,114 V158`;}
+  h+=`<path class="edge flow ${d?"d":""}" d="${p}"/>`;
+ }
+ h+=`<text x="250" y="588" font-size="13" font-weight="700" fill="#7a4fc4">④ ACT: send one action number back to the world</text>
+`;
+ for(const id in M){const n=M[id];
+  h+=`<g class="node" id="n_${id}" data-id="${id}"><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" ${n.dash?'stroke-dasharray="5 3"':""} ${n.ext?'style="fill:var(--soft)"':""}/>
+  <text x="${n.x+n.w/2}" y="${n.y+n.h*0.36}" text-anchor="middle" font-size="18">${ICO[id]||""}</text>
+  <text class="t" x="${n.x+n.w/2}" y="${n.y+n.h*0.62}" text-anchor="middle">${n.t}</text>
+  <text class="s" x="${n.x+n.w/2}" y="${n.y+n.h*0.84}" text-anchor="middle">${n.s}</text>
+  <text class="badge" id="b_${id}" x="${n.x+n.w-8}" y="${n.y+14}" text-anchor="end"></text></g>`;}
+ s.innerHTML=h;
+ $$("#arch .node").forEach(g=>g.onclick=()=>{stopWalk();showModule(g.dataset.id);});
+}
+function showModule(id){
+ const n=M[id];$$("#arch .node").forEach(g=>g.classList.toggle("sel",g.dataset.id===id));
+ const li=a=>a.length?"<ul>"+a.map(x=>`<li>${x}</li>`).join("")+"</ul>":"<p class='mute small'>—</p>";
+ $("#panel").innerHTML=`<h3>${ICO[id]||""} ${n.title}</h3><div class="mpic">${PICS[id]?PICS[id]():""}</div><p class="small"><a href="${n.file}">${n.file.replace("../","")}</a></p>
+ <p>${n.what}</p><div>${n.ml.map(x=>`<span class="pill">${x}</span>`).join("")}</div>
+ <details><summary>How it works</summary>${li(n.how)}</details>
+ <details><summary>Watch for</summary>${n.att.map(x=>`<div class="flag small">${x}</div>`).join("")}</details>
+ <details><summary>Evidence &amp; control arms</summary>${li(n.ev)}<p class="small"><b>Control arm:</b> ${n.abl}</p></details>`;
+}
+let curCut="all";const PANEL0=$("#panel").innerHTML;
+function applyCut(c){curCut=c;$$("#cutf [data-c]").forEach(b=>b.classList.toggle("on",b.dataset.c===c));
+ for(const id in M){const n=M[id],g=$("#n_"+id),b=$("#b_"+id);
+  const present=c==="all"?id!=="kdyna":n.in.includes(c);g.classList.toggle("dim",!present);
+  const st=c==="all"?"":(n.cut||{})[c]||"";b.textContent=st==="n"?"● new":st==="c"?"● changed":"";
+  b.style.fill=st==="n"?"var(--acc2)":"var(--acc)";}
+ if(c!=="all")$("#panel").innerHTML=`<h3>${CUTNOTE[c][0]}</h3><p class="small">${CUTNOTE[c][1]}</p><p class="mute small">Click a module for details.</p>`;
+}
+const CUTNOTE={
+k1:["K.1 (v1) — spatial prototype, src/phase_k_core/","All modules first built, but specialized to a 4-orientation 2D grid: a hard-coded 192-frame D₄×S₄ alignment table, a built-in push rule and mod-4 turns in the planner, unbounded full Bellman re-solves, override keys containing a whole-room layout hash, and the neural core sidelined (2 slots, detached basis copy, unmatched MLP). 6/10 at smoke; closed."],
+k1v2:["K.1-v2 — domain-general reset, src/phase_k_v2_core/","Rebuilt to remove the five shortcuts, enforced by gates G1–G5: no symmetry tables (the same code aligns d = 2, 1, 0), one live B with an MLP matched to ±5%, general multi-entity PState planning with learned coupled effects and ≤16 sweep pops, and layout-invariant override keys. 7/10 at smoke."],
+k2:["K.2 — numeric order & value, src/phase_k2_core/","Adds total-order vs poset detection, length-parametric rank shifts (held-out ladder sizes), a protected ridge reward prior + DP, VALUE/STATE overrides, and episodic potion belief (chem.py). Fixes K.1-v2's blocked-first crate bug. 5/10 amended; the main failure was traced to a rank-orientation gauge bug."],
+k3:["K.3 — relations, prompts, causal gating, src/phase_k3_core/","Adds possession (acquire/drop), ordered prompt grounding, V1/V2 causal gating with matched-delay Beta-Binomial tests, HER slicing, ULTRA channels 3–5, COUPLED overrides, a factored planner node with h_rel, and open-addressed hashing. Fixes the K.2 gauge bug. 2/10; no root-cause analysis at closure."],
+kdyna:["K-Dyna — planner study (draft, uncommitted)","Fork of frozen K.3 that keeps Pillars 1–3 and replaces Pillar 4's A* / h_rel / sweep. v1 (flat Q-table) failed; the v2 design (Dyna-2 + RTDP + prioritized sweeping over PL.successors) is not yet implemented."]};
+$$("#cutf [data-c]").forEach(b=>b.onclick=()=>{stopWalk();applyCut(b.dataset.c);});
+
+// ---------------------------------------------------------------- walkthroughs
+const WALK_STEP=[
+ [["world","perimeter"],"1 · Observation arrives","The world emits the numeric tuple (ids, focal, disc, cont, dims, edges, acts, goals, prompt, flags, reward). <code>interface.py</code> copies it into typed arrays. Action 734512 is just a number."],
+ [["perceive"],"2 · Perceive","Build the PState: attribute codes, positions, cv, possession edges and prompt tokens. Each entity's attribute set is hashed to a prototype id, and the focal's state hash is formed."],
+ [["scope"],"3 · Which domain am I in?","Scope = hash of the sorted raw action IDs. A new action set means a new scope; if canon_bank has entries, alignment starts. Leaving a scope triggers EWC consolidation of the old one."],
+ [["align","scope","relcore"],"4 · Assemble the working model","The context combines the aligned canonical prior (only where all surviving hypotheses agree = “known”), the empirical table, the episode pose graph, Role A contact predictions for touched and untouched prototypes, and the learned interaction effects."],
+ [["causal","prompt"],"5 · Goals, guards, constraints","For a prompt goal, prompt.py scores candidates and picks the referent. causal.py provides V1 guards, IDENTIFIED setter bits, forbidden actions (CONFOUNDED) and the pending intervention-trial protocol."],
+ [["planner"],"6 · Sweep a little","The backward sweep pops ≤16 nodes this step, tightening the distance-to-goal lower bound behind h_rel. Planning effort is spread across steps."],
+ [["controller","value","chem","planner"],"7 · Dispatch by priority","Value goal → DP over the ridge reward model (with chem belief). Otherwise: matched-delay wait → local probe → exploit cached goal plan → link action → probe → weighted A* toward goal (≤96 expansions) or novelty."],
+ [["controller","world"],"8 · Act","Return a raw action id. The world steps."],
+ [["controller","scope","align","override","value","causal","relcore"],"9 · Observe and learn online","Compare the prediction with what happened. Reward goes to the ridge buffers, or to a VALUE override if the surprise is > 1 at a grounded rank. A clean transition updates the empirical table and the alignment filter. A contradiction writes an override row (S += 1 ⇒ w ≤ 0.068). Interactions update causal counts and coupled effects. Contacts become Role A training rows."]];
+const WALK_EP=[
+ [["causal"],"A · Hindsight slice","A single reverse pass over the episode (also on failure) keeps salient deltas and links each to the earlier step that satisfied its precondition, which feeds V1 guards and J channels 3–5. Trial outcomes update (k₁,n₁,k₀,n₀) → Bayes factor → state."],
+ [["prompt","relcore"],"B · Prompt statistics","g(τ), ρ(τ) and the LLR table are refreshed from rewarded and unrewarded choices; prompt replay rows are added."],
+ [["relcore"],"C · Train the shared core","40 Adam steps (96 with prompt rows) on this episode's rows + stratified replay from every earlier scope + an EWC penalty toward the precision-weighted anchor θ*."],
+ [["scope","align","relcore"],"D · Snapshot a skill","If the scope's table is closed and clean, write a read-only canon_bank entry (T, Δ, σ, J, order invariants, reward snapshot) and fit Role C operators for it on B (400 steps)."],
+ [["persist"],"E · Checkpoint","PI06 raw buffers with an exact SHA round-trip. In frozen mode nothing persistent changes, which is verified by hashes."],
+ [["relcore","scope"],"F · Later: scope switch","On entering a different scope: F<sub>tot</sub> += F<sub>scope</sub>, θ* ← (F<sub>tot</sub>θ* + F<sub>scope</sub>θ)/(F<sub>tot</sub>+F<sub>scope</sub>), the completed square of all past penalties."]];
+let walk=null,wi=0;
+function stopWalk(){walk=null;$$("#arch .node").forEach(g=>g.classList.remove("hl"));}
+const STEP_PIC=["perimeter","perceive","scope","align","prompt","planner","controller","world","override"],EP_PIC=["causal","prompt","relcore","scope","persist","relcore"];
+function showWalk(){const [ns,t,d]=walk[wi],pk=(walk===WALK_STEP?STEP_PIC:EP_PIC)[wi];$$("#arch .node").forEach(g=>g.classList.toggle("hl",ns.includes(g.dataset.id)));
+ $("#panel").innerHTML=`<p class="small mute">${walk===WALK_STEP?"One agent step (select → observe)":"Episode end"} · ${wi+1}/${walk.length}</p><h3>${t}</h3><div class="mpic">${PICS[pk]()}</div><p class="small">${d}</p>
+ <div class="btns"><button id="wPrev">◀ Prev</button><button id="wNext">Next ▶</button><button id="wStop">Stop</button></div>`;
+ $("#wPrev").onclick=()=>{wi=Math.max(0,wi-1);showWalk();};$("#wNext").onclick=()=>{wi=Math.min(walk.length-1,wi+1);showWalk();};$("#wStop").onclick=()=>{stopWalk();$("#panel").innerHTML="<p class='mute'>Click a module.</p>";};}
+$("#wStep").onclick=()=>{applyCut("all");walk=WALK_STEP;wi=0;showWalk();};
+$("#wEp").onclick=()=>{applyCut("all");walk=WALK_EP;wi=0;showWalk();};
+renderArch();applyCut("all");$("#panel").innerHTML=PANEL0;
+// ---------------------------------------------------------------- curriculum + scorecards
+const PH={T:"teach",A:"ana",O:"ovr",R:"ret"};
+const CUR={
+k1:{name:"K.1 — spatial & group geometry (seed 765)",doc:"phase-k1-smoke-results.md",score:"6/10",
+ intro:"Learn C₄ ⋉ ℤ² kinematics (turn, move, push) in oriented grid rooms. Reuse them under fresh IDs and a hidden D₄ frame, override local violations, keep everything frozen. Early-transfer bars failed because cold start only pays one expensive episode, so the gains were real but modest (≈0.85×).",
+ st:[["S1","T","Spatial teach","10 eps, 7–9² rooms, walls + 1 crate. Teaches kinematics; closes the table → canon_bank[0].","Late 1.00; untrained 0.00."],
+ ["S2","A","Opaque analogy","12 eps, 3-room mazes, new action IDs, ego codes, attributes, hidden D₄ frame, distractor colours.","Early solve 1.00 in 19.0 steps vs cold/no-analogy 0.75 in 22.25 (bar needed +0.30). Alignment finished at step 14 of ep 1 with 3 probes (cold: 36 steps, 16 probes). Zero-train late 1.00."],
+ ["S3a","O","Ice corridor","Ice cells slide you past the doorway into a dead end.","Full 1.00 vs rigid prior 0.00."],
+ ["S3b","O","Portal","A wall splits the room; a far-corner pad teleports across. Manhattan heuristic is inadmissible.","Full 1.00 vs rigid 0.00; no-sweep 0.08."],
+ ["S3c","O","Chirality zone","Turns are reversed inside a zone.","Full 1.00 but rigid also 1.00: a closed-loop replanner just corrects (≈2 extra steps). The premise failed, so the zone was redesigned in K.1-v2."],
+ ["S4","R","Frozen retention","Fresh S1 and S2 layouts, weights frozen.","1.00 / 1.00. Destructive overwrite 0.00 / 0.00. Naive EWC also 1.00 (the scorer does not carry S4)."]],
+ bars:[["B1","P","S1 competence"],["B2","F","S2 early transfer: Δ 0.25 < 0.30"],["B3","F","Zero-train 1.00 but untrained 0.17 > 0.15"],["B4","F","Override vs rigid: S3c not a trap"],["B5","F","S3 synergy 0.90× cold (bar 0.75×)"],["B6","P","S4 retention 1.00/1.00"],["B7","P","MLP parity + composition 1.00 vs ≤0.655"],["B8","P","Latency P50 1.73 ms"],["B9","P","PI04 + exact resume"],["B10","P","Language-independence audit"]]},
+k1v2:{name:"K.1-v2 — domain-general reset (seed 775)",doc:"phase-k1-v2-smoke-results.md",score:"7/10",
+ intro:"Same loop with no built-in geometry, enforced by gates G1–G5. Harder protocol: 4 unseen domains × 3 eps with 8 actions (2 distractors), O(2) frames, a 1.85× budget, layouts that shift every episode, and hazards next to the mirrored bridge.",
+ st:[["S1","T","Multi-crate teach","12 eps; odd episodes require pushing two crates in sequence.","Late 0.67 (two-crate 0.33). Cause: one bump into a crate standing against a wall made every crate look immovable (contact novelty not split by beyond_empty). Fixed in K.2."],
+ ["S2","A","4-domain analogy","4 fresh schemas, A=8 > 6, random O(2) frames, 3 eps each.","First-episode solve 0.75 vs 0.00 / 0.00; PAR-2 ratio 0.57/0.64; zero-train 0.92 with 0 optimizer steps; untrained 0.00."],
+ ["S3a","O","Ice slide","Shifting-offset ice corridors into a reset pit.","Full 1.00, rigid 0.00."],
+ ["S3b","O","Portal (beacon pads)","Pads matched by attribute hash, not coordinates.","Full 0.92 overall vs no-sweep 0.33; late 1.00."],
+ ["S3c","O","Hazard mirror bridge","Turns and forward/back both invert on a narrow bridge with pits.","Full 1.00, rigid 0.00 (now a real trap)."],
+ ["S4","R","Frozen retention + live B","S1 two-crate + S2 all schemas + multi-hop on the live post-S3 B.","1.00 / 1.00; composition 1.00 vs naive EWC 0.54; destructive 0.00."]],
+ bars:[["B1","F","S1 two-crate bug (0.67)"],["B2","P","First-episode transfer 0.75 vs 0.00"],["B3","P","Zero-train 0.92"],["B4","P","Overrides 1.00 vs rigid 0.00"],["B5","P","PAR-2 0.59× cold, 0.50× LRTA*"],["B6","P","Retention + composition 1.00"],["B7","F","Composition gap 0.12 < 0.15"],["B8","F","P95 13.9 ms (NumPy A*)"],["B9","P","PI05 + resume"],["B10","P","G1–G5 + locks"]]},
+k2:{name:"K.2 — numeric order & value (seed 785)",doc:"phase-k2-smoke-results.md",score:"5/10 amended (4/10 original)",
+ intro:"Teach ladders (total orders) with a payout, then transfer to opaque ladders of unseen length (7, 10, 13, 16), handle wraps, cliffs and per-episode potion shuffles, and keep the spatial skills. Most failures trace to one gauge bug in rank orientation that the dev seeds happened to hide.",
+ st:[["S1","T","Spatial teach (carry-over)","K.1-v2 S1 with a blocked-first crate in episode 0.","Late 1.00 incl. two-crate: the K.1-v2 bug is fixed."],
+ ["N1a","T","Ladder teach","M=10 shuffled opaque tiers; inc, dec, jump2, noop, harvest. Hamiltonian-chain test, rank steps, ridge payout.","Late 1.00."],
+ ["N1b","T","Cube value teach","Stones on {−1,+1}³ with payout 3z₁+3z₂+6z₃−2.","Ridge R² = 0.9999."],
+ ["S2","A","Spatial analogy + recombinants","As K.1-v2 S2 plus crates with familiar kind + novel colour.","First-contact prediction: full 0.60, symbolic 0.00, MLP 1.00."],
+ ["N2","A","Held-out ladder lengths","4 domains with M ∈ {7,10,13,16}; ep 1 = reach the top tier, eps 2–3 = reach a named tier.","Ep 1 0.25 vs 0.50 controls (gauge bug: premature harvest); named-tier eps 1.00; zero-train 0.75."],
+ ["N3a","O","Modulo wrap + barrier","dec(0)=11 and a barrier at 6→7.","1.00 in both full and no-override, because the observations fit a shifted ladder. Turned into a diagnostic by amendment."],
+ ["N3b","O","Toxicity cliff","Tiers 7–9 pay −12.","Full 1.00 vs no-override 0.00."],
+ ["N3c","O","Alchemy polarity","Potion → (axis, sign) shuffled every episode; 4 trials.","Full 1.00; no-trial-memory 0.00."],
+ ["N4","R","Frozen retention","S1, S2, N1a, N2 frozen + Role C rollouts.","1.00/1.00/1.00/0.875 (N4_N2 under bar). Role C interior 0.966 vs naive anchor 0.224, no replay 0.154, MLP 0.533."]],
+ bars:[["B1","P","Foundations 1.00, R² 0.9999"],["B2","F","N2 ep-1 0.25 (gauge bug)"],["B3","F","Zero-train 0.75"],["B4","W","Override: fails original, passes amended"],["B5","F","LRTA* ratio 0.73 > 0.65"],["B6","F","N4_N2 0.875 < 0.90"],["B7","P","Frontier vs MLP/symbolic"],["B8","F","P95 11.2 ms"],["B9","P","PI05 + resume"],["B10","P","Gates + locks"]]},
+k3:{name:"K.3 — relational binding, prompts, causal gating (seed 795)",doc:"phase-k3-smoke-results.md",score:"2/10",
+ intro:"Adds possession, keys and doors, opaque-token instructions, latent setters and confounded decoys. The K.2 gauge fix worked (N2 ep 1 = 1.00) and the prompt and causal headline results passed, but competence on the key/door stages (R1a, R2a, R3a) was low in every arm, which points to a shared mechanism or fixture rather than one ablated factor.",
+ st:[["S1","T","Spatial (carry-over)","As before.","Late 1.00 (two-crate 1.00)."],["N1a","T","Ladder (carry-over)","Gauge-normalized orientation.","Late 1.00."],
+ ["N2","A","Held-out lengths (carry-over)","As K.2 N2.","Ep-1 1.00 vs 0.00 both controls; overall 1.00. The gauge fix verified."],
+ ["R1a","T","Possession & unlock teach","Key + decoy item; locked door with V1 guard carry==key; some bypass rooms.","Late 0.33, the weakest stage in every arm (destructive 0.83, no-HER 0.67, symbolic 0.50)."],
+ ["R1b","T","Prompt grounding teach","3 colours × 3 shapes (2 pairs held out), 3 function tokens, relational ‘adj’ prompts both ways.","0.89."],
+ ["R1c","T","Latent setter teach","process(vessel) needs reagent (V1) and earlier activate(sw_true) (V2).","0.80 (caps at 0.80 in every trained arm)."],
+ ["R2a","A","Opaque relational analogy","4 unseen key/door or switch/vessel domains.","0.50 early and late; zero-train 0.58 (more than full with learning on)."],
+ ["R2b","A","Compositional & role-reversed prompts","Held-out colour–shape pairs; mutual-neighbour scenes with reversed role order.","Frozen zero-shot 12/12 incl. 6/6 reversed; no-prompt 0.25; MLP 0.50; symbolic 1.00."],
+ ["R3a","O","Sabotaged key","Near key_A opens door_1 and seals door_2; far key_B is clean.","0.83 vs 0.67 no-override (bar 0.85 / +0.55). h_rel kept preferring the trap key."],
+ ["R3b","O","Inverted catalyst","The aligned switch spoils the vessel; a second switch is the real setter.","1.00 vs 0.00."],
+ ["R3c","O","Confounded decoy","Gate opens on a timer at t≥6; a decoy lever pulled at t=1–2 looks causal.","CONFOUNDED, 0 false setters; transfer 1.00 vs observational arm 0.00 (8 pulls, 8 failures)."],
+ ["R4","R","Frozen cumulative retention","7 stages from K.1-v2, K.2 and K.3 + Role C rollouts.","Mean 0.857 (R4_R1a 0.50, R4_S2 0.50, rest 1.00) vs destructive 0.738. Role C: S1 1.000, N1a-interior 0.951, R1c 0.990 (MLP 0.78/0.69/0.72)."]],
+ bars:[["B1","F","R1a 0.33, R1c 0.80"],["B2","F","R2b pass; R2a 0.50 fails"],["B3","F","Zero-train R2a 0.58"],["B4","F","R3a 0.83; R3b, R3c pass"],["B5","F","HER no gain; LRTA* 0.668"],["B6","F","R4 mean 0.857"],["B7","F","MLP beats full on R2a by 0.25"],["B8","W","Latency (waived)"],["B9","P","PI06 + resume"],["B10","P","Gates + locks"]]},
+kdyna:{name:"K-Dyna — planner study (draft; dev seeds 811–814 used)",doc:"phase-k-dyna-q-design.md",score:"not frozen",
+ intro:"Runs the K.3 curriculum with Pillar 4 replaced. The gates are about matching or beating the frozen A* arm on R1a/R2a/R3a while preserving R2b 12/12, R3c abstention and R4 retention.",
+ st:[["v1","O","Flat Dyna-Q draft","Q-table keyed by 53-int rows including remaining horizon; uniform replay; retired rows on layout change.","0.00 late solve on R1a, R2a, R3a for every B ∈ {0,4,16,64}. Six causes are documented (model discarded, time-indexed states, pessimistic init, uniform replay, self-invalidating exploration, checkpoint pollution)."],
+ ["v2","A","Dyna-2 + RTDP + PS (design)","Transient episodic graph over PL.successors, optimistic metric prior, prioritized sweeping, optional permanent value guide.","Not implemented. Pre-curriculum gates G-D1…G-D5 first, then B ∈ {64,192,384} on dev, then smoke 815."]],
+ bars:[]}};
+function renderScorecards(){
+ let h="<table class='small' style='width:100%'><tr><th>Cut</th><th>Score</th><th style='text-align:left'>Bars B1–B10</th><th style='text-align:left'>Takeaway</th></tr>";
+ const take={k1:"Mechanisms work; transfer gains too modest under the protocol. Core too grid-specific.",k1v2:"Domain-general analogy + overrides pass out of sample; two-crate bug; latency.",k2:"Value/override/belief mechanisms pass; one orientation gauge bug sank transfer.",k3:"Prompt grounding & causal abstention excellent; key/door competence and planner weak."};
+ for(const c of ["k1","k1v2","k2","k3"]){const d=CUR[c];h+=`<tr><td>${d.name.split(" — ")[0]}</td><td><b>${d.score}</b></td><td style="text-align:left">${d.bars.map(b=>`<span class="bar ${b[1]}" title="${b[0]}: ${b[2]}">${b[0]}</span>`).join("")}</td><td style="text-align:left">${take[c]}</td></tr>`;}
+ $("#scorecards").innerHTML=h+"</table>";}
+// ---------------------------------------------------------------- world drawings (curriculum)
+let AGENT_VIEW=false;
+const CS=22;
+function hashStr(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
+const code=(seed,key,d=3)=>String(10**(d-1)+hashStr(seed+"|"+key)%(9*10**(d-1)));
+const NAME={"#":"wall",".":"floor","+":"floor",A:"you",G:"goal",C:"crate",I:"ice",P:"pad",Q:"pad exit",Z:"zone",X:"pit",K:"key",k:"key",D:"door",E:"door",o:"item","*":"decor"};
+function star(cx,cy,r,f){let p="";for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,rr=i%2?r*0.45:r;p+=`${cx+rr*Math.cos(a)},${cy-rr*Math.sin(a)} `;}return `<polygon points="${p}" fill="${f}"/>`;}
+function cellHuman(ch,X,Y,lab){const c=CS,m=X+c/2,n=Y+c/2;let s=`<rect x="${X}" y="${Y}" width="${c}" height="${c}" fill="${{"#":"#5b6475",I:"#bfe6ff",Z:"#d9c8f5",X:"#1d2330","*":"#f7c6d9"}[ch]||"var(--card)"}" stroke="var(--line)" stroke-width="0.6"/>`;
+ if(ch==="I")s+=`<path d="M${X+4},${Y+16}L${X+10},${Y+6}M${X+11},${Y+18}L${X+18},${Y+6}" stroke="#fff" stroke-width="1.6"/>`;
+ if(ch==="X")s+=`<path d="M${X+6},${Y+6}L${X+16},${Y+16}M${X+16},${Y+6}L${X+6},${Y+16}" stroke="#d2453c" stroke-width="1.5"/>`;
+ if(ch==="G")s+=star(m,n,8,"#2e9d5b");
+ if(ch==="C")s+=`<rect x="${X+3}" y="${Y+3}" width="16" height="16" fill="#b07a45" stroke="#7a5230"/><path d="M${X+3},${Y+3}L${X+19},${Y+19}M${X+19},${Y+3}L${X+3},${Y+19}" stroke="#7a5230"/>`;
+ if(ch==="K"||ch==="k")s+=`<circle cx="${X+8}" cy="${n}" r="4" fill="none" stroke="#d9a400" stroke-width="2.2"/><path d="M${X+12},${n}H${X+19}M${X+17},${n}V${n+4}" stroke="#d9a400" stroke-width="2.2"/>`;
+ if(ch==="D"||ch==="E")s+=`<rect x="${X+2}" y="${Y+1}" width="18" height="20" fill="#9a6b3f"/><circle cx="${m}" cy="${n-1}" r="2.2" fill="#222"/><rect x="${m-1}" y="${n}" width="2" height="5" fill="#222"/>`;
+ if(ch==="o")s+=`<circle cx="${m}" cy="${n}" r="6" fill="#9aa3b5"/>`;
+ if(ch==="P"||ch==="Q")s+=`<circle cx="${m}" cy="${n}" r="8" fill="none" stroke="#7a4fc4" stroke-width="2"/><circle cx="${m}" cy="${n}" r="4" fill="#7a4fc4"/>`;
+ if(ch==="A")s+=`<polygon points="${X+5},${Y+5} ${X+18},${n} ${X+5},${Y+17}" fill="#2f6fde"/>`;
+ if(lab)s+=`<text x="${X+c-2}" y="${Y+c-2}" font-size="9" font-weight="700" text-anchor="end" fill="#d2453c">${lab}</text>`;
+ return s;}
+function cellAgent(ch,X,Y,seed){const c=CS;let s=`<rect x="${X}" y="${Y}" width="${c}" height="${c}" fill="var(--soft)" stroke="var(--line)" stroke-width="0.6"/>`;
+ if(ch!=="."&&ch!=="+")s+=`<text x="${X+c/2}" y="${Y+c/2+3}" font-size="8" text-anchor="middle" fill="${ch==="A"?"#2f6fde":"var(--ink)"}" font-weight="${ch==="A"?700:400}">${code(seed,ch)}</text>`;
+ return s;}
+// view: {things, frame, acts}: what is hidden from the agent
+function curView(){return {things:AGENT_VIEW,frame:AGENT_VIEW,acts:AGENT_VIEW};}
+function gridSVG(rows,opt={},view=curView()){const H=rows.length,W=rows[0].length,seed=opt.seed||"s";let s=`<svg viewBox="0 0 ${W*CS} ${H*CS}" width="100%" style="max-width:${W*CS*1.25}px">`;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const ch=rows[y][x],xx=(view.frame&&opt.frame)?W-1-x:x,yy=(view.frame&&opt.frame)?H-1-y:y;
+  s+=view.things?cellAgent(ch,xx*CS,yy*CS,seed):cellHuman(ch,xx*CS,yy*CS,(opt.lab||{})[ch]);}
+ return s+"</svg>";}
+const ACTS_H=["↶ left","↷ right","↑ fwd","↓ back","· wait","✋ use"];
+function actStrip(opt,view=curView()){const a=opt.acts||ACTS_H,n=a.length+(opt.extra||0);
+ return `<div class="acts">${view.acts?[...Array(n)].map((_,i)=>`<span>${code(opt.seed+"a",i,6)}</span>`).join(""):a.map(t=>`<span>${t}</span>`).join("")+(opt.extra?`<span class="mute">+${opt.extra} useless</span>`:"")}</div>`;}
+const payout=r=>{const x=r/9;return -2+14*x+2.5*x*x;};
+function ladderSVG(o){const M=o.M||10,h=Math.min(18,190/M),W=230,H=M*h+20,seed=o.seed||"lad";let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:250px">`;
+ const ids=[...Array(M).keys()].map(i=>code(seed,i,4));
+ s+=`<line x1="40" y1="8" x2="40" y2="${H-10}" stroke="#8a93a5" stroke-width="2"/><line x1="80" y1="8" x2="80" y2="${H-10}" stroke="#8a93a5" stroke-width="2"/>`;
+ for(let r=0;r<M;r++){const y=H-14-r*h;s+=`<line x1="40" y1="${y}" x2="80" y2="${y}" stroke="#8a93a5" stroke-width="2"/>`;
+  s+=`<text x="34" y="${y+3}" font-size="9" text-anchor="end">${AGENT_VIEW?ids[(r*7+3)%M]:r}</text>`;
+  if(o.pay){const v=o.cliff&&r>=7?-12:payout(r),wd=Math.abs(v)*4.2;s+=AGENT_VIEW?`<text x="96" y="${y+3}" font-size="9" class="mute">?</text>`:`<rect x="${v>=0?140:140-wd}" y="${y-h/2+2}" width="${wd}" height="${h-4}" fill="${v>=0?"#2e9d5b":"#d2453c"}" opacity=".8"/>`;}
+  if(o.barrier===r)s+=`<line x1="36" y1="${y-h/2}" x2="84" y2="${y-h/2}" stroke="#d2453c" stroke-width="4"/><text x="88" y="${y-h/2+3}" font-size="9" fill="#d2453c">barrier</text>`;}
+ if(o.pay&&!AGENT_VIEW)s+=`<line x1="140" y1="6" x2="140" y2="${H-8}" stroke="var(--line)"/><text x="140" y="${H-1}" font-size="9" text-anchor="middle" class="mute">payout</text>`;
+ if(o.at!=null){const y=H-14-o.at*h;s+=`<circle cx="60" cy="${y}" r="${Math.min(6,h/2)}" fill="#2f6fde"/>`;}
+ if(o.wrap){const y0=H-14,y1=H-14-(M-1)*h;s+=`<path d="M82,${y0} C160,${y0} 160,${y1} 84,${y1}" fill="none" stroke="#e08a1e" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arr)"/><text x="146" y="${(y0+y1)/2+20}" font-size="9" fill="#e08a1e">wrap 0→11</text>`;}
+ return s+"</svg>";}
+function laddersSVG(hs){let s=`<svg viewBox="0 0 240 190" width="100%" style="max-width:260px">`;hs.forEach((M,i)=>{const x=20+i*58,h=160/16;
+ s+=`<line x1="${x}" y1="${172-M*h}" x2="${x}" y2="172" stroke="#8a93a5" stroke-width="2"/><line x1="${x+26}" y1="${172-M*h}" x2="${x+26}" y2="172" stroke="#8a93a5" stroke-width="2"/>`;
+ for(let r=0;r<M;r++)s+=`<line x1="${x}" y1="${170-r*h}" x2="${x+26}" y2="${170-r*h}" stroke="#8a93a5"/>`;
+ s+=`<text x="${x+13}" y="186" font-size="10" text-anchor="middle">${M}${M===10?" (seen)":""}</text>`;});return s+"</svg>";}
+function cubeSVG(o){const P=z=>[120+48*z[0]+26*z[2],100-48*z[1]+18*z[2]],C=[];for(const a of[-1,1])for(const b of[-1,1])for(const c of[-1,1])C.push([a,b,c]);
+ let s=`<svg viewBox="0 0 240 190" width="100%" style="max-width:250px">`;
+ for(const u of C)for(const v of C){const d=u.reduce((t,x,i)=>t+(x!==v[i]),0);if(d===1&&u<v){const[a,b]=P(u),[c,e]=P(v);s+=`<line x1="${a}" y1="${b}" x2="${c}" y2="${e}" stroke="#8a93a5"/>`;}}
+ C.forEach((z,i)=>{const[x,y]=P(z),val=3*z[0]+3*z[1]+6*z[2]-2,best=val===10;s+=`<circle cx="${x}" cy="${y}" r="${best?9:6}" fill="${best?"#2e9d5b":"var(--card)"}" stroke="#5b6475"/>`;
+  s+=`<text x="${x+10}" y="${y-6}" font-size="9">${AGENT_VIEW?code("cube",i,4):(val>0?"+":"")+val}</text>`;});
+ const[sx,sy]=P([-1,-1,1]);s+=`<rect x="${sx-5}" y="${sy-5}" width="10" height="10" fill="#2f6fde" transform="rotate(45 ${sx} ${sy})"/>`;
+ if(o&&o.potions){const[ex,ey]=P([1,-1,1]);s+=`<path d="M${sx+8},${sy} L${ex-10},${ey}" stroke="#e08a1e" stroke-width="2.5" marker-end="url(#arr)"/><text x="${(sx+ex)/2-14}" y="${sy-8}" font-size="10" fill="#e08a1e">potion ?</text>`;}
+ return s+`<text x="6" y="184" font-size="9" class="mute">${AGENT_VIEW?"corner codes only":"numbers = value of the stone at that corner"}</text></svg>`;}
+function sceneSVG(kind){const objs=kind==="teach"?[[1,1,"blue","gem"],[3,1,"red","gem"],[1,3,"blue","box"],[4,3,"green","box"]]:[[1,1,"blue","gem"],[2,1,"red","box"],[4,3,"blue","gem"],[1,3,"red","box"]];
+ const col={blue:"#2f6fde",red:"#d2453c",green:"#2e9d5b"},ox=10,oy=kind==="reverse"?44:26;let s=`<svg viewBox="0 0 250 ${oy+122}" width="100%" style="max-width:270px">`;
+ const tok=(t,y,c)=>`<text x="${ox}" y="${y}" font-size="11" fill="${c||"var(--ink)"}">${t}</text>`;
+ if(kind==="teach")s+=tok(AGENT_VIEW?"prompt: 17 52 903 61 8":"prompt: “please · go · blue gem · now”",16);
+ else{s+=tok(AGENT_VIEW?"A: 17 903 61 444 75 12":"A: “blue gem next-to red box”",14,"#2e9d5b");s+=tok(AGENT_VIEW?"B: 17 75 12 444 903 61":"B: “red box next-to blue gem”",32,"#e08a1e");}
+ for(let y=0;y<5;y++)for(let x=0;x<6;x++)s+=`<rect x="${ox+x*24}" y="${oy+y*24}" width="24" height="24" fill="var(--card)" stroke="var(--line)"/>`;
+ objs.forEach(([x,y,c,sh],i)=>{const cx=ox+x*24+12,cy=oy+y*24+12;
+  if(AGENT_VIEW)s+=`<text x="${cx}" y="${cy+3}" font-size="8" text-anchor="middle">${code("obj",c+sh)}</text>`;
+  else s+=sh==="gem"?`<polygon points="${cx},${cy-9} ${cx+8},${cy} ${cx},${cy+9} ${cx-8},${cy}" fill="${col[c]}"/>`:`<rect x="${cx-8}" y="${cy-8}" width="16" height="16" fill="${col[c]}"/>`;
+  const tg=kind==="teach"?i===0:(i===0?"#2e9d5b":i===1?"#e08a1e":null);if(tg)s+=`<rect x="${cx-12}" y="${cy-12}" width="24" height="24" fill="none" stroke="${tg===true?"#2e9d5b":tg}" stroke-width="3"/>`;});
+ s+=`<text x="${ox+150}" y="${oy+40}" font-size="9" class="mute">${kind==="teach"?"green outline =":"A picks the"}</text><text x="${ox+150}" y="${oy+52}" font-size="9" class="mute">${kind==="teach"?"the right answer":"left gem;"}</text>${kind==="teach"?"":`<text x="${ox+150}" y="${oy+64}" font-size="9" class="mute">B picks the</text><text x="${ox+150}" y="${oy+76}" font-size="9" class="mute">box next to it</text>`}`;
+ return s+"</svg>";}
+function graphSVG(kind){const N=kind==="setter"?[["switch 1",40,40,"#2e9d5b"],["switch 2",40,120,"#9aa3b5"],["reagent",130,150,"#d9a400"],["vessel",200,80,"#2f6fde"]]:[["switch 1",40,40,"#d2453c"],["switch 2",40,120,"#2e9d5b"],["reagent",130,150,"#d9a400"],["vessel",200,80,"#2f6fde"]];
+ let s=`<svg viewBox="0 0 250 180" width="100%" style="max-width:260px">`;
+ const E=kind==="setter"?[[0,3,"#2e9d5b","flip first"],[2,3,"#d9a400","carry"]]:[[0,3,"#d2453c","spoils!"],[1,3,"#2e9d5b","real one"],[2,3,"#d9a400","carry"]];
+ E.forEach(([a,b,c,l])=>{const[,x1,y1]=N[a],[,x2,y2]=N[b];s+=`<line x1="${x1}" y1="${y1}" x2="${x2-22}" y2="${y2}" stroke="${c}" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr)"/><text x="${x1+(x2-x1)*0.3+4}" y="${y1+(y2-y1)*0.3-6}" font-size="9" fill="${c}">${AGENT_VIEW?"":l}</text>`;});
+ N.forEach(([l,x,y,c],i)=>{s+=`<circle cx="${x}" cy="${y}" r="20" fill="${AGENT_VIEW?"var(--soft)":c}" opacity="${AGENT_VIEW?1:.85}" stroke="#5b6475"/><text x="${x}" y="${y+3}" font-size="9" text-anchor="middle" fill="${AGENT_VIEW?"var(--ink)":"#fff"}">${AGENT_VIEW?code("g"+kind,i):l}</text>`;});
+ return s+"</svg>";}
+function timelineSVG(){let s=`<svg viewBox="0 0 250 120" width="100%" style="max-width:260px">`;
+ [["pull lever",1],["don't pull",-1]].forEach(([lab,lv],row)=>{const y=22+row*50;s+=`<text x="2" y="${y-6}" font-size="10" font-weight="700">${lab}</text>`;
+  for(let t=0;t<9;t++){const x=4+t*27;s+=`<rect x="${x}" y="${y}" width="25" height="22" fill="${t>=6?"#2e9d5b33":"var(--card)"}" stroke="var(--line)"/><text x="${x+12}" y="${y+33}" font-size="8" text-anchor="middle" class="mute">t${t}</text>`;
+   if(t===lv)s+=`<text x="${x+12}" y="${y+15}" font-size="12" text-anchor="middle">🕹</text>`;if(t===6)s+=`<text x="${x+12}" y="${y+15}" font-size="9" text-anchor="middle" fill="#2e9d5b" font-weight="700">open</text>`;}});
+ return s+"</svg>";}
+function frozenSVG(){return `<div style="position:relative;display:inline-block">${gridSVG(["#########","#A..#...#","#...C.C.#","#...#...#","#...#..G#","#########"],{seed:"fz"})}<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#2f6fde14"><span style="font-weight:700;font-size:14px;color:#2f6fde;background:var(--card);border:1px solid #2f6fde;border-radius:12px;padding:3px 10px">❄ learning switched off</span></div></div>`;}
+
+// ---------------------------------------------------------------- stage data (plain words)
+const G={S1:["#########","#A..#...#","#...#.C.#","#.C.....#","#...#..G#","#########"],
+S1b:["#########","#A..#...#","#...C.C.#","#...#...#","#...#..G#","#########"],
+S2:["###########","#A..#.....#","#...+..*..#","#.*.#.....#","###+#######","#.........#","#....G....#","###########"],
+ICE:["###########","#A.IIIIII.#","#.######.##","#........G#","###########"],
+POR:["###########","#A...#...G#","#....#....#","#....#....#","#P...#...Q#","###########"],
+CHI:["#########","#A..ZZZ.#","#...ZZZ.#","#...ZZZG#","#########"],
+BRI:["###########","#XXXXXXXXX#","#A.ZZZZZ.G#","#XXXXXXXXX#","###########"],
+KEY:["#########","#A..#...#","#.K.D...#","#.o.#..G#","#########"],
+SAB:["###########","#k..#..K.A#","#...#.....#","#.........#","####D######","#....E...G#","###########"]};
+const PHN={T:["Learn","p-teach"],A:["Reuse","p-ana"],O:["Exception","p-ovr"],R:["Keep","p-ret"]};
+const ARM={"Full agent":"The complete Phase K agent.","Fresh agent":"A brand-new agent for this domain: nothing learned before.","No reuse":"Keeps what it learned but is not allowed to reuse old skills here (analogy off).","No exceptions":"Reuses old skills but cannot record local exceptions (overrides off).","Learning off":"Old skills reused, but no learning at all in this stage.","Untrained":"Random, never-trained agent with learning disabled.","Overwrite":"Fixes surprises by overwriting the old skill itself.","Standard net":"Same agent with a standard neural network (MLP) instead of the shared-basis core.","Lookup tables":"Same agent with plain lookup tables and no neural network.","No sweep":"Planner without its backward distance sweep.","No memory":"Forgets what it learned between tries inside one attempt.","No experiments":"Believes co-occurrence instead of running controlled tests.","No prompt":"Ignores the instruction.","Naive anchor":"Old-skill protection done the naive way (Phase J bug)."};
+const g=(rows,o={})=>()=>gridSVG(rows,o)+actStrip(o);
+const STG={
+k1:{intro:"Grid rooms. Learn to move, turn and push crates, then reuse that in renamed and mirrored rooms, then handle surprises.",st:[
+ ["S1","T","Learn to move",g(G.S1,{seed:"k1s1"}),"Walk to the ★. Walls block you; ▶ pushes crates.","—","second half of tries",[["Full agent",1],["Untrained",0]]],
+ ["S2","A","Same physics, new names",g(G.S2,{seed:"k1s2",frame:1}),"Bigger maze. Every name is new and the map is secretly mirrored; pink tiles are decoration that mean nothing. Flip “What the agent sees” to see it.","It must work out which number means “forward”.","first 4 tries",[["Full agent",1],["Fresh agent",.75],["No reuse",.75]],"Faster (19 vs 22 steps), but the gain was too small for the bar."],
+ ["S3a","O","Ice",g(G.ICE,{seed:"k1i"}),"Ice slides you until something stops you.","You slide past the gap into a dead end.","second half",[["Full agent",1],["No exceptions",0]]],
+ ["S3b","O","Teleport pad",g(G.POR,{seed:"k1p"}),"A solid wall splits the room. The far pad ◎ teleports you across.","Distance says “go right”, but the way is via the far corner.","second half",[["Full agent",1],["No exceptions",0],["No sweep",.08]]],
+ ["S3c","O","Reversed turns",g(G.CHI,{seed:"k1c"}),"Inside the purple zone, left and right are swapped.","—","second half",[["Full agent",1],["No exceptions",1]],"Not a real trap: a wrong turn is simply corrected."],
+ ["S4","R","Re-test old rooms",()=>frozenSVG(),"Fresh copies of S1 and S2 rooms, learning off.","Did the exceptions damage old skills?","all tries",[["Full agent",1],["Overwrite",0]]]]},
+k1v2:{intro:"Same idea, but the code may not assume a grid, 4 directions or any built-in geometry. Harder tests: 4 new domains, 2 useless extra actions, tighter step limits, layouts that move every try.",st:[
+ ["S1","T","Learn to move (2 crates)",g(G.S1b,{seed:"v2s1"}),"Some rooms need two crates pushed in order.","—","second half",[["Full agent",.67],["Full: 2-crate rooms",.33]],"Bug: one bump into a crate stuck against a wall made it think every crate is immovable."],
+ ["S2","A","4 new domains",g(G.S2,{seed:"v2s2",frame:1,extra:2}),"4 domains × 3 tries, each with new names, a rotated/mirrored map and 2 useless actions.","Solve on the very first try in each domain.","first try per domain",[["Full agent",.75],["Fresh agent",0],["No reuse",0],["Learning off",.92]]],
+ ["S3a","O","Ice",g(G.ICE,{seed:"v2i"}),"Ice slides you; falling in the pit restarts you.","Layout shifts every try.","second half",[["Full agent",1],["No exceptions",0]]],
+ ["S3b","O","Teleport pad",g(G.POR,{seed:"v2p"}),"Pads are recognised by appearance, not position.","Pad positions change every try.","all tries",[["Full agent",.92],["No sweep",.33]]],
+ ["S3c","O","Mirror bridge",g(G.BRI,{seed:"v2b"}),"On the bridge, left↔right and forward↔back are flipped.","One wrong step = fall in a pit.","second half",[["Full agent",1],["No exceptions",0]]],
+ ["S4","R","Re-test everything",()=>frozenSVG(),"Old rooms and all 4 domains, learning off.","Also tests multi-step recall in the neural core.","all tries",[["Full agent",1],["Overwrite",0]]]]},
+k2:{intro:"Numbers and order. Learn a ladder with a payout and a stone whose value depends on 3 properties. Reuse on ladders of unseen heights. Handle wrap-around, a payout cliff and reshuffled potions.",st:[
+ ["S1","T","Learn to move",g(G.S1b,{seed:"k2s1"}),"As before; the 2-crate bug is fixed.","—","second half",[["Full agent",1]]],
+ ["N1a","T","Learn a ladder",()=>ladderSVG({M:10,at:3,pay:1}),"Actions: up, down, up-2, wait, cash out. Payout grows with height.","Tier names are random numbers.","second half",[["Full agent",1]]],
+ ["N1b","T","Learn stone value",()=>cubeSVG(),"A stone has 3 on/off properties; its value is a fixed formula of them.","—","fit quality (R²)",[["Full agent",1]]],
+ ["S2","A","Never-touched objects",g(G.S1,{seed:"k2s2",frame:1,extra:2}),"New domains include a crate of a colour never seen before.","Predict what touching it does before trying.","first-contact prediction",[["Full agent",.6],["Lookup tables",0],["Standard net",1]]],
+ ["N2","A","Ladders of unseen height",()=>laddersSVG([7,10,13,16]),"Same ladder skill on heights 7, 13, 16 with new names.","First try: climb to the very top and cash out.","first try",[["Full agent",.25],["Fresh agent",.5],["No reuse",.5]],"Orientation bug: it took ‘down’ for ‘up’. Later tries: 1.00."],
+ ["N3a","O","Wrap-around + barrier",()=>ladderSVG({M:12,at:3,barrier:6,wrap:1}),"Up is blocked at 6; going down from 0 wraps to the top.","Target is near the top.","second half",[["Full agent",1],["No exceptions",1]],"Not a real test: the moves also fit an ordinary shifted ladder."],
+ ["N3b","O","Payout cliff",()=>ladderSVG({M:10,at:2,pay:1,cliff:1}),"Tiers 7–9 pay −12 instead of the most.","The old skill says “go to the top”.","second half",[["Full agent",1],["No exceptions",0]]],
+ ["N3c","O","Reshuffled potions",()=>cubeSVG({potions:1}),"Each attempt, 6 potions are randomly reassigned to “set property j on/off”.","Figure it out within 4 short tries.","second half",[["Full agent",1],["No memory",0]]],
+ ["N4","R","Re-test everything",()=>frozenSVG(),"Rooms, domains, ladders and unseen heights, learning off.","—","all tries",[["Full agent",.97],["Overwrite",.44]],"Unseen-height ladders: 0.875 (just under the bar)."]]},
+k3:{intro:"Objects and causes. Carry keys to open doors, follow instructions written in unknown tokens, find which switch really matters, and ignore a lever that only looks causal.",st:[
+ ["S1·N1a","T","Carry-over skills",g(G.S1b,{seed:"k3s1"}),"Rooms and ladders from earlier cuts.","—","second half",[["Full agent",1]]],
+ ["N2","A","Unseen ladder heights",()=>laddersSVG([7,10,13,16]),"Same test that failed in K.2.","—","first try",[["Full agent",1],["Fresh agent",0],["No reuse",0]],"K.2's orientation bug is fixed."],
+ ["R1a","T","Key opens door",g(G.KEY,{seed:"k3k"}),"Pick up the key (not the grey item) and open the door.","Sometimes you start holding the wrong item.","second half",[["Full agent",.33],["Overwrite",.83],["Lookup tables",.5]],"Weakest stage in every version of the agent."],
+ ["R1b","T","Learn instruction words",()=>sceneSVG("teach"),"Instructions are strings of unknown numbers. Only reward says which object was meant.","Some tokens appear in every instruction and mean nothing.","second half",[["Full agent",.89]]],
+ ["R1c","T","Hidden switch",()=>graphSVG("setter"),"The vessel only works if switch 1 was flipped earlier and you carry the reagent.","Switch 2 does nothing.","second half",[["Full agent",.8]],"Every version stuck at 0.80."],
+ ["R2a","A","Key/door, new names",g(G.KEY,{seed:"k3r2",frame:1,extra:2}),"Key/door and switch tasks in 4 renamed domains.","—","all tries",[["Full agent",.5],["Standard net",.75],["Learning off",.58]]],
+ ["R2b","A","New word combinations",()=>sceneSVG("reverse"),"Never-seen colour+shape pairs, and the same words in swapped order.","A and B use the same tokens; only the order differs.","first try, learning off",[["Full agent",1],["Lookup tables",1],["Standard net",.5],["No prompt",.25]]],
+ ["R3a","O","Sabotaged key",g(G.SAB,{seed:"k3sab",lab:{K:"A",k:"B",D:"1",E:"2"}}),"Near key A opens door 1 but seals door 2. Far key B is safe.","The near key looks best.","second half",[["Full agent",.83],["No exceptions",.67]],"The planner kept preferring key A."],
+ ["R3b","O","Wrong switch",()=>graphSVG("catalyst"),"The switch that worked before now spoils the vessel; the other one is real.","—","second half",[["Full agent",1],["No exceptions",0]]],
+ ["R3c","O","Fake cause",()=>timelineSVG(),"The gate opens by itself at t6. A lever pulled at t1 looks like the cause.","Later, pulling the lever is a trap.","later tries",[["Full agent",1],["No experiments",0]],"It tested “don't pull” and saw the gate open anyway."],
+ ["R4","R","Re-test everything",()=>frozenSVG(),"7 earlier stages, learning off.","—","mean of 7 stages",[["Full agent",.86],["Overwrite",.74]],"Old domains and key/door fell to 0.50."]]},
+kdyna:{intro:"Planner experiment (draft). Same agent as K.3, with only the route planner swapped for a different method.",st:[
+ ["v1","O","First attempt",g(G.SAB,{seed:"dy",lab:{K:"A",k:"B",D:"1",E:"2"}}),"Plain table-based Q-learning in place of the planner.","—","key/door stages, second half",[["Full agent",0]],"Failed everywhere; 6 causes documented."],
+ ["v2","O","Redesign (not run)",g(G.KEY,{seed:"dy2"}),"Simulate routes in the learned model and back up values (Dyna-2).","—","not run yet",[]]]}};
+function rbars(r){return r.map(([l,v],i)=>`<div class="rb"><span class="rl" title="${ARM[l]||ARM[l.split(":")[0]]||""}">${l}</span><span class="rt"><span class="rf" style="width:${Math.max(v*100,1.5)}%;background:${i===0?"var(--acc)":"#9aa3b5"}"></span></span><span class="rv">${v.toFixed(2)}</span></div>`).join("");}
+let CURCUT="k3";
+function renderCut(c){CURCUT=c;const d=STG[c];$$("#cutc button").forEach(b=>b.classList.toggle("on",b.dataset.c===c));
+ $("#curTitle").textContent=CUR[c].name;$("#curIntro").innerHTML=d.intro+` <a href="${CUR[c].doc}">results doc</a>`+(AGENT_VIEW?`<br><b>Agent view:</b> every number is a code the agent receives; bold blue = the agent itself. Payouts are unknown until tried.`:"");
+ $("#stages").innerHTML=d.st.map(([id,ph,t,w,what,trap,m,r,note])=>`<div class="stg"><div class="sh"><span class="pill ${PHN[ph][1]}">${PHN[ph][0]}</span><b>${t}</b><span class="mute small" style="margin-left:auto">${id}</span></div>
+  <div class="pic">${w()}</div><div class="small"><b>What happens:</b> ${what}</div>${trap!=="—"?`<div class="small"><b>Catch:</b> ${trap}</div>`:""}
+  ${r.length?`<div class="small mute" style="margin-top:6px">Solve rate · ${m}</div>${rbars(r)}`:""}${note?`<div class="note small">${note}</div>`:""}</div>`).join("");
+ $("#curBars").innerHTML=CUR[c].bars.length?`<b class="small">Pass bars B1–B10 (hover):</b> `+CUR[c].bars.map(b=>`<span class="bar ${b[1]}" title="${b[0]}: ${b[2]}">${b[0]}</span>`).join(""):"";}
+// what a new domain changes (interactive)
+const DEMO={things:false,frame:false,acts:false,n:0};
+function renderDemo(){const v={things:DEMO.things,frame:DEMO.frame,acts:DEMO.acts},o={seed:"demo"+DEMO.n,frame:1,extra:DEMO.acts?2:0};
+ $("#demoPic").innerHTML=gridSVG(G.S1,o,v)+actStrip(o,v);
+ ["things","frame","acts"].forEach(k=>$("#d_"+k).classList.toggle("on",DEMO[k]));}
+$("#cutc").innerHTML=["k1","k1v2","k2","k3","kdyna"].map(c=>`<button data-c="${c}">${CUR[c].name.split(" — ")[0]}</button>`).join("");
+$$("#cutc button").forEach(b=>b.onclick=()=>renderCut(b.dataset.c));
+$("#av").onclick=()=>{AGENT_VIEW=!AGENT_VIEW;$("#av").classList.toggle("on",AGENT_VIEW);$("#av").textContent=AGENT_VIEW?"🔢 What the agent sees (click for human view)":"👁 Human view (click to see what the agent sees)";renderCut(CURCUT);};
+["things","frame","acts"].forEach(k=>$("#d_"+k).onclick=()=>{DEMO[k]=!DEMO[k];renderDemo();});
+$("#d_new").onclick=()=>{DEMO.n++;renderDemo();};
+$("#armLegend").innerHTML=Object.entries(ARM).map(([k,v])=>`<span class="pill" title="${v}"><b>${k}</b>: ${v}</span>`).join("");
+renderScorecards();renderCut("k3");renderDemo();
+
+// ---------------------------------------------------------------- helpers for widgets
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function cv(w,h){const c=el("canvas",{width:w,height:h});c.style.width=w+"px";return c;}
+function lgamma(x){const c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+ if(x<0.5)return Math.log(Math.PI/Math.sin(Math.PI*x))-lgamma(1-x);x-=1;let a=c[0];const t=x+7.5;for(let i=1;i<9;i++)a+=c[i]/(x+i);return 0.5*Math.log(2*Math.PI)+(x+0.5)*Math.log(t)-t+Math.log(a);}
+const lB=(a,b)=>lgamma(a)+lgamma(b)-lgamma(a+b);
+function lnBF(k1,n1,k0,n0){const a=k0+1,b=n0-k0+1,N=n0+1,ts=[];
+ for(let m=a;m<=N;m++)ts.push(lgamma(N+1)-lgamma(m+1)-lgamma(N-m+1)+lB(k1+m+1,n1-k1+N-m+1));
+ const mx=Math.max(...ts);return Math.log(2)+lB(a,b)-lB(k1+k0+1,n1-k1+n0-k0+1)+mx+Math.log(ts.reduce((s,t)=>s+Math.exp(t-mx),0));}
+function ridge(X,y,eps){const p=X[0].length,A=[...Array(p)].map(()=>Array(p).fill(0)),b=Array(p).fill(0);
+ X.forEach((r,i)=>{for(let j=0;j<p;j++){b[j]+=r[j]*y[i];for(let k=0;k<p;k++)A[j][k]+=r[j]*r[k];}});for(let j=0;j<p;j++)A[j][j]+=eps;
+ for(let i=0;i<p;i++){let piv=i;for(let r=i+1;r<p;r++)if(Math.abs(A[r][i])>Math.abs(A[piv][i]))piv=r;[A[i],A[piv]]=[A[piv],A[i]];[b[i],b[piv]]=[b[piv],b[i]];
+  for(let r=0;r<p;r++)if(r!==i){const f=A[r][i]/A[i][i];for(let k=i;k<p;k++)A[r][k]-=f*A[i][k];b[r]-=f*b[i];}}
+ return b.map((v,i)=>v/A[i][i]);}
+function rngf(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>17;s^=s<<5;s>>>=0;return s/4294967296;};}
+function axes(g,W,H,pad,xmin,xmax,ymin,ymax){const X=x=>pad+(x-xmin)/(xmax-xmin)*(W-2*pad),Y=y=>H-pad-(y-ymin)/(ymax-ymin)*(H-2*pad);
+ g.clearRect(0,0,W,H);g.strokeStyle=css("--line");g.lineWidth=1;const y0=Y(Math.max(ymin,Math.min(0,ymax))),x0=X(Math.max(xmin,Math.min(0,xmax)));
+ g.beginPath();g.moveTo(pad,y0);g.lineTo(W-pad,y0);g.moveTo(x0,pad);g.lineTo(x0,H-pad);g.stroke();return[X,Y];}
+function curve(g,X,Y,f,x0,x1,col,dash,w){g.strokeStyle=col;g.setLineDash(dash||[]);g.lineWidth=w||2;g.beginPath();for(let i=0;i<=200;i++){const x=x0+(x1-x0)*i/200;const y=f(x);i?g.lineTo(X(x),Y(y)):g.moveTo(X(x),Y(y));}g.stroke();g.setLineDash([]);}
+const slider=(lab,id,min,max,step,v)=>`<label>${lab} <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${v}"><span id="${id}_v">${v}</span></label>`;
+function bindS(root,ids,fn){ids.forEach(id=>{const i=root.querySelector("#"+id);i.oninput=()=>{root.querySelector("#"+id+"_v").textContent=i.value;fn();};});}
+const val=(root,id)=>+root.querySelector("#"+id).value;
+function toggle2(root,a,b,fa,fb){root.querySelector("#"+a).onclick=()=>{root.querySelector("#"+a).classList.add("on");root.querySelector("#"+b).classList.remove("on");fa();};
+ root.querySelector("#"+b).onclick=()=>{root.querySelector("#"+b).classList.add("on");root.querySelector("#"+a).classList.remove("on");fb();};}
+
+// ---------------------------------------------------------------- widgets
+const W={};
+W.compose=root=>{root.innerHTML=slider("hops k","ck",1,12,1,6)+slider("approx. error %","ce",0,25,1,12)+`<button id="cr">new noise</button><br>`;
+ const c=cv(280,250);root.append(c);const o=el("div",{class:"out"});root.append(o);let seed=3;
+ const draw=()=>{const g=c.getContext("2d"),k=val(root,"ck"),e=val(root,"ce")/100,r=rngf(seed);g.clearRect(0,0,280,250);g.font="11px sans-serif";
+  const cx=140,cy=125,R=90,P=a=>[cx+R*Math.cos(a*Math.PI/180),cy-R*Math.sin(a*Math.PI/180)];
+  g.strokeStyle=css("--line");g.lineWidth=1;g.beginPath();g.arc(cx,cy,R,0,7);g.stroke();
+  for(let s=0;s<4;s++){const[x,y]=P(90*s);g.fillStyle=css("--mute");g.beginPath();g.arc(x,y,6,0,7);g.fill();g.fillText("s"+s,x+8,y-6);}
+  let th=0;const pts=[];for(let t=1;t<=k;t++){th+=90*(1+e)+(r()*2-1)*e*45;const dec=((Math.round(th/90)%4)+4)%4,err=Math.abs(((th-90*t)%360+540)%360-180);pts.push([t,th,dec===t%4,err]);}
+  g.strokeStyle=css("--acc2");g.lineWidth=1.5;g.beginPath();g.moveTo(...P(0));pts.forEach(p=>g.lineTo(...P(p[1])));g.stroke();
+  pts.forEach(([t,a,ok])=>{const[x,y]=P(a);g.fillStyle=ok?css("--pass"):css("--fail");g.beginPath();g.arc(x,y,4,0,7);g.fill();g.fillStyle=css("--ink");g.fillText(t,x-3,y+15);});
+  o.textContent="Exact group operator (Role C representing a group action): correct at every hop.\nApproximate operator: "+pts.map(([t,,ok,er])=>`k${t}:${ok?"✓":"✗"}(${er.toFixed(0)}°)`).join(" ")+
+  "\nDecode = nearest state code. Small per-hop error is invisible until it accumulates past 45°.";};
+ bindS(root,["ck","ce"],draw);root.querySelector("#cr").onclick=()=>{seed++;draw();};draw();};
+W.ewc=root=>{root.innerHTML=slider("θ₁","t1",-2,2,0.1,-1)+slider("F₁","f1",0.1,5,0.1,3)+"<br>"+slider("θ₂","t2",-2,2,0.1,1.2)+slider("F₂","f2",0.1,5,0.1,0.6);
+ const c=cv(330,210);root.append(c);const o=el("div",{class:"out"});root.append(o);
+ const draw=()=>{const t1=val(root,"t1"),f1=val(root,"f1"),t2=val(root,"t2"),f2=val(root,"f2"),g=c.getContext("2d");
+  const ft=f1+f2,ts=(f1*t1+f2*t2)/ft,cst=f1*(ts-t1)**2+f2*(ts-t2)**2;const[X,Y]=axes(g,330,210,18,-3,3,0,14);
+  curve(g,X,Y,x=>f1*(x-t1)**2+f2*(x-t2)**2,-3,3,css("--acc"),[],4);
+  curve(g,X,Y,x=>ft*(x-ts)**2+cst,-3,3,css("--acc2"),[5,4],2);
+  curve(g,X,Y,x=>f2*(x-t2)**2,-3,3,css("--fail"),[2,3],2);
+  g.fillStyle=css("--acc");g.fillRect(X(ts)-1,Y(0)-10,3,10);g.fillStyle=css("--fail");g.fillRect(X(t2)-1,Y(0)-10,3,10);
+  o.textContent=`blue   = true sum of per-scope penalties F₁(θ−θ₁)² + F₂(θ−θ₂)²\norange = completed square F_tot(θ−θ*)² + c (lies exactly on the blue curve)\n         F_tot = ${ft.toFixed(2)}, θ* = (F₁θ₁+F₂θ₂)/F_tot = ${ts.toFixed(2)}\nred    = naive overwrite (Phase J): anchor ← θ₂, F ← F₂, so scope 1 is forgotten`;};
+ bindS(root,["t1","f1","t2","f2"],draw);draw();};
+W.sink=root=>{root.innerHTML=slider("temperature τ","st",0.05,1,0.05,0.3)+`<button id="sn">new scores</button><button id="ss">1 Sinkhorn step</button><button id="s12">run 12</button>`;
+ const o=el("div");root.append(o);let S,P,it;const rnd=rngf(11);
+ const reset=()=>{const t=val(root,"st");P=S.map(r=>r.map(v=>Math.exp(v/t)));it=0;show();};
+ const init=()=>{S=[...Array(4)].map(()=>[...Array(4)].map(()=>rnd()));reset();};
+ const step=()=>{P=P.map(r=>{const s=r.reduce((a,b)=>a+b);return r.map(v=>v/s);});for(let j=0;j<4;j++){const s=P.reduce((a,r)=>a+r[j],0);P.forEach(r=>r[j]/=s);}it++;show();};
+ const show=()=>{const rs=P.map(r=>r.reduce((a,b)=>a+b)),cs=[0,1,2,3].map(j=>P.reduce((a,r)=>a+r[j],0)),mx=Math.max(...P.flat());
+  const used=new Set(),asg={};P.flat().map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]).forEach(([v,i])=>{const r=i>>2,cc=i&3;if(!(r in asg)&&!used.has(cc)){asg[r]=cc;used.add(cc);}});
+  o.innerHTML=`<table><tr><th>new ＼ canon</th>${[0,1,2,3].map(j=>`<th>c${j}</th>`).join("")}<th>row Σ</th></tr>`+P.map((r,i)=>`<tr><th>a${i}</th>${r.map((v,j)=>`<td style="background:rgba(47,111,222,${(v/mx*0.8).toFixed(2)});${asg[i]===j?"outline:2px solid var(--acc2)":""}">${v.toFixed(2)}</td>`).join("")}<td>${rs[i].toFixed(2)}</td></tr>`).join("")+
+  `<tr><th>col Σ</th>${cs.map(v=>`<td>${v.toFixed(2)}</td>`).join("")}<td></td></tr></table><div class="out">iterations: ${it}. Alternating row/column normalization converges to a doubly-stochastic “soft permutation”.\nOrange outline = greedy hard assignment (the real code uses a linear-assignment solver).\nLower τ = sharper. Phase K uses this only to RANK hypotheses; the exact filter decides.</div>`;};
+ root.querySelector("#sn").onclick=init;root.querySelector("#ss").onclick=step;root.querySelector("#s12").onclick=()=>{for(let i=0;i<12;i++)step();};
+ bindS(root,["st"],reset);init();};
+W.rank=root=>{root.innerHTML=`<button id="rd">dec (−1)</button><button id="ri">inc (+1)</button><button id="rn">new hidden ladder</button><button id="rv">reveal</button>`;
+ const tb=el("div");root.append(tb);const o=el("div",{class:"out"});root.append(o);let Mt,r,obs,rev;
+ const init=()=>{const R=Math.random;Mt=[7,10,13,16][Math.floor(R()*4)];r=1+Math.floor(R()*(Mt-3));obs={cur:0,lo:0,hi:0,cl:[],ch:[],nl:[],nh:[]};rev=false;draw();};
+ const feas=(off,M)=>off>=0&&off<=M-1&&off+obs.lo>=0&&off+obs.hi<=M-1&&obs.cl.every(u=>off+u===0)&&obs.ch.every(u=>off+u===M-1)&&obs.nl.every(u=>off+u>=1)&&obs.nh.every(u=>off+u<=M-2);
+ const act=d=>{const nr=Math.min(Math.max(r+d,0),Mt-1),u=obs.cur;if(nr===r){(d<0?obs.cl:obs.ch).push(u);}else{(d<0?obs.nl:obs.nh).push(u);obs.cur+=d;obs.lo=Math.min(obs.lo,obs.cur);obs.hi=Math.max(obs.hi,obs.cur);r=nr;}draw();};
+ const draw=()=>{let h="<table style='font-size:10px'><tr><th>off＼M</th>";for(let M=2;M<=16;M++)h+=`<th>${M}</th>`;h+="</tr>";let lo=9,hi=-9,n=0;
+  for(let off=0;off<=15;off++){h+=`<tr><th>${off}</th>`;for(let M=2;M<=16;M++){const f=feas(off,M);if(f){n++;const rn=(off+obs.cur)/(M-1);lo=Math.min(lo,rn);hi=Math.max(hi,rn);}
+   const tru=rev&&M===Mt&&off===r-obs.cur;h+=`<td style="padding:0;width:16px;height:12px;background:${f?"var(--pass)":"transparent"};${tru?"outline:2px solid var(--acc2)":""}"></td>`;}h+="</tr>";}
+  tb.innerHTML=h+"</table>";const ground=hi-lo<1e-6;
+  o.textContent=`Cells = hypotheses (off = absolute rank of your start state, M = unknown ladder length). Green = still consistent.\nYou are at relative rank ${obs.cur} (visited ${obs.lo}..${obs.hi}). Feasible hypotheses: ${n}.\nNormalized rank of current state ∈ [${lo.toFixed(2)}, ${hi.toFixed(2)}] → ${ground?"GROUNDED: safe to trust the payout prediction or write a value override":"NOT grounded: K.3 writes no value override and plans with two-sided optimism"}\nClamps seen: bottom ${obs.cl.length?"yes":"no"}, top ${obs.ch.length?"yes":"no"}. (Simplified: the real rows also carry the uncertain action assignment.)`+(rev?`\nTruth: M = ${Mt}, start rank = ${r-obs.cur}.`:"");};
+ root.querySelector("#rd").onclick=()=>act(-1);root.querySelector("#ri").onclick=()=>act(1);root.querySelector("#rn").onclick=init;root.querySelector("#rv").onclick=()=>{rev=true;draw();};init();};
+W.gauge=root=>{root.innerHTML=`<div class="btns"><button id="g1" class="on">raw IDs: inc &lt; dec (dev seeds 781–784)</button><button id="g2">raw IDs: dec &lt; inc (smoke seed 785)</button></div>`;
+ const o=el("div");root.append(o);const Mx=10;
+ const ops={inc:r=>Math.min(r+1,Mx-1),dec:r=>Math.max(r-1,0),jump2:r=>Math.min(r+2,Mx-1),noop:r=>r};
+ const stats=f=>{const im=new Set(),fix=[];for(let r=0;r<Mx;r++){im.add(f(r));if(f(r)===r)fix.push(r);}const sink=fix.length===1?fix[0]:-1;let pre=0;for(let r=0;r<Mx;r++)if(f(r)===sink)pre++;return{nfix:fix.length,nim:im.size,sink,pre};};
+ const show=flip=>{const order=flip?["dec","inc","jump2","noop"]:["inc","dec","jump2","noop"];
+  let h=`<table><tr><th>raw order</th><th>op (hidden truth)</th><th>n_fix</th><th>n_im</th><th>M − n_im</th><th>sink</th><th>preimages of sink</th><th>Hamiltonian generator?</th></tr>`;
+  const gens=[];order.forEach((k,i)=>{const s=stats(ops[k]),ham=s.nfix===1&&s.nim===Mx-1;if(ham)gens.push(k);h+=`<tr><td>${i}</td><td>${k}</td><td>${s.nfix}</td><td>${s.nim}</td><td>${Mx-s.nim}</td><td>${s.sink<0?"—":s.sink}</td><td>${s.sink<0?"—":s.pre}</td><td>${ham?"yes":"—"}</td></tr>`;});
+  const old=gens[0],j=stats(ops.jump2);
+  h+=`</table><div class="out">K.2 rule (first generator in raw-ID order): “+1” = ${old} ⇒ ladder top = canonical rank ${old==="inc"?9:0} ⇒ jump2 step = ${old==="inc"?"+2":"−2"}.\nK.3 rule (gauge-invariant): jump2 has deficit ${Mx-j.nim} ∈ (1, M−1); orient +1 toward its multi-preimage sink (tier ${j.sink}, ${j.pre} preimages) ⇒ “+1” = inc, always.</div>`+
+  (flip?`<div class="risk small">With this order the K.2 core put the payout peak at rank 0. Its rank representative also left no room <i>below</i> the visited states, so it “clamped” at an interior tier and harvested too early (N2 ep 1: 0.25). Each of the four dev seeds had a 1/2 chance of hiding this: (1/2)⁴ = 1/16.</div>`:`<div class="small mute">Both inc and dec pass the chain test, so an extra rule must break the ±1 symmetry. Click the other ordering.</div>`);
+  o.innerHTML=h;};
+ toggle2(root,"g1","g2",()=>show(false),()=>show(true));show(false);};
+W.wprior=root=>{root.innerHTML=slider("surprise S","ws",0,4,0.25,1)+slider("local count n","wn",0,10,1,1);
+ const c=cv(320,170);root.append(c);const o=el("div",{class:"out"});root.append(o);
+ const draw=()=>{const S=val(root,"ws"),n=val(root,"wn"),g=c.getContext("2d"),[X,Y]=axes(g,320,170,18,0,4,0,1);
+  curve(g,X,Y,s=>Math.exp(-2*s)/(1+n),0,4,css("--acc"),[],2.5);curve(g,X,Y,()=>0.5,0,4,css("--mute"),[4,4],1);
+  const w=Math.exp(-2*S)/(1+n);g.fillStyle=css("--acc2");g.beginPath();g.arc(X(S),Y(w),5,0,7);g.fill();g.fillStyle=css("--mute");g.font="11px sans-serif";g.fillText("0.5 threshold",X(2.7),Y(0.5)-4);g.fillText("S →",X(3.7),Y(0)-4);
+  o.textContent=`w_prior = e^(−2·${S}) / (1+${n}) = ${w.toFixed(3)} → ${w<0.5?"OVERRIDE active at this locus":"prior in control"}\nExample payout: canon predicts +8.0, observed mean −12 ⇒ r_eff = ${(w*8+(1-w)*-12).toFixed(2)}\nS=0, n=0: w = 1 (pure zero-shot analogy). One contradiction (S=1, n=1): w ≈ 0.068.`;};
+ bindS(root,["ws","wn"],draw);draw();};
+W.cliff=root=>{root.innerHTML=`<div class="btns"><button id="cp" class="on">protected prior + VALUE override (K.2)</button><button id="cg">one global ridge refit</button></div>`+slider("cliff observations per tier","cn",1,10,1,1)+`<br><label><input type="checkbox" id="c7" checked>tier 7</label><label><input type="checkbox" id="c8" checked>tier 8</label><label><input type="checkbox" id="c9" checked>tier 9</label>`;
+ const c=cv(340,215);root.append(c);const o=el("div",{class:"out"});root.append(o);let prot=true;
+ const canon=r=>{const x=r/9;return -2+14*x+2.5*x*x;},truth=r=>r>=7?-12:canon(r),phi=r=>{const x=r/9;return[1,x,x*x];};
+ const draw=()=>{const n=val(root,"cn"),obs=[7,8,9].filter(t=>root.querySelector("#c"+t).checked);let pred;
+  if(prot){const w=Math.exp(-2*n)/(1+n);pred=r=>obs.includes(r)?w*canon(r)+(1-w)*-12:canon(r);}
+  else{const X=[],y=[];for(let r=0;r<10;r++)for(let k=0;k<3;k++){X.push(phi(r));y.push(canon(r));}obs.forEach(t=>{for(let k=0;k<n;k++){X.push(phi(t));y.push(-12);}});const wt=ridge(X,y,0.01);pred=r=>phi(r).reduce((s,v,i)=>s+v*wt[i],0);}
+  const g=c.getContext("2d"),[Xp,Yp]=axes(g,340,215,22,-0.5,9.5,-14,14);g.font="11px sans-serif";
+  for(let r=0;r<10;r++){const t=truth(r);g.fillStyle=css("--line");g.fillRect(Xp(r)-9,Math.min(Yp(t),Yp(0)),18,Math.abs(Yp(t)-Yp(0)));g.fillStyle=css("--mute");g.fillText(r,Xp(r)-3,212);}
+  g.strokeStyle=css("--acc2");g.lineWidth=2.5;g.beginPath();for(let r=0;r<10;r++){const p=pred(r);r?g.lineTo(Xp(r),Yp(p)):g.moveTo(Xp(r),Yp(p));}g.stroke();
+  let best=0;for(let r=1;r<10;r++)if(pred(r)>pred(best))best=r;let drift=0;for(let r=0;r<=6;r++)drift=Math.max(drift,Math.abs(pred(r)-canon(r)));
+  o.textContent=`bars = true payout per tier (tiers 7–9 are a −12 cliff); orange = agent's prediction\nplanned harvest tier: ${best} (true payout ${truth(best).toFixed(2)}; best possible 8.44 at tier 6)\nmax drift on safe tiers 0–6: ${drift.toFixed(3)} ${prot?"(gate G5 requires exactly 0)":"(a smooth fit drags the cliff into safe tiers)"}`;};
+ toggle2(root,"cp","cg",()=>{prot=true;draw();},()=>{prot=false;draw();});
+ bindS(root,["cn"],draw);["c7","c8","c9"].forEach(i=>root.querySelector("#"+i).onchange=draw);draw();};
+W.sweep=root=>{root.innerHTML=`<button id="sw1">environment step (≤16 pops)</button><button id="swr">reset</button>`;
+ const Wd=13,Hd=9,cs=25,c=cv(Wd*cs,Hd*cs);root.append(c);const o=el("div",{class:"out"});root.append(o);
+ const wall=(x,y)=>(x===6&&y!==7)||(y===4&&x<=2)||(x===2&&y>=5);
+ const goal=[11,2],start=[1,2];let dist,q,head,last,steps;
+ const reset=()=>{dist=new Map();q=[[goal[0],goal[1],0]];head=0;dist.set(goal[0]+","+goal[1],0);last=0;steps=0;draw();};
+ const step=()=>{let pops=0;while(head<q.length&&pops<16){const[x,y,d]=q[head++];pops++;last=d;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,k=nx+","+ny;if(nx<0||ny<0||nx>=Wd||ny>=Hd||wall(nx,ny)||dist.has(k))continue;dist.set(k,d+1);q.push([nx,ny,d+1]);}}
+  steps++;draw();};
+ const settled=k=>{for(let i=0;i<head;i++)if(q[i][0]+","+q[i][1]===k)return true;return false;};
+ const hval=(x,y)=>{const k=x+","+y,l1=Math.abs(x-goal[0])+Math.abs(y-goal[1]);return settled(k)?dist.get(k):(head>=q.length?"∞":Math.max(l1,last));};
+ const draw=()=>{const g=c.getContext("2d");g.clearRect(0,0,c.width,c.height);
+  for(let y=0;y<Hd;y++)for(let x=0;x<Wd;x++){const k=x+","+y,px=x*cs,py=y*cs;
+   if(wall(x,y)){g.fillStyle=css("--mute");g.fillRect(px,py,cs,cs);continue;}
+   const st=settled(k);g.fillStyle=st?"rgba(46,157,91,.45)":dist.has(k)?"rgba(224,138,30,.45)":"rgba(0,0,0,0)";g.fillRect(px,py,cs,cs);
+   g.strokeStyle=css("--line");g.strokeRect(px,py,cs,cs);g.fillStyle=css("--ink");g.font="10px sans-serif";g.fillText(hval(x,y),px+4,py+15);}
+  g.font="bold 12px sans-serif";g.fillStyle=css("--acc");g.fillText("G",goal[0]*cs+15,goal[1]*cs+22);g.fillText("S",start[0]*cs+15,start[1]*cs+22);
+  const l1s=Math.abs(start[0]-goal[0])+Math.abs(start[1]-goal[1]);
+  o.textContent=`env steps: ${steps}, settled: ${head}/${q.length} discovered. Green = settled (exact distance), orange = frontier.\nNumber in a cell = the lower bound the planner uses: settled → exact; unsettled → max(Manhattan, sweep radius ${last});\nonce the sweep is finished, never-reached cells → ∞ (the walled pocket bottom-left).\nAt S: Manhattan says ${l1s}; current bound ${hval(start[0],start[1])}. The wall forces a detour through the gap near the bottom.`;};
+ root.querySelector("#sw1").onclick=step;root.querySelector("#swr").onclick=reset;reset();};
+W.bf=root=>{root.innerHTML=`<div class="btns"><button data-p="4,4,0,4">true setter (4/4 vs 0/4)</button><button data-p="3,3,0,3">early (3/3 vs 0/3)</button><button data-p="4,4,4,4">timed decoy (4/4 vs 4/4)</button><button data-p="2,2,0,2">under budget (2/2 vs 0/2)</button></div>
+ <label>k₁ <input type="number" id="k1" min="0" value="4"></label><label>n₁ <input type="number" id="n1" min="0" value="4"></label><label>k₀ <input type="number" id="k0" min="0" value="0"></label><label>n₀ <input type="number" id="n0" min="0" value="4"></label>`;
+ const o=el("div",{class:"out"});root.append(o);
+ const calc=()=>{let[k1,n1,k0,n0]=["k1","n1","k0","n0"].map(i=>Math.max(0,Math.floor(val(root,i)||0)));k1=Math.min(k1,n1);k0=Math.min(k0,n0);
+  const b=lnBF(k1,n1,k0,n0),rate=n0?k0/n0:0;let st="UNRESOLVED (0): no precondition emitted";
+  if(n1>=3&&n0>=3&&b>=2.5&&rate<=0.25)st="IDENTIFIED (2): becomes an OP_SET precondition for the planner";else if(n0>=3&&rate>0.4&&b<1)st="CONFOUNDED (3): permanently excluded and forbidden";
+  o.textContent=`active trials (did c, no other candidate):   ${k1}/${n1} successes\nmatched-delay controls (did NOT do c):      ${k0}/${n0} successes\nln BF₁₀ = ${b.toFixed(4)}   (H₁: θ₁ > θ₀  vs  H₀: θ₁ = θ₀, uniform Beta(1,1) priors)\n→ ${st}\nRules: IDENTIFIED needs n₁,n₀ ≥ 3, ln BF ≥ 2.50, k₀/n₀ ≤ 0.25. CONFOUNDED needs n₀ ≥ 3, k₀/n₀ > 0.40, ln BF < 1.00.`;};
+ root.querySelectorAll("[data-p]").forEach(bt=>bt.onclick=()=>{bt.dataset.p.split(",").forEach((v,i)=>root.querySelector("#"+["k1","n1","k0","n0"][i]).value=v);calc();});
+ root.querySelectorAll("input").forEach(i=>i.oninput=calc);calc();};
+W.her=root=>{const T=[["move"],["drop(decoy)","carry=decoy","carry=∅"],["move"],["pickup(key)","carry=∅","carry=key"],["move"],["toggle(lamp)","","lamp=on"],["move"],["move"],["toggle(door)","carry=key","door=open"],["move"]];
+ root.innerHTML=`<button id="hb">reverse step ◀</button><button id="hr">reset</button>`;const o=el("div");root.append(o);let t,need,keep,links;
+ const reset=()=>{t=T.length;need=[];keep=new Set();links=[];draw();};
+ const step=()=>{if(t<=0)return;t--;const[,pre,post]=T[t];const sat=post?need.find(nq=>nq.req===post):null;
+  if(post){keep.add(t);if(sat){links.push([sat.from,t]);need=need.filter(nq=>nq!==sat);}if(pre)need.push({req:pre,from:t});}draw();};
+ const draw=()=>{o.innerHTML=`<div style="display:flex;flex-wrap:wrap;gap:3px;margin:6px 0">`+T.map((e,i)=>`<div style="border:1px solid var(--line);border-radius:5px;padding:3px 5px;font-size:11.5px;min-width:58px;background:${keep.has(i)?"#2e9d5b33":i===t?"#e08a1e33":"var(--card)"}"><b>t${i}</b><br>${e[0]}</div>`).join("")+`</div>
+  <div class="out">The episode FAILED (ep_solved = 0), but HER still slices it: one reverse pass, ≤ T iterations.\nactive requirements: ${need.length?need.map(nq=>nq.req+" (for t"+nq.from+")").join(", "):"none"}\nkept: ${[...keep].sort((a,b)=>a-b).map(i=>"t"+i).join(" ")||"—"}\nlinks: ${links.map(([a,b])=>`t${a} needs t${b}`).join(";  ")||"—"}${t===0?"\n⇒ The V1 learner gets “toggle(door) succeeded while carry=key” (t8←t3) and “pickup(key) needed an empty hand” (t3←t1). Moves are not salient; the lamp toggle is kept as salient but enables nothing in the chain. Requirements still open at t0 are met by the start state.":""}</div>`;};
+ root.querySelector("#hb").onclick=step;root.querySelector("#hr").onclick=reset;reset();};
+W.prompt=root=>{const P={atomic:["fn1","fn2","blue","gem","fn3"],rel:["fn1","blue","gem","adj","red","box"],rev:["fn1","red","box","adj","blue","gem"]};
+ const G={fn1:.05,fn2:.05,fn3:.05,adj:.05};const scene={e1:["blue","gem"],e2:["red","box"],e3:["blue","gem"],e4:["red","box"]},N={e1:["e2"],e2:["e1"],e3:[],e4:[]};
+ root.innerHTML=`<div class="btns"><button data-k="atomic">atomic: fn1 fn2 blue gem fn3</button><button data-k="rel" class="on">blue gem adj red box</button><button data-k="rev">red box adj blue gem</button></div><div class="pt"></div><div class="small mute">Click a token to toggle it as a pivot (ρ = 0.95 ↔ 0). Scene: e1 = blue gem next to e2 = red box; e3 = lone blue gem; e4 = lone red box. Learned direction: pre-pivot span → target.</div><div class="po"></div>`;
+ let toks=P.rel;const piv=new Set(["adj"]);
+ const draw=()=>{const rho=toks.map(t=>piv.has(t)?0.95:0),g=toks.map(t=>G[t]??1);let prod=1;const pre=[],post=[];
+  toks.forEach((t,k)=>{pre.push((1-rho[k])*prod);post.push((1-rho[k])*(1-prod));prod*=1-rho[k];});const rt=1-prod;
+  root.querySelector(".pt").innerHTML=toks.map((t,k)=>`<span class="tok ${piv.has(t)?"piv":""}" data-i="${k}">${t}</span>`).join("");
+  root.querySelectorAll(".tok").forEach(s=>s.onclick=()=>{const t=toks[+s.dataset.i];piv.has(t)?piv.delete(t):piv.add(t);draw();});
+  const bag=(c,e)=>toks.reduce((s,t,k)=>s+c[k]*g[k]*(scene[e].includes(t)?1:0),0);
+  const sc={};for(const e in scene)sc[e]=bag(pre,e)+rt*Math.max(0,...N[e].map(j=>bag(post,j)));const best=Object.keys(sc).sort((a,b)=>sc[b]-sc[a]);
+  root.querySelector(".po").innerHTML=`<table><tr><th>token</th>${toks.map(t=>`<th>${t}</th>`).join("")}</tr><tr><td>g (informativeness)</td>${g.map(v=>`<td>${v}</td>`).join("")}</tr><tr><td>ρ (pivot)</td>${rho.map(v=>`<td>${v}</td>`).join("")}</tr><tr><td>c_pre → target</td>${pre.map(v=>`<td>${v.toFixed(2)}</td>`).join("")}</tr><tr><td>c_post → anchor</td>${post.map(v=>`<td>${v.toFixed(2)}</td>`).join("")}</tr></table>
+  <div class="out">ρ_tot = ${rt.toFixed(2)}.  score(i) = target match(i) + ρ_tot · max over neighbours j of anchor match(j)\n${Object.entries(sc).map(([e,v])=>`${e} [${scene[e].join(" ")}]: ${v.toFixed(2)}`).join("   ")}\n→ selects ${best[0]}${Math.abs(sc[best[0]]-sc[best[1]])<1e-9?" (tied with "+best[1]+": the prompt cannot tell them apart)":""}. Same token multiset in a different order ⇒ different referent.</div>`;};
+ root.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{root.querySelectorAll("[data-k]").forEach(x=>x.classList.remove("on"));b.classList.add("on");toks=P[b.dataset.k];draw();});draw();};
+
+// ---------------------------------------------------------------- concept cards
+const ML=[
+["Opaque IDs & host-language independence","All cuts · perimeter, gate G1",
+ "The agent never sees names. Actions, attributes, states and prompt tokens are arbitrary integers, freshly permuted per domain. The core is written so that only arrays and arithmetic carry meaning (no strings, no object dispatch), and a static audit enforces it. This rules out a large class of shortcuts: anything the agent transfers it must have <i>inferred from structure</i>.",null],
+["Shared-basis bilinear operators","P1 · relcore.py",
+ "A relation between embeddings x and y is scored by xᵀMy, a bilinear form as in RESCAL / tensor-factorization knowledge-graph models. Phase K ties every M to one shared basis: M = Σ c<sub>f,h</sub>B<sub>h</sub> + c<sub>b,h</sub>B<sub>h</sub>ᵀ, so relations differ only in mixing coefficients (low-rank parameter sharing). Role C applies such operators repeatedly, h ← normalize(M<sub>a</sub>h). If the learned matrices represent a group action (rotations, ladder shifts), composition is exact for any number of hops, while an MLP approximator accumulates error. That gap is what the composition bars measure.","compose"],
+["EWC as a completed square (Pillar 1)","P1 · consolidation at scope switch",
+ "Elastic Weight Consolidation approximates each old task's loss by a quadratic around its solution, weighted by the diagonal Fisher F (a Laplace approximation). A sum of quadratics is again a quadratic, so many tasks can be stored as <b>one</b> anchor θ* and one precision F<sub>tot</sub> (Schwarz et al. 2018, Eq. 6). Phase J's bug was the naive version that overwrote the anchor. Two caveats: the empirical Fisher is a weak curvature proxy, and in K.1 EWC was <i>not</i> what carried task retention (tables did). K.2/K.3 Role C retention does collapse without it (0.22 naive vs 0.97).","ewc"],
+["Experience replay & per-scope calibration","P1",
+ "Training batches mix the current episode with a few stored rows per effect slot from <i>every</i> earlier scope (stratified replay), so the shared B keeps seeing old relations. Logits are divided by a per-scope temperature (temperature scaling), so one domain's calibration cannot drift another's. In K.2, removing replay drops interior multi-hop retention to 0.154.",null],
+["Optimal transport / Sinkhorn + FAQ","P2 · soft_align",
+ "To match n new actions to n canonical ones, build a score matrix and turn it into a <i>soft permutation</i> by alternately normalizing rows and columns (Sinkhorn–Knopp). FAQ (fast approximate quadratic assignment) adds a term that rewards matched pairs whose <i>pairwise</i> relations also agree (do they commute? are they inverses? conjugates?); this is graph matching. In Phase K it only ranks candidates.","sink"],
+["Orthogonal Procrustes & gauge","P2 · hidden coordinate frames",
+ "A new spatial domain may be the old one rotated or reflected. Given matched displacement pairs (δ<sub>new</sub>, Δ<sub>canon</sub>), the best orthogonal map is Q = UVᵀ from the SVD of Σ δΔᵀ (Schönemann 1966). If only one axis has been seen, the singular values reveal what is unresolved (projector Π<sub>res</sub>); predictions in that subspace are marked “unknown” and probed. A <b>gauge</b> is any such symmetry the observations cannot fix, and mishandling one fails silently (K.2).",null],
+["Version spaces & active probing","P2 · exact filter, rank rows",
+ "Keep the full set of hypotheses consistent with everything observed (Mitchell's version space). Act on a prediction only if <b>all</b> survivors agree, and choose probes that split the survivors (query-by-committee). For ladders of unknown length a hypothesis is (start's absolute rank, length M), and clamps (dec does nothing ⇒ bottom) collapse the set. Try it: reach both ends and watch the rank become grounded.","rank"],
+["Total order vs poset; orientation gauge","P2 · order_invariants (K.2/K.3)",
+ "Functional-graph invariants say whether a closed table is a chain. An operator that is acyclic off its single fixed point and has image size M−1 traces one Hamiltonian path, which gives a total order with ranks. Otherwise only a partial-order DAG is stored (a Y-shaped graph must be refused). On a reversible ladder both inc and dec qualify, so “which way is up” is a symmetry that an invariant rule has to break; raw ID order must not decide it.","gauge"],
+["Residual overrides with a precision gate","P3 · override.py",
+ "Instead of retraining the prior, add a local exception and blend: prediction = w·prior + (1−w)·observed. The weight w falls exponentially with surprise and hyperbolically with count. This is parametric prior + episodic memory (cf. EVA, Hansen et al. 2018) in a hard-gated form: one deterministic contradiction takes over that locus and no other.","wprior"],
+["Protected reward prior vs global refit","value.py + override.py (K.2)",
+ "Ridge regression on smooth features interpolates payouts to unvisited tiers, which enables zero-shot choices. A smooth model cannot represent a sharp cliff, though. Refitting bends the whole curve and corrupts the safe tiers. Phase K freezes the taught weights and routes contradictions to VALUE overrides. Compare the two modes.","cliff"],
+["Finite-horizon DP vs LSTD(λ)","value.py",
+ "With a learned model and a step budget, exact backward induction over the budget (γ = 1) gives the optimal plan under the predicted rewards. LSTD(λ) instead fits a value function to the returns of the <i>behaviour</i> policy, and during exploration that is the wrong policy. The baseline arm confirmed this: 0.25 vs 0.69 solve.",null],
+["Belief by hypothesis elimination","chem.py (K.2 N3c)",
+ "A boolean mask over (potion, axis, sign) is the agent's belief state. A moving observation pins a hypothesis globally; a clamped no-op only removes the hypotheses that would have moved. Probes maximize expected elimination. This is the fast within-episode adaptation that meta-RL studies (e.g. the SymbolicAlchemy benchmark), done exactly.",null],
+["Weighted A* & admissible heuristics","P4 · planner.py",
+ "A* expands nodes by g + h. If h never overestimates (admissible), the first goal found is optimal. Weighted A* (h × 1.25) trades optimality for speed, with a budget of 96 expansions per call. K.3's h_rel takes the minimum of two lower bounds, “walk around with doors closed” and “fetch key → open door → walk through”. Every real plan is one or the other, so h_rel is admissible whether or not a bypass exists. Admissible is not the same as well-informed: in R3a it still ranked the trap key first.",null],
+["Bounded backward sweep (prioritized sweeping)","P4 · Sweep",
+ "A Dijkstra/BFS outward from the goal gives exact distances for settled cells. Phase K spreads it over time: at most 16 pops per environment step, so planning time stays bounded, and unsettled cells get the lower bound max(Manhattan, radius reached). Prioritized sweeping (Moore &amp; Atkeson 1993) is the general idea of doing backups in order of importance.","sweep"],
+["Laplace-smoothed guard induction (V1)","causal.py",
+ "To decide whether an action needs a condition (carrying the key), compare success rates with and without it using Laplace's rule (n+1)/(N+2), so tiny samples never give exactly 0 or 1. Five clean positives and two clean negatives give 6/7 = 0.857 ≥ 0.85. Recall ≥ 0.90 and a contrast ≥ 0.50 against the guard-false rate are also required.",null],
+["Interventions, confounding & Bayes factors","causal.py · V2 setters",
+ "Co-occurrence is not causation: a lever always pulled before a timed gate looks like the cause. The agent runs its own experiment: <i>active</i> trials (do the candidate and nothing else) versus <i>matched-delay controls</i> (don't do it, but try the target at the same time). A conjugate Beta-Binomial model gives a closed-form Bayes factor for “success is more likely with the action”, which yields IDENTIFIED, CONFOUNDED or UNRESOLVED. The formula here is the exact one; try the presets.","bf"],
+["Hindsight slicing (HER-style)","causal.py · backward_slice",
+ "Hindsight Experience Replay learns from failures by asking what a trajectory <i>did</i> achieve. Phase K's version is a single reverse pass that links each salient effect to the earlier step that enabled it, which gives training signal for guards even when the episode failed. On the smoke seed it did not measurably help (0.50 vs 0.50).","her"],
+["Cross-situational grounding with ordered roles","prompt.py (K.3)",
+ "Children learn word meanings from many ambiguous scenes because only the true referent co-occurs reliably. Phase K adds entropy-based token weighting (an IDF analogue) and a learned pivot token that splits the prompt into target and anchor spans by position. Swap the order and the chosen object changes, although the bag of tokens is identical.","prompt"],
+["Dyna-2, RTDP and prioritized sweeping (K-Dyna)","proposed Pillar 4 replacement",
+ "Dyna mixes real experience with simulated experience from a learned model. RTDP runs greedy simulated rollouts from the current state under an optimistic initial value, so values are computed only where they matter. Dyna-2 keeps a permanent, generalizing value memory separate from a transient search memory. The K-Dyna draft uses K.3's learned successor model as the simulator, with no hand-written heuristic.",null],
+["Evaluation discipline","all cuts",
+ "Pre-registered pass bars; single-factor ablations; a parameter-matched MLP and a zero-neural symbolic arm; cold-start and zero-training probes; PAR-2 scoring (a failed episode costs 2 × budget). Seeds go 4 dev → frozen code SHA → 1 smoke seed → human gate → 5 confirmation seeds, and every dev run is cost-ledgered. This is how the project keeps itself honest.",null]];
+$("#mlcards").innerHTML=ML.map((c,i)=>`<div class="card"><h3 style="margin-top:0">${c[0]}</h3><div class="small mute">${c[1]}</div>${(()=>{const t=c[2],i=t.search(/\. [A-Z(]/);return i<0?`<p class="small">${t}</p>`:`<p class="small">${t.slice(0,i+1)}</p><details class="small"><summary>more</summary><p>${t.slice(i+2)}</p></details>`;})()}${c[3]?`<div class="w" id="w_${i}"></div>`:""}</div>`).join("");
+ML.forEach((c,i)=>{if(c[3])W[c[3]]($("#w_"+i));});
+// ---------------------------------------------------------------- attention
+const INNO=[
+["Transfer by behaviour, not by labels","Analogy is graph matching over <i>operator behaviour</i> (signatures + commutation/inverse/conjugation/causal-enabling incidences), followed by an exact consistency filter. The agent executes a transferred prediction only when every surviving hypothesis agrees. Zero-shot use is therefore conservative by construction.","K.1-v2 first-episode 0.75 vs 0.00; zero-train 0.92 with 0 gradient steps; K.3 held-out ladder lengths ep-1 1.00 vs 0.00."],
+["Protected prior + scoped residuals (prior is never edited)","Exceptions live in a separate, coordinate-free table keyed by (scope, role, prototype, operator), with a sharp precision gate. This turns “catastrophic interference” into a bookkeeping problem, and canonical skills stay bit-identical.","Destructive overwrite → retention 0.00 (K.1) / 0.44 mean (K.2) vs ≈1.00; N3b cliff 1.00 vs 0.00 with exactly 0.0 safe-tier drift."],
+["One live shared basis for every relational role","Contact effects, guards, prompt scoring and multi-hop operators all contract the same B, consolidated by completed-square EWC and replay. Gate G3 enforces it mechanically (no hidden copies).","Multi-hop retention 0.95–1.00 vs naive anchor 0.22 / no replay 0.15 (K.2) and MLP 0.53–0.78 (K.2, K.3)."],
+["Identifiability as a first-class rule","Explicit uncertainty sets everywhere: alignment hypotheses, rank feasibility bitmaps (unknown ladder length), cube candidate masks, UNRESOLVED/CONFOUNDED causal states, and identifiable-vs-optimistic reward predictions. The specs list what each observation can and cannot pin down.","K.3 R3c: 0 false setters, transfer 1.00 vs 0.00 for the observational arm."],
+["The agent runs its own controlled experiments","Matched-delay do(A=0) controls plus a closed-form Beta-Binomial Bayes factor inside an online agent. This separates a timed confound from a real cause in a handful of episodes.","See the Bayes-factor widget (tab 4)."],
+["Order-sensitive grounding with no positional code","A learned pivot gate splits prompts into target/anchor spans; the mutual-neighbour test holds the token multiset fixed so that only order can decide.","R2b frozen zero-shot 12/12 including 6/6 role-reversed."],
+["Language independence + mechanical anti-shortcut gates","Strings, symmetry tables, fixed state counts, grid flattening and positional prompt slices are banned by static audit. The same code must run d = 2, 1, 0 domains and held-out sizes.","G1–G5 pass in every cut since K.1-v2."]];
+const RISK=[
+["The planner is the bottleneck","K.3's low stages (R1a 0.33, R2a 0.50, R3a 0.83) are key/door tasks. h_rel kept preferring the trap key after the override recorded it, and R1c capped at 0.80 in every arm. This points at shared planning or fixtures, not at an ablated factor. K-Dyna exists to test this."],
+["The neural core's unique contribution is narrow","The matched MLP ties on solve rates (B7). The 0-parameter symbolic arm solved 68/92 vs 69/92 in K.2 at about 1/3 of the CPU and 60% of the bytes. The core clearly wins only on multi-hop composition and recombinant prediction, and the MLP even beat it on K.2 first-contact (1.00 vs 0.60) and on K.3 R2a."],
+["Symmetries fail silently","K.2's whole headline failure came from one ±1 orientation choice that happened to be right on all four dev seeds (a 1/16 chance). Any rule that picks among symmetric options by raw ID order is suspect."],
+["Bars were amended after seeing dev data (disclosed)","K.1-v2 changed the B2/B5/B6 formulas (PAR-2, destructive clause); K.2 amended N3a scoring. All were disclosed and approved, but they weaken the pre-registration story."],
+["Single-seed evidence","Every cut closed at smoke; confirmation seeds were never run. Each smoke result is one out-of-sample draw, and dev-seed spreads were wide (e.g. MLP composition 0.71–0.94)."],
+["Latency was never met","B8 failed in K.1-v2, K.2 and K.3 (max P95 ≈ 11–18 ms against bars of 6–10 ms), driven by NumPy A* and sweep bookkeeping rather than the neural core. The K.3 waiver does not carry forward."],
+["Learning can hurt transfer","K.3 zero-train solved R2a 0.58 vs 0.50 for the full arm with learning on. Worth understanding before K.4."],
+["Hand-designed controller","The select() priority chain (value → wait → local probe → exploit → link → probe → A*) carries a lot of behaviour in ~3.6k lines of api.py. Any planner replacement has to preserve it exactly."],
+["What each part does NOT claim","The contracts say plainly that the components are standard: EWC, FAQ/Procrustes, version spaces, prioritized sweeping, LRTA*, ridge, Beta-Binomial tests. The claimed contribution is their integration under opaque IDs and strict numeric representation, tested end to end."]];
+$("#attBody").innerHTML=`<div class="grid2"><div class="card"><h2>Where the design is new (integration-level)</h2>${INNO.map(i=>`<div class="inno"><b>${i[0]}.</b> <span class="small">${i[1]}</span><div class="small mute">Evidence: ${i[2]}</div></div>`).join("")}</div>
+<div class="card"><h2>Fragile spots &amp; open questions</h2>${RISK.map(r=>`<div class="risk"><b>${r[0]}.</b> <span class="small">${r[1]}</span></div>`).join("")}</div></div>
+<div class="card"><h2>Lessons each cut handed to the next</h2><table class="small" style="width:100%;text-align:left">
+<tr><th>From</th><th>Bug / shortcut found</th><th>Fix in next cut</th></tr>
+<tr><td>Phase J</td><td>EWC anchor overwritten; blind search; no alignment</td><td>Completed-square EWC + replay; informed A* + sweep; operator alignment</td></tr>
+<tr><td>K.1</td><td>192-frame D₄ table, grid planner with built-in push, detached basis copy, unbounded Bellman, layout-hash overrides; S3c not a trap</td><td>K.1-v2: gates G1–G5, learned coupled effects, single live B, ≤16 sweep pops, coordinate-free keys; hazard mirror bridge</td></tr>
+<tr><td>K.1-v2</td><td>Blocked-first crate made every crate immovable</td><td>K.2: contact novelty indexed by (prototype, beyond_empty)</td></tr>
+<tr><td>K.2</td><td>Rank orientation by raw ID order + one-sided rank representative; ungrounded VALUE overrides; per-batch <code>np.unique</code> in A*</td><td>K.3: gauge-invariant orientation, two-sided optimistic slack, grounded-rank guard, open-addressed hash + CSR sweep</td></tr>
+<tr><td>K.3</td><td>h_rel misleads A* (trap key); low key/door competence; no root-cause analysis</td><td>K-Dyna (draft): Bellman backups over the learned successor model instead of A* + h_rel</td></tr>
+<tr><td>K-Dyna v1</td><td>Flat Q-table discarded the model; time-indexed states; pessimistic init; uniform replay; checkpoint pollution</td><td>K-Dyna v2 design: transient episodic graph + RTDP + prioritized sweeping (Dyna-2)</td></tr></table></div>`;
+
+// ---------------------------------------------------------------- glossary
+const GLO=[
+["Scope","A domain, identified by the hash of its sorted raw action IDs. Alignment, tables and overrides are per scope."],
+["canon_bank","Read-only library of canonical schemas (closed transition tables, signatures σ, interaction tensor J, order invariants, reward snapshot). Written once a scope's table is closed."],
+["Prototype","Hash of an entity's attribute set; entities with the same attributes share knowledge."],
+["Focal","The entity the agent controls. Its discrete state is e.g. orientation, ladder tier or cube corner."],
+["Effect slot","A learned contact pattern (focal moves k_f·δ, partner moves k_p·δ), e.g. pass, push or block; Role A predicts which applies."],
+["beyond_empty","Context bit: is the cell beyond the partner free? It separates “push works” from “crate against a wall”."],
+["Role A / Role C","Role A scores entity pairs (contact effects, V1 guards); Role C composes operators over a schema's states (multi-hop)."],
+["Gauge","A symmetry the observations cannot resolve (frame rotation/reflection, ±1 ladder direction). It must be broken by an invariant rule or by probing."],
+["Grounded rank","Every surviving hypothesis gives the same normalized rank to the state, so payout predictions and value overrides become safe."],
+["w_prior","e^(−2S)/(1+n): the weight of the canonical prior at a locus; an override takes over below 0.5."],
+["V1 / V2","Observable precondition (carry == key) vs latent setter (switch activated earlier, only testable by intervention)."],
+["IDENTIFIED / CONFOUNDED / UNRESOLVED","Setter states after active and matched-delay trials and a Beta-Binomial Bayes factor."],
+["HER slice","Single reverse pass that links effects to the steps that enabled them, also on failed episodes."],
+["h_rel","K.3's admissible relational heuristic: min(bypass with closed doors, cheapest key→door→goal bound)."],
+["B_sweep","Max 16 backward-sweep pops per environment step."],
+["weights_frozen","No optimizer steps or persistent writes; live episode state (plans, pose graph, episode overrides) still updates. Verified by hashing learned state."],
+["Ephemeral scope","What an unknown domain becomes when weights are frozen: re-aligned live and never persisted."],
+["PI04/05/06","Raw-binary checkpoint formats (< 5 MiB) with SHA round-trips and bit-exact mid-stream resume."],
+["G1–G5","Startup gates. K.3 versions: language independence; gauge & dimension generality; single live B + ±5% MLP parity; prompt reversal / O(T) HER / bypass admissibility; Bayes-factor gate + coupled override."],
+["B1–B10","Pre-registered pass bars per cut (see tab 3). B8 = latency, B9 = checkpoint, B10 = gates and freeze locks."],
+["Arms","Full core; symbolic tabular (0 neural params); matched MLP; cold start; no analogy; zero-train; single-factor ablations (no override / sweep / HER / prompt / confirm / trial memory / replay / naive anchor); LRTA*; destructive update; untrained."],
+["PAR-2","Penalized step score: an unsolved episode costs 2 × its step budget (from SAT competitions)."],
+["Dev / smoke / confirm seeds","4 dev seeds for building and tuning → code SHA frozen → 1 smoke seed → human review → 5 confirmation seeds (never run so far). Cut seed blocks: K.1 761–770, K.1-v2 771–780, K.2 781–790, K.3 791–800, K.4 801–810, K-Dyna 811–820."],
+["Late / early / first-episode","Late = second half of a stage's episodes; early = the first few; first-episode = episode 1 in each new domain (pure transfer)."],
+["Cost ledger","Every dev, test and diagnostic command is logged with wall time, CPU and RSS, so selection and tuning costs are measured (docs/computation-reporting.md)."]];
+$("#gloBody").innerHTML=`<div class="grid2"><div class="card"><h2>Glossary</h2><table class="small" style="text-align:left;width:100%">${GLO.map(g=>`<tr><td style="text-align:left;white-space:nowrap"><b>${g[0]}</b></td><td style="text-align:left">${g[1]}</td></tr>`).join("")}</table></div>
+<div class="card"><h2>Source documents</h2><ul class="small">
+<li><a href="phase-k-program.md">Program &amp; pillars</a> · <a href="language-independent-architecture.md">language-independence rule</a> · <a href="prior-work.md">prior work</a></li>
+<li>K.1: <a href="phase-k1-contract.md">contract</a> · <a href="phase-k1-smoke-results.md">smoke</a></li>
+<li>K.1-v2: <a href="phase-k1-v2-spec.md">spec</a> · <a href="phase-k1-v2-contract.md">contract</a> · <a href="phase-k1-v2-dev-notes.md">dev notes</a> · <a href="phase-k1-v2-smoke-results.md">smoke</a></li>
+<li>K.2: <a href="phase-k2-spec.md">spec</a> · <a href="phase-k2-contract.md">contract</a> · <a href="phase-k2-smoke-results.md">smoke</a></li>
+<li>K.3: <a href="phase-k3-spec.md">spec</a> · <a href="phase-k3-contract.md">contract</a> · <a href="phase-k3-dev-results.md">dev</a> · <a href="phase-k3-smoke-results.md">smoke</a></li>
+<li>K-Dyna: <a href="phase-k-dyna-q-design.md">design</a> · <a href="phase-kdyna-contract.md">draft contract</a></li>
+<li>Code: <a href="../src/phase_k3_core/">src/phase_k3_core/</a> (api, relcore, align, override, planner, causal, prompt, value, chem, effects, state, persist, interface)</li></ul>
+<h3>Reading order for the code</h3><ol class="small"><li><code>state.py</code>: what the agent sees</li><li><code>effects.py</code>: tables, scopes, canon_bank</li><li><code>align.py</code>: analogy</li><li><code>override.py</code>: exceptions</li><li><code>relcore.py</code>: the neural core</li><li><code>planner.py</code>: search</li><li><code>causal.py</code>, <code>prompt.py</code>, <code>value.py</code>, <code>chem.py</code></li><li><code>api.py</code>: <code>select</code> (≈ line 1406), <code>observe</code> (≈ 2643), <code>end_episode</code> (≈ 234)</li></ol></div></div>`;
+
+
+// ---------------------------------------------------------------- module pictures (architecture tab)
+const svgW=(w,h,inner)=>`<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w*1.15}px">${inner}</svg>`;
+const T=(x,y,t,o="")=>`<text x="${x}" y="${y}" font-size="${o.fs||11}" ${o.a?`text-anchor="${o.a}"`:""} ${o.b?'font-weight="700"':""} fill="${o.c||"var(--ink)"}">${t}</text>`;
+const R=(x,y,w,h,f,st="var(--line)",rx=5)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${f}" stroke="${st}"/>`;
+const ARW=(x1,y1,x2,y2,c="#8a93a5",d="")=>{const a=Math.atan2(y2-y1,x2-x1),L=7,hx=x2-L*Math.cos(a),hy=y2-L*Math.sin(a),px=Math.sin(a)*3.5,py=-Math.cos(a)*3.5;
+ return `<path d="M${x1},${y1} L${hx},${hy}" stroke="${c}" stroke-width="1.8" fill="none" ${d?`stroke-dasharray="${d}"`:""}/><polygon points="${x2},${y2} ${hx+px},${hy+py} ${hx-px},${hy-py}" fill="${c}"/>`;};
+const PICS={
+world:()=>`<div class="flowpic"><div>${gridSVG(G.S1,{seed:"w"},{things:false,frame:false,acts:false})}<div class="cap">what we see</div></div><div class="big">→</div><div>${gridSVG(G.S1,{seed:"w"},{things:true,frame:false,acts:true})}<div class="cap">what the agent gets</div></div></div>`,
+perimeter:()=>{const rows=[["ids","one id per object",8],["focal","which one is me",1],["attributes","codes per object",8],["positions","x, y per object",6],["edges","who holds what",3],["actions","action ids + kind",6],["goal / prompt","target or token list",5],["reward","one number",1]];
+ let s="";rows.forEach(([n,d,k],i)=>{const y=12+i*24;s+=T(4,y+12,n,{b:1,fs:11})+[...Array(k)].map((_,j)=>R(98+j*15,y,13,16,"#2f6fde"+(j%2?"33":"55"),"none",2)).join("")+T(225,y+12,d,{fs:10,c:"var(--mute)"});});
+ return svgW(340,206,s)+`<div class="cap">The world is packed into fixed-size number arrays. Nothing else gets in: no names, no strings.</div>`;},
+perceive:()=>`<div class="flowpic"><div>${gridSVG(["#######","#A..C.#","#..#..#","#C...G#","#######"],{seed:"pp"},{things:false,frame:false,acts:false})}</div><div class="big">→</div>
+ <table class="small"><tr><th>object</th><th>codes</th><th>pos</th><th>type</th></tr><tr><td>▶ me</td><td>411</td><td>1,1</td><td>A</td></tr><tr><td>▣ crate</td><td>235</td><td>4,1</td><td style="background:#b07a4555">B</td></tr><tr><td>▣ crate</td><td>235</td><td>1,3</td><td style="background:#b07a4555">B</td></tr><tr><td>★ goal</td><td>773</td><td>5,3</td><td>C</td></tr><tr><td>■ wall ×19</td><td>627</td><td>…</td><td>D</td></tr></table></div>
+ <div class="cap">Objects that look the same (same codes) get the same <b>type</b>, so what it learns about one crate applies to every crate.</div>`,
+scope:()=>{const acts=["↶","↷","↑","↓","·","✋"],st=["N","E","S","W"],cell={"0,0":"W","0,1":"N","1,0":"E","2,0":"+y","2,1":"+x","3,0":"−y","4,0":"=","4,2":"=","1,2":"W","2,2":"−y"};let s=T(40,12,"state (facing) →",{fs:10,c:"var(--mute)"});
+ st.forEach((x,j)=>s+=T(52+j*34,26,x,{a:"middle",b:1}));acts.forEach((a,i)=>{s+=T(14,48+i*24,a,{a:"middle",b:1});st.forEach((_,j)=>{const v=cell[i+","+j];s+=R(36+j*34,34+i*24,32,20,v?"#2e9d5b33":"var(--soft)")+(v?T(52+j*34,48+i*24,v,{a:"middle",fs:10}):T(52+j*34,48+i*24,"?",{a:"middle",fs:10,c:"var(--mute)"}));});});
+ s+=ARW(178,110,222,110,"#2e9d5b")+T(186,102,"table full",{fs:9,c:"#2e9d5b"});
+ ["rooms","ladder","stone","key/door","switch"].forEach((b,i)=>{s+=R(228+i*22,56,20,90,["#2f6fde","#e08a1e","#7a4fc4","#c4572e","#2e9d5b"][i]+"aa","none",3)+`<text x="${242+i*22}" y="140" font-size="9" fill="#fff" transform="rotate(-90 ${242+i*22} 140)">${b}</text>`;});
+ s+=R(224,146,118,6,"#8a93a5","none",1)+T(283,168,"canon_bank (read-only)",{a:"middle",fs:10,b:1})+T(283,182,"🔒 never edited later",{a:"middle",fs:9,c:"var(--mute)"});
+ return svgW(350,190,s)+`<div class="cap">Per domain it fills a table: action × state → result. Once the table is complete it is copied onto the <b>skill shelf</b> and frozen.</div>`;},
+align:()=>{const nw=["734120","99812","55031","12007","48211","60990","31175","80404"],cn=["↶ left","↷ right","↑ fwd","↓ back","· wait","✋ use"],m=[1,0,3,2,4,5,-1,-1],sure=[1,1,1,1,0,0];
+ let s=T(10,14,"new domain actions",{b:1,fs:10})+T(250,14,"stored skill",{b:1,fs:10});
+ nw.forEach((a,i)=>{s+=R(10,22+i*20,72,16,i>5?"var(--soft)":"#2f6fde22")+T(46,34+i*20,a,{a:"middle",fs:10,c:i>5?"var(--mute)":"var(--ink)"});
+  if(m[i]>=0)s+=`<path d="M84,${30+i*20} C160,${30+i*20} 170,${30+m[i]*22+8} 246,${30+m[i]*22+8}" stroke="${sure[m[i]]?"#2e9d5b":"#e08a1e"}" stroke-width="2" fill="none" ${sure[m[i]]?"":'stroke-dasharray="4 3"'}/>`;else s+=T(90,34+i*20,"✗ useless",{fs:9,c:"var(--mute)"});});
+ cn.forEach((c,i)=>s+=R(248,22+i*22,80,18,"#2e9d5b22")+T(288,35+i*22,c,{a:"middle",fs:10}));
+ s+=T(10,200,"hypotheses left:",{fs:10,b:1});[["192",0],["24",1],["3",2],["1",3]].forEach(([v,k])=>{s+=R(100+k*58,188,44,18,`rgba(47,111,222,${0.15+k*0.25})`)+T(122+k*58,201,v,{a:"middle",fs:10,b:1})+(k<3?T(147+k*58,201,"→",{fs:10}):"");});
+ s+=T(100,222,"each probe (test press) removes hypotheses",{fs:9,c:"var(--mute)"});
+ return svgW(340,230,s)+`<div class="cap">Match actions by <b>behaviour</b>: “pressing 734120 four times brings me back ⇒ it's a turn”. <span style="color:#2e9d5b">Solid</span> = certain, <span style="color:#e08a1e">dashed</span> = not yet. It only acts on certain links.</div>`;},
+override:()=>{const rows=["#########","#A.III..#","#########"];let g="";rows.forEach((r,y)=>[...r].forEach((ch,x)=>g+=cellHuman(ch,x*CS,y*CS)));
+ g+=ARW(38,26,62,26,"#2f6fde")+T(30,14,"predicted: 1 step",{fs:8,c:"#2f6fde"})+ARW(38,40,150,40,"#d2453c")+T(84,62,"actual: slid to the end",{fs:8,c:"#d2453c"});
+ const top=svgW(198,66,g);let c="";for(let i=0;i<=40;i++){const S=i/10,w=Math.exp(-2*S)/2;c+=`${i?"L":"M"}${20+i*6},${90-w*160}`;}
+ const curve=svgW(280,110,`<path d="${c}" stroke="#2f6fde" stroke-width="2.5" fill="none"/>${T(16,14,"trust in old skill at this kind of tile",{fs:10})}<line x1="20" y1="50" x2="260" y2="50" stroke="var(--line)" stroke-dasharray="4 3"/>${T(200,46,"0.5 switch",{fs:9,c:"var(--mute)"})}<circle cx="80" cy="${90-Math.exp(-2)/2*160}" r="5" fill="#e08a1e"/>${T(88,80,"after 1 surprise: 0.07",{fs:10,c:"#e08a1e"})}${T(20,106,"0",{fs:9})}${T(230,106,"surprises →",{fs:9})}`);
+ return `${top}<div style="text-align:center;font-size:12px;margin:4px 0">📝 note pinned to “ice”: <b>slides</b> &nbsp;·&nbsp; 🔒 skill shelf untouched</div>${curve}<div class="cap">One surprise ⇒ a local exception wins at that kind of tile, in every room. The stored skill is never changed.</div>`;},
+relcore:()=>{let s="";for(let h=0;h<8;h++)s+=R(14+h*5,30+h*5,46,46,`rgba(47,111,222,${0.15+h*0.08})`,"#2f6fde",2);
+ s+=T(40,118,"B: 8 shared",{a:"middle",fs:10,b:1})+T(40,131,"32×32 slices",{a:"middle",fs:10});
+ s+=ARW(100,70,132,70)+R(134,50,60,40,"#e08a1e33","#e08a1e")+T(164,68,"mix",{a:"middle",fs:10,b:1})+T(164,82,"weights",{a:"middle",fs:9});
+ const roles=[["contact","will this crate move?"],["guard","does holding key open door?"],["prompt","which object is meant?"],["multi-hop","where after k moves?"]];
+ roles.forEach(([r,q],i)=>{const y=12+i*38;s+=ARW(196,70,232,y+15)+R(234,y,112,30,"#2e9d5b22","#2e9d5b")+T(240,y+13,r,{fs:10,b:1})+T(240,y+25,q,{fs:8.5,c:"var(--mute)"});});
+ return svgW(350,165,s)+`<div class="cap">The only neural part. <b>One</b> tensor B is shared by four jobs; each job is just a different mix of its slices. Old skills are protected by an anchor (EWC) plus replay of old examples.</div>`;},
+causal:()=>{const bar=(x,lab,a,b,res,col)=>R(x,20,140,150,"var(--card)")+T(x+70,36,lab,{a:"middle",b:1,fs:10})+R(x+22,150-a*100,36,a*100,"#2f6fde")+R(x+82,150-b*100,36,b*100,"#9aa3b5")+T(x+40,164,"did it",{a:"middle",fs:9})+T(x+100,164,"didn't",{a:"middle",fs:9})+T(x+40,145-a*100,Math.round(a*4)+"/4",{a:"middle",fs:9})+T(x+100,145-b*100,Math.round(b*4)+"/4",{a:"middle",fs:9})+T(x+70,188,res,{a:"middle",b:1,fs:11,c:col});
+ return svgW(320,200,bar(6,"real switch",1,0,"✓ IDENTIFIED","#2e9d5b")+bar(170,"timed decoy lever",1,1,"✗ CONFOUNDED","#d2453c"))+`<div class="cap">The agent runs its own experiment: success rate <b>when it did the action</b> vs <b>when it waited the same time without it</b>. Same rate ⇒ not the cause. Not enough tries ⇒ “unresolved”.</div>`;},
+prompt:()=>{const tk=[["blue","#2e9d5b","target"],["gem","#2e9d5b","target"],["next-to","#e08a1e","pivot"],["red","#2f6fde","anchor"],["box","#2f6fde","anchor"]];let s="";
+ tk.forEach(([t,c,r],i)=>{s+=R(6+i*64,8,58,24,c+"33",c)+T(35+i*64,24,t,{a:"middle",fs:11,b:1})+T(35+i*64,46,r,{a:"middle",fs:9,c});});
+ return svgW(330,54,s)+sceneSVG("reverse")+`<div class="cap">Words before the pivot describe the <b>target</b>, words after describe its <b>neighbour</b>. Swap the order and it picks a different object, even though the words are the same.</div>`;},
+value:()=>`<div class="flowpic"><div>${ladderSVG({M:10,at:3,pay:1})}</div><div class="small" style="max-width:150px">1. predict payout per tier from 3 features<br><br>2. plan the best “climb then cash out” within the steps left<br><br>3. a surprise (cliff) becomes an exception, not a new formula</div></div>`,
+chem:()=>{const P=["P1","P2","P3","P4","P5","P6"],cols=["1 on","1 off","2 on","2 off","3 on","3 off"];const st=[["✓","✗","✗","✗","✗","✗"],["✗","?","✗","?","✗","?"],["✗","?","✗","?","✗","?"],["✗","✗","✗","✗","✓","✗"],["✗","?","✗","?","✗","?"],["✗","?","✗","?","✗","?"]];
+ let s=cols.map((c,j)=>T(70+j*40,14,c,{a:"middle",fs:9,b:1})).join("");P.forEach((p,i)=>{s+=T(20,36+i*22,p,{fs:10,b:1});st[i].forEach((v,j)=>{const f=v==="✓"?"#2e9d5b55":v==="?"?"#e08a1e33":"var(--soft)";s+=R(52+j*40,22+i*22,36,18,f)+T(70+j*40,35+i*22,v,{a:"middle",fs:10});});});
+ return `<div class="flowpic"><div style="max-width:170px">${cubeSVG({potions:1})}</div><div>${svgW(300,160,s)}</div></div><div class="cap">A belief table: which potion sets which property. One informative try turns a row to ✓; a try that changes nothing only removes some options (?). Wiped at the start of each attempt.</div>`;},
+persist:()=>{const parts=[["tables + skill shelf",1526912,"#7a4fc4"],["optimizer + anchor",704000,"#e08a1e"],["replay",286848,"#2e9d5b"],["parameters",140800,"#2f6fde"],["overrides",98320,"#c4572e"],["reward stats",62272,"#d9a400"]],tot=parts.reduce((a,p)=>a+p[1],0);let x=10,s="";
+ parts.forEach(([n,b,c],i)=>{const w=b/tot*300;s+=R(x,20,w,30,c,"none",0);s+=T(10,74+i*15,`■`,{fs:11,c})+T(24,74+i*15,`${n}: ${(b/1048576).toFixed(2)} MB`,{fs:10});x+=w;});
+ s+=T(10,14,"one checkpoint file (K.2 example: 2.7 MB of 5 MB allowed)",{fs:10,b:1})+T(200,90,"save → reload →",{fs:10})+T(200,104,"continue: identical",{fs:10,b:1,c:"#2e9d5b"})+T(200,118,"(difference = 0)",{fs:10,c:"#2e9d5b"});
+ return svgW(330,165,s)+`<div class="cap">Everything learned is raw numbers in one small file. No code objects, no text.</div>`;},
+planner:()=>{const rows=["##########","#A...#...#","#....#.#.#","#.##...#G#","#........#","##########"];const W=10,H=6,c=24,dist={};const q=[[8,3,0]];dist["8,3"]=0;
+ for(let i=0;i<q.length;i++){const[x,y,d]=q[i];for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,k=nx+","+ny;if(rows[ny][nx]==="#"||k in dist)continue;dist[k]=d+1;q.push([nx,ny,d+1]);}}
+ let s="";for(let y=0;y<H;y++)for(let x=0;x<W;x++){const ch=rows[y][x],k=x+","+y,d=dist[k];s+=R(x*c,y*c,c,c,ch==="#"?"#5b6475":d!==undefined&&d<=6?`rgba(46,157,91,${0.45-d*0.05})`:"var(--card)","var(--line)",0);
+  if(ch!=="#"&&d!==undefined&&d<=6)s+=T(x*c+12,y*c+15,d,{a:"middle",fs:9});}
+ const path=[[1,1],[1,2],[1,3],[1,4],[2,4],[3,4],[4,4],[5,4],[6,4],[7,4],[8,4],[8,3]];s+=`<polyline points="${path.map(([x,y])=>`${x*c+12},${y*c+12}`).join(" ")}" fill="none" stroke="#2f6fde" stroke-width="3" stroke-dasharray="5 3"/>`;
+ s+=`<polygon points="${c+5},${c+5} ${c+18},${c+12} ${c+5},${c+19}" fill="#2f6fde"/>`+star(8*c+12,3*c+12,8,"#2e9d5b");
+ return svgW(240,144,s)+`<div class="cap"><span style="color:#2e9d5b">Green numbers</span>: exact distance-to-goal, filled outward from the goal a little each step (≤16 cells). <span style="color:#2f6fde">Blue</span>: route found by A* search in the agent's <i>learned</i> model, which includes crates, keys and exceptions.</div>`;},
+controller:()=>{const Q=[["Goal is “maximize value”?","plan best cash-out"],["Running an experiment?","wait for the right moment"],["Quick local test useful?","do the test"],["Have a route to the goal?","follow it"],["State not placed on ladder?","step to place it"],["Something still unknown?","probe it"],["otherwise","search (A*) or explore"]];let s="";
+ Q.forEach(([q,a],i)=>{const y=6+i*36;s+=R(6,y,190,24,i===6?"var(--soft)":"#2f6fde18","#2f6fde")+T(14,y+16,q,{fs:10})+ARW(198,y+12,224,y+12,"#2e9d5b")+T(206,y+8,i===6?"":"yes",{fs:8,c:"#2e9d5b"})+R(226,y,122,24,"#2e9d5b18","#2e9d5b")+T(232,y+16,a,{fs:10});
+  if(i<6)s+=ARW(100,y+24,100,y+36,"#d2453c")+T(106,y+33,"no",{fs:8,c:"#d2453c"});});
+ return svgW(352,258,s)+`<div class="cap">Each step it walks down this list and does the first thing that applies (red arrows = “no”).</div>`;},
+kdyna:()=>{const N=[[20,60,"−6"],[80,60,"−5"],[140,60,"−4"],[200,60,"−3"],[260,60,"−2"],[320,60,"0 ★"],[140,140,"−∞"],[200,140,"sealed"]];let s="";
+ [[0,1],[1,2],[2,3],[3,4],[4,5],[2,6],[6,7]].forEach(([a,b])=>s+=ARW(N[a][0]+16,N[a][1],N[b][0]-18,N[b][1],b>=6?"#d2453c":"#8a93a5"));
+ N.forEach(([x,y,v],i)=>s+=`<circle cx="${x}" cy="${y}" r="17" fill="${i>=6?"#d2453c33":i===5?"#2e9d5b55":"#2f6fde22"}" stroke="#5b6475"/>`+T(x,y+4,v,{a:"middle",fs:10,b:1}));
+ s+=T(100,170,"trap branch (key A) gets −∞ in simulation",{fs:10,c:"#d2453c"})+T(10,20,"values flow backward from the goal",{fs:10,b:1});
+ return svgW(350,180,s)+`<div class="cap">Proposed replacement planner: simulate moves in the learned model and push values back from the goal, so traps look bad <i>before</i> walking into them.</div>`;}};
+
+// ---------------------------------------------------------------- open tab from URL hash (e.g. #ml)
+{const h=location.hash.replace("#tab=",""),b=document.querySelector(`#tabs [data-t="${h}"]`);if(b)b.click();}
+</script>
+</body>
+</html>
