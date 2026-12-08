@@ -689,3 +689,10 @@ Phase K.4 post-diagnosis development comparison on 802–804 at fix commit `a2e7
 results are not independent evidence. K.4 full, all stages: 422/528 → 430/528. R3a 11/36 → 21/36 (804: 1/12 → 9/12; the
 one-node-per-step collapse is gone; 803 still 0/12 in every arm). R1c 20/30 → 26/30. R3c transfer unchanged at 1.0.
 Unexplained declines: R1a 30 → 27, R2a 18 → 14, R3b 30 → 25. Cost: 1,283.8 s wall and 6,142.1 s CPU over the three runs.
+
+Phase K.4 R1a regression diagnosis, diagnosis only ([report](phase-k4-r1a-regression-diagnosis.md), 2026-12-08).
+Pre-fix and post-fix step traces on gate seed 791, plus counterfactual reverts. Every step difference, including the
+G-K4-3 and G-K4-4 extra pickups, comes from the release-probe term in `PL.ix_untried`. When toggle is wrongly typed as
+the key's release, the filter blocks the door-opening probe. The cost is +8 steps, and it turns solves into timeouts
+at budgets 18–25 on a key/door fixture. The 804 R1a cause remains provisional. Cost: 17 ledger commands, 729 s wall,
+733 s CPU.
