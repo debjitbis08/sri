@@ -1,0 +1,102 @@
+"""Numeric mechanics independent of simulator truth or transfer performance."""
+
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+from experiments import phase_j_contract
+from experiments.phase_k5_worlds import PerceptionRun
+from src.phase_k4_core import api as API, planner as PL
+from src.phase_k4_core.state import PAIR_CAP
+from src.phase_k5_core import evidence as E, planning as P
+from src.phase_k5_core.agent import Agent, OFF
+
+
+class Frame:
+    def __init__(self, carry=-1, state=5):
+        self.ids = np.array([51, 94, 118])
+        self.n, self.f, self.carry = 3, 0, carry
+        self.pos = np.array([[1, 1, 0], [2, 1, 0], [3, 1, 0]])
+        self.haspos = np.ones(3, dtype=np.int64)
+        if carry >= 0:
+            self.haspos[carry] = 0
+        self.xk = np.zeros((3, PAIR_CAP), dtype=np.int64)
+        self.xv = self.xk.copy()
+        self.xk[:, 0] = [3, 4, 7]
+        self.xv[:, 0] = [9, 8, state]
+
+
+class EvidenceTests(unittest.TestCase):
+    def setUp(self):
+        self.model = E.Model(2)
+        self.episode = E.Episode(2)
+        self.features = np.array([[1., 0.], [0., 1.], [1., 0.]])
+
+    def observe(self, pre, post, raw, effect=0, target=-1, load=None, train=True):
+        self.episode.observe(pre, post, self.features, np.array([] if load is None else [load]),
+                             raw, target, effect, raw, 0, train, self.model, not train)
+
+    def test_one_contrast_admits_first_readings(self):
+        self.observe(Frame(), Frame(), 107)
+        self.observe(Frame(), Frame(1), 33, load=1.1)
+        self.observe(Frame(1), Frame(), 81, PL.EF_DROP, 1)
+        self.observe(Frame(), Frame(1), 33, load=0.9)
+        self.observe(Frame(1), Frame(1, state=6), 107)
+        np.testing.assert_array_equal(self.model.index[0, 1:], [1, 1])
+        np.testing.assert_array_equal(self.model.values, [[0., 1., 1.1, 0.]])
+        self.assertEqual(self.episode.admitted[0, 1], 2)
+
+    def test_always_openable_context_admits_no_positive(self):
+        self.observe(Frame(), Frame(state=6), 107)
+        self.observe(Frame(), Frame(1), 33, load=1.1)
+        self.observe(Frame(1), Frame(1, state=6), 107)
+        self.assertEqual(self.model.index[0, 1], 0)
+
+    def test_load_ablation_and_refutation_survives_drop(self):
+        for load in (0.9, 1.0, 1.05, 1.1):
+            self.model.add(self.features[1], load)
+        for load, expected in ((None, 1.0), (1.0, 1.0), (4.0, -2.0)):
+            self.episode = E.Episode(2)
+            self.observe(Frame(), Frame(1), 33, load=load, train=False)
+            self.assertEqual(self.episode.read(Frame(1), self.features, self.model, True, 0)[1], expected)
+            self.observe(Frame(1), Frame(), 81, PL.EF_DROP, 1, train=False)
+            self.assertEqual(self.episode.read(Frame(), self.features, self.model, True, 0)[1], expected)
+
+    def test_unresolved_action_and_grounded_failure_are_distinct(self):
+        self.observe(Frame(), Frame(), 77, train=False)
+        self.assertEqual(self.episode.read(Frame(), self.features, self.model, False, 0, True)[1], 0.5)
+        self.assertEqual(self.episode.raw_tried.shape[0], 1)
+        self.observe(Frame(), Frame(), 33, PL.EF_ACQUIRE, 1, train=False)
+        alternate_pose = Frame()
+        alternate_pose.pos[0] = [2, 2, 0]
+        self.assertEqual(self.episode.read(alternate_pose, self.features, self.model, False, 0, True)[1], 0)
+        alternate_pose.xv[1, 0] += 1
+        self.assertEqual(self.episode.read(alternate_pose, self.features, self.model, False, 0, True)[1], 0.5)
+
+
+class PlanningTests(unittest.TestCase):
+    def test_flat_prior_has_feasible_attempt_and_rejects_heavy_transport(self):
+        options = np.array([[P.ACQ, 1, 5, 0, 2, 1], [P.ACQ, 0, 5, 1, 3, 1]])
+        self.assertEqual(P.choose(options, np.array([10, 20]), np.zeros(2), -1, 7)[P.TARGET], 1)
+        self.assertEqual(P.choose(options, np.array([10, 20]), np.array([0.8, 0.4]), -1, 7)[P.TARGET], 0)
+        carry = np.array([[P.MUTATE, 1, 6, 2, 2, 1], [P.RELEASE, 0, 4, 4, 1, 1]])
+        self.assertEqual(P.choose(carry, np.array([10, 20]), np.array([-2., .2]), 0, 7)[P.MODE], P.RELEASE)
+
+    def test_checkpoint_and_static_boundary(self):
+        directory = Path(__file__).resolve().parents[1] / "src/phase_k5_core"
+        self.assertTrue(phase_j_contract.verify_language_independence(directory)["passed"])
+        agent = Agent(API.PhaseK4Agent(API.Config(seed=791, use_entity_analogy=0)), 32)
+        obs = PerceptionRun().transfer(0).observe()
+        agent.model.add(obs.feat[0], 0.9)
+        blob = agent.export()
+        restored = Agent(API.PhaseK4Agent(API.Config(seed=791, use_entity_analogy=0)), 32)
+        restored.restore(blob, OFF)
+        np.testing.assert_array_equal(restored.model.values, agent.model.values)
+        p = API.perceive(*API.IO.encode(obs))
+        other = PerceptionRun().transfer(0).observe()
+        other.ids = other.ids + 100_000_000
+        other.acts[:, 0] += 100_000_000
+        q = API.perceive(*API.IO.encode(other))
+        np.testing.assert_array_equal(agent.ep.read(p, obs.feat, agent.model, True, 0),
+                                      agent.ep.read(q, other.feat, agent.model, True, 0))
