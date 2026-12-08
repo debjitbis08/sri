@@ -683,3 +683,9 @@ synthetic fixtures only: 6 new regressions (all fail on the unmodified core), 79
 startup gates on seed 791. No development (801–804) or reserved (805–810) seed run; no development-seed claim. Receipt
 corrections: 804 R3a episode 9 expanded 1,796 belief nodes and failed; all 11 R3a arms failed on 803, the no-analogy arm
 included. Ledger: 21 commands, 352.3 s wall, 379.9 s CPU; G-K4-3 / G-K4-4 extra pickups unexplained.
+
+Phase K.4 post-diagnosis development comparison on 802–804 at fix commit `a2e7267`
+([comparison](phase-k4-r3a-r1c-postfix-dev-comparison.md), 2026-12-08). The original receipts informed the fixes, so these
+results are not independent evidence. K.4 full, all stages: 422/528 → 430/528. R3a 11/36 → 21/36 (804: 1/12 → 9/12; the
+one-node-per-step collapse is gone; 803 still 0/12 in every arm). R1c 20/30 → 26/30. R3c transfer unchanged at 1.0.
+Unexplained declines: R1a 30 → 27, R2a 18 → 14, R3b 30 → 25. Cost: 1,283.8 s wall and 6,142.1 s CPU over the three runs.
