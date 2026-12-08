@@ -156,6 +156,8 @@ try {
   console.log("Hash buckets, Bayes example, search wave, score timeline, result charts, gate replays, confounding and role reversal passed");
   await call("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   assert.equal(await evaluate("document.documentElement.scrollWidth === window.innerWidth"), true);
+  assert.deepEqual(await evaluate(`[...document.querySelectorAll(".board, .wave-board, .board-small, .prompt-scene")]
+    .filter((b) => b.getBoundingClientRect().width < 250).map((b) => b.id || b.className)`), []);
   assert.equal(await evaluate(`(() => {
     const cards = document.querySelectorAll("#architecture .arch-path li");
     return cards[0].getBoundingClientRect().bottom < cards[1].getBoundingClientRect().top;

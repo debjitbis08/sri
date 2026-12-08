@@ -246,7 +246,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.6rem;paddi
 .cell.reached{background:color-mix(in srgb,#3fb98e calc(var(--fade) * 70%),#263e34)}
 .cell b{position:absolute;font:600 .72rem ui-monospace,monospace;color:#f4fbf2;z-index:3;pointer-events:none}
 .cell.reached i{opacity:.75}
-@media(max-width:700px){.wave-layout{grid-template-columns:1fr}.wave-board{margin:auto}}
+@media(max-width:700px){.wave-layout{grid-template-columns:1fr}.wave-board{margin:auto;width:100%}}
 .belief-tree{margin:1.3rem 0;display:grid;justify-items:center;gap:.4rem;max-width:42rem}
 .bt-root,.bt-node{border:1px solid var(--line);border-radius:.5rem;padding:.55rem .8rem;background:var(--pale);font-weight:650;display:grid;gap:.15rem;text-align:center}
 .bt-root span,.bt-node span{font-weight:400;font-size:.85rem;color:var(--muted)}
