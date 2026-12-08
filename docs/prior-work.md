@@ -8,6 +8,52 @@ studies are not yet reviewed.
 
 ## Search record and evidence levels
 
+### 2026-12-09 | K.5 simulated perception
+
+Searches covered “DINO DINOv2 emergent properties”, “Landau Smith Jones shape
+bias”, “Geirhos ImageNet texture shape”, “Shepard generalization”, “Nosofsky
+attention similarity”, “Kruschke ALCOVE”, “Bohg interactive perception” and
+“Wu Galileo object mass”.
+
+- **Frozen visual features.** DINO and DINOv2 **[read: abstracts and
+  introductions]** report semantic structure and transfer from frozen visual
+  features. Their results concern images and learned encoders. K.5 uses
+  synthetic factors mixed by a fixed semi-orthogonal projection with an additive
+  domain shift. The experiment isolates how to use features of this form.
+  [Caron et al.](https://arxiv.org/abs/2104.14294)
+  [Oquab et al.](https://arxiv.org/abs/2304.07193)
+- **Shape bias and texture confounds.** Landau et al. **[abstract]** report a
+  shape preference in novel object-word extension. Geirhos et al.
+  **[read: cue-conflict experiment]** find a texture preference in the tested
+  ImageNet classifiers when cues conflict. These studies concern labels and
+  recognition. K.5 assigns functional evidence through intervention and
+  deliberately reuses colours across functional roles.
+  [Landau et al.](https://www.sciencedirect.com/science/article/pii/0885201488900147)
+  [Geirhos et al.](https://arxiv.org/abs/1811.12231)
+- **Similarity and relevance.** Shepard **[abstract]** links generalization
+  to distance in a fitted psychological space. Nosofsky **[read: model]**
+  extends exemplar comparison with dimensional attention. ALCOVE
+  **[read: model and simulations]** learns coordinate relevance from errors.
+  Dense K.5 mixing puts relevance across observed coordinates. **[Derived]**
+  Orthogonal mixing preserves latent dot products before offsets and noise.
+  Averaging varied positive colours can reduce nuisance variation even without
+  relevance learning. A shared offset can distort cross-room cosine comparisons
+  after normalization. Measure both prototype and nearest-exemplar cosine before
+  fitting a relevance metric. Identical visual distributions cannot identify
+  hidden functional differences without additional evidence.
+  [Shepard](https://pubmed.ncbi.nlm.nih.gov/3629243/)
+  [Nosofsky](https://cseweb.ucsd.edu/~gary/PAPER-SUGGESTIONS/nosofsky-JEP-Gen-1986.pdf)
+  [Kruschke](https://sites.socsci.uci.edu/~lpearl/courses/readings/Kruschke1992.pdf)
+- **Interactive perception.** Bohg et al. **[read: introduction and taxonomy]**
+  distinguish creating new sensory signals from exploiting regularities in
+  action and perception. Galileo **[read: abstract and model]** infers
+  properties from videos with inverse simulation, including mass under contact.
+  K.5 supplies a simple contact-conditioned measurement directly. Its
+  matched-load and missing-load controls isolate whether that measurement
+  affects the next decision.
+  [Bohg et al.](https://arxiv.org/abs/1604.03670)
+  [Wu et al.](https://papers.nips.cc/paper_files/paper/2015/file/d09bf41544a3365a46c9077ebb5e35c3-Paper.pdf)
+
 2026-12-04: [Phase K.1-v2 Specification — Domain-General Numerical Core & Anti-Hardcoding Reset (`src/phase_k_core/`)](phase-k1-v2-spec.md)
 (post-smoke architectural audit of [phase-k1-contract.md](phase-k1-contract.md) & [phase-k1-smoke-results.md](phase-k1-smoke-results.md) on `seed 765` at commits `f1b13b8`..`4897668` **[read: `src/phase_k_core/*`, `reports/phase-k1-smoke.json.gz`]** — `11.3 s` wall / `78.9 s` worker CPU, `6/10` bars, `766–770` preserved unburned; fresh seeds `771–780` allocated to `K.1-v2`; literature search conducted 2026-12-04 via `"A generalized solution of the orthogonal Procrustes problem" Schonemann 1966 "Seeded graph matching" Fishkind 2019 arxiv`):
 - **Architectural audit of `K.1` v1 (`seed 765`)** **[read: `src/phase_k_core/*`]**:
