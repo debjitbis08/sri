@@ -54,6 +54,46 @@ attention similarity”, “Kruschke ALCOVE”, “Bohg interactive perception�
   [Bohg et al.](https://arxiv.org/abs/1604.03670)
   [Wu et al.](https://papers.nips.cc/paper_files/paper/2015/file/d09bf41544a3365a46c9077ebb5e35c3-Paper.pdf)
 
+
+### 2026-12-09 | K.5 Agent Design
+
+Targeted queries covered “Snell Swersky Zemel prototypical networks”,
+“Bohg interactive perception”, “Sutton Precup Singh options initiation
+termination”, and “NIST prediction limits for one new observation”.
+The [agent design](phase-k5-agent-design.md) also builds on the K.5
+world-contract review above.
+
+- **Prototype classification.** Snell et al. **[abstract]** report few-shot
+  classification by distances to prototypes in a learned metric space.
+  K.5 uses fixed features and one positive role prototype. The empirical
+  question is the effect of this ranking on action. **[Derived]** On the
+  unit sphere, maximizing cosine is equivalent to minimizing squared
+  Euclidean distance to the normalized mean. It preserves the same ordering
+  as distance to the unnormalized mean when that mean is nonzero and fixed.
+  Equal or similar appearance can still rank a counterexample first.
+  [Snell et al.](https://arxiv.org/abs/1703.05175)
+- **Single-observation prediction.** The Student-t prediction interval
+  **[read: NIST formula and assumptions]** covers one future normal
+  observation at its nominal level under independent reference samples.
+  K.5 uses one reading per role-confirmed object to avoid counting correlated
+  within-carry sensor samples as extra independent evidence. Applying a
+  fixed conventional prediction level is cheaper than fitting class
+  likelihoods from heavy negatives or tuning a fusion weight. The small
+  support and dependence on the model assumptions make the interval and
+  its decisions empirical review items.
+  [NIST Dataplot prediction limits](https://www.itl.nist.gov/div898/software/dataplot/refman1/auxillar/predlimi.htm)
+- **Temporally extended options and active sensing.** Sutton et al.
+  **[abstract]** formalize temporally extended actions with initiation,
+  policy and termination. Bohg et al. **[read: taxonomy]** identify
+  interaction-generated measurements and exploitation of action/perception
+  regularities. K.5 reuses existing short options and terminates a carry
+  prefix when an observed contraindication arrives. **[Derived]** A single
+  null transition under an unbound actuator can be consistent with multiple
+  operator meanings. The intervention supplies a raw action and an
+  observation, leaving grounding ambiguous in that case.
+  [Sutton et al.](https://doi.org/10.1016/S0004-3702(99)00052-1)
+  [Bohg et al.](https://arxiv.org/abs/1604.03670)
+
 2026-12-04: [Phase K.1-v2 Specification — Domain-General Numerical Core & Anti-Hardcoding Reset (`src/phase_k_core/`)](phase-k1-v2-spec.md)
 (post-smoke architectural audit of [phase-k1-contract.md](phase-k1-contract.md) & [phase-k1-smoke-results.md](phase-k1-smoke-results.md) on `seed 765` at commits `f1b13b8`..`4897668` **[read: `src/phase_k_core/*`, `reports/phase-k1-smoke.json.gz`]** — `11.3 s` wall / `78.9 s` worker CPU, `6/10` bars, `766–770` preserved unburned; fresh seeds `771–780` allocated to `K.1-v2`; literature search conducted 2026-12-04 via `"A generalized solution of the orthogonal Procrustes problem" Schonemann 1966 "Seeded graph matching" Fishkind 2019 arxiv`):
 - **Architectural audit of `K.1` v1 (`seed 765`)** **[read: `src/phase_k_core/*`]**:
