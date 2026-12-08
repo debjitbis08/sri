@@ -87,7 +87,10 @@ function renderScores(scores) {
     const row = document.createElement("div");
     row.className = "score-row";
     const label = document.createElement("span");
-    label.textContent = name;
+    const swatch = document.createElement("i");
+    swatch.className = "swatch" + (i === 2 ? " dashed" : "");
+    swatch.style.setProperty("--swatch", seriesColors[i]);
+    label.append(swatch, name);
     const meter = document.createElement("meter");
     meter.min = 0;
     meter.max = 1;
@@ -104,12 +107,72 @@ function renderScores(scores) {
   $("scores").replaceChildren(...rows);
 }
 
+const seriesColors = ["#16856c", "#7c5fb0", "#c0652b"];
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function svgEl(name, attrs) {
+  const node = document.createElementNS(SVG_NS, name);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+  return node;
+}
+
+function renderTimeline() {
+  const frames = trace.episodes[1].frames;
+  const W = 320, H = 120, L = 30, R = 8, T = 8, B = 18;
+  const x = (i) => L + (W - L - R) * i / (frames.length - 1);
+  const y = (v) => T + (H - T - B) * (1 - v);
+  const svg = $("timeline");
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  const nodes = [];
+  for (const v of [0, 0.5, 1]) {
+    nodes.push(svgEl("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), class: "tl-grid" }));
+    const label = svgEl("text", { x: L - 4, y: y(v) + 3, class: "tl-axis", "text-anchor": "end" });
+    label.textContent = Math.round(v * 100) + "%";
+    nodes.push(label);
+  }
+  const stepLabel = svgEl("text", { x: W - R, y: H - 4, class: "tl-axis", "text-anchor": "end" });
+  stepLabel.textContent = "step " + (frames.length - 1);
+  nodes.push(stepLabel);
+  candidateLabels.forEach((name, c) => {
+    let d = "";
+    let open = false;
+    frames.forEach((frame, i) => {
+      const v = frame.scores?.[c];
+      if (v == null) { open = false; return; }
+      d += (open ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1);
+      open = true;
+    });
+    nodes.push(svgEl("path", { d, class: "tl-line" + (c === 2 ? " dashed" : ""), stroke: seriesColors[c] }));
+  });
+  nodes.push(svgEl("line", { x1: x(position), x2: x(position), y1: T, y2: H - B, class: "tl-cursor" }));
+  svg.replaceChildren(...nodes);
+}
+
+function timelineStep(event) {
+  const svg = $("timeline");
+  const box = svg.getBoundingClientRect();
+  const frames = trace.episodes[1].frames;
+  const W = 320, L = 30, R = 8;
+  const px = (event.clientX - box.left) * W / box.width;
+  return Math.max(0, Math.min(frames.length - 1, Math.round((px - L) / (W - L - R) * (frames.length - 1))));
+}
+
+function timelineTip(event) {
+  const step = timelineStep(event);
+  const scores = trace.episodes[1].frames[step].scores;
+  const tip = $("timeline-tip");
+  tip.hidden = false;
+  tip.textContent = "Step " + step + " · " + candidateLabels.map((name, i) =>
+    name + " " + (scores?.[i] == null ? "—" : (100 * scores[i]).toFixed(scores[i] < 0.01 ? 2 : 0) + "%")).join(" · ");
+}
+
 function renderMoments() {
   const episode = trace.episodes[scene];
   const moments = [
     ["First match", (frame) => frame.scores?.[2] > 0.5],
     ["Lookalike probe", (frame) => frame.action === "Try a pickup" && sameCell(frame.target, episode.decoy)],
     ["Match weakens", (frame) => frame.scores?.[2] != null && frame.scores[2] < 0.05],
+    ["Ball at the door", (frame) => frame.action === "Try the door" && frame.carry === 1],
     ["Key pickup", (frame) => frame.action === "Try a pickup" && frame.changed && frame.carry === 0],
     ["Door opens", (frame) => frame.action === "Try the door" && frame.changed && frame.doorOpen]
   ];
@@ -214,7 +277,10 @@ function render() {
   $("play").textContent = timer ? "Pause" : "Play";
   tabs.forEach((tab, i) => tab.setAttribute("aria-pressed", i === scene));
   renderBoard(episode, frame);
-  if (scene === 1) renderScores(frame.scores);
+  if (scene === 1) {
+    renderScores(frame.scores);
+    renderTimeline();
+  }
 }
 
 function pause() {
@@ -315,6 +381,9 @@ for (const id of ["pick-unknown", "pick-decoy"]) {
     $("prediction-note").textContent = "Prediction saved. Check which object can be picked up and which one unlocks the door.";
   });
 }
+$("timeline").addEventListener("pointermove", timelineTip);
+$("timeline").addEventListener("pointerleave", () => { $("timeline-tip").hidden = true; });
+$("timeline").addEventListener("click", (event) => { pause(); selectFrame(timelineStep(event)); });
 $("recorded").addEventListener("click", () => {
   stopWorker();
   setMode(replay);

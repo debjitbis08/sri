@@ -114,6 +114,46 @@ try {
     const example = await call("Page.captureScreenshot", { format: "png", clip, captureBeyondViewport: true });
     await writeFile(screenshot.replace(/\.png$/, "-core.png"), Buffer.from(example.data, "base64"));
   }
+  await until(() => evaluate('document.querySelector("#hash-note").textContent.includes("Shared buckets: 53")'));
+  await evaluate('document.querySelector(\'[data-hash="Key lookalike"]\').click()');
+  assert.match(await evaluate('document.querySelector("#hash-note").textContent'), /37, 46, 53/);
+  await evaluate('document.querySelector(\'[data-hash="Teal diamond"]\').click()');
+  await evaluate('document.querySelector(\'[data-evidence="pick-fail"]\').click(); document.querySelector(\'[data-evidence="pick-fail"]\').click()');
+  assert.equal(await evaluate('document.querySelectorAll("#bayes-bars meter")[2].value > 0.9'), true);
+  await evaluate('document.querySelector(\'[data-evidence="reset"]\').click(); document.querySelector(\'[data-evidence="pick-ok"]\').click(); document.querySelector(\'[data-evidence="door-ok"]\').click()');
+  assert.equal(await evaluate('document.querySelectorAll("#bayes-bars meter")[0].value > 0.85'), true);
+  await until(() => evaluate('!document.querySelector("#wave-step").disabled'));
+  await evaluate('for (let i = 0; i < 30; i++) document.querySelector("#wave-step").click()');
+  assert.match(await evaluate('document.querySelector("#wave-note").textContent'), /never reach the goal/);
+  assert.equal(await evaluate('document.querySelectorAll("#timeline .tl-line").length'), 3);
+  assert.equal(await evaluate('document.querySelectorAll("#stage-chart .dot-row:not(.axis-row)").length'), 12);
+  assert.equal(await evaluate('document.querySelectorAll("#arm-chart .bar-row:not(.axis-row)").length'), 10);
+  await until(() => evaluate('document.querySelector("#coupled-replay").dataset.episode === "coupledFirst"'));
+  await evaluate('const r = document.querySelector("#coupled-replay .replay-range"); r.value = 23; r.dispatchEvent(new Event("input"))');
+  assert.match(await evaluate('document.querySelector("#coupled-replay .replay-doors").textContent'), /Door 2: sealed/);
+  await evaluate('[...document.querySelectorAll("#coupled-replay .replay-tabs button")][1].click()');
+  await evaluate('const r2 = document.querySelector("#coupled-replay .replay-range"); r2.value = r2.max; r2.dispatchEvent(new Event("input"))');
+  assert.match(await evaluate('document.querySelector("#coupled-replay .replay-caption").textContent'), /zero wrong-key pickups/);
+  await evaluate('[...document.querySelectorAll("#bypass-replay .replay-tabs button")][0].click()');
+  assert.equal(await evaluate('document.querySelector("#bypass-replay .replay-range").max'), "8");
+  await evaluate('document.querySelector(\'[data-regime="true-setter"]\').click()');
+  assert.equal(await evaluate('document.querySelector("#regime-verdict").textContent'), "Identified");
+  await evaluate('document.querySelector(\'[data-prompt="reversed"]\').click()');
+  assert.match(await evaluate('document.querySelector("#prompt-note").textContent'), /picks the red box/);
+  await evaluate('document.querySelector(\'[data-prompt="forward"]\').click(); document.querySelector(\'[data-regime="timed-decoy"]\').click()');
+  await evaluate('[...document.querySelectorAll("#coupled-replay .replay-tabs button")][0].click(); const r3 = document.querySelector("#coupled-replay .replay-range"); r3.value = 23; r3.dispatchEvent(new Event("input"))');
+  if (screenshot) {
+    for (const id of ["belief", "hash-figure", "relation-example", "bayes-figure", "wave-figure", "stage-chart", "arm-chart",
+      "bypass-replay", "coupled-replay", "confound-figure", "prompt-figure"]) {
+      const clip = await evaluate(`(() => {
+        const { x, y, width, height } = document.querySelector("#${id}").getBoundingClientRect();
+        return { x: x + scrollX, y: y + scrollY, width, height, scale: 1 };
+      })()`);
+      const image = await call("Page.captureScreenshot", { format: "png", clip, captureBeyondViewport: true });
+      await writeFile(screenshot.replace(/\.png$/, "-" + id + ".png"), Buffer.from(image.data, "base64"));
+    }
+  }
+  console.log("Hash buckets, Bayes example, search wave, score timeline, result charts, gate replays, confounding and role reversal passed");
   await call("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   assert.equal(await evaluate("document.documentElement.scrollWidth === window.innerWidth"), true);
   assert.equal(await evaluate(`(() => {
