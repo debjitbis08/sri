@@ -72,8 +72,7 @@ class Agent:
             self.ep.blockers = np.union1d(self.ep.blockers, p.ids[active[barrier & valid]])
             barrier |= np.isin(p.ids[np.maximum(active, 0)], self.ep.blockers)
         scope_effect = self.witnessed_effects(s, ctx.na)
-        now = np.vstack([self.ep.try_key(raw, p, self.guard) for raw in p.raw_acts])
-        tried = np.any(np.all(now[:, None, :] == self.ep.raw_tried[None, :, :], axis=2), axis=1)
+        tried = self.ep.tried_actions(p, self.guard)
         options, poses, edges, truncated = P.reachable_options(
             ctx, ag._ctx_opt(ctx), nd, int(p.budget), scope_effect, barrier, tried, self.acq_locus)
         if p.goal_ent >= 0 and active.size and options.size:
@@ -82,8 +81,10 @@ class Agent:
             options = options[~goal]
         if options.size:
             selected = options[:, P.FIRST]
-            options = options[(options[:, P.COST] > 1) | ~tried[selected]]
-        first = P.choose(options, p.ids[np.maximum(active, 0)], fit_active, held, a)
+            options = options[~tried[selected]]
+        exhausted = (held >= 0 and not truncated and barrier.any() and ag.kin.identified(s)
+                     and self.ep.trials.size > 0 and np.any(self.ep.outcomes[:, 0] == E.held_id(p)))
+        first = P.choose(options, p.ids[np.maximum(active, 0)], fit_active, held, a, exhausted)
         selected = int(first[P.FIRST])
         rejected = held >= 0 and fit_active[held] < -1
         if first[P.MODE] < 0:

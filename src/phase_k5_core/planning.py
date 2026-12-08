@@ -10,7 +10,7 @@ MODE, TARGET, ACTION, FIRST, COST, GROUND = range(6)
 COLUMNS = 6
 
 
-def motion_wave(ctx, root, budget):
+def motion_wave(ctx, root, budget, excluded):
     """Kinematic wave over the frozen successor model, retaining contact poses."""
     cap = PB.KW_CAP
     poses = np.zeros((cap, D_MAX), dtype=np.int64)
@@ -31,6 +31,8 @@ def motion_wave(ctx, root, budget):
         still &= np.all(nxt[3] == nodes[3][src], axis=1)
         still &= np.all(nxt[4] == nodes[4][src], axis=(1, 2))
         moved = (nxt[1] != nodes[1][src]) | np.any(nxt[0] != nodes[0][src], axis=1)
+        if lo == 0:
+            valid = valid & ~excluded
         available = np.flatnonzero(valid & moved & still)
         keys = PL.focal_key(nxt[0][available], nxt[1][available], ctx.d)
         current = PL.focal_key(poses[:n], heading[:n], ctx.d)
@@ -79,9 +81,10 @@ def reachable_options(ctx, optimistic, root, budget, scope_effect, barrier, excl
                 mode, target = MUTATE, int(hit[0])
         if mode >= 0:
             opts = np.vstack((opts, [mode, target, a, wave.first[i], wave.tau[i], int(wave.real_ok[i])]))
+    opts = opts[~excluded[opts[:, FIRST]]]
     if not ctx.ne or ctx.d <= 0 or root[1][0] < 0:
         return opts, wave.poses, 0, not wave.complete
-    poses, heading, first, depth, edges, truncated = motion_wave(ctx, root, budget)
+    poses, heading, first, depth, edges, truncated = motion_wave(ctx, root, budget, excluded)
     heading_ok = (heading >= 0) & (heading < ctx.nst)
     v = np.clip(heading, 0, ctx.nst - 1)
     carried = int(root[3][0, held]) if held >= 0 else -1
@@ -165,7 +168,7 @@ def limit_options(options):
     return rows[take[:PB.K_OPT_MAX]]
 
 
-def choose(options, ids, fit, held, fallback):
+def choose(options, ids, fit, held, fallback, exhausted=False):
     if held >= 0 and fit[held] < -1:
         choices = options[options[:, MODE] == RELEASE]
     else:
@@ -176,7 +179,7 @@ def choose(options, ids, fit, held, fallback):
         choices = options[options[:, MODE] == mode]
         if held < 0:
             choices = choices[fit[choices[:, TARGET]] >= -1]
-        if held >= 0 and not choices.size:
+        if held >= 0 and exhausted and not choices.size:
             choices = options[options[:, MODE] == RELEASE]
     if not choices.size:
         return np.array([-1, -1, fallback, fallback, 0, 0], dtype=np.int64)

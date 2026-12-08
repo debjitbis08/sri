@@ -16,6 +16,8 @@ from src.phase_k5_core.agent import Agent, OFF
 class Frame:
     def __init__(self, carry=-1, state=5):
         self.ids = np.array([51, 94, 118])
+        self.E = np.empty((0, 3), dtype=np.int64)
+        self.raw_acts = np.array([33, 77, 107])
         self.n, self.f, self.carry = 3, 0, carry
         self.pos = np.array([[1, 1, 0], [2, 1, 0], [3, 1, 0]])
         self.haspos = np.ones(3, dtype=np.int64)
@@ -67,6 +69,8 @@ class EvidenceTests(unittest.TestCase):
         self.observe(Frame(), Frame(), 77, train=False)
         self.assertEqual(self.episode.read(Frame(), self.features, self.model, False, 0, True)[1], 0.5)
         self.assertEqual(self.episode.raw_tried.shape[0], 1)
+        np.testing.assert_array_equal(self.episode.tried_actions(Frame(), 0), [False, True, False])
+        self.assertFalse(self.episode.tried_actions(Frame(1), 0).any())
         self.observe(Frame(), Frame(), 33, PL.EF_ACQUIRE, 1, train=False)
         alternate_pose = Frame()
         alternate_pose.pos[0] = [2, 2, 0]
@@ -82,6 +86,9 @@ class PlanningTests(unittest.TestCase):
         self.assertEqual(P.choose(options, np.array([10, 20]), np.array([0.8, 0.4]), -1, 7)[P.TARGET], 0)
         carry = np.array([[P.MUTATE, 1, 6, 2, 2, 1], [P.RELEASE, 0, 4, 4, 1, 1]])
         self.assertEqual(P.choose(carry, np.array([10, 20]), np.array([-2., .2]), 0, 7)[P.MODE], P.RELEASE)
+        self.assertEqual(P.choose(carry[1:], np.array([10, 20]), np.array([.8, .2]), 0, 7)[P.FIRST], 7)
+        self.assertEqual(P.choose(carry[1:], np.array([10, 20]), np.array([.8, .2]), 0, 7,
+                                  exhausted=True)[P.MODE], P.RELEASE)
 
     def test_checkpoint_and_static_boundary(self):
         directory = Path(__file__).resolve().parents[1] / "src/phase_k5_core"

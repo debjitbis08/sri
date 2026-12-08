@@ -76,7 +76,8 @@ class Episode:
         self.outcome = UNRESOLVED
         self.binding = 0
         self.steps = 0
-        self.raw_tried = np.empty((0, 5 + ATTR), dtype=np.int64)
+        self.raw_tried = np.empty((0, 4), dtype=np.int64)
+        self.raw_states = np.empty(0, dtype=np.int64)
         self.blockers = np.empty(0, dtype=np.int64)
 
     def record(self, evidence, eid, operator, guard, state):
@@ -105,8 +106,24 @@ class Episode:
                 score[i] = -2.
         return score
 
-    def try_key(self, raw, p, guard):
-        return np.concatenate(([raw, guard], p.pos[p.f], intrinsic(p)[p.f]))
+    def tried_state(self, p):
+        rows = np.column_stack((p.ids, p.haspos, p.pos, intrinsic(p)))
+        return np.concatenate(([p.f, held_id(p), p.n, p.E.shape[0]], rows.ravel(), p.E.ravel()))
+
+    def tried_actions(self, p, guard):
+        snapshot = self.tried_state(p)
+        tried = np.zeros(p.raw_acts.size, dtype=bool)
+        for raw, _, start, size in self.raw_tried[
+            (self.raw_tried[:, 1] == guard) & (self.raw_tried[:, 3] == snapshot.size)
+        ]:
+            if np.array_equal(self.raw_states[start:start + size], snapshot):
+                tried |= p.raw_acts == raw
+        return tried
+
+    def record_null(self, raw, p, guard):
+        snapshot = self.tried_state(p)
+        self.raw_tried = np.vstack((self.raw_tried, [raw, guard, self.raw_states.size, snapshot.size]))
+        self.raw_states = np.concatenate((self.raw_states, snapshot))
 
     def role_trials(self, a, pre, post, target, acquired, train, model):
         pre_state, post_state = intrinsic(pre), intrinsic(post)
@@ -191,5 +208,5 @@ class Episode:
             self.role_trials(actual, pre, post, target, acquired, train, model)
         if (self.outcome == UNRESOLVED and np.array_equal(pre.pos[pre.f], post.pos[post.f])
                 and np.array_equal(state[pre.f], intrinsic(post)[post.f]) and before == after
-                and np.array_equal(state, intrinsic(post))):
-            self.raw_tried = np.vstack((self.raw_tried, self.try_key(actual, pre, guard)))
+                and np.array_equal(self.tried_state(pre), self.tried_state(post))):
+            self.record_null(actual, pre, guard)
