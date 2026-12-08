@@ -9,6 +9,12 @@ Modes:
                  (--tests-receipt, written by the caller from the unittest run). Outputs stay under runs/phase_k4_dev/.
 There is no smoke or confirmation mode: Step (a) never touches 805-810.
 
+--trace (dev mode, for visualisation and diagnosis) also writes step-a-<seed>-trace.json.gz: for every main-stream
+episode of the k4_relmatrix_full arm, the world's starting state and, per step, the raw and canonical action, the
+agent's controller and the world state after the step. It only reads public world attributes and agent.ctl, so the
+science receipt is unchanged; cloned R2b probe episodes and the resume job are not traced. Size: O(total steps x world
+state size).
+
 Every invocation must be wrapped in experiments/k4_cost_ledger.py. Deterministic results and nondeterministic
 timing are written to separate files.
 """
@@ -97,6 +103,36 @@ def make_agent(arm: str, seed: int) -> PhaseK4Agent:
     return PhaseK4Agent(Config(seed=seed, **ARM_CONFIG[arm]))
 
 
+_TRACE: list | None = None  # set in a worker process when its job is traced
+_TRACE_SKIP = frozenset({"sc", "rng", "schema", "prompt"})
+_TRACE_STATIC = frozenset({"lay", "max_steps", "optimal", "actions", "target", "gate_t", "lever_trap", "spoil"})
+
+
+def _js(x: Any, depth: int = 0) -> Any:
+    """JSON-ready copy of a world value: numbers, strings, arrays, sequences and the public fields of plain objects."""
+    if x is None or isinstance(x, (bool, int, float, str)):
+        return x
+    if isinstance(x, (np.integer, np.bool_)):
+        return int(x)
+    if isinstance(x, np.floating):
+        return round(float(x), 6)
+    if isinstance(x, np.ndarray):
+        return x.astype(np.int64).tolist() if x.dtype == bool else x.tolist()
+    if isinstance(x, (list, tuple)):
+        return [_js(v, depth + 1) for v in x]
+    if isinstance(x, dict):
+        return {str(k): _js(v, depth + 1) for k, v in x.items()}
+    if depth < 3 and hasattr(x, "__dict__") and not isinstance(x, np.random.Generator):
+        return {k: _js(v, depth + 1) for k, v in vars(x).items()
+                if not k.startswith("_") and k not in _TRACE_SKIP and not callable(v)}
+    return None
+
+
+def _world_state(w, static: bool) -> dict[str, Any]:
+    return {k: _js(v) for k, v in vars(w).items()
+            if not k.startswith("_") and k not in _TRACE_SKIP and (k in _TRACE_STATIC) == static and not callable(v)}
+
+
 def late_mask(stage: str, idx: np.ndarray) -> np.ndarray:
     n = idx.size
     if stage == "N2":
@@ -114,6 +150,9 @@ def run_episode(agent: PhaseK4Agent, w) -> dict[str, Any]:
     lever_pulls = 0
     prompt = -1
     plan0 = agent.ep_plan.copy()
+    tr = None
+    if _TRACE is not None:
+        tr = {"world": type(w).__name__, "static": _world_state(w, True), "start": _world_state(w, False), "steps": []}
     while not w.done():
         raw = agent.select(w.observe())
         if prompt < 0:
@@ -122,6 +161,9 @@ def run_episode(agent: PhaseK4Agent, w) -> dict[str, Any]:
         if relational:
             lever_pulls += int(w.actions[canon] == "pull")
         w.step(canon)
+        if tr is not None:
+            tr["steps"].append({"raw": int(raw), "canon": int(canon), "ctl": int(agent.ctl),
+                                "state": _world_state(w, False)})
         agent.observe(w.observe())
     dp = (agent.ep_plan - plan0).tolist()
     rec = {"solved": int(w.solved()), "steps": int(w.steps), "failed": int(getattr(w, "failed", False)),
@@ -133,6 +175,9 @@ def run_episode(agent: PhaseK4Agent, w) -> dict[str, Any]:
     if relational:
         rec["lever_failed"] = int(w.failed)
         rec["lever_pulls"] = lever_pulls
+    if tr is not None:
+        tr["solved"], tr["n_steps"] = int(rec["solved"]), int(rec["steps"])
+        rec["_trace"] = tr
     agent.end_episode()
     return rec
 
@@ -155,6 +200,8 @@ def run_stage(agent: PhaseK4Agent, seed: int, stage: str, schemas: dict, eps: ra
         out["ep_q"].append(r["q"])
         out["ep_qmode"].append(r["qmode"])
         out["ep_extra"].append({k: r[k] for k in ("lever_failed", "lever_pulls") if k in r})
+        if _TRACE is not None and "_trace" in r:
+            _TRACE.append({"stage": stage, "ep": int(ep), **r.pop("_trace")})
         out["ep_par2"].append(int(w.steps) if r["solved"] else 2 * int(w.max_steps))
         out["ep_budget"].append(int(w.max_steps))
         out["ep_optimal"].append(int(w.optimal))
@@ -298,20 +345,26 @@ def resume_check(arm: str, seed: int) -> dict[str, Any]:
 
 
 def _run_job(job: tuple[str, dict[str, Any]]) -> tuple[str, dict[str, Any], float, float, int]:
+    global _TRACE
     tag, spec = job
     w0, c0 = time.perf_counter(), time.process_time()
+    _TRACE = [] if spec.get("trace") else None
     if spec["kind"] == "arm":
         res = run_arm(spec["arm"], spec["seed"])
     else:
         res = resume_check(spec["arm"], spec["seed"])
+    if _TRACE is not None:
+        res["_trace"] = _TRACE
+        _TRACE = None
     w_s, c_s = round(time.perf_counter() - w0, 4), round(time.process_time() - c0, 4)
     rss = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
     print(f"  [done] {tag} ({w_s}s)", flush=True)
     return tag, res, w_s, c_s, rss
 
 
-def build_jobs(seed: int) -> list[tuple[str, dict[str, Any]]]:
-    jobs = [(f"arm/{a}", {"kind": "arm", "arm": a, "seed": seed}) for a in ARMS]
+def build_jobs(seed: int, trace: bool = False) -> list[tuple[str, dict[str, Any]]]:
+    jobs = [(f"arm/{a}", {"kind": "arm", "arm": a, "seed": seed, "trace": bool(trace and a == "k4_relmatrix_full")})
+            for a in ARMS]
     jobs.append(("resume/k4_relmatrix_full", {"kind": "resume", "arm": "k4_relmatrix_full", "seed": seed}))
     return jobs
 
@@ -336,6 +389,7 @@ def main() -> None:
     ap.add_argument("--seed", type=int, required=True)
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--jobs", type=str, default="", help="dev mode: comma-separated job tags to run")
+    ap.add_argument("--trace", action="store_true", help="dev mode: write the k4_relmatrix_full step trace")
     ap.add_argument("--tests-receipt", type=str, default=str(OUT_DIR / "unit-tests.json"))
     args = ap.parse_args()
     if args.seed in RESERVED_SEEDS:
@@ -363,7 +417,7 @@ def main() -> None:
     if args.seed not in DEV_SEEDS:
         raise SystemExit(f"dev mode needs --seed in {DEV_SEEDS}")
     _require_clean_gates(OUT_DIR / f"gates-{GATE_SEED}.json", Path(args.tests_receipt))
-    jobs = build_jobs(args.seed)
+    jobs = build_jobs(args.seed, args.trace)
     only = tuple(x for x in args.jobs.split(",") if x)
     if only:
         jobs = [j for j in jobs if j[0] in only]
@@ -377,7 +431,10 @@ def main() -> None:
     sci: dict[str, Any] = {"design": DESIGN_DOC, "seed": args.seed, "arms": {}, "resume": {}}
     rt: dict[str, Any] = {"seed": args.seed, "job_wall_s": {}, "job_cpu_s": {}, "job_peak_rss_kib": {},
                           "latencies_ms": {}, "stage_costs": {}}
+    traces: dict[str, Any] = {}
     for tag, r, w_s, c_s, rss in raw:
+        if "_trace" in r:
+            traces[tag[4:]] = r.pop("_trace")
         rt["job_wall_s"][tag], rt["job_cpu_s"][tag], rt["job_peak_rss_kib"][tag] = w_s, c_s, rss
         if tag.startswith("arm/"):
             name = tag[4:]
@@ -401,6 +458,12 @@ def main() -> None:
                "aggregate_worker_cpu_seconds": round(sum(rt["job_cpu_s"].values()), 4)})
     rt_path.write_text(json.dumps(rt, sort_keys=True, indent=1, default=str), encoding="utf-8")
     print(f"Wrote {sci_path} and {rt_path}")
+    if traces:
+        tr_path = OUT_DIR / f"step-a-{args.seed}-trace.json.gz"
+        with gzip.GzipFile(tr_path, "wb", mtime=0) as gz:
+            gz.write(json.dumps({"seed": args.seed, "git": git_start, "arms": traces}, separators=(",", ":"),
+                                default=str).encode("utf-8"))
+        print(f"Wrote {tr_path}")
 
 
 if __name__ == "__main__":

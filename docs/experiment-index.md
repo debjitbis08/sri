@@ -722,3 +722,14 @@ as passable. That co-located-entity defect is not repaired. By user ruling the w
 door in any state is refused (`phase_k3_worlds.GridWorld.step`; closed K.3/K-Dyna results reproduce at their frozen
 commits). With that rule: 80/80 tests, gates 6/6 with a receipt identical to the layout-keyed one, and the doorway
 fixture solves in 15 steps. Cost: 24 ledger commands, 574 s wall, 600 s CPU.
+
+Phase K.4 development comparison at e18e6df on 802–804 ([report](phase-k4-onecell-dev-comparison.md), 2026-12-08,
+user-approved; development evidence only, these seeds were used for diagnosis). Layout-keyed tried list plus the
+one-entity-per-cell world rule, against 9bbc6a1 and a2e7267. K.4 full solved 422 → 430 → 425 of 528; all arms 3,951 →
+4,041 → 3,939 of 5,640. R1c keeps most of the a2e7267 gain (20 → 26 → 25 of 30); 804 R1a returns to 7/12; R3a keeps
+most of its 804 gain but 802 returns to 10/12; 803 R3a stays 0/12. Several ablations and baselines swing widely. The
+receipts hold no trajectories, so the two changes cannot be separated. Cost: 5 ledger commands, 1,346 s wall,
+6,548 s CPU. Step traces of the main arm on 803/804 (new opt-in `--trace` in the runner;
+results unchanged) show pick/drop cycles in every cycling episode being unsolved: 803 R3a 11/12, 804 R1a 4/12 and R3a
+4/12, several of them still solvable when the cycle began. The cause is not yet known, suspected in the layout-keyed
+tried list. 803 R3a also picks the sabotaging key every episode.
