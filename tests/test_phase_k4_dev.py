@@ -606,6 +606,26 @@ class TestPhaseK4Agent(unittest.TestCase):
 class TestPhaseK4PreGateFixes(unittest.TestCase):
     """Items 1-4 of the pre-791 fix list."""
 
+    def test_world_holds_one_entity_per_cell(self) -> None:
+        """A drop needs an empty floor cell: refused onto a door in any state (here the open doorway) and onto an
+        item; accepted onto free floor."""
+        sc = WD.make_gschema(np.random.default_rng([SYNTH_SEED, 4]), n_dist=0, opaque_frame=False)
+        w = _locked_key_room(sc)
+        for a in (K3R._face_path(w, w.items[0].pos) or []) + [WD.G_PICK]:
+            w.step(a)
+        for a in (K3R._face_path(w, w.doors[0].pos) or []) + [WD.G_TOG]:
+            w.step(a)
+        self.assertEqual(int(w.doors[0].state), WD.OPEN)
+        self.assertEqual(int(w.carry), 0)
+        w.step(WD.G_DROP)  # front cell: the open doorway
+        self.assertEqual(int(w.carry), 0)
+        self.assertIsNone(w.items[0].pos)
+        w.step(WD.G_BWD)
+        w.step(WD.G_TR)
+        w.step(WD.G_DROP)  # front cell: free floor
+        self.assertEqual(int(w.carry), -1)
+        self.assertIsNotNone(w.items[0].pos)
+
     # item 1 -----------------------------------------------------------------------------------------------
     def test_carry_contrast_per_carry_argument(self) -> None:
         ag = PhaseK4Agent(Config(seed=SYNTH_SEED))
@@ -1176,7 +1196,8 @@ class TestPhaseK4InteractionNavigation(unittest.TestCase):
                 ctx.ix_tried = np.empty(0, dtype=np.int64)
                 np.testing.assert_array_equal(PL.ix_untried(ctx, nd), [False, False, True])
                 col = 0 if locus < 0 else -1
-                ctx.ix_tried = PL.ix_key(np.array([0]), np.array([0]), np.array([4]), col)
+                ctx.ix_tried = np.sort(PL.tried_key(PL.ix_key(np.array([0]), np.array([0]), np.array([4]), col),
+                                                    PL.lay_key(nd, ctx.d, ctx.ne)))  # tried in each row's layout
                 self.assertFalse(PL.ix_untried(ctx, nd).any())
                 ctx.ix_type[0, 3] = API.CA.EF_DROP
                 np.testing.assert_array_equal(PL.ix_untried(ctx, nd), [False, False, True])
@@ -1390,7 +1411,9 @@ class TestPhaseK4R3aR1cFixes(unittest.TestCase):
         self.assertNotEqual(ag._dyna_model_ver(ctx2), dver)
 
     # R3a seed-803 exploration -----------------------------------------------------------------------------
-    def test_bound_release_is_not_probed_onto_a_passable_entity(self) -> None:
+    def test_tried_is_keyed_on_the_world_layout(self) -> None:
+        """An attempt counts as tried only in the world layout it was made in (agent pose excluded): an item picked up
+        and later left in a passage is untried again; the same attempt in the same layout stays tried."""
         ctx, (pick, drop, south, _, _, _) = self._pair_ctx()
         ctx.ix_cand[:] = False
         ctx.ix_cand[[pick, drop]] = True
@@ -1398,24 +1421,31 @@ class TestPhaseK4R3aR1cFixes(unittest.TestCase):
         nd = PB.OptionBRTDP()._node_nd(0)
         nd[0][0, :2], nd[2][0] = (0, 1), 0  # carrying prototype 3, the passage east of the focal
         nd[3][0, :2], nd[4][0, :2, :2] = (3, 6), ((PL.POS_NONE, PL.POS_NONE), (1, 1))
-        self.assertFalse(bool(PL.ix_untried(ctx, nd, only=drop)[0]))  # no release into the passage
-        self.assertTrue(bool(PL.ix_untried(ctx, nd, only=pick)[0]))  # other verbs still probe the entity
-        ctx.ix_type[drop, 3] = API.CA.EF_NONE  # an unbound verb is still probed against the entity
-        self.assertTrue(bool(PL.ix_untried(ctx, nd, only=drop)[0]))
-        ctx.ix_type[drop, 3] = API.CA.EF_DROP
-        # purposeful placement onto free floor is preserved
+        self.assertTrue(bool(PL.ix_untried(ctx, nd, only=pick)[0]))  # verbs probe the entity
+        # purposeful placement onto free floor is preserved; facing the passage is not floor
         free = tuple(x.copy() for x in nd)
         free[0][0, :2] = (0, 2)
         ctx.ix_floor, ctx.ix_pref_k = True, -2
         self.assertTrue(bool(PL.ix_untried(ctx, free, only=drop)[0]))
         self.assertFalse(bool(PL.ix_untried(ctx, nd, only=drop)[0]))
-        # unchanged by this fix: a successful pickup key stays tried, so exploration never re-picks an item it left
-        # in a passage (retrieval is the goal planner's obstacle relocation, test_planner_relocates_...)
         ctx.ix_floor, ctx.ix_pref_k = False, -1
+        # the item was picked up where it first lay; it now lies in the passage: a different layout, so untried
+        before = tuple(x.copy() for x in nd)
+        before[2][0], before[4][0, 0, :2] = -1, (0, 0)
         lying = tuple(x.copy() for x in nd)
         lying[2][0], lying[4][0, 0, :2] = -1, (1, 1)
+        k_pick = PL.ix_key(np.array([pick]), np.array([3]), np.array([0]))
+        ctx.ix_tried = np.sort(PL.tried_key(k_pick, PL.lay_key(before, ctx.d, ctx.ne)))
         self.assertTrue(bool(PL.ix_untried(ctx, lying, only=pick)[0]))
-        ctx.ix_tried = np.sort(PL.ix_key(np.array([pick]), np.array([3]), np.array([0])))
+        # tried in this layout: tried, from any agent pose
+        ctx.ix_tried = np.sort(PL.tried_key(k_pick, PL.lay_key(lying, ctx.d, ctx.ne)))
+        self.assertFalse(bool(PL.ix_untried(ctx, lying, only=pick)[0]))
+        moved = tuple(x.copy() for x in lying)
+        moved[0][0, :2], moved[1][0] = (1, 2), (int(lying[1][0]) + 1) % max(ctx.nst, 1)
+        self.assertEqual(int(PL.lay_key(moved, ctx.d, ctx.ne)[0]), int(PL.lay_key(lying, ctx.d, ctx.ne)[0]))
+        # a hazard key holds in every layout
+        ctx.ix_tried = np.zeros(0, dtype=np.int64)
+        ctx.ix_haz_keys = np.sort(k_pick)
         self.assertFalse(bool(PL.ix_untried(ctx, lying, only=pick)[0]))
 
     # R1c control attempts, recovery and timing ------------------------------------------------------------

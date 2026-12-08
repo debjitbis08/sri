@@ -696,3 +696,29 @@ G-K4-3 and G-K4-4 extra pickups, comes from the release-probe term in `PL.ix_unt
 the key's release, the filter blocks the door-opening probe. The cost is +8 steps, and it turns solves into timeouts
 at budgets 18–25 on a key/door fixture. The 804 R1a cause remains provisional. Cost: 17 ledger commands, 729 s wall,
 733 s CPU.
+
+Phase K.4 release-probe filter repair ([report](phase-k4-release-filter-repair.md), 2026-12-08, gate seed 791 only).
+At the R1a decision, the release labels on drop, toggle and no-op are entity-analogy predictions, made before any verb
+was observed releasing. `PL.ix_untried` now excludes only releases backed by an observed local release (`Ctx.ix_pred`).
+On the 791 fixture with an 18-step budget the agent solves in 18 steps with no drop/re-pick detour. G-K4-3 picks
+[1]; all six gates pass; 80/80 tests pass. Cost: 10 ledger commands, 396 s wall, 409 s CPU. The 804, MLP and R2a/R3b
+questions remain open.
+
+Phase K.4 804 paired-counterfactual diagnosis ([report](phase-k4-804-paired-diagnosis.md), 2026-12-08, seed 804 plus
+the 791 fixture; diagnosis only, candidate source unchanged). Stage-entry checkpoints reproduce the receipts. The R1a
+full-arm losses, the adapted-MLP R1a gains and the R2a ep1 loss all follow the history, not the code. They are inherited
+from one release-filter decision at R1a ep0 t=32 (a predicted release excluded the door probes), through the door
+mutability belief and the fixed 0.45 rule gate. This is an exploration × backend tradeoff, not a one-sided defect.
+The R3a gain follows the code. The R3b ep2 loss needs both the A history and the A code in R3a, plus a repeated
+planned action that never succeeds (unverified). Cost: 57 ledger commands, 2,352 s wall, 3,848 s CPU.
+
+Phase K.4 "tried" keyed on the world layout ([report](phase-k4-layout-keyed-tried.md), 2026-12-08, user-directed;
+gate seed 791 only). This replaces the release-probe filter, and the release-filter repair candidate was not adopted.
+An interaction attempt now counts as tried only in the world layout it was made in (agent pose excluded), and the
+a2e7267 filter is removed. 79/79 tests pass (one test rewritten, flagged in the report), the static audit passes and
+G-K4-1…6 pass. On a doorway-recovery fixture, neither the old nor the new core recovers. The planner keeps moving into
+a cell holding both the open door and the dropped key: contact learning blames the door, while planning reads the key
+as passable. That co-located-entity defect is not repaired. By user ruling the world now holds one entity per cell: a drop onto a
+door in any state is refused (`phase_k3_worlds.GridWorld.step`; closed K.3/K-Dyna results reproduce at their frozen
+commits). With that rule: 80/80 tests, gates 6/6 with a receipt identical to the layout-keyed one, and the doorway
+fixture solves in 15 steps. Cost: 24 ledger commands, 574 s wall, 600 s CPU.

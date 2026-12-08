@@ -206,6 +206,8 @@ class PhaseK4Agent:
         self.ep_att_tr: list[int] = []  # trajectory row of each buffered attempt (backward-slice keep[t])
         self._v1_pending: list[tuple] = []  # (action, partner proto, carried proto) successes awaiting carry contrast
         self.ix_tried = np.zeros(0, dtype=np.int64)  # (action, partner proto, carried proto) keys tried
+        self.ix_lay = np.zeros(0, dtype=np.int64)  # world layout (PL.lay_key) each tried key was attempted in
+        self._ep_lay = np.zeros(0, dtype=np.int64)  # world layout before the interaction at each step
         self.ix_fail_t = np.zeros(0, dtype=np.int64)  # last failure step per tried key (-1: never failed)
         self.ix_tri = np.zeros((0, 3), dtype=np.int64)  # (action, partner proto, carried proto + 1) per tried key
         self.ix_trv = np.zeros(0, dtype=np.int64)  # V2 bits (8-bit mask) of each tried key
@@ -910,8 +912,8 @@ class PhaseK4Agent:
             return
         ctx.ix_sig = sig
         keep = self._retry_mask() if self.ix_tried.size else np.zeros(0, dtype=bool)
-        tried = self.ix_tried[keep] if self.ix_tried.size else np.zeros(0, dtype=np.int64)
-        ctx.ix_tried = np.sort(np.concatenate([tried, ctx.ix_haz_keys]))
+        ctx.ix_tried = np.sort(PL.tried_key(self.ix_tried[keep], self.ix_lay[keep])) if self.ix_tried.size \
+            else np.zeros(0, dtype=np.int64)
         ok = ctx.ix_ok_base.copy()
         na, P = ok.shape[0], PL.PC
         for q in np.flatnonzero(keep & (self.ix_fail_t >= 0)).tolist():
@@ -1434,7 +1436,7 @@ class PhaseK4Agent:
         if hz_keys:
             settable = int(np.bitwise_or.reduce(ctx.ix_set.reshape(-1))) if ctx.ix_set.size else 0
             ctx.ix_need &= settable  # bits no remaining non-hazardous setter can set are dropped
-        ctx.ix_haz_keys = np.asarray(hz_keys, dtype=np.int64)
+        ctx.ix_haz_keys = np.sort(np.asarray(hz_keys, dtype=np.int64))
         ctx.cp_a, ctx.cp_k, ctx.cp_kc = (np.asarray(x, dtype=np.int64) for x in (ca, ck, kc_))
         ctx.cp_tgt, ctx.cp_new = np.asarray(ct, dtype=np.int64), np.asarray(cn, dtype=np.int64)
         self.stats[ST_COUPLED] = max(int(self.stats[ST_COUPLED]), len(ca))
@@ -2359,7 +2361,7 @@ class PhaseK4Agent:
         if (ctx.d > 0 and not self._has_ix_prior(self.scope)) or cands.size <= 1 or self.ix_tried.size == 0:
             return int(cands[0])
         saved = ctx.ix_tried
-        ctx.ix_tried = np.sort(np.concatenate([self.ix_tried, ctx.ix_haz_keys]))
+        ctx.ix_tried = np.sort(PL.tried_key(self.ix_tried, self.ix_lay))
         chosen = -1
         for a in cands.tolist():
             if PL.ix_untried(ctx, nd, only=int(a))[0]:
@@ -3026,6 +3028,11 @@ class PhaseK4Agent:
         pos = nd[0][0]
         live = self._learn_live(s) and self._persist_ok(s)
         t = int(self.ep[EP_STEPS]) - 1
+        lay = int(PL.lay_key(nd, self.ctx.d, self.ctx.ne)[0]) if self.ctx is not None else 0
+        if t >= 0:
+            if self._ep_lay.size <= t:
+                self._ep_lay = np.concatenate([self._ep_lay, np.zeros(t + 1 - self._ep_lay.size, dtype=np.int64)])
+            self._ep_lay[t] = lay
         moved = bool(np.any(rpos != pos)) or p2.focal_hash != p.focal_hash
         c1 = int(p.ids[p.carry]) if p.carry >= 0 else -1
         c2 = int(p2.ids[p2.carry]) if p2.carry >= 0 else -1
@@ -3142,13 +3149,7 @@ class PhaseK4Agent:
                         self._ep_unattr_sn[self._ep_unattr_n] = st_e.size
                         self._ep_unattr_n += 1
                     key = int(PL.ix_key(np.array([a]), np.array([kp_e]), np.array([kc_e]), cc)[0])
-                    hk_ = np.flatnonzero(self.ix_tried == key)
-                    if hk_.size:
-                        self.ix_fail_t[int(hk_[0])] = t
-                    else:
-                        self.ix_tried = np.append(self.ix_tried, key)
-                        self.ix_fail_t = np.append(self.ix_fail_t, t)
-                        self.ix_tri = np.vstack([self.ix_tri, [-1, -1, -1]]); self.ix_trv = np.append(self.ix_trv, 0)  # unattributed: no planning veto
+                    self._tried_set(key, lay, t, (-1, -1, -1), 0)  # unattributed: no planning veto
         if (partner < 0 and not moved and p.carry >= 0 and self.ctx is not None and v >= 0
                 and ((p.d > 0 and (has_locc or int(cz.loc_col[s, a]) >= 0)) or (p.d == 0 and int(p.partner[a]) < 0))):
             # carrying, the learned locus empty, nothing happened: this release attempt (partner 0) failed
@@ -3157,9 +3158,9 @@ class PhaseK4Agent:
             fk0 = int(PL.ix_key(np.array([a]), np.array([0]), np.array([max(kc0, -1) + 1]))[0])
             self._mark_tried(np.array([fk0]), t)
             if 0 <= kc0 < PL.PC and self.ctx.ix_type[a, kc0] == CA.EF_DROP:
-                hk_f = np.flatnonzero(self.ix_tried == fk0)
-                if hk_f.size:
-                    self.ix_tri[int(hk_f[0])] = [a, kc0, kc0 + 1]
+                q_f = self._tried_slot(fk0, lay)
+                if q_f >= 0:
+                    self.ix_tri[q_f] = [a, kc0, kc0 + 1]
         if causal_e is not None:
             side = [i for i, e in enumerate(changed) if e != partner and bool(causal_e[e])]
         else:
@@ -3173,26 +3174,13 @@ class PhaseK4Agent:
             y = int(sal)
             self._last_exec = (int(a), int(kp))  # the executed (action, partner prototype) context
             key = int(PL.ix_key(np.array([a]), np.array([kp]), np.array([max(kc, -1) + 1]))[0])
-            hit = np.flatnonzero(self.ix_tried == key)
-            if hit.size:
-                self.ix_fail_t[int(hit[0])] = -1 if y else t
-            else:
-                self.ix_tried = np.append(self.ix_tried, key)
-                self.ix_fail_t = np.append(self.ix_fail_t, -1 if y else t)
-                self.ix_tri = np.vstack([self.ix_tri, [a, kp, max(kc, -1) + 1]])
-                self.ix_trv = np.append(self.ix_trv, int(nd[5][0]) & 0xFF)
+            self._tried_set(key, lay, -1 if y else t, (a, kp, max(kc, -1) + 1), int(nd[5][0]) & 0xFF)
             self.ep[EP_IX] += 1
             self.ep[EP_PICKUPS] += int(eff == CA.EF_ACQUIRE)
             if eff == CA.EF_DROP:  # the release onto empty floor is no longer an untried combination
                 for cfl in [-1] + list(range(self.ctx.ncols if self.ctx is not None else 0)):
                     fk = int(PL.ix_key(np.array([a]), np.array([0]), np.array([max(kc, -1) + 1]), cfl)[0])
-                    hf = np.flatnonzero(self.ix_tried == fk)
-                    if hf.size:
-                        self.ix_fail_t[int(hf[0])] = -1
-                    else:
-                        self.ix_tried = np.append(self.ix_tried, fk)
-                        self.ix_fail_t = np.append(self.ix_fail_t, -1)
-                        self.ix_tri = np.vstack([self.ix_tri, [-1, -1, -1]]); self.ix_trv = np.append(self.ix_trv, 0)
+                    self._tried_set(fk, lay, -1, (-1, -1, -1), 0)
             if eff == CA.EF_SET or side:
                 self.ix_last_t = t  # an entity state changed: earlier failures may now succeed (a carry change cannot
                 # alter an attempt keyed by its carried prototype)
@@ -3243,18 +3231,30 @@ class PhaseK4Agent:
 
     def _mark_tried(self, key: np.ndarray, t: int) -> None:
         """Record a failed, unattributed interaction attempt (no planning veto, only exploration bookkeeping)."""
-        key = int(np.asarray(key).reshape(-1)[0])
-        hk_ = np.flatnonzero(self.ix_tried == key)
-        if hk_.size:
-            self.ix_fail_t[int(hk_[0])] = t
-        else:
-            self.ix_tried = np.append(self.ix_tried, key)
-            self.ix_fail_t = np.append(self.ix_fail_t, t)
-            self.ix_tri = np.vstack([self.ix_tri, [-1, -1, -1]]); self.ix_trv = np.append(self.ix_trv, 0)
+        lay = int(self._ep_lay[t]) if 0 <= t < self._ep_lay.size else 0
+        self._tried_set(int(np.asarray(key).reshape(-1)[0]), lay, t, (-1, -1, -1), 0)
+
+    def _tried_slot(self, key: int, lay: int) -> int:
+        """Index of the tried entry of attempt key `key` in world layout `lay` (-1: not tried in that layout)."""
+        h = np.flatnonzero((self.ix_tried == key) & (self.ix_lay == lay))
+        return int(h[0]) if h.size else -1
+
+    def _tried_set(self, key: int, lay: int, fail_t: int, tri: tuple, trv: int) -> None:
+        """Record an attempt of `key` in layout `lay`: its last failure step (-1: succeeded), or a new tried entry with
+        its (action, partner proto, carried proto + 1) planning-veto row and V2 bits."""
+        q = self._tried_slot(key, lay)
+        if q >= 0:
+            self.ix_fail_t[q] = fail_t
+            return
+        self.ix_tried = np.append(self.ix_tried, key)
+        self.ix_lay = np.append(self.ix_lay, lay)
+        self.ix_fail_t = np.append(self.ix_fail_t, fail_t)
+        self.ix_tri = np.vstack([self.ix_tri, list(tri)])
+        self.ix_trv = np.append(self.ix_trv, trv)
 
     def _retry_mask(self) -> np.ndarray:
-        """Tried interaction keys that still count as tried: successes, and failures with no other interaction
-        executed since (a failure becomes retryable once the world may have changed)."""
+        """Tried entries that still count as tried in their layout: successes, and failures with no other interaction
+        executed since (a failure also becomes retryable after a change the layout does not show, e.g. a latent bit)."""
         f = self.ix_fail_t
         return ~((f >= 0) & (self.ix_last_t > f))
 

@@ -3,7 +3,8 @@
 Reused read-only from the frozen K.2 module: the K.1-v2 / K.2 spatial worlds (S1 with the blocked-first crate, S2
 domains with one recombinant prototype each) and the clamped ladders. K.3 additions:
   * Family G (d_c = 2, oriented plane, possession): actions TL, TR, FWD, BWD, PICKUP, DROP, TOGGLE, NOOP (+ distractors).
-    Items block movement; PICKUP / TOGGLE / DROP act on the cell in front. Doors are LOCKED (TOGGLE opens them iff an
+    Items block movement; PICKUP / TOGGLE / DROP act on the cell in front. DROP needs an empty floor
+    cell (one entity per cell: no item, door in any state, object or goal). Doors are LOCKED (TOGGLE opens them iff an
     item of kind key is carried), CLOSED (TOGGLE opens), OPEN (passable) or SEALED (impassable, inert). Carrying is the
     edge (focal, rel_carry, item); a carried item has no position. Prompt rooms (GK_PROMPT, no goal row) hold
     (colour, shape) objects; entering any object ends the episode, reward 1 iff it is the referent.
@@ -309,7 +310,9 @@ class GridWorld:
                 self.items[i].pos = None
                 self.pickups += 1
         elif a == G_DROP:
-            if self.carry >= 0 and not self.blocked(front) and self.obj_at(front) < 0 and not self._is_goal(front):
+            # One entity per cell: a drop needs an empty floor cell (no item, door in any state, object or goal).
+            if (self.carry >= 0 and not self.blocked(front) and self.door_at(front) < 0 and self.obj_at(front) < 0
+                    and not self._is_goal(front)):
                 self.items[self.carry].pos = (int(front[0]), int(front[1]))
                 self.carry = -1
         elif a == G_TOG:

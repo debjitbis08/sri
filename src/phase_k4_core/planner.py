@@ -113,7 +113,9 @@ class Ctx:
         self.disp_rank = 0
         self.raw_state = np.zeros(1, dtype=np.int64)  # raw state slot of each planner state (-1 = unseen)
         self.att = np.zeros(0, dtype=np.int64)  # sorted keys of (pose, raw state, action) tried this episode
-        self.ix_tried = np.zeros(0, dtype=np.int64)  # sorted keys of (raw action, partner proto, carried proto) tried
+        # sorted tried keys: (raw action, partner proto, carried proto) attempt keys combined with the world layout
+        # they were attempted in (tried_key); hazard keys (ix_haz_keys) hold in every layout
+        self.ix_tried = np.zeros(0, dtype=np.int64)
         self.ix_ok_base = np.ones((1, PC, PC + 1), dtype=bool)  # guards before this episode's vetoes
         self.ix_haz_keys = np.zeros(0, dtype=np.int64)
         self.ix_floor = False  # second exploration pass: releases onto empty floor (drop discovery)  # (action, partner, carried) keys of hazardous coupled effects
@@ -783,6 +785,27 @@ def ix_key(a: np.ndarray, k: np.ndarray, kc: np.ndarray, c: np.ndarray | int = -
     return mix64_i(((np.asarray(a) + 3) * 8191 + (np.asarray(k) + 2) * 127 + np.asarray(kc) + 1) * 67 + np.asarray(c) + 1)
 
 
+def lay_key(nd: tuple, d: int, ne: int) -> np.ndarray:
+    """World layout of node rows with the agent's own pose left out: carried entity, entity prototypes and positions
+    (a carried entity has no position) and the V2 bits."""
+    car, es, ep, v2 = nd[2], nd[3], nd[4], nd[5]
+    rows = np.flatnonzero(car >= 0)
+    if rows.size:
+        ep = ep.copy()
+        ep[rows, car[rows]] = POS_NONE
+    return ent_key(car, es, ep, v2, d, ne).view(np.int64)
+
+
+def tried_key(key: np.ndarray, lay: np.ndarray) -> np.ndarray:
+    """An attempt key in a world layout: the same attempt in another layout is a different experiment."""
+    return mix64_i(mix64_i(np.asarray(key, dtype=np.int64)) ^ np.asarray(lay, dtype=np.int64))
+
+
+def _tried_in(ctx: Ctx, keys: np.ndarray, lay: np.ndarray) -> np.ndarray:
+    """Attempt keys tried in the row's layout, or hazardous in every layout."""
+    return _in_sorted(tried_key(keys, lay), ctx.ix_tried) | _in_sorted(keys, ctx.ix_haz_keys)
+
+
 def _in_sorted(keys: np.ndarray, sorted_arr: np.ndarray) -> np.ndarray:
     if sorted_arr.size == 0 or keys.size == 0:
         return np.zeros(keys.shape, dtype=bool)
@@ -869,6 +892,7 @@ def ix_untried(ctx: Ctx, nd: tuple, only: int = -1) -> np.ndarray:
     if ctx.ne == 0:
         return out
     rows = np.arange(n)
+    lay = lay_key(nd, ctx.d, ctx.ne)
     kc = np.where(car >= 0, es[rows, np.clip(car, 0, NE_ACT - 1)], -1) + 1
     drop_known = np.any(ctx.ix_type[: ctx.na] == EF_DROP, axis=0) if ctx.ix_type.shape[0] >= ctx.na else np.zeros(PC, dtype=bool)
     pref_k = int(ctx.ix_pref_k)
@@ -886,10 +910,6 @@ def ix_untried(ctx: Ctx, nd: tuple, only: int = -1) -> np.ndarray:
             continue
         known_release = (car >= 0) & (ctx.ix_type[a, carried_k] == EF_DROP) if purposeful else False
         discover_release = no_drop & bool(ctx.ix_cand[a])
-        # a verb already bound as the release of the carried prototype is not an entity-directed probe: the model
-        # releases onto a free locus only, so probing it against an entity (e.g. a passable doorway) would place the
-        # carried item where no learned rule predicts it; releases stay with the floor / purposeful passes
-        releases = (car >= 0) & (ctx.ix_type[a, carried_k] == EF_DROP)
         fp_a = ctx.forbid_pair[a] if ctx.forbid_pair.shape[0] > a else np.zeros(PC, dtype=bool)
         jp = np.full(n, int(ctx.part[a]))
         if jp[0] >= 0 or ctx.d == 0 or ctx.locc[a] >= 0:
@@ -904,12 +924,11 @@ def ix_untried(ctx: Ctx, nd: tuple, only: int = -1) -> np.ndarray:
                 else:
                     floor = ~has & (ctx.d == 0)
                 fk = ix_key(np.full(n, a), np.zeros(n, dtype=np.int64), kc)
-                out |= floor & (known_release | (discover_release & ~_in_sorted(fk, ctx.ix_tried)))
+                out |= floor & (known_release | (discover_release & ~_tried_in(ctx, fk, lay)))
                 continue
             kp = np.where(has, es[rows, np.clip(jp, 0, NE_ACT - 1)], -1)
             keys = ix_key(np.full(n, a), kp, kc)
-            tried = _in_sorted(keys, ctx.ix_tried)
-            out |= (has & (kp == pref_k if pref_k > 0 else True)) & ~tried & ~releases & ~fp_a[np.clip(kp, 0, PC - 1)]
+            out |= (has & (kp == pref_k if pref_k > 0 else True)) & ~_tried_in(ctx, keys, lay) & ~fp_a[np.clip(kp, 0, PC - 1)]
             continue
         cols = np.flatnonzero(np.any(ctx.Dw[: ctx.ncols].reshape(ctx.ncols, -1) != 0, axis=1)).tolist()
         for c in cols:
@@ -920,10 +939,10 @@ def ix_untried(ctx: Ctx, nd: tuple, only: int = -1) -> np.ndarray:
             if floor_only:
                 floor = ~hl & (proto_at(ctx, pack_pos(lpos, ctx.d)) == 0)
                 fk = ix_key(np.full(n, a), np.zeros(n, dtype=np.int64), kc, c)
-                out |= floor & (known_release | (discover_release & ~_in_sorted(fk, ctx.ix_tried)))
+                out |= floor & (known_release | (discover_release & ~_tried_in(ctx, fk, lay)))
             else:
                 kp = np.where(hl, es[rows, np.clip(jl, 0, NE_ACT - 1)], 0)
                 keys = ix_key(np.full(n, a), kp, kc, c)
-                out |= (hl & (kp == pref_k if pref_k > 0 else True) & ~_in_sorted(keys, ctx.ix_tried) & ~releases
+                out |= (hl & (kp == pref_k if pref_k > 0 else True) & ~_tried_in(ctx, keys, lay)
                         & ~fp_a[np.clip(kp, 0, PC - 1)])
     return out
