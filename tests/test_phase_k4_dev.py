@@ -1265,5 +1265,255 @@ class TestPhaseK4RelationalTransfer(unittest.TestCase):
                 self.assertEqual(trap.failed, not bool(require))
 
 
+
+class TestPhaseK4R3aR1cFixes(unittest.TestCase):
+    """Regressions for docs/phase-k4-r3a-r1c-fix.md (diagnosis: docs/phase-k4-step-a-r3a-r1c-diagnosis.md)."""
+
+    # R3a causal screening ---------------------------------------------------------------------------------
+    @staticmethod
+    def _rows(cz, i, rows) -> None:
+        for y, carry, t, st in rows:
+            states = np.asarray(st, dtype=np.int64)
+            cz.overlay(i, y, API.CA.EF_SET if y else API.CA.EF_NONE, 4242 if y else 0)
+            cz.record(i, y, carry, t, 0, states, 0, 0)
+        cz.commit_overlay(np.array([i]))
+
+    def test_two_carriers_explain_target_until_a_carrier_fails(self) -> None:
+        h_a, h_b = 7001, 7002
+        cz = API.CA.Causal()
+        i = cz.ensure(0, 6, 9001)
+        self._rows(cz, i, [(0, 0, 0, [0]), (1, h_a, 5, [0]), (1, h_b, 9, [0])])
+        self.assertTrue(cz.separable(i))
+        self.assertFalse(cz.unexplained(i))  # no V2 screening of a carry-explained target
+        self._rows(cz, i, [(0, h_a, 14, [0])])
+        self.assertFalse(cz.separable(i))
+        self.assertTrue(cz.unexplained(i))  # a previously successful carrier failed: screening reopens
+        # ... unless another observable guard still separates the outcomes
+        cz2 = API.CA.Causal()
+        i2 = cz2.ensure(0, 6, 9001)
+        self._rows(cz2, i2, [(0, 0, 0, [55]), (1, h_a, 5, [66]), (1, h_b, 9, [66]), (0, h_a, 14, [55])])
+        self.assertTrue(cz2.separable(i2))
+        self.assertFalse(cz2.unexplained(i2))
+        # a success with an empty hand keeps the set guard out (it would need carry == 0 in the set)
+        cz3 = API.CA.Causal()
+        i3 = cz3.ensure(0, 6, 9001)
+        self._rows(cz3, i3, [(1, 0, 0, [0]), (1, h_a, 5, [0]), (0, h_b, 9, [0]), (0, 0, 11, [0])])
+        self.assertTrue(cz3.unexplained(i3))
+
+    # R3a trial exclusions ---------------------------------------------------------------------------------
+    @staticmethod
+    def _pair_ctx() -> tuple:
+        ctx = PL.Ctx()
+        pick, drop, south, east, north, west = range(6)
+        ctx.d, ctx.ne, ctx.na, ctx.ncols = 2, 2, 6, 6
+        ctx.act_c = np.arange(ctx.na)
+        ctx.known = np.ones((ctx.na, 1), dtype=bool)
+        ctx.T = np.zeros((ctx.ncols, 1), dtype=np.int64)
+        ctx.Dw = np.array([(0, 0, 0), (0, 0, 0), (0, 1, 0), (1, 0, 0), (0, -1, 0), (-1, 0, 0)])[:, None, :]
+        ctx.part = np.full(ctx.na, -1, dtype=np.int64)
+        ctx.locc = ctx.part.copy()
+        ctx.locc[[pick, drop]] = east
+        ctx.forbid = np.zeros(ctx.na, dtype=bool)
+        ctx.forbid_pair = np.zeros((ctx.na, PL.PC), dtype=bool)
+        ctx.ix_cand = np.zeros(ctx.na, dtype=bool)
+        ctx.ix_cand[[pick, drop]] = True
+        ctx.ix_type = np.zeros((ctx.na, PL.PC), dtype=np.int64)
+        ctx.ix_new, ctx.ix_need, ctx.ix_set = (np.zeros_like(ctx.ix_type) for _ in range(3))
+        ctx.ix_ok = np.ones((ctx.na, PL.PC, PL.PC + 1), dtype=bool)
+        ctx.ix_type[pick, 3], ctx.ix_type[drop, 3] = API.CA.EF_ACQUIRE, API.CA.EF_DROP
+        ctx.ix_type[pick, 5] = API.CA.EF_ACQUIRE  # a second carryable prototype
+        ctx.goal_kind = -1
+        floor = {(0, 1), (1, 1), (0, 2), (1, 2), (0, 3), (1, 3)}
+        walls = np.array([(x, y, 0) for x in range(-1, 4) for y in range(5) if (x, y) not in floor])
+        ctx.s_keys = np.sort(PL.pack_pos(walls, ctx.d))
+        ctx.s_proto = np.ones(len(walls), dtype=np.int64)
+        ctx.cls[1] = PL.CL_BLOCK
+        return ctx, (pick, drop, south, east, north, west)
+
+    def test_excluded_pair_blocks_only_that_partner_at_each_node(self) -> None:
+        ctx, (pick, drop, south, _, _, _) = self._pair_ctx()
+        nd = PB.OptionBRTDP()._node_nd(0)
+        nd[0][0, :2], nd[2][0] = (0, 1), -1
+        nd[3][0, :2], nd[4][0, :2, :2] = (3, 5), ((1, 1), (1, 2))  # prototype 3 east of the focal, 5 one row below
+        ctx.forbid_pair[pick, 5] = True
+        _, _, valid, _, kp, ok = PL.successors(ctx, nd, False)
+        self.assertTrue(valid[pick])  # the same verb stays usable on another partner
+        self.assertEqual(int(kp[pick]), 3)
+        self.assertTrue(ok[pick])
+        child = PB._nd_one(PL.successors(ctx, nd, False)[0], south)
+        self.assertEqual(child[0][0, :2].tolist(), [0, 2])
+        _, _, valid2, _, kp2, _ = PL.successors(ctx, child, False)
+        self.assertFalse(valid2[pick])  # the excluded pair is reached only at the future node's locus
+        self.assertFalse(bool(PL.ix_untried(ctx, child, only=pick)[0]))
+        self.assertTrue(bool(PL.ix_untried(ctx, nd, only=pick)[0]))
+        free = tuple(x.copy() for x in nd)
+        free[0][0, :2] = (0, 3)  # nothing east of the focal
+        self.assertEqual(int(PL.partner_proto(ctx, *free[:5], np.array([drop]))[0]), -1)  # empty hand: none
+        free[2][0], free[4][0, 0] = 0, PL.POS_NONE  # carrying prototype 3: a release reaches the carried entity
+        self.assertEqual(int(PL.partner_proto(ctx, *free[:5], np.array([drop]))[0]), 3)
+        self.assertEqual(int(PL.partner_proto(ctx, *free[:5], np.array([pick]))[0]), -1)  # not a release verb
+
+    def test_controller_scopes_trial_exclusions_to_pairs_and_invalidates_caches(self) -> None:
+        sc = WD.make_gschema(np.random.default_rng([SYNTH_SEED, 4]), n_dist=0, opaque_frame=False)
+        ag = PhaseK4Agent(Config(seed=SYNTH_SEED))
+        TestPhaseK4PreGateFixes()._key_door_episode(ag, _locked_key_room(sc))
+        w = _locked_key_room(sc)
+        ag.begin_episode()
+        ag.select(w.observe())
+        s, p = ag.scope, ag._memo[1]
+        ai = ag._act_idx(p)
+        hs = [int(p.ehash[e]) for e in ai[ai >= 0].tolist()]
+        self.assertGreaterEqual(len(set(hs)), 2)
+        h_a, h_b = hs[0], next(h for h in hs if h != hs[0])
+        k_a, k_b = ag._proto_index(s, h_a), ag._proto_index(s, h_b)
+        act = {g: int(np.flatnonzero(p.raw_acts == int(sc.act_ids[g]))[0]) for g in (WD.G_PICK, WD.G_DROP, WD.G_TOG)}
+        cz = ag.cz
+        i = cz.ensure(s, act[WD.G_TOG], h_b)
+        j0 = cz.add_candidate(i, s, act[WD.G_DROP], h_a, 3)
+        cz.add_candidate(i, s, act[WD.G_PICK], h_b, 3)
+        ag.trial_mode, ag.trial_row, ag.trial_tgt, ag.trial_done = API.TRIAL_ACTIVE, j0, i, False
+        ag._controller(s, p, False)
+        self.assertFalse(ag._forbid.any())  # no action-wide ban
+        self.assertTrue(bool(ag._forbid_pair[act[WD.G_PICK], k_b]))
+        self.assertFalse(bool(ag._forbid_pair[act[WD.G_PICK], k_a]))
+        self.assertFalse(bool(ag._forbid_pair[act[WD.G_TOG], k_b]))  # the target pair is never excluded
+        self.assertFalse(bool(ag._forbid_pair[act[WD.G_DROP], k_a]))  # the scheduled candidate stays executable
+        ctx = ag._ensure_ctx(s, p)
+        self.assertTrue(bool(ctx.forbid_pair[act[WD.G_PICK], k_b]))
+        ver, dver = ag.ctx_ver, ag._dyna_model_ver(ctx)
+        ag.trial_done = True  # trial restrictions lifted: every cached plan key must change
+        ag._controller(s, p, False)
+        ctx2 = ag._ensure_ctx(s, p)
+        self.assertIsNot(ctx2, ctx)
+        self.assertNotEqual(ag.ctx_ver, ver)
+        self.assertFalse(ctx2.forbid_pair.any())
+        self.assertNotEqual(ag._dyna_model_ver(ctx2), dver)
+
+    # R3a seed-803 exploration -----------------------------------------------------------------------------
+    def test_bound_release_is_not_probed_onto_a_passable_entity(self) -> None:
+        ctx, (pick, drop, south, _, _, _) = self._pair_ctx()
+        ctx.ix_cand[:] = False
+        ctx.ix_cand[[pick, drop]] = True
+        ctx.cls[6] = PL.CL_PASS  # an open passage entity (prototype 6)
+        nd = PB.OptionBRTDP()._node_nd(0)
+        nd[0][0, :2], nd[2][0] = (0, 1), 0  # carrying prototype 3, the passage east of the focal
+        nd[3][0, :2], nd[4][0, :2, :2] = (3, 6), ((PL.POS_NONE, PL.POS_NONE), (1, 1))
+        self.assertFalse(bool(PL.ix_untried(ctx, nd, only=drop)[0]))  # no release into the passage
+        self.assertTrue(bool(PL.ix_untried(ctx, nd, only=pick)[0]))  # other verbs still probe the entity
+        ctx.ix_type[drop, 3] = API.CA.EF_NONE  # an unbound verb is still probed against the entity
+        self.assertTrue(bool(PL.ix_untried(ctx, nd, only=drop)[0]))
+        ctx.ix_type[drop, 3] = API.CA.EF_DROP
+        # purposeful placement onto free floor is preserved
+        free = tuple(x.copy() for x in nd)
+        free[0][0, :2] = (0, 2)
+        ctx.ix_floor, ctx.ix_pref_k = True, -2
+        self.assertTrue(bool(PL.ix_untried(ctx, free, only=drop)[0]))
+        self.assertFalse(bool(PL.ix_untried(ctx, nd, only=drop)[0]))
+        # unchanged by this fix: a successful pickup key stays tried, so exploration never re-picks an item it left
+        # in a passage (retrieval is the goal planner's obstacle relocation, test_planner_relocates_...)
+        ctx.ix_floor, ctx.ix_pref_k = False, -1
+        lying = tuple(x.copy() for x in nd)
+        lying[2][0], lying[4][0, 0, :2] = -1, (1, 1)
+        self.assertTrue(bool(PL.ix_untried(ctx, lying, only=pick)[0]))
+        ctx.ix_tried = np.sort(PL.ix_key(np.array([pick]), np.array([3]), np.array([0])))
+        self.assertFalse(bool(PL.ix_untried(ctx, lying, only=pick)[0]))
+
+    # R1c control attempts, recovery and timing ------------------------------------------------------------
+    ROLES = [*WD.R1C_ITEMS, *WD.R1C_SWITCHES, "vessel"]
+    PREFIX = ["next"] * 3 + ["prev"] * 3 + ["noop"]  # kinematics first: the matched delay needs a known wait action
+
+    def _r1c(self, script: list, budget: int = 18):
+        sc = WD.make_rschema(np.random.default_rng([SYNTH_SEED, 97]), self.ROLES, 3, 9)
+        agent = PhaseK4Agent(Config(seed=SYNTH_SEED))
+        w = WD.RelWorld(sc, np.random.default_rng([SYNTH_SEED, 98]), WD.R1C_ITEMS, WD.R1C_SWITCHES, True, False,
+                        False, 0, 24)
+        agent.begin_episode()
+        _script(agent, w, [w.actions.index(a) for a in script])
+        self.assertTrue(w.solved())
+        raw = agent.pre[3].raw_acts
+        agent.end_episode()
+        act = {name: int(np.flatnonzero(raw == int(sc.act_ids[w.actions.index(name)]))[0])
+               for name in (("act", "sw_true"), ("act", "sw_inert"), "process")}
+        rows = agent.cz.st_meta[: int(agent.cz.st_n[0])]
+        row = {name: int(np.flatnonzero(rows[:, 2] == act[name])[0]) for name in (("act", "sw_true"), ("act", "sw_inert"))
+               if np.any(rows[:, 2] == act[name])}
+        return agent, sc, row
+
+    def _episode(self, agent, sc, budget: int, seed: int) -> tuple[WD.RelWorld, list]:
+        w = WD.RelWorld(sc, np.random.default_rng([SYNTH_SEED, seed]), WD.R1C_ITEMS, WD.R1C_SWITCHES, True, False,
+                        False, 0, budget)
+        agent.begin_episode()
+        names = []
+        while not w.done():
+            a = w.canon_of_raw(agent.select(w.observe()))
+            names.append((w.actions[a], w.carry))
+            w.step(a)
+            agent.observe(w.observe())
+        self.mode = int(agent.ep[API.EP_TRIAL_MODE])  # the episode's trial mode (end_episode resets it)
+        agent.end_episode()
+        return w, names
+
+    def test_control_attempt_runs_without_withheld_identified_setter_then_recovers(self) -> None:
+        script = self.PREFIX + [("take", "reagent"), "process", ("act", "sw_inert"), ("act", "sw_true"), "process"]
+        agent, sc, row = self._r1c(script)
+        cz = agent.cz
+        j_true, j_inert = row[("act", "sw_true")], row[("act", "sw_inert")]
+        self.assertEqual(cz.t_ref(j_inert), 11)
+        cz.st_cnt[j_true] = (3, 3, 0, 3)
+        self.assertEqual(cz.update_state(j_true, True), API.CA.IDENTIFIED)
+        cz.st_cnt[j_inert] = (3, 3, 0, 0)  # active trials succeeded with the identified setter also executed
+        w, names = self._episode(agent, sc, 18, 99)
+        self.assertEqual(self.mode, API.TRIAL_CONTROL)
+        acts = [n for n, _ in names]
+        first = acts.index("process")
+        self.assertEqual(names[first][1], "reagent")  # the real carry guard is held
+        self.assertGreaterEqual(first, cz.t_ref(j_inert))  # matched delay
+        self.assertNotIn(("act", "sw_true"), acts[:first])
+        self.assertNotIn(("act", "sw_inert"), acts[:first])
+        self.assertEqual(cz.st_cnt[j_inert].tolist(), [3, 3, 0, 1])  # counted once
+        self.assertEqual(cz.st_cnt[j_true].tolist(), [3, 3, 0, 3])  # IDENTIFIED rows collect no outcomes
+        self.assertTrue(w.solved())  # recovery through the normal selection path
+        self.assertIn(("act", "sw_true"), acts[first:])
+        self.assertLessEqual(w.steps, cz.t_ref(j_inert) + 4)
+
+    def test_control_trial_timing_feasible_and_insufficient_budget(self) -> None:
+        for t_succ, feasible in ((11, True), (16, False)):
+            with self.subTest(t_ref=t_succ):
+                script = (self.PREFIX + [("take", "reagent"), "process"] + ["noop"] * (t_succ - 10)
+                          + [("act", "sw_true"), "process"])
+                agent, sc, row = self._r1c(script)
+                cz = agent.cz
+                j = row[("act", "sw_true")]
+                self.assertEqual(cz.t_ref(j), t_succ)
+                cz.st_cnt[j] = (4, 4, 0, 0)  # active budget spent: only a matched control is wanted
+                # an attempt without the observable carry condition contributes nothing, even after t_ref
+                probe = copy.deepcopy(agent)
+                wp = WD.RelWorld(sc, np.random.default_rng([SYNTH_SEED, 100]), WD.R1C_ITEMS, WD.R1C_SWITCHES, True,
+                                 False, False, 0, 18)
+                probe.begin_episode()
+                _script(probe, wp, [wp.actions.index(a) for a in ["noop"] * t_succ + ["process"]])
+                probe.end_episode()
+                self.assertEqual(probe.cz.st_cnt[j].tolist(), [4, 4, 0, 0])
+                w, names = self._episode(agent, sc, 18, 101)
+                acts = [n for n, _ in names]
+                self.assertTrue(w.solved())
+                if feasible:
+                    self.assertEqual(self.mode, API.TRIAL_CONTROL)
+                    self.assertEqual(acts.index("process"), t_succ)  # the matched attempt at t_ref
+                    self.assertEqual(cz.st_cnt[j].tolist(), [4, 4, 0, 1])
+                    self.assertLessEqual(w.steps, t_succ + 3)
+                else:
+                    # no control fits 18 steps (t_ref 16 + attempt + 2-step recovery): none is scheduled, the early
+                    # ordinary success adds no trial evidence, and its time becomes the candidate's t_ref
+                    self.assertEqual(self.mode, API.TRIAL_NONE)
+                    self.assertLess(acts.index("process"), t_succ)
+                    self.assertEqual(cz.st_cnt[j].tolist(), [4, 4, 0, 0])
+                    self.assertLess(cz.t_ref(j), t_succ)
+                    w2, _ = self._episode(agent, sc, 18, 102)
+                    self.assertEqual(self.mode, API.TRIAL_CONTROL)
+                    self.assertTrue(w2.solved())
+                    self.assertEqual(cz.st_cnt[j].tolist(), [4, 4, 0, 1])
+
+
 if __name__ == "__main__":
     unittest.main()

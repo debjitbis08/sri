@@ -88,6 +88,9 @@ class Ctx:
         self.locc = np.full(1, -1, dtype=np.int64)  # locus translation column of arity-1 interactions
         self.part = np.full(1, -1, dtype=np.int64)  # active index of the named partner of arity-2 actions
         self.forbid = np.zeros(1, dtype=bool)  # actions the trial controller forbids
+        # (raw action, partner prototype) pairs the trial controller excludes; checked against the partner the action
+        # reaches at each node (named partner, locus entity, or the carried entity of a release)
+        self.forbid_pair = np.zeros((1, PC), dtype=bool)
         self.cp_a = np.zeros(0, dtype=np.int64)  # COUPLED rows: (action, partner proto, carried proto + 1, target, new)
         self.cp_k = np.zeros(0, dtype=np.int64)
         self.cp_kc = np.zeros(0, dtype=np.int64)
@@ -437,6 +440,14 @@ def successors(ctx: Ctx, nd: tuple, use_override: bool, fast_astar: int = 0) -> 
         if ctx.forbid.size:
             valid &= ~ctx.forbid[a]
         moving = valid & ((dl[:, 0] != 0) | (dl[:, 1] != 0) if d == 2 else (dl[:, 0] != 0 if d == 1 else np.any(dl[:, :d] != 0, axis=1)))
+    if ctx.forbid_pair.shape[0] >= na and ctx.forbid_pair[:na].any():
+        nm = (valid & ~moving).nonzero()[0]
+        if nm.size:
+            sn = src[nm]
+            bad = pair_blocked(ctx, pos[sn], v0[nm], car[sn], es[sn], ep[sn], a[nm])
+            if bad.any():
+                valid = valid.copy()
+                valid[nm[bad]] = False
     nov = np.zeros(n_tot, dtype=bool) if need_aux else None
     mr = moving.nonzero()[0] if d > 0 else np.empty(0, dtype=np.int64)
     if mr.size:
@@ -802,6 +813,53 @@ def unpack(key: int, d: int) -> np.ndarray:
     return out
 
 
+def partner_proto(ctx: Ctx, pos: np.ndarray, v: np.ndarray, car: np.ndarray, es: np.ndarray, ep: np.ndarray,
+                  a: np.ndarray) -> np.ndarray:
+    """Partner prototype that raw action a[n] reaches from node row n (-1: none): the named partner of an arity-2
+    action, else the active (or static) entity at the action's locus, else the carried entity (a release onto a
+    free locus). The same attribution _observe_ix applies to a real attempt, evaluated at any planner node."""
+    n = a.shape[0]
+    out = np.full(n, -1, dtype=np.int64)
+    if n == 0:
+        return out
+    rows = np.arange(n)
+    jp = ctx.part[a].copy() if ctx.part.size >= ctx.na else np.full(n, -1, dtype=np.int64)
+    has = jp >= 0
+    if ctx.d > 0 and ctx.locc.size >= ctx.na:
+        lc = ctx.locc[a]
+        loc_ok = ~has & (lc >= 0)
+        if loc_ok.any():
+            vv = np.minimum(np.maximum(v, 0), ctx.nst - 1)
+            lpos = pos + ctx.Dw[np.minimum(np.maximum(lc, 0), ctx.Dw.shape[0] - 1), vv]
+            jl, hl = act_at(ep, lpos, ctx.ne, ctx.d)
+            use = loc_ok & hl
+            jp = np.where(use, jl, jp)
+            has |= use
+            sp = proto_at(ctx, pack_pos(lpos, ctx.d))
+            st = loc_ok & ~hl & (sp > 0)
+            out = np.where(st, sp, out)
+            has |= st
+            kcar = np.where(car >= 0, es[rows, np.minimum(np.maximum(car, 0), NE_ACT - 1)], 0) if ctx.ne else 0 * car
+            rel = ctx.ix_type[a, np.minimum(np.maximum(kcar, 0), PC - 1)] == EF_DROP
+            free = loc_ok & ~hl & (sp == 0) & (car >= 0) & rel
+            jp = np.where(free, car, jp)
+            has |= free
+    if ctx.ne:
+        ent = (jp >= 0) & has
+        out = np.where(ent, es[rows, np.minimum(np.maximum(jp, 0), NE_ACT - 1)], out)
+    return out
+
+
+def pair_blocked(ctx: Ctx, pos: np.ndarray, v: np.ndarray, car: np.ndarray, es: np.ndarray, ep: np.ndarray,
+                 a: np.ndarray) -> np.ndarray:
+    """Rows whose (action, reached partner prototype) pair the trial controller excludes."""
+    if ctx.forbid_pair.shape[0] < ctx.na or not ctx.forbid_pair.any():
+        return np.zeros(a.shape[0], dtype=bool)
+    kp = partner_proto(ctx, pos, v, car, es, ep, a)
+    ok = kp >= 0
+    return ok & ctx.forbid_pair[a, np.minimum(np.maximum(kp, 0), PC - 1)]
+
+
 def ix_untried(ctx: Ctx, nd: tuple, only: int = -1) -> np.ndarray:
     """Nodes from which some candidate interaction action (or only action `only`) reaches a partner with an untried
     (action, partner prototype, carried prototype) combination."""
@@ -828,6 +886,11 @@ def ix_untried(ctx: Ctx, nd: tuple, only: int = -1) -> np.ndarray:
             continue
         known_release = (car >= 0) & (ctx.ix_type[a, carried_k] == EF_DROP) if purposeful else False
         discover_release = no_drop & bool(ctx.ix_cand[a])
+        # a verb already bound as the release of the carried prototype is not an entity-directed probe: the model
+        # releases onto a free locus only, so probing it against an entity (e.g. a passable doorway) would place the
+        # carried item where no learned rule predicts it; releases stay with the floor / purposeful passes
+        releases = (car >= 0) & (ctx.ix_type[a, carried_k] == EF_DROP)
+        fp_a = ctx.forbid_pair[a] if ctx.forbid_pair.shape[0] > a else np.zeros(PC, dtype=bool)
         jp = np.full(n, int(ctx.part[a]))
         if jp[0] >= 0 or ctx.d == 0 or ctx.locc[a] >= 0:
             if jp[0] < 0 and ctx.d > 0 and ctx.locc[a] >= 0:
@@ -846,7 +909,7 @@ def ix_untried(ctx: Ctx, nd: tuple, only: int = -1) -> np.ndarray:
             kp = np.where(has, es[rows, np.clip(jp, 0, NE_ACT - 1)], -1)
             keys = ix_key(np.full(n, a), kp, kc)
             tried = _in_sorted(keys, ctx.ix_tried)
-            out |= (has & (kp == pref_k if pref_k > 0 else True)) & ~tried
+            out |= (has & (kp == pref_k if pref_k > 0 else True)) & ~tried & ~releases & ~fp_a[np.clip(kp, 0, PC - 1)]
             continue
         cols = np.flatnonzero(np.any(ctx.Dw[: ctx.ncols].reshape(ctx.ncols, -1) != 0, axis=1)).tolist()
         for c in cols:
@@ -861,5 +924,6 @@ def ix_untried(ctx: Ctx, nd: tuple, only: int = -1) -> np.ndarray:
             else:
                 kp = np.where(hl, es[rows, np.clip(jl, 0, NE_ACT - 1)], 0)
                 keys = ix_key(np.full(n, a), kp, kc, c)
-                out |= hl & (kp == pref_k if pref_k > 0 else True) & ~_in_sorted(keys, ctx.ix_tried)
+                out |= (hl & (kp == pref_k if pref_k > 0 else True) & ~_in_sorted(keys, ctx.ix_tried) & ~releases
+                        & ~fp_a[np.clip(kp, 0, PC - 1)])
     return out

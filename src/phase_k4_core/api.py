@@ -230,6 +230,8 @@ class PhaseK4Agent:
         self.pr_reward = 0
         self.ep_solved = 0
         self._forbid = np.zeros(0, dtype=bool)
+        self._forbid_pair = np.zeros((0, PL.PC), dtype=bool)  # (raw action, partner prototype) trial exclusions
+        self._fbn = np.zeros(0, dtype=bool)  # action mask of the excluded pairs reached from the real node
         self._event = np.array([-1, -1], dtype=np.int64)
         self._ep_pkey = np.zeros(PROTO_CAP, dtype=np.int64)
         self._ep_ppairs = np.zeros((PROTO_CAP, PAIR_CAP), dtype=np.int64)
@@ -1310,10 +1312,19 @@ class PhaseK4Agent:
                 hit = np.flatnonzero(ai == e)
                 ctx.part[a] = int(hit[0]) if hit.size else -1
         ctx.forbid = self._forbid.copy() if self._forbid.size == na else np.zeros(na, dtype=bool)
+        ctx.forbid_pair = (self._forbid_pair.copy() if self._forbid_pair.shape[0] == na
+                           else np.zeros((na, PL.PC), dtype=bool))
         protos = sorted(set(int(self.ent_proto[e]) for e in ai[ai >= 0].tolist()) | set(self._result_protos(s)))
         protos = [k for k in protos if 0 < k < PL.VIRT_GOAL]
         trial_pending = self.trial_mode != TRIAL_NONE and not self.trial_done
         self._ix_rules(s, p, ctx, protos, trial_pending)
+        if trial_pending and self.trial_mode == TRIAL_CONTROL and self._event[0] >= 0:
+            # the scheduled control attempt itself: the target under its real carry / partner / locus guard, without
+            # the V2 bits of the setters the control withholds (ordinary planning keeps them once the trial is done)
+            ea, ek = int(self._event[0]), int(self._event[1])
+            if 0 <= ea < na and 0 <= ek < PL.PC:
+                ctx.ix_need = ctx.ix_need.copy()
+                ctx.ix_need[ea, ek] = 0
         ctx.ix_veto = np.zeros_like(ctx.ix_ok)
         self._coupled(s, ctx, protos)
         # goals
@@ -1438,7 +1449,8 @@ class PhaseK4Agent:
         base = (int(self.kin.version[s]), int(self.ovr.version[0]), int(self.ovr_ep.version[0]), self.ep_eff_ver,
                 int(self.kin.sl_n[0]), len(self.kin.pend), int(self.kin.c_version[0]), int(self.cz.version[0]), sig,
                 self.trial_mode, self.trial_done, int(self._event[0]), int(self._event[1]), self.pr_choice,
-                tuple(self._forbid.tolist()), int(self.ix_tried.size),
+                tuple(self._forbid.tolist()), tuple(np.flatnonzero(self._forbid_pair.reshape(-1)).tolist()),
+                int(self.ix_tried.size),
                 int((self.ix_fail_t >= 0).sum()) if self.ix_fail_t.size else 0)
         return base + (int(self._p_table(s)[0]), int(self.dyna_cnt[DC_ANA_UPDATES]))
 
@@ -1544,6 +1556,7 @@ class PhaseK4Agent:
         ctx = self._ensure_ctx(s, p)
         nd = self._node(p, s)
         self._nd_cur = nd
+        self._fbn = self._forbid_at(ctx, nd)
         v = int(nd[1][0])
         self._focal_hash = p.focal_hash
         if self.ep[EP_ALIGN_DONE] < 0 and self.kin.complete(ctx.known_obs, ctx.act_c, ctx.na, ctx.nst) and v >= 0:
@@ -1565,6 +1578,14 @@ class PhaseK4Agent:
             exploit = ((self._navigable(s, ctx, v) and not need_kc)
                        or (v >= 0 and ctx.goal_kind in (PL.GK_ENT, PL.GK_EVENT)
                            and (not need_kc or ctx.goal_kind == PL.GK_EVENT)))
+            if a < 0 and self._recovering() and v >= 0 and ctx.goal_kind >= 0:
+                # after this episode's trial attempt the episode goal is back: a feasible goal plan (the recovery)
+                # takes priority over optional probes; without one the ordinary selection below runs
+                qa_rec = self._k4_consult(ctx, nd, PL.XT_GOAL)
+                if qa_rec >= 0:
+                    a = qa_rec
+                    q_sup = True
+                    self.ctl = CT_Q_GOAL
             if a < 0 and not self._following(ctx, nd):
                 gp_loc = self._local_gen_probe(p, s, ctx, nd, v)
                 all_d = (p.d > 0 and self._navigable(s, ctx, v) and has_ix_prior
@@ -1608,6 +1629,27 @@ class PhaseK4Agent:
         self._t_select = time.perf_counter() - t0
         return int(p.raw_acts[a])
 
+    def _recovering(self) -> bool:
+        """This episode scheduled a trial and its attempt is done (the remaining steps recover the episode goal)."""
+        return self.trial_mode != TRIAL_NONE and self.trial_done
+
+    def _forbid_at(self, ctx: PL.Ctx, nd: tuple) -> np.ndarray:
+        """Action mask at the real node: action-wide exclusions plus the actions that reach an excluded (action,
+        partner prototype) pair from here."""
+        na = int(ctx.na)
+        fb = ctx.forbid[:na].copy() if ctx.forbid.size >= na else np.zeros(na, dtype=bool)
+        if ctx.forbid_pair.shape[0] >= na and ctx.forbid_pair[:na].any() and na > 0:
+            r = np.zeros(na, dtype=np.int64)
+            fb |= PL.pair_blocked(ctx, nd[0][r], nd[1][r], nd[2][r], nd[3][r], nd[4][r], np.arange(na, dtype=np.int64))
+        return fb
+
+    def _fb(self, ctx: PL.Ctx) -> np.ndarray:
+        """Real-node exclusion mask of this step (action-wide mask if no node mask was computed for this context)."""
+        na = int(ctx.na)
+        if self._fbn.size == na:
+            return self._fbn
+        return ctx.forbid[:na] if ctx.forbid.size >= na else np.zeros(na, dtype=bool)
+
     def _new_trial(self) -> None:
         """A trial reset inside the episode: plans and attempt keys restart; under clear_ep_on_trial_reset every
         episode-local table (chemistry belief, contacts, episode overrides, sweep, LRTA*) is cleared as well."""
@@ -1630,51 +1672,78 @@ class PhaseK4Agent:
     def _controller(self, s: int, p, first: bool) -> None:
         """Episode protocol for PROVISIONAL setter candidates (require_intervention = 1): an isolated active trial
         (execute c, no other candidate, then the target at t >= t_ref(c)) or a matched-delay control (no candidate and
-        no IDENTIFIED setter before the target at t >= t_ref(c)); after the trial attempt the episode recovers."""
+        no IDENTIFIED setter before the target at t >= t_ref(c)); after the trial attempt the episode recovers.
+
+        Exclusions are (raw action, partner prototype) pairs, never whole raw actions: a unary locus verb excluded on
+        one partner stays usable on every other partner, and the planner evaluates the pair at each node's locus."""
         na = int(self.kin.s_meta[s, 0])
         if first:
             self._forbid = np.zeros(na, dtype=bool)
+            self._forbid_pair = np.zeros((na, PL.PC), dtype=bool)
             self._event = np.array([-1, -1], dtype=np.int64)
             self.trial_mode, self.trial_done = TRIAL_NONE, True
             if self.cfg.require_intervention and self._learn_live(s) and self.cfg.curiosity:
-                self._schedule_trial(s)
+                self._schedule_trial(s, int(p.budget))
         cz = self.cz
         forbid = np.zeros(na, dtype=bool)
+        fpair = np.zeros((na, PL.PC), dtype=bool)
         if self.cfg.require_intervention and int(cz.st_n[0]) > 0:
             rows = cz.st_meta[: int(cz.st_n[0])]
             confounded = (rows[:, 1] == s) & (rows[:, 4] == CA.CONFOUNDED)
             for row in rows[confounded]:
-                act = int(row[2])
-                partner = int(p.partner[act])
-                if partner >= 0 and int(p.ehash[partner]) == int(row[3]):
-                    forbid[act] = True
+                self._exclude_pair(s, fpair, int(row[2]), int(row[3]))
         if self.trial_mode == TRIAL_NONE or self.trial_done:
             self._forbid = forbid
+            self._forbid_pair = fpair
             self._event = np.array([-1, -1], dtype=np.int64)
             return
         i, j = self.trial_tgt, self.trial_row
         for jj in cz.setter_rows(i).tolist():
             st = int(cz.st_meta[jj, 4])
-            ac = int(cz.st_meta[jj, 2])
-            if ac >= na:
-                continue
             if self.trial_mode == TRIAL_ACTIVE and st == CA.PROVISIONAL and jj != j:
-                forbid[ac] = True
+                self._exclude_pair(s, fpair, int(cz.st_meta[jj, 2]), int(cz.st_meta[jj, 3]))
             if self.trial_mode == TRIAL_CONTROL and (st == CA.PROVISIONAL or st == CA.IDENTIFIED):
-                forbid[ac] = True
+                self._exclude_pair(s, fpair, int(cz.st_meta[jj, 2]), int(cz.st_meta[jj, 3]))
         a_c, h_c = int(cz.st_meta[j, 2]), int(cz.st_meta[j, 3])
         done_c = any(x == a_c and h == h_c for x, h in zip(self.ep_exec_a, self.ep_exec_h))
+        a_t = int(cz.cx_meta[i, 1])
         if self.trial_mode == TRIAL_ACTIVE and not done_c:
             ev = (a_c, self._ensure_proto_hash(s, h_c))
         else:
-            ev = (int(cz.cx_meta[i, 1]), self._ensure_proto_hash(s, int(cz.cx_meta[i, 2])))
-            if self.trial_mode == TRIAL_ACTIVE:
-                forbid[a_c] = False
-        forbid[int(cz.cx_meta[i, 1])] = False
+            ev = (a_t, self._ensure_proto_hash(s, int(cz.cx_meta[i, 2])))
+        k_t = self._proto_index(s, int(cz.cx_meta[i, 2]))
+        if self.trial_mode == TRIAL_ACTIVE:
+            k_c = self._proto_index(s, h_c)
+            if 0 <= a_c < na and 0 < k_c < PL.PC:
+                fpair[a_c, k_c] = False
+        if 0 <= a_t < na and 0 < k_t < PL.PC:
+            fpair[a_t, k_t] = False
         self._forbid = forbid
+        self._forbid_pair = fpair
         self._event = np.array(ev, dtype=np.int64)
 
-    def _schedule_trial(self, s: int) -> None:
+    def _exclude_pair(self, s: int, fpair: np.ndarray, act: int, h: int) -> None:
+        """Exclude (raw action, partner prototype of hash h); lookup only: an unallocated prototype is not in the scene."""
+        if 0 <= act < fpair.shape[0]:
+            k = self._proto_index(s, int(h))
+            if 0 < k < PL.PC:
+                fpair[act, k] = True
+
+    def _trial_feasible(self, j: int, i: int, mode: int, budget: int) -> bool:
+        """The matched attempt at t_ref(c) fits the episode budget, and so does the shortest recovery after a
+        control: the target attempt is step t_ref(c); afterwards ordinary planning executes every setter it withheld
+        whose bit the target needs (the IDENTIFIED setters and the PROVISIONAL candidates, the tested one included),
+        then the target again. A lower bound from the causal rows only (no world-specific step counts)."""
+        if budget <= 0:
+            return True
+        cz = self.cz
+        t_att = cz.t_ref(j)
+        rows = cz.setter_rows(i)
+        n_prov = int((cz.st_meta[rows, 4] == CA.PROVISIONAL).sum()) if rows.size else 0
+        rec = 0 if mode == TRIAL_ACTIVE else 1 + int(cz.identified(i).size) + max(n_prov, 1)
+        return t_att + 1 + rec <= budget
+
+    def _schedule_trial(self, s: int, budget: int = -1) -> None:
         cz = self.cz
         best = None
         for i in cz.scope_contexts(s).tolist():
@@ -1685,6 +1754,8 @@ class PhaseK4Agent:
                 continue
             for j in rows:
                 need_a, need_c = cz.wants_trial(j)
+                need_a = need_a and self._trial_feasible(j, i, TRIAL_ACTIVE, budget)
+                need_c = need_c and self._trial_feasible(j, i, TRIAL_CONTROL, budget)
                 k1, n1, k0, n0 = (int(x) for x in cz.st_cnt[j])
                 ready_c = k1 >= CA.MIN_TRIALS and n0 < CA.MIN_TRIALS
                 if need_c and (len(rows) == 1 and n0 < n1 or not need_a or ready_c):
@@ -1719,7 +1790,7 @@ class PhaseK4Agent:
         if self._k4_consult(ctx, nd, PL.XT_GOAL) != a_t:
             return -1
         for a in range(ctx.na):
-            if a == a_t or ctx.forbid[a] or (ctx.commit.size and ctx.commit[a]) or ctx.part[a] >= 0:
+            if a == a_t or self._fb(ctx)[a] or (ctx.commit.size and ctx.commit[a]) or ctx.part[a] >= 0:
                 continue
             c = int(ctx.act_c[a])
             v = int(nd[1][0])
@@ -2147,7 +2218,7 @@ class PhaseK4Agent:
         if not self._locus_empty(p, pos):
             return -1
         na = ctx.na
-        un = (self.kin.s_ar[s, :na] == 1) & ~ctx.forbid[:na]  # terminal actions are never probed
+        un = (self.kin.s_ar[s, :na] == 1) & ~self._fb(ctx)  # terminal actions are never probed
         rs = self.kin.state_slot(s, p.focal_hash, create=False)
         safe = np.array([self._outcome_clean(s, p, pos, a, rs) for a in range(na)], dtype=bool) & un
         fresh = self._fresh(pos, p.d, rs, na) & safe
@@ -2272,13 +2343,13 @@ class PhaseK4Agent:
         if ctx.ne == 0 or not ctx.ix_cand.any() or int(nd[1][0]) < 0:
             return out
         for a in np.flatnonzero(ctx.ix_cand[: ctx.na]).tolist():
-            if not ctx.forbid[a]:
+            if not self._fb(ctx)[a]:
                 out[a] = bool(PL.ix_untried(ctx, nd, only=a)[0])
         if not out.any() and ctx.d == 0 and int(nd[2][0]) >= 0:
             saved = ctx.ix_floor
             ctx.ix_floor = True
             for a in np.flatnonzero(ctx.ix_cand[: ctx.na]).tolist():
-                if not ctx.forbid[a]:
+                if not self._fb(ctx)[a]:
                     out[a] = bool(PL.ix_untried(ctx, nd, only=a)[0])
             ctx.ix_floor = saved
         return out
@@ -2301,7 +2372,7 @@ class PhaseK4Agent:
                          act_mask: np.ndarray | None = None) -> int:
         """First action of the shortest known in-place path to a state that still has unknown actions."""
         na = ctx.na
-        am = act_mask if act_mask is not None else (self.kin.s_ar[s, :na] == 1) & ~ctx.forbid[:na]
+        am = act_mask if act_mask is not None else (self.kin.s_ar[s, :na] == 1) & ~self._fb(ctx)
         target = np.zeros(ctx.nst, dtype=bool)
         for u in range(ctx.nst):
             ru = self.kin.raw_of(s, u)
@@ -2317,7 +2388,7 @@ class PhaseK4Agent:
                     return int(first[u])
                 for a in range(na):
                     c = int(ctx.act_c[a])
-                    if c < 0 or not ctx.known[a, u] or ctx.Dw[c, u].any() or ctx.forbid[a]:
+                    if c < 0 or not ctx.known[a, u] or ctx.Dw[c, u].any() or self._fb(ctx)[a]:
                         continue
                     w = int(ctx.T[c, u])
                     if 0 <= w < ctx.nst and prev[w] < 0:
@@ -2398,7 +2469,7 @@ class PhaseK4Agent:
         if not self._locus_empty(p, pos):
             return -1
         na = ctx.na
-        un = (self.kin.s_ar[s, :na] == 1) & ~ctx.forbid[:na]
+        un = (self.kin.s_ar[s, :na] == 1) & ~self._fb(ctx)
         rs = self.kin.state_slot(s, p.focal_hash, create=False)
         safe = np.array([self._outcome_clean(s, p, pos, a, rs) for a in range(na)], dtype=bool) & un
         fresh = self._fresh(pos, p.d, rs, na) & safe & ~ctx.known_obs[:na, v]
@@ -2588,7 +2659,7 @@ class PhaseK4Agent:
         rs = self.kin.state_slot(self.scope, self._focal_hash, create=False)
         uo, up = bool(self.cfg.use_override), bool(self.cfg.sweep and self.cfg.portal_term)
         un = ~ctx.commit if ctx.commit.size else np.ones(ctx.na, dtype=bool)
-        un &= ~ctx.forbid[: ctx.na]
+        un &= ~self._fb(ctx)
         unk = ~ctx.known_obs[:, max(v, 0)] if v >= 0 else np.ones(ctx.na, dtype=bool)
         fresh = unk & un & self._fresh(pos, ctx.d, rs, ctx.na) & ~self._avoid_moves(ctx)
         p = self._memo[1]
@@ -2653,7 +2724,7 @@ class PhaseK4Agent:
         self.ep[EP_FALLBACK] += 1
         self.ctl = CT_RANDOM
         un = ~ctx.commit if ctx.commit.size else np.ones(ctx.na, dtype=bool)
-        un &= ~ctx.forbid[: ctx.na] & ~self._avoid_moves(ctx)
+        un &= ~self._fb(ctx) & ~self._avoid_moves(ctx)
         if True:
             # replacement arms: a cold start samples uniformly from the legal actions
             cand = np.flatnonzero(un)
@@ -4453,7 +4524,7 @@ class PhaseK4Agent:
         """Executable-action mask: non-terminal, not forbidden by causal controller, not entering avoid entities."""
         na = ctx.na
         un = ~ctx.commit[:na] if ctx.commit.size else np.ones(na, dtype=bool)
-        un = un & ~ctx.forbid[:na]
+        un = un & ~self._fb(ctx)
         v = int(nd[1][0])
         if ctx.d == 0 or not ctx.avoid_j.any() or v < 0 or v >= ctx.nst:
             return un
@@ -4481,7 +4552,7 @@ class PhaseK4Agent:
         n_p = min(int(self.kin.p_n[s]) if 0 <= s < SCOPE_CAP else PL.PC, PL.PC)
         h = 0x243F6A8885A308D3
         for arr in (ctx.kfp[:n_p], ctx.locc[:na], ctx.acq_ok, ctx.ix_type[:na], ctx.ix_ok[:na], ctx.ix_set[:na], ctx.ix_need[:na],
-                    ctx.commit[:na], ctx.forbid[:na], ctx.goal_states):
+                    ctx.commit[:na], ctx.forbid[:na], ctx.forbid_pair[:na], ctx.goal_states):
             b = np.frombuffer(np.ascontiguousarray(arr).view(np.uint8), dtype=np.uint8)
             h = mix64(h ^ int(b.size) ^ int(np.dot(b.astype(np.uint64), np.arange(1, b.size + 1, dtype=np.uint64))))
         for v_i in (int(self.kin.c_version[0]), int(self.ovr.version[0]), int(self.ovr_ep.version[0]),

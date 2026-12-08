@@ -5,6 +5,8 @@
 **Step (a) report commit:** `323f63bc6a33de0f13efbd49dbf0446e2b645c76` ([phase-k4-step-a-results.md](phase-k4-step-a-results.md))  
 **Governing specs:** [phase-k4-design.md](phase-k4-design.md), [computation-reporting.md](computation-reporting.md), [language-independent-architecture.md](language-independent-architecture.md), [AGENTS.md](../AGENTS.md)
 
+> **Update 2026-12-08:** this diagnosis was treated as a set of hypotheses in a fix pass, and the text below is unchanged. For receipt corrections (804 R3a episode 9 expanded 1,796 belief nodes and failed; all 11 R3a arms failed on 803, the no-analogy arm included), reproduced mechanisms, fixes and open hypotheses, see [phase-k4-r3a-r1c-fix.md](phase-k4-r3a-r1c-fix.md).
+
 This document records the post-Step-(a) root-cause diagnosis of the two stage-level anomalies observed on the development stream (`801–804`, with `802–804` run once each on clean commit `9bbc6a1` with zero intervening code edits):
 1. **`R3a` seed sensitivity and belief-ablation inversion** (`K.4 full` `10/12, 0/12, 1/12` = `11/36` clean vs. `Physical only` `11/12, 0/12, 11/12` = `22/36` clean).
 2. **`R1c` late-window interventional confirmation timeouts** (`K.4 full` `2/5, 3/5, 5/5` = `10/15` (`66.7%`) clean late solve vs. `Observational` `5/5, 5/5, 5/5` = `15/15` (`100.0%`) clean late solve).

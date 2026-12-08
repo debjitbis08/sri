@@ -674,3 +674,12 @@ strict gates on gate seed 791 (G-D6 integrity) and 23/29 unit tests; on dev seed
 transfer, Domain A retained, consolidation margin 1.0232) and is carried forward to K.4; the planner failed for four
 structural reasons (cyclic pocket depression, linear-tile divergence, wall aliasing, physical-state-only planning).
 Ledger: 579 commands, 17,744.6 s wall, 46,915.3 s CPU; early `v2` runs unledgered.
+
+Phase K.4 Step (a) `R3a` / `R1c` mechanical fix pass ([fix report](phase-k4-r3a-r1c-fix.md), 2026-12-08; diagnosis
+[phase-k4-step-a-r3a-r1c-diagnosis.md](phase-k4-step-a-r3a-r1c-diagnosis.md)): multi-carrier separability in V1/V2
+screening, (action, partner prototype) trial exclusions evaluated per planner node, control attempts without withheld
+setter bits plus post-trial goal recovery, budget-feasible trial scheduling, no release probes onto entities. Verified on
+synthetic fixtures only: 6 new regressions (all fail on the unmodified core), 79/79 K.4 unit tests, static audits, six
+startup gates on seed 791. No development (801–804) or reserved (805–810) seed run; no development-seed claim. Receipt
+corrections: 804 R3a episode 9 expanded 1,796 belief nodes and failed; all 11 R3a arms failed on 803, the no-analogy arm
+included. Ledger: 21 commands, 352.3 s wall, 379.9 s CPU; G-K4-3 / G-K4-4 extra pickups unexplained.

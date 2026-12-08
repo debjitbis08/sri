@@ -235,12 +235,18 @@ class Causal:
         return 1 if f == 0 else 2
 
     def separable(self, i: int) -> bool:
-        """Some single observable guard holds on every recorded success and on no recorded failure."""
+        """Some observable guard holds on every recorded success and on no recorded failure: a single literal
+        (carry equality, empty carry, entity-state equality) or the carried-prototype set of the successes (every
+        success carried something, and no failure carried any prototype that ever succeeded). The set guard is the
+        explanation _local_rule plans with when several distinct carried prototypes each succeed; a later failure
+        with one of them removes it and reopens latent-cause screening."""
         R = self.rows(i)
         y = R[:, RC_Y] > 0
         if not y.any() or y.all():
             return False
         cands = [_guard_mask(R, G_CARRY_EQ, int(h)) for h in np.unique(R[y, RC_CARRY]).tolist() if h != 0]
+        if bool(np.all(R[y, RC_CARRY] != 0)):
+            cands.append(np.isin(R[:, RC_CARRY], np.unique(R[y, RC_CARRY])))
         cands.append(_guard_mask(R, G_CARRY_NONE, 0))
         sts = R[y][:, RC_ST0:RC_ST0 + N_ST]
         cands += [_guard_mask(R, G_ENT_EQ, int(h)) for h in np.unique(sts[sts != 0]).tolist()]
