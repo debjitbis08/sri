@@ -10,7 +10,7 @@ import numpy as np
 
 from experiments import phase_k4_gates as K4
 from experiments import phase_k5_gate as gate
-from experiments.phase_k5_worlds import PerceptionRun, SEED
+from experiments.phase_k5_worlds import PerceptionRun, SEED, unit
 from src.phase_k4_core import analogy as AN, api as API, persist
 
 
@@ -22,6 +22,7 @@ class K4Readout:
         self.key_concept = -1
         self.capture_forced_pickup = False
         self.fit_calls = 0
+        self.initial_stats = agent.stats.copy()
 
     def find_key_concept(self):
         if self.agent.bank.count():
@@ -76,7 +77,7 @@ def phase(runtime, name):
 
 
 def counts(client):
-    stats = client.agent.stats
+    stats = client.agent.stats - client.initial_stats
     return {
         "select_calls": int(stats[API.ST_STEPS]), "inference_calls": int(stats[API.ST_INFER]),
         "optimizer_steps": int(stats[API.ST_OPT]), "plans": int(stats[API.ST_PLANS]),
@@ -104,6 +105,9 @@ def execute(runtime):
         preparation["s1_select_calls"] = s1_calls
         preparation["familiar_observations"] = sum(room.observation_calls for room in familiar)
 
+    with phase(runtime, "cosine_fit"):
+        cosine = examples, unit(examples.mean(axis=0))
+
     def clone(*, analogy=True, probe=False):
         copy = K4._agent(SEED, use_entity_analogy=int(analogy))
         copy.import_persistent_state(blob)
@@ -121,7 +125,7 @@ def execute(runtime):
     for layout in range(4):
         with phase(runtime, f"layout_{layout}_active_and_cosine"):
             client = clone()
-            record = gate.free_episode(run.transfer(layout), client, examples=examples,
+            record = gate.free_episode(run.transfer(layout), client, cosine=cosine,
                                        permuted=run.transfer(layout, permuted=True))
             record["retention"] = gate.free_episode(run.familiar(0), client)
             free.append(record)

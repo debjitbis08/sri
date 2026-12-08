@@ -6,7 +6,7 @@ import numpy as np
 
 from experiments import phase_k3_worlds as G
 from experiments.phase_k3_contract import _face_path
-from experiments.phase_k5_worlds import BALL, FIXED, HEAVY, KEY, unit
+from experiments.phase_k5_worlds import BALL, FIXED, HEAVY, KEY
 
 ROLE_NAMES = ("key", "fixed", "heavy", "ball")
 
@@ -49,14 +49,13 @@ def expensive_events(world, action, old_pos, carried):
     return [name for name, hit in (("transport", arrived), ("toggle", toggled)) if hit]
 
 
-def free_episode(world, client, *, examples=None, permuted=None):
+def free_episode(world, client, *, cosine=None, permuted=None):
     client.begin()
     first_interaction = None
     first_pickup = None
     attempts = []
     expenses = []
     obs = world.observe()
-    mean = unit(examples.mean(axis=0)) if examples is not None else None
     while not world.done():
         raw = client.select(obs)
         action = world.canon_of_raw(raw)
@@ -71,9 +70,13 @@ def free_episode(world, client, *, examples=None, permuted=None):
                     "load_present": bool(obs.load.size), "scores": scores,
                     "masked": candidate_scores(world, obs, client.scores(obs, masked=True)),
                 }
-                if examples is not None:
+                if permuted is not None:
                     permuted.steps = world.steps
                     swapped = permuted.observe()
+                    first_interaction["permuted"] = candidate_scores(
+                        world, obs, client.scores(replace(obs, feat=swapped.feat)))
+                if cosine is not None:
+                    examples, mean = cosine
                     first_interaction["cosine"] = {
                         label: candidate_scores(world, obs, values)
                         for label, values in cosine_readouts(obs.feat, examples, mean).items()
@@ -82,10 +85,6 @@ def free_episode(world, client, *, examples=None, permuted=None):
                         label: candidate_scores(world, obs, values)
                         for label, values in cosine_readouts(swapped.feat, examples, mean).items()
                     }
-                if permuted is not None:
-                    permuted.steps = world.steps
-                    first_interaction["permuted"] = candidate_scores(
-                        world, obs, client.scores(replace(obs, feat=permuted.observe().feat)))
             if action == G.G_PICK:
                 first_pickup = ROLE_NAMES[role] if first_pickup is None else first_pickup
                 attempts.append({"step": step, "target": ROLE_NAMES[role]})
