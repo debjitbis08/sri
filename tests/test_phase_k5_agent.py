@@ -90,6 +90,21 @@ class PlanningTests(unittest.TestCase):
         self.assertEqual(P.choose(carry[1:], np.array([10, 20]), np.array([.8, .2]), 0, 7,
                                   exhausted=True)[P.MODE], P.RELEASE)
 
+    def test_observed_prefix_cycle_retires_only_the_closing_edge(self):
+        agent = Agent(API.PhaseK4Agent(API.Config(seed=791, use_entity_analogy=0)), 2)
+        start, next_pose = Frame(), Frame()
+        next_pose.xv[0, 0] += 1
+        agent.raw = 33
+        agent.start_prefix(start, P.ACQ, 94, 4)
+        agent.verify_prefix(start, next_pose)
+        self.assertFalse(agent.prefix_block.tried_actions(start, 0).any())
+        agent.raw = 77
+        agent.start_prefix(next_pose, P.ACQ, 94, 3)
+        agent.verify_prefix(next_pose, start)
+        np.testing.assert_array_equal(agent.prefix_block.tried_actions(next_pose, 0),
+                                      [False, True, False])
+        self.assertFalse(agent.prefix_block.tried_actions(start, 0).any())
+
     def test_checkpoint_and_static_boundary(self):
         directory = Path(__file__).resolve().parents[1] / "src/phase_k5_core"
         self.assertTrue(phase_j_contract.verify_language_independence(directory)["passed"])

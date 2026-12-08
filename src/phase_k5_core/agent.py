@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from src.phase_k4_core import api as API, causal as CA, persist, planner as PL
+from src.phase_k4_core import persist, planner as PL
 
 from . import evidence as E, planning as P
 
@@ -30,6 +30,10 @@ class Agent:
         self.acq_locus = np.empty(0, dtype=np.int64)
         self.trace = np.empty((0, 7), dtype=np.int64)
         self.safe = -1
+        self.prefix_key = np.empty(0, dtype=np.int64)
+        self.prefix_scene = np.empty(0, dtype=np.int64)
+        self.prefix_poses = np.empty((0, PL.D_MAX + E.ATTR), dtype=np.int64)
+        self.prefix_block = E.Episode(0)
 
     def begin(self):
         self.begin_state()
@@ -72,7 +76,7 @@ class Agent:
             self.ep.blockers = np.union1d(self.ep.blockers, p.ids[active[barrier & valid]])
             barrier |= np.isin(p.ids[np.maximum(active, 0)], self.ep.blockers)
         scope_effect = self.witnessed_effects(s, ctx.na)
-        tried = self.ep.tried_actions(p, self.guard)
+        tried = self.ep.tried_actions(p, self.guard) | self.prefix_block.tried_actions(p, self.guard)
         options, poses, edges, truncated = P.reachable_options(
             ctx, ag._ctx_opt(ctx), nd, int(p.budget), scope_effect, barrier, tried, self.acq_locus)
         if p.goal_ent >= 0 and active.size and options.size:
@@ -97,10 +101,46 @@ class Agent:
                     selected = int(ag._max_entropy_probe(s, fresh, int(nd[1][0])))
         self.stats[:4] += np.array([poses, edges, options.shape[0], truncated], dtype=np.int64)
         ag.pre = (s, nd, selected, p)
+        target = int(first[P.TARGET])
+        eid = int(p.ids[active[target]]) if target >= 0 and active[target] >= 0 else -1
+        self.start_prefix(p, int(first[P.MODE]), eid, int(first[P.COST]))
         self.raw = int(p.raw_acts[selected])
         self.trace = np.vstack((self.trace, [self.raw, first[P.MODE], first[P.TARGET],
                                              int(options.shape[0]), int(rejected), -1, -1]))
         return self.raw
+
+    def scene(self, p):
+        rows = np.flatnonzero(np.arange(p.n) != p.f)
+        entities = np.column_stack((p.ids[rows], p.haspos[rows], p.pos[rows], E.intrinsic(p)[rows]))
+        return np.concatenate(([p.n, p.E.shape[0]], entities.ravel(), p.E.ravel()))
+
+    def pose(self, p):
+        return np.concatenate((p.pos[p.f], E.intrinsic(p)[p.f]))
+
+    def start_prefix(self, p, mode, entity, cost):
+        key = np.array([mode, entity, self.guard], dtype=np.int64)
+        scene = self.scene(p)
+        if cost < 2 or mode < 0:
+            self.prefix_key = np.empty(0, dtype=np.int64)
+            return
+        if not np.array_equal(key, self.prefix_key) or not np.array_equal(scene, self.prefix_scene):
+            self.prefix_key = key
+            self.prefix_scene = scene
+            self.prefix_poses = self.pose(p)[None, :]
+
+    def verify_prefix(self, pre, post):
+        if not self.prefix_key.size or not np.array_equal(self.prefix_scene, self.scene(post)):
+            self.prefix_key = np.empty(0, dtype=np.int64)
+            return
+        successor = self.pose(post)
+        if np.array_equal(self.pose(pre), successor):
+            self.prefix_key = np.empty(0, dtype=np.int64)
+            return
+        if np.any(np.all(self.prefix_poses == successor, axis=1)):
+            self.prefix_block.record_null(self.raw, pre, self.guard)
+            self.prefix_key = np.empty(0, dtype=np.int64)
+            return
+        self.prefix_poses = np.vstack((self.prefix_poses, successor))
 
     def release_calibration(self, ctx, nd, effects, tried, fallback):
         """Probe plausible release commands, preferring non-translating ones."""
@@ -125,6 +165,7 @@ class Agent:
         s, nd, _, p = self.base.pre
         index = int(np.flatnonzero(p.raw_acts == raw)[0])
         self.base.pre = (s, nd, index, p)
+        self.prefix_key = np.empty(0, dtype=np.int64)
         self.raw = int(raw)
         self.probe_pre_fit = self.ep.read(p, self.frame, self.model, self.mode != OFF, self.guard)
         self.probe_pre_carry = self.ep.read(p, self.frame, self.model, False, self.guard, carry=True)
@@ -150,6 +191,7 @@ class Agent:
             row = E.row_of(pre, E.held_id(post))
             if row >= 0 and pre.haspos[row]:
                 self.acq_locus = np.concatenate((pre.pos[pre.f], pre.pos[row]))
+        self.verify_prefix(pre, post)
         self.ep.observe(pre, post, self.frame, load, self.raw, partner, max(0, effect), self.raw,
                         self.guard, self.train, self.model, not self.train and self.mode != COSINE)
         if self.ep.steps == 1:
