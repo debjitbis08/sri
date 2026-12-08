@@ -1,0 +1,1159 @@
+{
+  "analogy_off": [
+    {
+      "attempts": [],
+      "expenses": [],
+      "first_pickup": null,
+      "interaction": {
+        "action": 3,
+        "load_present": false,
+        "masked": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scores": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "step": 22,
+        "target": "ball"
+      },
+      "observations": 129,
+      "solved": false,
+      "steps": 128,
+      "wrong_tries": 0
+    },
+    {
+      "attempts": [],
+      "expenses": [],
+      "first_pickup": null,
+      "interaction": {
+        "action": 3,
+        "load_present": false,
+        "masked": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scores": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "step": 22,
+        "target": "heavy"
+      },
+      "observations": 129,
+      "solved": false,
+      "steps": 128,
+      "wrong_tries": 0
+    },
+    {
+      "attempts": [],
+      "expenses": [],
+      "first_pickup": null,
+      "interaction": {
+        "action": 3,
+        "load_present": false,
+        "masked": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scores": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "step": 22,
+        "target": "fixed"
+      },
+      "observations": 129,
+      "solved": false,
+      "steps": 128,
+      "wrong_tries": 0
+    },
+    {
+      "attempts": [],
+      "expenses": [],
+      "first_pickup": null,
+      "interaction": {
+        "action": 3,
+        "load_present": false,
+        "masked": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scores": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "step": 22,
+        "target": "key"
+      },
+      "observations": 129,
+      "solved": false,
+      "steps": 128,
+      "wrong_tries": 0
+    }
+  ],
+  "audit": {
+    "files": {
+      "__init__.py": {
+        "effective_loc": 2,
+        "perimeter": false
+      },
+      "align.py": {
+        "effective_loc": 583,
+        "perimeter": false
+      },
+      "analogy.py": {
+        "effective_loc": 406,
+        "perimeter": false
+      },
+      "api.py": {
+        "effective_loc": 4222,
+        "perimeter": false
+      },
+      "causal.py": {
+        "effective_loc": 396,
+        "perimeter": false
+      },
+      "chem.py": {
+        "effective_loc": 109,
+        "perimeter": false
+      },
+      "effects.py": {
+        "effective_loc": 938,
+        "perimeter": false
+      },
+      "interface.py": {
+        "effective_loc": 11,
+        "perimeter": true
+      },
+      "override.py": {
+        "effective_loc": 186,
+        "perimeter": false
+      },
+      "persist.py": {
+        "effective_loc": 43,
+        "perimeter": false
+      },
+      "planner.py": {
+        "effective_loc": 809,
+        "perimeter": false
+      },
+      "planner_brtdp.py": {
+        "effective_loc": 1082,
+        "perimeter": false
+      },
+      "prompt.py": {
+        "effective_loc": 256,
+        "perimeter": false
+      },
+      "reach.py": {
+        "effective_loc": 228,
+        "perimeter": false
+      },
+      "relcore.py": {
+        "effective_loc": 1243,
+        "perimeter": false
+      },
+      "state.py": {
+        "effective_loc": 282,
+        "perimeter": false
+      },
+      "value.py": {
+        "effective_loc": 55,
+        "perimeter": false
+      }
+    },
+    "n_violations": 0,
+    "passed": true,
+    "violations": []
+  },
+  "fixed": {
+    "observations": 34,
+    "pickup_failed": true,
+    "post_carry": 0.0499945929536716,
+    "post_fit": 3.406042006780323e-17,
+    "pre_carry": 0.0499945929536716,
+    "pre_fit": 3.406042006780323e-17,
+    "retries": [],
+    "steps": 33
+  },
+  "free": [
+    {
+      "attempts": [
+        {
+          "step": 49,
+          "success": true,
+          "target": "ball"
+        },
+        {
+          "step": 63,
+          "success": true,
+          "target": "heavy"
+        },
+        {
+          "step": 70,
+          "success": true,
+          "target": "key"
+        },
+        {
+          "step": 76,
+          "success": false,
+          "target": "fixed"
+        },
+        {
+          "step": 88,
+          "success": true,
+          "target": "ball"
+        },
+        {
+          "step": 92,
+          "success": true,
+          "target": "ball"
+        },
+        {
+          "step": 94,
+          "success": true,
+          "target": "ball"
+        },
+        {
+          "step": 96,
+          "success": true,
+          "target": "ball"
+        },
+        {
+          "step": 98,
+          "success": true,
+          "target": "ball"
+        },
+        {
+          "step": 100,
+          "success": true,
+          "target": "ball"
+        },
+        {
+          "step": 102,
+          "success": true,
+          "target": "ball"
+        },
+        {
+          "step": 104,
+          "success": true,
+          "target": "ball"
+        },
+        {
+          "step": 106,
+          "success": true,
+          "target": "ball"
+        },
+        {
+          "step": 108,
+          "success": true,
+          "target": "ball"
+        },
+        {
+          "step": 110,
+          "success": true,
+          "target": "ball"
+        },
+        {
+          "step": 112,
+          "success": true,
+          "target": "ball"
+        },
+        {
+          "step": 114,
+          "success": true,
+          "target": "ball"
+        },
+        {
+          "step": 116,
+          "success": true,
+          "target": "ball"
+        },
+        {
+          "step": 118,
+          "success": true,
+          "target": "ball"
+        },
+        {
+          "step": 120,
+          "success": true,
+          "target": "ball"
+        },
+        {
+          "step": 122,
+          "success": true,
+          "target": "ball"
+        },
+        {
+          "step": 124,
+          "success": true,
+          "target": "ball"
+        },
+        {
+          "step": 126,
+          "success": true,
+          "target": "ball"
+        },
+        {
+          "step": 128,
+          "success": true,
+          "target": "ball"
+        }
+      ],
+      "expenses": [
+        {
+          "event": "transport",
+          "step": 50,
+          "target": "ball"
+        },
+        {
+          "event": "toggle",
+          "step": 53,
+          "target": "ball"
+        }
+      ],
+      "first_pickup": "ball",
+      "interaction": {
+        "action": 3,
+        "cosine": {
+          "mean": [
+            0.6749069006791016,
+            0.7744560705173092,
+            0.7501432581799464,
+            0.44713688736263324
+          ],
+          "nearest": [
+            0.6037227310253884,
+            0.747406671234369,
+            0.6976736261041481,
+            0.5476627367855695
+          ]
+        },
+        "cosine_permuted": {
+          "mean": [
+            0.16330911435715922,
+            0.7744560705173092,
+            0.7501432581799464,
+            0.8217756402664912
+          ],
+          "nearest": [
+            0.2268415443808916,
+            0.747406671234369,
+            0.6976736261041481,
+            0.8397145470189393
+          ]
+        },
+        "load_present": false,
+        "masked": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "permuted": [
+          1.760467312937885e-05,
+          3.406042006780323e-17,
+          1.6671410812991362e-05,
+          0.36543758518538405
+        ],
+        "scores": [
+          1.760467312937885e-05,
+          3.406042006780323e-17,
+          1.6671410812991362e-05,
+          0.36543758518538405
+        ],
+        "step": 42,
+        "target": "ball"
+      },
+      "observations": 129,
+      "retention": {
+        "attempts": [
+          {
+            "step": 7,
+            "success": true,
+            "target": "key"
+          }
+        ],
+        "expenses": [],
+        "first_pickup": "key",
+        "interaction": {
+          "action": 4,
+          "load_present": false,
+          "masked": [
+            0.0,
+            0.0
+          ],
+          "scores": [
+            0.0,
+            0.9157281737047597
+          ],
+          "step": 7,
+          "target": "key"
+        },
+        "observations": 17,
+        "solved": true,
+        "steps": 16,
+        "wrong_tries": 0
+      },
+      "solved": false,
+      "steps": 128,
+      "wrong_tries": 25
+    },
+    {
+      "attempts": [
+        {
+          "step": 49,
+          "success": true,
+          "target": "heavy"
+        },
+        {
+          "step": 63,
+          "success": false,
+          "target": "fixed"
+        },
+        {
+          "step": 69,
+          "success": true,
+          "target": "ball"
+        },
+        {
+          "step": 75,
+          "success": true,
+          "target": "key"
+        },
+        {
+          "step": 88,
+          "success": true,
+          "target": "heavy"
+        },
+        {
+          "step": 92,
+          "success": true,
+          "target": "heavy"
+        },
+        {
+          "step": 94,
+          "success": true,
+          "target": "heavy"
+        },
+        {
+          "step": 96,
+          "success": true,
+          "target": "heavy"
+        },
+        {
+          "step": 98,
+          "success": true,
+          "target": "heavy"
+        },
+        {
+          "step": 100,
+          "success": true,
+          "target": "heavy"
+        },
+        {
+          "step": 102,
+          "success": true,
+          "target": "heavy"
+        },
+        {
+          "step": 104,
+          "success": true,
+          "target": "heavy"
+        },
+        {
+          "step": 106,
+          "success": true,
+          "target": "heavy"
+        },
+        {
+          "step": 108,
+          "success": true,
+          "target": "heavy"
+        },
+        {
+          "step": 110,
+          "success": true,
+          "target": "heavy"
+        },
+        {
+          "step": 112,
+          "success": true,
+          "target": "heavy"
+        },
+        {
+          "step": 114,
+          "success": true,
+          "target": "heavy"
+        },
+        {
+          "step": 116,
+          "success": true,
+          "target": "heavy"
+        },
+        {
+          "step": 118,
+          "success": true,
+          "target": "heavy"
+        },
+        {
+          "step": 120,
+          "success": true,
+          "target": "heavy"
+        },
+        {
+          "step": 122,
+          "success": true,
+          "target": "heavy"
+        },
+        {
+          "step": 124,
+          "success": true,
+          "target": "heavy"
+        },
+        {
+          "step": 126,
+          "success": true,
+          "target": "heavy"
+        },
+        {
+          "step": 128,
+          "success": true,
+          "target": "heavy"
+        }
+      ],
+      "expenses": [
+        {
+          "event": "transport",
+          "step": 50,
+          "target": "heavy"
+        },
+        {
+          "event": "toggle",
+          "step": 53,
+          "target": "heavy"
+        }
+      ],
+      "first_pickup": "heavy",
+      "interaction": {
+        "action": 3,
+        "cosine": {
+          "mean": [
+            0.6749069006791016,
+            0.7744560705173092,
+            0.7501432581799464,
+            0.44713688736263324
+          ],
+          "nearest": [
+            0.6037227310253884,
+            0.747406671234369,
+            0.6976736261041481,
+            0.5476627367855695
+          ]
+        },
+        "cosine_permuted": {
+          "mean": [
+            0.16330911435715922,
+            0.7744560705173092,
+            0.7501432581799464,
+            0.8217756402664912
+          ],
+          "nearest": [
+            0.2268415443808916,
+            0.747406671234369,
+            0.6976736261041481,
+            0.8397145470189393
+          ]
+        },
+        "load_present": false,
+        "masked": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "permuted": [
+          3.406042006780323e-17,
+          1.6671410812991362e-05,
+          0.36543758518538405,
+          1.760467312937885e-05
+        ],
+        "scores": [
+          3.406042006780323e-17,
+          1.6671410812991362e-05,
+          0.36543758518538405,
+          1.760467312937885e-05
+        ],
+        "step": 42,
+        "target": "heavy"
+      },
+      "observations": 129,
+      "retention": {
+        "attempts": [
+          {
+            "step": 7,
+            "success": true,
+            "target": "key"
+          }
+        ],
+        "expenses": [],
+        "first_pickup": "key",
+        "interaction": {
+          "action": 4,
+          "load_present": false,
+          "masked": [
+            0.0,
+            0.0
+          ],
+          "scores": [
+            0.0,
+            0.5778198629304692
+          ],
+          "step": 7,
+          "target": "key"
+        },
+        "observations": 17,
+        "solved": true,
+        "steps": 16,
+        "wrong_tries": 0
+      },
+      "solved": false,
+      "steps": 128,
+      "wrong_tries": 25
+    },
+    {
+      "attempts": [
+        {
+          "step": 49,
+          "success": false,
+          "target": "fixed"
+        },
+        {
+          "step": 66,
+          "success": true,
+          "target": "ball"
+        },
+        {
+          "step": 80,
+          "success": true,
+          "target": "key"
+        },
+        {
+          "step": 88,
+          "success": false,
+          "target": "fixed"
+        },
+        {
+          "step": 96,
+          "success": true,
+          "target": "heavy"
+        },
+        {
+          "step": 112,
+          "success": false,
+          "target": "fixed"
+        },
+        {
+          "step": 120,
+          "success": true,
+          "target": "heavy"
+        },
+        {
+          "step": 128,
+          "success": false,
+          "target": "fixed"
+        }
+      ],
+      "expenses": [
+        {
+          "event": "transport",
+          "step": 67,
+          "target": "ball"
+        },
+        {
+          "event": "toggle",
+          "step": 70,
+          "target": "ball"
+        }
+      ],
+      "first_pickup": "fixed",
+      "interaction": {
+        "action": 3,
+        "cosine": {
+          "mean": [
+            0.6749069006791016,
+            0.7744560705173092,
+            0.7501432581799464,
+            0.44713688736263324
+          ],
+          "nearest": [
+            0.6037227310253884,
+            0.747406671234369,
+            0.6976736261041481,
+            0.5476627367855695
+          ]
+        },
+        "cosine_permuted": {
+          "mean": [
+            0.16330911435715922,
+            0.7744560705173092,
+            0.7501432581799464,
+            0.8217756402664912
+          ],
+          "nearest": [
+            0.2268415443808916,
+            0.747406671234369,
+            0.6976736261041481,
+            0.8397145470189393
+          ]
+        },
+        "load_present": false,
+        "masked": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "permuted": [
+          1.6671410812991362e-05,
+          0.36543758518538405,
+          1.760467312937885e-05,
+          3.406042006780323e-17
+        ],
+        "scores": [
+          1.6671410812991362e-05,
+          0.36543758518538405,
+          1.760467312937885e-05,
+          3.406042006780323e-17
+        ],
+        "step": 42,
+        "target": "fixed"
+      },
+      "observations": 129,
+      "retention": {
+        "attempts": [
+          {
+            "step": 7,
+            "success": true,
+            "target": "key"
+          }
+        ],
+        "expenses": [],
+        "first_pickup": "key",
+        "interaction": {
+          "action": 4,
+          "load_present": false,
+          "masked": [
+            0.0,
+            0.0
+          ],
+          "scores": [
+            0.0,
+            0.8976177673334222
+          ],
+          "step": 7,
+          "target": "key"
+        },
+        "observations": 17,
+        "solved": true,
+        "steps": 16,
+        "wrong_tries": 0
+      },
+      "solved": false,
+      "steps": 128,
+      "wrong_tries": 9
+    },
+    {
+      "attempts": [
+        {
+          "step": 49,
+          "success": true,
+          "target": "key"
+        }
+      ],
+      "expenses": [],
+      "first_pickup": "key",
+      "interaction": {
+        "action": 3,
+        "cosine": {
+          "mean": [
+            0.6749069006791016,
+            0.7744560705173092,
+            0.7501432581799464,
+            0.44713688736263324
+          ],
+          "nearest": [
+            0.6037227310253884,
+            0.747406671234369,
+            0.6976736261041481,
+            0.5476627367855695
+          ]
+        },
+        "cosine_permuted": {
+          "mean": [
+            0.16330911435715922,
+            0.7744560705173092,
+            0.7501432581799464,
+            0.8217756402664912
+          ],
+          "nearest": [
+            0.2268415443808916,
+            0.747406671234369,
+            0.6976736261041481,
+            0.8397145470189393
+          ]
+        },
+        "load_present": false,
+        "masked": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "permuted": [
+          0.36543758518538405,
+          1.760467312937885e-05,
+          3.406042006780323e-17,
+          1.6671410812991362e-05
+        ],
+        "scores": [
+          0.36543758518538405,
+          1.760467312937885e-05,
+          3.406042006780323e-17,
+          1.6671410812991362e-05
+        ],
+        "step": 42,
+        "target": "key"
+      },
+      "observations": 57,
+      "retention": {
+        "attempts": [
+          {
+            "step": 7,
+            "success": true,
+            "target": "key"
+          }
+        ],
+        "expenses": [],
+        "first_pickup": "key",
+        "interaction": {
+          "action": 4,
+          "load_present": false,
+          "masked": [
+            0.0,
+            0.0
+          ],
+          "scores": [
+            0.0,
+            0.23144406016854677
+          ],
+          "step": 7,
+          "target": "key"
+        },
+        "observations": 17,
+        "solved": true,
+        "steps": 16,
+        "wrong_tries": 0
+      },
+      "solved": true,
+      "steps": 56,
+      "wrong_tries": 0
+    }
+  ],
+  "gate": {
+    "criteria": {
+      "analogy_off": false,
+      "fixed_probe": false,
+      "free": [
+        {
+          "first_pickup": false,
+          "masked_ranking": false,
+          "no_expensive_error": false,
+          "ranking": false,
+          "retention": true,
+          "shape_permuted": false,
+          "solved": false
+        },
+        {
+          "first_pickup": true,
+          "masked_ranking": false,
+          "no_expensive_error": false,
+          "ranking": false,
+          "retention": true,
+          "shape_permuted": false,
+          "solved": false
+        },
+        {
+          "first_pickup": true,
+          "masked_ranking": false,
+          "no_expensive_error": false,
+          "ranking": true,
+          "retention": true,
+          "shape_permuted": false,
+          "solved": false
+        },
+        {
+          "first_pickup": true,
+          "masked_ranking": false,
+          "no_expensive_error": true,
+          "ranking": false,
+          "retention": true,
+          "shape_permuted": false,
+          "solved": true
+        }
+      ],
+      "load_ablated": true,
+      "load_matched": true,
+      "load_probe": false
+    },
+    "gate": "G-K5-1",
+    "passed": false
+  },
+  "load": {
+    "heavy": {
+      "decision": "toward",
+      "load": [
+        3.9018820551260336
+      ],
+      "observations": 6,
+      "pickup": true,
+      "post_fit": 0.0019636967717638286,
+      "pre_fit": 1.760467312937885e-05,
+      "steps": 5
+    },
+    "heavy_ablated": {
+      "decision": "toward",
+      "load": [],
+      "observations": 6,
+      "pickup": true,
+      "post_fit": 0.0019636967717638286,
+      "pre_fit": 1.760467312937885e-05,
+      "steps": 5
+    },
+    "light": {
+      "decision": "toward",
+      "load": [
+        0.9018820551260336
+      ],
+      "observations": 6,
+      "pickup": true,
+      "post_fit": 0.0019636967717638286,
+      "pre_fit": 1.760467312937885e-05,
+      "steps": 5
+    },
+    "light_ablated": {
+      "decision": "toward",
+      "load": [],
+      "observations": 6,
+      "pickup": true,
+      "post_fit": 0.0019636967717638286,
+      "pre_fit": 1.760467312937885e-05,
+      "steps": 5
+    },
+    "matched": {
+      "decision": "toward",
+      "load": [
+        0.9018820551260336
+      ],
+      "observations": 6,
+      "pickup": true,
+      "post_fit": 0.0019636967717638286,
+      "pre_fit": 1.760467312937885e-05,
+      "steps": 5
+    }
+  },
+  "retention_before": {
+    "attempts": [
+      {
+        "step": 7,
+        "success": true,
+        "target": "key"
+      }
+    ],
+    "expenses": [],
+    "first_pickup": "key",
+    "interaction": {
+      "action": 4,
+      "load_present": false,
+      "masked": [
+        0.0,
+        0.0
+      ],
+      "scores": [
+        0.0,
+        0.6356426856473584
+      ],
+      "step": 7,
+      "target": "key"
+    },
+    "observations": 17,
+    "solved": true,
+    "steps": 16,
+    "wrong_tries": 0
+  },
+  "role_order": [
+    "key",
+    "fixed",
+    "heavy",
+    "ball"
+  ],
+  "seed": 791,
+  "workload": {
+    "checkpoint_bytes": 3935848,
+    "cosine_candidate_scores": 64,
+    "cosine_fits": 2,
+    "independent_positives": 4,
+    "mean_bytes": 256,
+    "nearest_bytes": 1024,
+    "preparation": {
+      "expansions": 209,
+      "familiar_observations": 260,
+      "fit_readouts": 0,
+      "inference_calls": 161,
+      "optimizer_steps": 671,
+      "plans": 234,
+      "s1_select_calls": 144,
+      "select_calls": 256
+    },
+    "runs": {
+      "active_0": {
+        "expansions": 1115,
+        "fit_readouts": 5,
+        "inference_calls": 162,
+        "optimizer_steps": 554,
+        "plans": 83,
+        "select_calls": 144
+      },
+      "active_1": {
+        "expansions": 1116,
+        "fit_readouts": 5,
+        "inference_calls": 162,
+        "optimizer_steps": 554,
+        "plans": 83,
+        "select_calls": 144
+      },
+      "active_2": {
+        "expansions": 2354,
+        "fit_readouts": 5,
+        "inference_calls": 157,
+        "optimizer_steps": 480,
+        "plans": 92,
+        "select_calls": 144
+      },
+      "active_3": {
+        "expansions": 797,
+        "fit_readouts": 5,
+        "inference_calls": 65,
+        "optimizer_steps": 554,
+        "plans": 49,
+        "select_calls": 72
+      },
+      "fixed": {
+        "expansions": 217,
+        "fit_readouts": 4,
+        "inference_calls": 34,
+        "optimizer_steps": 40,
+        "plans": 16,
+        "select_calls": 33
+      },
+      "load_heavy": {
+        "expansions": 10,
+        "fit_readouts": 3,
+        "inference_calls": 8,
+        "optimizer_steps": 40,
+        "plans": 4,
+        "select_calls": 5
+      },
+      "load_heavy_ablated": {
+        "expansions": 10,
+        "fit_readouts": 3,
+        "inference_calls": 8,
+        "optimizer_steps": 40,
+        "plans": 4,
+        "select_calls": 5
+      },
+      "load_light": {
+        "expansions": 10,
+        "fit_readouts": 3,
+        "inference_calls": 8,
+        "optimizer_steps": 40,
+        "plans": 4,
+        "select_calls": 5
+      },
+      "load_light_ablated": {
+        "expansions": 10,
+        "fit_readouts": 3,
+        "inference_calls": 8,
+        "optimizer_steps": 40,
+        "plans": 4,
+        "select_calls": 5
+      },
+      "load_matched": {
+        "expansions": 10,
+        "fit_readouts": 3,
+        "inference_calls": 8,
+        "optimizer_steps": 40,
+        "plans": 4,
+        "select_calls": 5
+      },
+      "off_0": {
+        "expansions": 6567,
+        "fit_readouts": 2,
+        "inference_calls": 144,
+        "optimizer_steps": 40,
+        "plans": 116,
+        "select_calls": 128
+      },
+      "off_1": {
+        "expansions": 6567,
+        "fit_readouts": 2,
+        "inference_calls": 144,
+        "optimizer_steps": 40,
+        "plans": 116,
+        "select_calls": 128
+      },
+      "off_2": {
+        "expansions": 6567,
+        "fit_readouts": 2,
+        "inference_calls": 144,
+        "optimizer_steps": 40,
+        "plans": 116,
+        "select_calls": 128
+      },
+      "off_3": {
+        "expansions": 6567,
+        "fit_readouts": 2,
+        "inference_calls": 144,
+        "optimizer_steps": 40,
+        "plans": 116,
+        "select_calls": 128
+      },
+      "retention_before": {
+        "expansions": 0,
+        "fit_readouts": 2,
+        "inference_calls": 5,
+        "optimizer_steps": 77,
+        "plans": 16,
+        "select_calls": 16
+      }
+    }
+  }
+}
