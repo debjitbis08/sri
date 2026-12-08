@@ -10,12 +10,11 @@ small enough to run without specialised hardware.
 
 ## Where it stands
 
-- Entities are vectors and relations are learned operators. Relations are learned from examples, with no built-in
-  form and no symbolic engine.
-- Answers come from step-by-step hops through memory. A fast proposer suggests candidates and the relation heads
-  check them.
-- The main open problem is inferring rules from only a few examples.
-- Everything so far runs on small synthetic worlds.
+- An agent acts in small grid worlds. Objects, relations and skills are stored as numeric arrays, and relations are
+  learned from examples.
+- It recognises an unfamiliar object by the role it plays, plans over multi-step options, and learns from surprises.
+- On development seeds it solved 300 of 396 episodes, against 264 for a standard MLP. Confirmation seeds are unrun.
+- Side effects that involve several objects remain the main weakness, and results there vary strongly by seed.
 
 ## Next
 
