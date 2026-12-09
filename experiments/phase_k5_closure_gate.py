@@ -14,7 +14,7 @@ from experiments.k5_cost_ledger import DEVELOPMENT_SEEDS
 from experiments.phase_k5_validation import structural_check, workload, write
 from src.phase_k5_core import curiosity as C
 
-DIRECTORY = A.ROOT / "runs/phase_k5/closure"
+DIRECTORY = A.ROOT / "runs/phase_k5/closure_v2"
 POLICIES = (
     ("outcome", C.OUTCOME, O.describe),
     ("plan", C.PLAN, P.describe),

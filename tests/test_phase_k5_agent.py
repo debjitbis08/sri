@@ -91,6 +91,14 @@ class EvidenceTests(unittest.TestCase):
         self.observe(Frame(), Frame(1), 33, load=4.0, train=False)
         self.assertEqual(self.episode.read(Frame(1), self.features, self.model, True, 0)[1], -2.0)
 
+    def test_role_refuted_persists_across_pose_change_under_same_guard(self):
+        frame = Frame(1)
+        self.episode.record(E.ROLE_REFUTED, E.held_id(frame), -1, 0, E.intrinsic(frame)[frame.carry])
+        moved = Frame(1)
+        moved.pos[0] = [2, 2, 0]
+        self.assertEqual(self.episode.read(moved, self.features, self.model, True, 0)[1], -2.0)
+        self.assertEqual(self.episode.read(moved, self.features, self.model, True, 1)[1], 0.0)
+
 
 class PlanningTests(unittest.TestCase):
     def test_flat_prior_has_feasible_attempt_and_rejects_heavy_transport(self):

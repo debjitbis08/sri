@@ -100,6 +100,9 @@ class Agent:
             options = options[~tried[selected]]
         exhausted = (held >= 0 and not truncated and barrier.any()
                      and self.ep.trials.size > 0 and np.any(self.ep.outcomes[:, 0] == E.held_id(p)))
+        if exhausted and p.carry >= 0 and not (options.size and np.any(options[:, P.MODE] == P.MUTATE)):
+            self.ep.record(E.ROLE_REFUTED, E.held_id(p), -1, self.guard, E.intrinsic(p)[p.carry])
+            fit_active[held] = -2.
         rejected = held >= 0 and fit_active[held] < -1
         if self.curiosity_steps and self.curiosity_policy in (C.PLAN, C.OUTCOME):
             options, selected = self.explore_plans(

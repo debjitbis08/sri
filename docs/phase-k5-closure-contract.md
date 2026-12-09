@@ -23,13 +23,15 @@ on a clean commit. Record every execution in `runs/phase_k5/cost-ledger.jsonl`.
    light items (e.g. seed 803's `[0.9772, 1.0182]` interval), while preserving
    exact outlier rejection for heavy decoys and adding zero extra state,
    checkpoint bytes, or asymptotic cost (`O(1)`).
-2. **Decouple barrier-exhaustion release from full kinematic identification (`agent.py`):**
+2. **Decouple barrier-exhaustion release from full kinematic identification and persist exhaustion (`agent.py`):**
    Set `exhausted` when `held >= 0 and not truncated and barrier.any() and self.ep.trials.size > 0 and np.any(self.ep.outcomes[:, 0] == E.held_id(p))`
-   without requiring `ag.kin.identified(s)`. Having already reached and tested
-   the barrier while carrying the held object is sufficient evidence that
-   further mutation options are exhausted when `options[MODE == MUTATE]` is empty.
-   Also route `exhausted` (not only `rejected`) to `release_calibration` when
-   no witnessed `RELEASE` option exists.
+   without requiring `ag.kin.identified(s)`. When `exhausted` holds and no
+   `MUTATE` option remains in the full reachable option table, record
+   `ROLE_REFUTED` for the held entity under the current guard so stepping
+   away from a blocked barrier cell to find a free drop cell does not
+   re-enter `MUTATE` on the same barrier. Also route `exhausted` (not only
+   `rejected`) to `release_calibration` when no witnessed `RELEASE` option
+   exists.
 3. **Restrict provisional `RELEASE` options to witnessed drop operators (`planning.py`):**
    In `provisional_options()`, emit `RELEASE` options only when
    `bound[a] == PL.EF_DROP` rather than for every unbound `bound[a] == 0`
