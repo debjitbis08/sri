@@ -20,8 +20,8 @@ LOAD = (("light", False, 0), ("heavy", True, 0), ("matched", True, 2),
         ("light_ablated", False, 1), ("heavy_ablated", True, 1))
 
 
-def core():
-    return Agent(K4._agent(SEED, use_entity_analogy=0), D)
+def core(seed=SEED, **kwargs):
+    return Agent(K4._agent(seed, use_entity_analogy=0), D, **kwargs)
 
 
 def measures(agent, initial, initial_wave):
@@ -49,9 +49,9 @@ def pickup_diagnosis(agent):
     return {"pre_binding_effect": effect, "pre_target_row": target, "outcome": outcome, "status": status}
 
 
-def eval_episode(runtime, name, blob, mode, fn):
+def eval_episode(runtime, name, blob, mode, fn, *, config=None, inspect_episode=None, seed=SEED):
     with phase(runtime, name):
-        agent = core()
+        agent = core(seed, **(config or {}))
         agent.restore(blob, mode)
         initial, initial_wave = agent.base.stats.copy(), agent.stats.copy()
         model = agent.model.values.copy(), agent.model.index.copy()
@@ -63,14 +63,16 @@ def eval_episode(runtime, name, blob, mode, fn):
             np.array_equal(model[0], agent.model.values) and np.array_equal(model[1], agent.model.index))
         if not result["numeric_stats_unchanged"]:
             raise RuntimeError("K.5 prototype or load statistics changed during evaluation")
+        if inspect_episode is not None:
+            result["curiosity"] = inspect_episode(agent)
         return result, agent
 
 
 def prepare(run, runtime):
     with phase(runtime, "preparation"):
-        ag = core()
+        ag = core(run.seed)
         initial, initial_wave = ag.base.stats.copy(), ag.stats.copy()
-        K4._teach_s1(ag.base, SEED)
+        K4._teach_s1(ag.base, run.seed)
         s1_steps = int(ag.base.stats[API.ST_STEPS])
         ag.train = True
         provenance = []
@@ -97,30 +99,38 @@ def prepare(run, runtime):
         return blob, prep
 
 
-def execute(runtime):
+def prepare_evaluation(runtime, *, seed=SEED):
     with phase(runtime, "audit_and_world_basis"):
         audit = {name: K4.PJR.verify_language_independence(ROOT / "src" / name)
                  for name in ("phase_k4_core", "phase_k5_core")}
         if not all(record["passed"] for record in audit.values()):
             raise RuntimeError(f"language-independence audit failed: {audit}")
-        run = PerceptionRun()
+        run = PerceptionRun(seed)
     blob, prep = prepare(run, runtime)
+    return run, blob, prep, audit
+
+
+def execute(runtime, *, prepared=None, config=None, inspect_episode=None, arms=ARMS):
+    run, blob, prep, audit = prepared if prepared is not None else prepare_evaluation(runtime)
+    kwargs = {"config": config, "inspect_episode": inspect_episode, "seed": run.seed}
     results = {}
-    for name, mode in ARMS:
+    for name, mode in arms:
         before, _ = eval_episode(runtime, f"{name}_retention_before", blob, mode,
-                                 lambda client: gate.free_episode(run.familiar(0), client))
+                                 lambda client: gate.free_episode(run.familiar(0), client), **kwargs)
         episodes = []
         for i in range(4):
             result, agent = eval_episode(
                 runtime, f"{name}_free_{i}", blob, mode,
                 lambda client: gate.free_episode(run.transfer(i), client,
-                                                 permuted=run.transfer(i, permuted=True)))
+                                                 permuted=run.transfer(i, permuted=True)), **kwargs)
             # Keep the post-transfer persistent state in the same instance.
             initial, initial_wave = agent.base.stats.copy(), agent.stats.copy()
             with phase(runtime, f"{name}_retention_after_{i}"):
                 result["retention"] = gate.free_episode(run.familiar(0), Client(agent))
             result["retention"]["workload"] = measures(agent, initial, initial_wave)
             result["retention"]["agent_trace"] = agent.trace.tolist()
+            if inspect_episode is not None:
+                result["retention"]["curiosity"] = inspect_episode(agent)
             episodes.append(result)
         block = {"free": episodes, "retention_before": before}
         if mode != OFF:
@@ -128,11 +138,12 @@ def execute(runtime):
             for label, heavy, load_mode in LOAD:
                 record, agent = eval_episode(
                     runtime, f"{name}_load_{label}", blob, mode,
-                    lambda client: gate.load_probe(run.transfer(0), client, heavy=heavy, load_mode=load_mode))
+                    lambda client: gate.load_probe(run.transfer(0), client, heavy=heavy, load_mode=load_mode),
+                    **kwargs)
                 record["binding"] = pickup_diagnosis(agent)
                 probes[label] = record
             fixed, agent = eval_episode(runtime, f"{name}_fixed", blob, mode,
-                                        lambda client: gate.fixed_probe(run.transfer(0), client))
+                                        lambda client: gate.fixed_probe(run.transfer(0), client), **kwargs)
             fixed["binding"] = pickup_diagnosis(agent)
             block.update(load=probes, fixed=fixed)
         results[name] = block
@@ -143,11 +154,13 @@ def execute(runtime):
     # A repeated short frozen probe checks that the complete numeric restore
     # reproduces both policy choices and evidence outcomes for a fixed input stream.
     repeated, agent = eval_episode(runtime, "checkpoint_trace_audit", blob, ACTIVE,
-                                   lambda client: gate.load_probe(run.transfer(0), client))
+                                   lambda client: gate.load_probe(run.transfer(0), client), **kwargs)
     repeated["binding"] = pickup_diagnosis(agent)
     if repeated != active["load"]["light"]:
         raise RuntimeError("numeric checkpoint did not reproduce action/evidence trace")
-    return {"seed": SEED, "role_order": gate.ROLE_NAMES, "gate": verdict,
+    runtime["replay_work"] = {"workload": repeated["workload"],
+                              "outcome_work": repeated.get("curiosity", {}).get("outcome_work", {})}
+    return {"seed": run.seed, "role_order": gate.ROLE_NAMES, "gate": verdict,
             "arms": results, "preparation": prep, "checkpoint_trace_equal": True, "static_audit": audit}
 
 

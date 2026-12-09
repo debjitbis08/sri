@@ -8,6 +8,31 @@ studies are not yet reviewed.
 
 ## Search record and evidence levels
 
+### 2026-12-09 | K.5 directed exploration
+
+Search topics were Thrun counter-based directed exploration and Bellemare
+count-based exploration with intrinsic motivation. The starting point is the
+[seed 791 evaluation](phase-k5-agent-results.md).
+
+- **[read]** Thrun (1992), *Efficient Exploration in Reinforcement Learning*,
+  §5.2.1 and Theorems 1–2. Exploration counts can direct behavior with or
+  without a complete action model. The bounds apply to finite, deterministic,
+  ergodic tasks under the paper's policies. K.5 has partial action grounding
+  and a tight episode budget. [Technical report](https://publications.ri.cmu.edu/storage/publications/pub_files/pub1/thrun_sebastian_1992_1/thrun_sebastian_1992_1.pdf)
+- **[abstract]** Bellemare et al. (2016), *Unifying Count-Based Exploration and
+  Intrinsic Motivation*. The study uses density-model pseudo-counts to
+  generalize exploration bonuses beyond exact states and evaluates them on
+  Atari. K.5 supplies numeric relational state for a simpler episodic trial
+  count. A learned density model would introduce extra computation and another
+  representation choice. [NeurIPS paper](https://proceedings.neurips.cc/paper/2016/hash/afda332245e2af431fb7b672a68b659d-Abstract.html)
+- **[derived, hypothesis]** Route a stalled controller over observed directed
+  transitions to a reachable untried intervention. Use numeric scene and
+  action context for retry control, excluding view jitter, and preserve
+  grounded refutations. Counts can prioritize irrelevant states or miss useful
+  interactions behind an unobserved path. Compare frontier routing against
+  local least-tried action selection and the existing agent at matched
+  preparation and episode budgets.
+
 ### 2026-12-09 | K.5 simulated perception
 
 Searches covered “DINO DINOv2 emergent properties”, “Landau Smith Jones shape
@@ -3989,3 +4014,51 @@ Search date `2026-12-07`. Queries: `"Trial-Based Heuristic Tree Search" Keller H
   - **[abstract, familiar]** Guez, Silver & Dayan (2012), "Efficient Bayes-Adaptive Reinforcement Learning using Sample-Based Search" (`BAMCP`), *NeurIPS 25* ([arXiv:1205.3109](https://arxiv.org/abs/1205.3109)), and Weitzman (1979), "Optimal Search for the Best Alternative", *Econometrica* 47(3):641–654 ([doi:10.2307/1910412](https://doi.org/10.2307/1910412)): show history/belief-augmented search unifies information-gathering probes with goal/payout optimization under one finite-horizon objective.
   - *Review-identified failure modes & `K.4` fixes **[derived, hypothesis]**:* (i) Collapsing probe success and refutation into a single bit aliases `pickup-then-drop` ($b^+$) with `failed-pickup` ($b^-$); `K.4` keys nodes by `(s_phys, conf_mask, ref_mask, h)` over guard-specific tuples $q = (a, k_p, k_c, m)$ and derives branch-wide operator exclusivity and prototype posterior updates directly from `(conf_mask, ref_mask)`; (ii) `EntityConceptBank` replaces raw `C_star` weights with Beta-Binomial counts `(C_k, C_n)` ($\hat{C}^* = (C_k + \pi_0)/(C_n + 1)$), and records carry-guard (`V1` / `C_CARRY_UNLOCK`) evidence **only** on contrast-verified bimodal contexts ($n_{+, k_c} \ge 1 \land n_{-, \neg k_c} \ge 1$, so `ball + CLOSED door -> opened` never credits `ball` as an enabler), stating the factored prototype-concept independence approximation explicitly.
   - *Mandatory cheaper & single-factor comparators **[derived]**:* (1) `primitive_brtdp_no_options_ablation` (same `[L, U]` belief-DAG search over primitive actions without `KinWave` options, isolating temporal abstraction at matched CPU budget); (2) `physical_only_no_belief_ablation` (`conf_mask = ref_mask = 0`, isolating belief-state planning); (3) `no_entity_analogy_ablation` (disabling `EntityConceptBank` + $\tilde{\Phi}_E$ probabilities); (4) `symbolic_tabular_planner_baseline` (`0` neural parameters, exact hash/LLR equivalents inside the identical `KinWave + BRTDP` engine); (5) `fair_adapted_mlp_numeric` (`±5%` parameter-matched continual MLP); and (6) `tabular_lrta_star_baseline` (Korf 1990 `LRTA*`).
+
+### 2026-12-09 | K.5 frontier routing follow-up
+
+- **[read]** Search `Brian Yamauchi 1997 A frontier-based approach for autonomous
+  exploration original paper frontier accessible`. Yamauchi navigates to
+  accessible, unvisited occupancy frontiers and reports failures from
+  spurious or inaccessible frontiers. K.5 substitutes untried relational
+  interactions for occupancy boundaries. [Original paper](https://www.cs.cmu.edu/~motionplanning/papers/sbp_papers/integrated2/yamauchi_frontier_explor.pdf)
+- **[derived]** BFS finds a shortest route in the recorded directed graph
+  with equal step costs. A missing edge can hide a valid route, and an
+  observation mismatch invalidates the selected edge. Local least-tried
+  selection is the cheaper comparison. It avoids routing overhead and can
+  spend its steps away from useful contact.
+
+### 2026-12-09 | K.5 plan-selection curiosity
+
+- **[read]** Search `Brafman Tennenholtz R-MAX model based reinforcement
+  learning unknown state action JMLR exploration`. R-MAX optimizes an
+  optimistic model in which unfamiliar transitions can reward exploration.
+  Its guarantee assumes the specified finite model and learning regime.
+  K.5 uses the existing real model for a prefix and asks one bounded
+  question about a missing transition. [R-MAX paper](https://www.jmlr.org/papers/volume3/brafman02a/brafman02a.pdf)
+- **[abstract]** Search `Kaelbling Littman Cassandra planning acting partially
+  observable stochastic domains information gathering actions 1998`.
+  POMDP planning optimizes actions given partial observations and a
+  specified model. K.5 has a partial learned model, uses an ordinal
+  relevance and cost comparison, and maintains a single selected prefix.
+  [Primary paper](https://people.smp.uq.edu.au/YoniNazarathy/Control4406_2014/resources/KaelblingLittmanCassandra1998.pdf)
+- **[derived, hypothesis]** Holding a compatible object changes which
+  questions can enable progress. A calibration probe should resolve a
+  missing movement or guarded-interaction transition. Repeated acquisition
+  with occupied hands supplies no evidence for that prerequisite.
+  [Action-level comparison](phase-k5-curiosity-results.md)
+
+### 2026-12-09 | K.5 outcome-ranked curiosity
+
+- **[abstract]** Search `Howard information value theory 1966 decision value
+  primary paper value of information probability`. Howard's framework
+  values information through the decision and its consequences. The K.5
+  follow-up uses two bounded scenarios on the partial relational model
+  without fitting outcome probabilities. [Information Value Theory](https://ieeexplore.ieee.org/document/4082064)
+- **[derived, hypothesis]** An acquisition test can be feasible while its
+  successful outcome offers an inferior path to the task. Measuring the
+  remaining plan after success and the recovery cost after ambiguity can
+  distinguish it from a useful acquisition or guarded prerequisite.
+  Missing modeled successors and unknown scenario probabilities limit
+  interpretation. The two prior K.5 curiosity policies are cheaper
+  comparisons. [Plan-curiosity results](phase-k5-plan-curiosity-results.md)

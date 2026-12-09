@@ -30,6 +30,7 @@ class Client:
         post = API.perceive(*API.IO.encode(obs), pos_scale=float(ag.base.pos_scale[ag.base.scope]))
         ag.transition(post, np.asarray(obs.load, dtype=np.float64))
         ag.base.observe(obs)
+        ag.after_observe()
 
     def scores(self, obs, *, masked=False, carriability=False):
         # The visual fit has no opaque-code term. Intrinsic observations

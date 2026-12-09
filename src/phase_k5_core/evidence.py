@@ -25,6 +25,11 @@ def held_id(p):
     return int(p.ids[p.carry]) if p.carry >= 0 else -1
 
 
+def tried_state(p):
+    rows = np.column_stack((p.ids, p.haspos, p.pos, intrinsic(p)))
+    return np.concatenate(([p.f, held_id(p), p.n, p.E.shape[0]], rows.ravel(), p.E.ravel()))
+
+
 def load_value(load):
     return float(load[0]) if load.size == 1 and np.isfinite(load[0]) else np.nan
 
@@ -107,8 +112,7 @@ class Episode:
         return score
 
     def tried_state(self, p):
-        rows = np.column_stack((p.ids, p.haspos, p.pos, intrinsic(p)))
-        return np.concatenate(([p.f, held_id(p), p.n, p.E.shape[0]], rows.ravel(), p.E.ravel()))
+        return tried_state(p)
 
     def tried_actions(self, p, guard):
         snapshot = self.tried_state(p)

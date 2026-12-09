@@ -10,7 +10,7 @@ MODE, TARGET, ACTION, FIRST, COST, GROUND = range(6)
 COLUMNS = 6
 
 
-def motion_wave(ctx, root, budget, excluded):
+def motion_wave(ctx, root, budget, excluded, tree=None):
     """Kinematic wave over the frozen successor model, retaining contact poses."""
     cap = PB.KW_CAP
     poses = np.zeros((cap, D_MAX), dtype=np.int64)
@@ -26,6 +26,10 @@ def motion_wave(ctx, root, budget, excluded):
         nodes = (poses[lo:hi], heading[lo:hi]) + tuple(np.repeat(a, hi-lo, axis=0) for a in root[2:])
         nxt, _, valid, _, _, _ = PL.successors(ctx, nodes, True)
         src = np.repeat(np.arange(hi-lo), ctx.na)
+        if tree is not None:
+            heading_ok = (nodes[1][src] >= 0) & (nodes[1][src] < ctx.nst)
+            v = np.clip(nodes[1][src], 0, ctx.nst - 1)
+            valid &= heading_ok & ctx.known_obs[np.arange(src.size) % ctx.na, v]
         tried_edges += src.size
         still = (nxt[2] == nodes[2][src]) & (nxt[5] == nodes[5][src])
         still &= np.all(nxt[3] == nodes[3][src], axis=1)
@@ -48,6 +52,8 @@ def motion_wave(ctx, root, budget, excluded):
         poses[n:end], heading[n:end] = nxt[0][available], nxt[1][available]
         depth[n:end] = depth[parents] + 1
         first[n:end] = np.where(first[parents] >= 0, first[parents], available % ctx.na)
+        if tree is not None:
+            tree[n:end, 0], tree[n:end, 1] = parents, available % ctx.na
         n, lo = end, hi
     return poses[:n], heading[:n], first[:n], depth[:n], tried_edges, truncated
 
@@ -85,6 +91,14 @@ def reachable_options(ctx, optimistic, root, budget, scope_effect, barrier, excl
     if not ctx.ne or ctx.d <= 0 or root[1][0] < 0:
         return opts, wave.poses, 0, not wave.complete
     poses, heading, first, depth, edges, truncated = motion_wave(ctx, root, budget, excluded)
+    opts = provisional_options(ctx, root, scope_effect, barrier, excluded, landmark,
+                               poses, heading, first, depth, opts)
+    return limit_options(opts), wave.poses + poses.shape[0], edges, bool(truncated or not wave.complete)
+
+
+def provisional_options(ctx, root, scope_effect, barrier, excluded, landmark,
+                        poses, heading, first, depth, opts, probes=None):
+    held = int(root[2][0])
     heading_ok = (heading >= 0) & (heading < ctx.nst)
     v = np.clip(heading, 0, ctx.nst - 1)
     carried = int(root[3][0, held]) if held >= 0 else -1
@@ -151,8 +165,11 @@ def reachable_options(ctx, optimistic, root, budget, scope_effect, barrier, excl
             if eligible.size:
                 k = int(eligible[0])
                 mode = ACQ if held < 0 else MUTATE
-                opts = np.vstack((opts, [mode, j, a, first_action[k], depth[k]+1, 0]))
-    return limit_options(opts), wave.poses + poses.shape[0], edges, bool(truncated or not wave.complete)
+                if probes is None:
+                    opts = np.vstack((opts, [mode, j, a, first_action[k], depth[k]+1, 0]))
+                else:
+                    probes[a, j] = k
+    return opts
 
 
 def limit_options(options):
