@@ -1,6 +1,6 @@
 # Phase K.5 closure development validation results
 
-Evaluation revision `0d86731277c9fac08bff0f6dac7bbbdb228e82db`. All unit fixtures, both static audits,
+Evaluation revision `5253f69fc6d74e64667f62afebb93f1e971101ff`. All unit fixtures, both static audits,
 and historical G-K4-1 and G-K4-2 passed on 791. Outcome-ranked passed
 G-K5-1 on 791. [Closure contract](phase-k5-closure-contract.md)
 
@@ -125,39 +125,39 @@ startup replay includes its frozen cosine comparator.
 
 | Seed | Wall s | CPU s | RSS KiB | Continuations | Outcome edges | Inherited edges | Plan generation edges |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 791 | 396.698 | 396.461 | 359768 | 6587 | 15059440 | 4162200 | 311970 |
-| 801 | 352.846 | 352.617 | 362628 | 3901 | 13708680 | 3784380 | 169140 |
-| 802 | 374.032 | 373.805 | 363316 | 4523 | 13851840 | 3967980 | 200900 |
-| 803 | 399.895 | 399.654 | 363796 | 4586 | 14434800 | 4255540 | 220310 |
-| 804 | 345.637 | 345.370 | 362196 | 3741 | 10198800 | 3396300 | 131010 |
+| 791 | 398.857 | 398.611 | 360288 | 6587 | 15059440 | 4162200 | 311970 |
+| 801 | 356.777 | 356.540 | 360960 | 3901 | 13708680 | 3784380 | 169140 |
+| 802 | 377.134 | 376.901 | 359396 | 4523 | 13851840 | 3967980 | 200900 |
+| 803 | 399.976 | 399.736 | 359480 | 4586 | 14434800 | 4255540 | 220310 |
+| 804 | 340.556 | 340.256 | 363348 | 3741 | 10198800 | 3396300 | 131010 |
 
 ### Per-policy quality–cost breakdown
 
-Across seeds 801–804, outcome-ranked curiosity used 1105.6 s wall
-versus 194.0 s for previous plan (5.7×)
-and 133.3 s for action-level frontier (8.3×),
+Across seeds 801–804, outcome-ranked curiosity used 1108.8 s wall
+versus 192.9 s for previous plan (5.7×)
+and 133.8 s for action-level frontier (8.3×),
 for 14/16 solves versus 11/16 and 13/16.
 
 | Seed | Policy | Wall s | CPU s | Continuations | Outcome edges | Inherited edges | Plan generation edges |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 791 | Outcome-ranked | 311.165 | 311.125 | 6587 | 15059440 | 2073270 | 184870 |
-| 791 | Previous plan | 37.830 | 37.826 | 0 | 0 | 1276930 | 127100 |
-| 791 | Action-level frontier | 37.754 | 37.749 | 0 | 0 | 812000 | 0 |
-| 801 | Outcome-ranked | 264.448 | 264.415 | 3901 | 13708680 | 1424850 | 84120 |
-| 801 | Previous plan | 45.760 | 45.753 | 0 | 0 | 1455450 | 85020 |
-| 801 | Action-level frontier | 32.835 | 32.830 | 0 | 0 | 904080 | 0 |
-| 802 | Outcome-ranked | 283.420 | 283.388 | 4523 | 13851840 | 1551010 | 99840 |
-| 802 | Previous plan | 49.528 | 49.525 | 0 | 0 | 1606070 | 101060 |
-| 802 | Action-level frontier | 31.045 | 31.037 | 0 | 0 | 810900 | 0 |
-| 803 | Outcome-ranked | 301.028 | 300.995 | 4586 | 14434800 | 1715510 | 109010 |
-| 803 | Previous plan | 53.463 | 53.457 | 0 | 0 | 1727190 | 111300 |
-| 803 | Action-level frontier | 35.316 | 35.311 | 0 | 0 | 812840 | 0 |
-| 804 | Outcome-ranked | 256.696 | 256.675 | 3741 | 10198800 | 1222120 | 64650 |
-| 804 | Previous plan | 45.290 | 45.285 | 0 | 0 | 1293740 | 66360 |
-| 804 | Action-level frontier | 34.132 | 34.128 | 0 | 0 | 880440 | 0 |
-| Pooled 801–804 | Outcome-ranked | 1105.592 | 1105.472 | 16751 | 52194120 | 5913490 | 357620 |
-| Pooled 801–804 | Previous plan | 194.041 | 194.020 | 0 | 0 | 6082450 | 363740 |
-| Pooled 801–804 | Action-level frontier | 133.329 | 133.307 | 0 | 0 | 3408260 | 0 |
+| 791 | Outcome-ranked | 313.060 | 313.017 | 6587 | 15059440 | 2073270 | 184870 |
+| 791 | Previous plan | 38.905 | 38.898 | 0 | 0 | 1276930 | 127100 |
+| 791 | Action-level frontier | 37.172 | 37.167 | 0 | 0 | 812000 | 0 |
+| 801 | Outcome-ranked | 269.409 | 269.372 | 3901 | 13708680 | 1424850 | 84120 |
+| 801 | Previous plan | 44.939 | 44.934 | 0 | 0 | 1455450 | 85020 |
+| 801 | Action-level frontier | 32.767 | 32.761 | 0 | 0 | 904080 | 0 |
+| 802 | Outcome-ranked | 286.278 | 286.244 | 4523 | 13851840 | 1551010 | 99840 |
+| 802 | Previous plan | 49.963 | 49.958 | 0 | 0 | 1606070 | 101060 |
+| 802 | Action-level frontier | 31.188 | 31.181 | 0 | 0 | 810900 | 0 |
+| 803 | Outcome-ranked | 300.511 | 300.478 | 4586 | 14434800 | 1715510 | 109010 |
+| 803 | Previous plan | 53.366 | 53.359 | 0 | 0 | 1727190 | 111300 |
+| 803 | Action-level frontier | 36.056 | 36.051 | 0 | 0 | 812840 | 0 |
+| 804 | Outcome-ranked | 252.581 | 252.555 | 3741 | 10198800 | 1222120 | 64650 |
+| 804 | Previous plan | 44.660 | 44.656 | 0 | 0 | 1293740 | 66360 |
+| 804 | Action-level frontier | 33.779 | 33.777 | 0 | 0 | 880440 | 0 |
+| Pooled 801–804 | Outcome-ranked | 1108.779 | 1108.649 | 16751 | 52194120 | 5913490 | 357620 |
+| Pooled 801–804 | Previous plan | 192.928 | 192.907 | 0 | 0 | 6082450 | 363740 |
+| Pooled 801–804 | Action-level frontier | 133.790 | 133.770 | 0 | 0 | 3408260 | 0 |
 
 ### Full validation ledger accounting
 
@@ -165,21 +165,21 @@ All commands ran on AMD Ryzen 5 3600 6-Core Processor (CPU, 1 worker,
 1 BLAS thread, Python 3.12.3,
 NumPy 2.5.4, PyTorch 2.14.1+cpu). Seeds 802–804 ran in parallel (3 single-threaded processes); sum-of-command wall time is charged work.
 Shared preparation checkpoint size was 3,936,288 bytes per seed.
-Total ledger-recorded validation cost on `0d86731` across 8 commands:
-**1914.160 s wall**, **1912.396 s CPU**, maximum peak child RSS **418,244 KiB**.
+Total ledger-recorded validation cost on `5253f69` across 8 commands:
+**1918.320 s wall**, **1916.488 s CPU**, maximum peak child RSS **416,088 KiB**.
 
 | Command scope | Seed | Wall s | CPU s | Peak child RSS KiB |
 | --- | --- | --- | --- | --- |
-| closure-val-units | 791 | 15.138 | 14.949 | 418244 |
-| closure-val-g-k4-1 | 791 | 19.331 | 19.136 | 336128 |
-| closure-val-g-k4-2 | 791 | 10.582 | 10.403 | 327792 |
+| closure2-val-units | 791 | 15.293 | 15.108 | 416088 |
+| closure2-val-g-k4-1 | 791 | 19.175 | 18.972 | 336496 |
+| closure2-val-g-k4-2 | 791 | 10.553 | 10.363 | 327508 |
 
 ## Receipts
 
-- Startup checks: [unit suite process](../runs/phase_k5/closure/units-process.json) · [G-K4-1 log](../runs/phase_k5/closure/g-k4-1.log) · [G-K4-1 process](../runs/phase_k5/closure/g-k4-1-process.json) · [G-K4-2 log](../runs/phase_k5/closure/g-k4-2.log) · [G-K4-2 process](../runs/phase_k5/closure/g-k4-2-process.json)
+- Startup checks: [unit suite process](../runs/phase_k5/closure_v2/units-process.json) · [G-K4-1 log](../runs/phase_k5/closure_v2/g-k4-1.log) · [G-K4-1 process](../runs/phase_k5/closure_v2/g-k4-1-process.json) · [G-K4-2 log](../runs/phase_k5/closure_v2/g-k4-2.log) · [G-K4-2 process](../runs/phase_k5/closure_v2/g-k4-2-process.json)
 - Cost ledger: [K.5 cost ledger](../runs/phase_k5/cost-ledger.jsonl)
-- 791 [scientific](../runs/phase_k5/closure/791.json) · [runtime and work](../runs/phase_k5/closure/791-runtime.json) · [process resources](../runs/phase_k5/closure/791-process.json)
-- 801 [scientific](../runs/phase_k5/closure/801.json) · [runtime and work](../runs/phase_k5/closure/801-runtime.json) · [process resources](../runs/phase_k5/closure/801-process.json)
-- 802 [scientific](../runs/phase_k5/closure/802.json) · [runtime and work](../runs/phase_k5/closure/802-runtime.json) · [process resources](../runs/phase_k5/closure/802-process.json)
-- 803 [scientific](../runs/phase_k5/closure/803.json) · [runtime and work](../runs/phase_k5/closure/803-runtime.json) · [process resources](../runs/phase_k5/closure/803-process.json)
-- 804 [scientific](../runs/phase_k5/closure/804.json) · [runtime and work](../runs/phase_k5/closure/804-runtime.json) · [process resources](../runs/phase_k5/closure/804-process.json)
+- 791 [scientific](../runs/phase_k5/closure_v2/791.json) · [runtime and work](../runs/phase_k5/closure_v2/791-runtime.json) · [process resources](../runs/phase_k5/closure_v2/791-process.json)
+- 801 [scientific](../runs/phase_k5/closure_v2/801.json) · [runtime and work](../runs/phase_k5/closure_v2/801-runtime.json) · [process resources](../runs/phase_k5/closure_v2/801-process.json)
+- 802 [scientific](../runs/phase_k5/closure_v2/802.json) · [runtime and work](../runs/phase_k5/closure_v2/802-runtime.json) · [process resources](../runs/phase_k5/closure_v2/802-process.json)
+- 803 [scientific](../runs/phase_k5/closure_v2/803.json) · [runtime and work](../runs/phase_k5/closure_v2/803-runtime.json) · [process resources](../runs/phase_k5/closure_v2/803-process.json)
+- 804 [scientific](../runs/phase_k5/closure_v2/804.json) · [runtime and work](../runs/phase_k5/closure_v2/804-runtime.json) · [process resources](../runs/phase_k5/closure_v2/804-process.json)
