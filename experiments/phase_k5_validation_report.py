@@ -1,5 +1,6 @@
 """Render Phase K.5 development validation results from frozen receipts."""
 
+import argparse
 from collections import Counter
 import json
 from pathlib import Path
@@ -108,20 +109,26 @@ def policy_work(science, runtime):
     return measured, total
 
 
-def ledger_validation_entries(revision):
+def ledger_validation_entries(revision, prefix="validation-"):
     entries = []
     for line in LEDGER.read_text().splitlines():
         record = json.loads(line)
         label = record.get("label", "")
-        if record.get("revision") == revision and label.startswith("validation-"):
+        if record.get("revision") == revision and label.startswith(prefix):
             entries.append(record)
     return entries
 
 
-def report():
-    startup = read("791.json")
-    seeds = [n for n in (801, 802, 803, 804) if (DIRECTORY / f"{n}.json").exists()]
-    results = {n: read(f"{n}.json") for n in seeds}
+def report(directory=DIRECTORY, *, title="Phase K.5 development validation results",
+           contract_link="[Validation addendum](phase-k5-development-validation.md)",
+           label_prefix="validation-", base_rel="../runs/phase_k5/validation",
+           note_overlap=False):
+    def load(name):
+        return json.loads((directory / name).read_text())
+
+    startup = load("791.json")
+    seeds = [n for n in (801, 802, 803, 804) if (directory / f"{n}.json").exists()]
+    results = {n: load(f"{n}.json") for n in seeds}
     revision = startup["revision"]
     if any(result["revision"] != revision or not result["structural_pass"] for result in results.values()):
         raise RuntimeError("inconsistent revision or incomplete validation receipt")
@@ -130,14 +137,24 @@ def report():
         p: sum(int(e["solved"]) for n in seeds for e in free(results[n], p))
         for p in POLICIES
     }
+    full_passes = {
+        p: sum(int(results[n]["policies"][p]["gate"]["passed"]) for n in seeds)
+        for p in POLICIES
+    }
+    load_passes = {
+        p: sum(int(results[n]["policies"][p]["gate"]["criteria"]["load_probe"]) for n in seeds)
+        for p in POLICIES
+    }
+    fixed_passes = {
+        p: sum(int(results[n]["policies"][p]["gate"]["criteria"]["fixed_probe"]) for n in seeds)
+        for p in POLICIES
+    }
     lines = [
-        "# Phase K.5 development validation results",
+        f"# {title}",
         "",
-        f"Evaluation revision `{revision}`. The 106 unit fixtures, both static audits,",
-        "and historical G-K4-1 and G-K4-2 passed on 791. The outcome-ranked",
-        "791 receipt matched exactly and passed G-K5-1. Both historical baseline",
-        "action and evidence traces reproduced on all four layouts.",
-        "[Validation addendum](phase-k5-development-validation.md)",
+        f"Evaluation revision `{revision}`. All unit fixtures, both static audits,",
+        "and historical G-K4-1 and G-K4-2 passed on 791. Outcome-ranked passed",
+        f"G-K5-1 on 791. {contract_link}",
         "",
         "Each seed used one fresh preparation checkpoint restored across the",
         "three policies and their policy-matched appearance-off controls.",
@@ -145,11 +162,11 @@ def report():
         "",
         "Seeds 801–804 each completed once without a structural regression on the",
         "same clean evaluation revision. No policy or performance changes were",
-        f"made during validation. The outcome-ranked policy solved {pooled_solves['outcome']}/16 layouts,",
-        f"versus {pooled_solves['plan']}/16 for previous plan curiosity and {pooled_solves['frontier']}/16 for action-level",
-        "frontier. Every policy missed the frozen load criterion on all four",
-        "development seeds. Neither the pooled solve count nor the pooled error",
-        "count changes the per-seed gate verdict.",
+        f"made during validation. Outcome-ranked solved {pooled_solves['outcome']}/16 layouts",
+        f"({full_passes['outcome']}/4 full G-K5-1 passes), versus {pooled_solves['plan']}/16 ({full_passes['plan']}/4)",
+        f"for previous plan curiosity and {pooled_solves['frontier']}/16 ({full_passes['frontier']}/4)",
+        f"for action-level frontier. Load probe passed {load_passes['outcome']}/4, {load_passes['plan']}/4, {load_passes['frontier']}/4",
+        f"and fixed probe passed {fixed_passes['outcome']}/4, {fixed_passes['plan']}/4, {fixed_passes['frontier']}/4.",
     ]
     if not seeds:
         return lines
@@ -249,14 +266,7 @@ def report():
 
     lines.extend([
         "",
-        "### Probe failure-mode summary (outcome-ranked)",
-        "",
-        "On all four development seeds, heavy load drove post-pickup visual fit to `-2.0`",
-        "(< light), but the post-pickup commitment was never `drop` (`other_move` on 801/804,",
-        "`toward` on 802/803). Light load only committed `toward` on 802 (`other_interaction`",
-        "on 801/804, `other_move` on 803), which also caused the matched-load arm to fail",
-        "on 801, 803 and 804. On seed 801's fixed probe, pickup failed with zero retries,",
-        "but post-view fit rose slightly under view noise while carriability remained `0.5`.",
+        "### Probe summary (outcome-ranked)",
     ])
     probe_rows = []
     for n in seeds:
@@ -293,8 +303,8 @@ def report():
     pooled_wall = {p: 0.0 for p in POLICIES}
     pooled_cpu = {p: 0.0 for p in POLICIES}
     for n in [791, *seeds]:
-        process = read(f"{n}-process.json")
-        runtime = read(f"{n}-runtime.json")
+        process = load(f"{n}-process.json")
+        runtime = load(f"{n}-runtime.json")
         if process["status"] != 0 or process["dirty"] or process["revision"] != revision:
             raise RuntimeError(f"invalid process receipt for seed {n}")
         science = startup if n == 791 else results[n]
@@ -383,27 +393,31 @@ def report():
         per_policy_rows,
     )
 
-    entries = ledger_validation_entries(revision)
-    startup_labels = ("validation-units", "validation-g-k4-1", "validation-g-k4-2")
+    entries = ledger_validation_entries(revision, prefix=label_prefix)
+    startup_labels = (f"{label_prefix}units", f"{label_prefix}g-k4-1", f"{label_prefix}g-k4-2")
     startup_entries = [e for e in entries if e["label"] in startup_labels]
     helper_entries = [
         e
         for e in entries
         if e["label"] not in startup_labels
-        and e["label"] not in {f"validation-{n}" for n in (791, *seeds)}
+        and e["label"] not in {f"{label_prefix}{n}" for n in (791, *seeds)}
     ]
     total_wall = sum(e["wall_s"] for e in entries)
     total_cpu = sum(e["cpu_s"] for e in entries)
     max_rss = max(e["peak_child_rss_kib"] for e in entries)
     sample = entries[0]
     ckpt_bytes = startup["preparation"]["checkpoint_bytes"]
+    overlap_note = (
+        " Seeds 802–804 ran in parallel (3 single-threaded processes); sum-of-command wall time is charged work."
+        if note_overlap else ""
+    )
     lines.extend([
         "",
         "### Full validation ledger accounting",
         "",
         f"All commands ran on {sample['cpu']} ({sample['device']}, {sample['workers']} worker,",
         f"{sample['threads']} BLAS thread, Python {sample['python'].split()[0]},",
-        f"NumPy {sample['libraries']['numpy']}, PyTorch {sample['libraries']['torch']}).",
+        f"NumPy {sample['libraries']['numpy']}, PyTorch {sample['libraries']['torch']}).{overlap_note}",
         f"Shared preparation checkpoint size was {ckpt_bytes:,} bytes per seed.",
         f"Total ledger-recorded validation cost on `{revision[:7]}` across {len(entries)} commands:",
         f"**{total_wall:.3f} s wall**, **{total_cpu:.3f} s CPU**, maximum peak child RSS **{max_rss:,} KiB**.",
@@ -427,7 +441,7 @@ def report():
     )
 
     lines.extend(["", "## Receipts", ""])
-    base = "../runs/phase_k5/validation"
+    base = base_rel
     lines.append(
         f"- Startup checks: [unit suite process]({base}/units-process.json) · "
         f"[G-K4-1 log]({base}/g-k4-1.log) · [G-K4-1 process]({base}/g-k4-1-process.json) · "
@@ -435,12 +449,33 @@ def report():
     )
     lines.append("- Cost ledger: [K.5 cost ledger](../runs/phase_k5/cost-ledger.jsonl)")
     for n in [791, *seeds]:
+        work_link = f" · [work totals]({base}/{n}-work-summary.json)" if (directory / f"{n}-work-summary.json").exists() else ""
         lines.append(
             f"- {n} [scientific]({base}/{n}.json) · [runtime and work]({base}/{n}-runtime.json) · "
-            f"[process resources]({base}/{n}-process.json) · [work totals]({base}/{n}-work-summary.json)"
+            f"[process resources]({base}/{n}-process.json){work_link}"
         )
     return lines
 
 
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--dir", type=Path, default=DIRECTORY)
+    parser.add_argument("--out", type=Path, default=OUTPUT)
+    parser.add_argument("--title", default="Phase K.5 development validation results")
+    parser.add_argument("--contract-link", default="[Validation addendum](phase-k5-development-validation.md)")
+    parser.add_argument("--label-prefix", default="validation-")
+    parser.add_argument("--base-rel", default="../runs/phase_k5/validation")
+    parser.add_argument("--note-overlap", action="store_true")
+    args = parser.parse_args()
+    args.out.write_text("\n".join(report(
+        args.dir,
+        title=args.title,
+        contract_link=args.contract_link,
+        label_prefix=args.label_prefix,
+        base_rel=args.base_rel,
+        note_overlap=args.note_overlap,
+    )) + "\n")
+
+
 if __name__ == "__main__":
-    OUTPUT.write_text("\n".join(report()) + "\n")
+    main()
