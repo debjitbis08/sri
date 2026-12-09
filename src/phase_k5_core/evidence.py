@@ -60,10 +60,11 @@ class Model:
 
     def interval(self):
         count = int(self.index[0, 2])
-        if count < 2 or count > T_CRITICAL.size or self.values[0, -1] <= 0:
+        if count < 2 or count > T_CRITICAL.size or self.values[0, -1] < 0:
             return np.empty(0)
         mu = self.values[0, -2]
-        width = T_CRITICAL[count - 1] * np.sqrt(self.values[0, -1] / (count - 1) * (1 + 1 / count))
+        sd = max(np.sqrt(self.values[0, -1] / (count - 1)), 0.05 * max(abs(mu), 1e-6))
+        width = T_CRITICAL[count - 1] * sd * np.sqrt(1 + 1 / count)
         return np.array([mu - width, mu + width])
 
 

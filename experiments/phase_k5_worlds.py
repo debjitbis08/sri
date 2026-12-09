@@ -128,3 +128,14 @@ class PerceptionRun:
                               rng(self.seed, 3, 4), 128, run=self, domain=4,
                               roles=roles, colours=np.array([4, 2, 3, 0])[roles],
                               transfer=True, permuted=permuted)
+
+    def transfer_calibration(self):
+        lay = G._room(9)
+        lay.doors = []
+        lay.goal = (7, 7)
+        lay.items = [G.Item("ball", 0, (4, 3))]
+        world = PerceptionGrid(lay, self.transfer_schema, (4, 4), 0,
+                               rng(self.seed, 3, 5), 64, run=self, domain=5,
+                               roles=[BALL], colours=[0], transfer=True)
+        world.load_mode = 1
+        return world

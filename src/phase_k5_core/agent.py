@@ -98,7 +98,7 @@ class Agent:
         if options.size:
             selected = options[:, P.FIRST]
             options = options[~tried[selected]]
-        exhausted = (held >= 0 and not truncated and barrier.any() and ag.kin.identified(s)
+        exhausted = (held >= 0 and not truncated and barrier.any()
                      and self.ep.trials.size > 0 and np.any(self.ep.outcomes[:, 0] == E.held_id(p)))
         rejected = held >= 0 and fit_active[held] < -1
         if self.curiosity_steps and self.curiosity_policy in (C.PLAN, C.OUTCOME):
@@ -115,7 +115,7 @@ class Agent:
             selected = int(first[P.FIRST])
         if not exploring and first[P.MODE] < 0:
             self.stats[STAT_FALLBACK] += 1
-            if rejected:
+            if rejected or exhausted:
                 selected = self.release_calibration(ctx, nd, scope_effect, tried, a)
             elif tried[selected]:
                 fresh = np.flatnonzero(~tried & ~ag._fb(ctx) & ~ctx.commit)

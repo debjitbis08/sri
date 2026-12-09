@@ -138,11 +138,11 @@ def provisional_options(ctx, root, scope_effect, barrier, excluded, landmark,
         step_available = (depth > 0) | ~excluded[a]
         first_action = np.where(first >= 0, first, a)
         action_available = step_available & (first_action >= 0)
-        if held >= 0 and bound[a] in (0, PL.EF_DROP):
+        if held >= 0 and bound[a] == PL.EF_DROP:
             release = np.flatnonzero(free & action_available)
             if release.size:
                 k = int(release[0])
-                opts = np.vstack((opts, [RELEASE, held, a, first_action[k], depth[k]+1, int(bound[a] == PL.EF_DROP)]))
+                opts = np.vstack((opts, [RELEASE, held, a, first_action[k], depth[k]+1, 1]))
         if held < 0 and bound[a] not in (0, PL.EF_ACQUIRE):
             continue
         if held >= 0 and bound[a] not in (0, PL.EF_SET):

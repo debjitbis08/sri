@@ -78,6 +78,19 @@ class EvidenceTests(unittest.TestCase):
         alternate_pose.xv[1, 0] += 1
         self.assertEqual(self.episode.read(alternate_pose, self.features, self.model, False, 0, True)[1], 0.5)
 
+    def test_narrow_load_sample_uses_relative_dispersion_floor(self):
+        for load in (1.0028, 0.9950, 1.0021, 0.9908):
+            self.model.add(self.features[1], load)
+        lo, hi = self.model.interval()
+        self.assertLess(lo, 0.85)
+        self.assertGreater(hi, 1.15)
+        self.episode = E.Episode(2)
+        self.observe(Frame(), Frame(1), 33, load=1.04, train=False)
+        self.assertEqual(self.episode.read(Frame(1), self.features, self.model, True, 0)[1], 1.0)
+        self.episode = E.Episode(2)
+        self.observe(Frame(), Frame(1), 33, load=4.0, train=False)
+        self.assertEqual(self.episode.read(Frame(1), self.features, self.model, True, 0)[1], -2.0)
+
 
 class PlanningTests(unittest.TestCase):
     def test_flat_prior_has_feasible_attempt_and_rejects_heavy_transport(self):
@@ -122,3 +135,22 @@ class PlanningTests(unittest.TestCase):
         q = API.perceive(*API.IO.encode(other))
         np.testing.assert_array_equal(agent.ep.read(p, obs.feat, agent.model, True, 0),
                                       agent.ep.read(q, other.feat, agent.model, True, 0))
+
+    def test_calibrated_transfer_grounds_fixed_refutation(self):
+        from experiments import phase_k5_agent as A, phase_k5_gate as gate
+        from src.phase_k5_core.interface import Client
+
+        run = PerceptionRun(791)
+        agent = A.core(791)
+        model_before = agent.model.values.copy(), agent.model.index.copy()
+        gate.calibrate_transfer_schema(run.transfer_calibration(), Client(agent))
+        np.testing.assert_array_equal(model_before[0], agent.model.values)
+        np.testing.assert_array_equal(model_before[1], agent.model.index)
+        blob = agent.export()
+        probe_agent = A.core(791)
+        probe_agent.restore(blob, A.ACTIVE)
+        fixed = gate.fixed_probe(run.transfer(0), Client(probe_agent))
+        self.assertTrue(fixed["pickup_failed"])
+        self.assertEqual(fixed["pre_carry"], 0.5)
+        self.assertEqual(fixed["post_carry"], 0.0)
+        self.assertEqual(A.pickup_diagnosis(probe_agent)["status"], "grounded failure updated")

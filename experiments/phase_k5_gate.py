@@ -172,6 +172,37 @@ def contrast_trial(world, client):
     return example
 
 
+def calibrate_transfer_schema(world, client):
+    """Witness transfer-schema kinematics, pickup and drop on a neutral dummy room."""
+    client.begin()
+    obs = world.observe()
+
+    def step(action):
+        nonlocal obs
+        if world.done():
+            raise RuntimeError("transfer calibration exhausted its budget")
+        client.select(obs)
+        client.force(int(world.sc.act_ids[action]))
+        world.step(action)
+        obs = world.observe()
+        client.observe(obs)
+
+    for _ in range(3):
+        step(G.G_PICK)
+        step(G.G_DROP)
+    step(G.G_BWD)
+    for _ in range(4):
+        step(G.G_FWD)
+        step(G.G_BWD)
+        step(G.G_TR)
+    step(G.G_TL)
+    step(G.G_TR)
+    step(G.G_NOOP)
+    step(G.G_TOG)
+    client.end()
+    return {"steps": world.steps, "observations": world.observation_calls}
+
+
 def position_probe(world, role):
     slot = int(np.flatnonzero(world.roles == role)[0])
     cell = np.asarray(world.items[slot].pos)
