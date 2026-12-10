@@ -206,26 +206,26 @@ async function waveFigure() {
   render();
 }
 
-/* ---------- Results charts: counts from docs/phase-k4-step-a-results.md, seeds 802–804 ---------- */
+/* ---------- Results charts: seeds 802–804 at e18e6df (experiments/k4_outreach_numbers.py onecell-e18e6df) ---------- */
 const stages = [
   ["S1", "Movement and crates", [23, 30], [23, 30]],
   ["N1a", "Value ladder", [22, 30], [22, 30]],
   ["N2", "New ladder lengths", [24, 24], [24, 24]],
   ["R1a", "Key and door", [30, 36], [27, 36]],
-  ["R1b", "Learn to follow instructions", [41, 54], [27, 54]],
-  ["R1c", "Hidden switch", [20, 30], [20, 30]],
-  ["R2a", "Transfer to new codes", [18, 36], [15, 36]],
-  ["R2b", "New instruction combinations", [35, 36], [18, 36]],
-  ["R3a", "Coupled door", [11, 36], [12, 36]],
-  ["R3b", "Spoiling switch", [30, 36], [29, 36]],
-  ["R3c", "Misleading lever", [46, 48], [47, 48]],
-  ["R4", "Retention, weights frozen", [122, 132], [116, 132]]
+  ["R1b", "Learn to follow instructions", [38, 54], [27, 54]],
+  ["R1c", "Hidden switch", [25, 30], [25, 30]],
+  ["R2a", "Transfer to new codes", [13, 36], [22, 36]],
+  ["R2b", "New instruction combinations", [35, 36], [13, 36]],
+  ["R3a", "Coupled door", [18, 36], [19, 36]],
+  ["R3b", "Spoiling switch", [29, 36], [29, 36]],
+  ["R3c", "Misleading lever", [46, 48], [48, 48]],
+  ["R4", "Retention, weights frozen", [122, 132], [117, 132]]
 ];
 const arms = [
-  ["K.4", 300, "k4"], ["Physical-only planner", 297], ["Without confirming causes by experiment", 287],
-  ["Lookup tables, no neural weights", 273], ["Without entity analogy", 272], ["Without control alignment", 272],
-  ["Primitive actions, no options", 269], ["Without override after surprises", 265], ["Adapted MLP", 264, "mlp"],
-  ["Destructive update", 232]
+  ["K.4", 303, "k4"], ["Physical-only planner", 298], ["Without confirming causes by experiment", 282],
+  ["Adapted MLP", 279, "mlp"], ["Without control alignment", 273], ["Lookup tables, no neural weights", 273],
+  ["Without override after surprises", 269], ["Primitive actions, no options", 268], ["Without entity analogy", 267],
+  ["Destructive update", 212]
 ];
 
 function axisRow(className, note) {

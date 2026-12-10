@@ -1,4 +1,4 @@
-"""Portable presentation adapter for the G-K4-1 sequence on startup seed 791.
+"""Portable presentation adapter for the G-K4-1 sequence (startup seed 791 by default).
 
 The layouts and observation patch mirror the frozen gate. Scene labels, action
 translations and read-only telemetry belong to this adapter, outside the agent.
@@ -35,13 +35,13 @@ def room(schema, rng, budget):
     return world
 
 
-def source_schema():
-    return worlds.make_gschema(np.random.default_rng([SEED, 101]), n_dist=0, opaque_frame=False)
+def source_schema(seed=SEED):
+    return worlds.make_gschema(np.random.default_rng([seed, 101]), n_dist=0, opaque_frame=False)
 
 
-def transfer_room(schema_a):
-    schema = worlds.make_gschema(np.random.default_rng([SEED, 201]), n_dist=2, opaque_frame=False)
-    world = room(schema, np.random.default_rng([SEED, 202]), 128)
+def transfer_room(schema_a, seed=SEED):
+    schema = worlds.make_gschema(np.random.default_rng([seed, 201]), n_dist=2, opaque_frame=False)
+    world = room(schema, np.random.default_rng([seed, 202]), 128)
     x, y = map(int, world.pos)
     door_x, door_y = world.doors[0].pos
     left = [cell for cell in worlds._free(world.lay, set()) if cell[0] < door_x
@@ -147,18 +147,18 @@ def record_episode(agent, world, observe, key_role=None):
                               optimizerSteps=int(agent.stats[api.ST_OPT]) - opt_before))
 
 
-def run_demo(checkpoint):
-    agent = PhaseK4Agent(Config(seed=SEED))
+def run_demo(checkpoint, seed=SEED):
+    agent = PhaseK4Agent(Config(seed=seed))
     agent.import_persistent_state(checkpoint)
-    schema = source_schema()
-    first = room(schema, np.random.default_rng([SEED, 104]), 48)
+    schema = source_schema(seed)
+    first = room(schema, np.random.default_rng([seed, 104]), 48)
     familiar = record_episode(agent, first, first.observe)
     key_role = int(np.argmax(agent.bank.beta_hat()[:, analogy.B_ACQ]))
-    new, observe = transfer_room(schema)
+    new, observe = transfer_room(schema, seed)
     transfer = record_episode(agent, new, observe, key_role)
-    last = room(schema, np.random.default_rng([SEED, 105]), 64)
+    last = room(schema, np.random.default_rng([seed, 105]), 64)
     revisit = record_episode(agent, last, last.observe)
-    return dict(seed=SEED, episodes=[familiar, transfer, revisit])
+    return dict(seed=seed, episodes=[familiar, transfer, revisit])
 
 
 def run_json(checkpoint_path):

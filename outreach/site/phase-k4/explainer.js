@@ -1,11 +1,21 @@
 const $ = (id) => document.getElementById(id);
 const tabs = [...document.querySelectorAll("[data-scene]")];
+const seedButtons = [...document.querySelectorAll("[data-seed]")];
+const recordings = {};
+const LIVE_SEED = 791;
 const scenes = [
   ["Familiar room", "A job for a key", "Watch the agent carry an object to a locked door and use it to reach the goal."],
   ["Lookalike room", "Which object plays the key’s role?", "Two objects have different clues in their favor. Watch how a failed pickup and a successful unlock change the evidence."],
   ["Return visit", "Does the old skill still work?", "The agent returns to the original world’s rules in a different layout. It reaches the goal here too."]
 ];
 const candidateLabels = ["Teal diamond", "Purple ball", "Key lookalike"];
+// What happens in the lookalike room on each recorded seed other than the live one (outreach/tools/build_k4_analogy_page.py).
+const seedNotes = {
+  801: "On this seed the diamond’s key-role score stays near zero: the agent finds it by trying objects, not by analogy.",
+  802: "On this seed the agent picks up the purple ball once and never the diamond. It runs out of steps with the door locked. Its learning update at the end of that episode then crashes, so there is no return visit.",
+  803: "On this seed the agent picks up the ball and later the diamond, but never opens the door. Near the end it keeps picking the ball up and putting it down until it runs out of steps. The return visit is solved.",
+  804: "On this seed the agent never picks anything up and runs out of steps with the door locked, although the diamond’s key-role score rises to about 20%. The return visit is solved."
+};
 const controls = ["back", "play", "next", "position", "recorded", "live"];
 let replay, trace, worker, timer;
 let scene = 0;
@@ -59,6 +69,10 @@ function renderBoard(episode, frame) {
 
 function outcome(episode, frame, last) {
   if (position === last && episode.solved) return "Goal reached.";
+  if (position === last && trace.crash?.episode === scene) {
+    return "Out of steps. The agent’s learning update after this episode crashed, so the return visit was not run.";
+  }
+  if (position === last) return "Out of steps.";
   const prev = episode.frames[position - 1];
   if (frame.action === "Try a pickup") {
     if (frame.changed) {
@@ -194,8 +208,13 @@ function formatPairs(pairs) {
 
 function renderInspection() {
   const { examples, training } = trace.episodes[1];
-  const event = examples?.[inspectedEvent];
-  if (!event) return;
+  if (!examples?.[inspectedEvent]) {
+    const available = ["pickup", "move", "unlock"].find((name) => examples?.[name]);
+    if (!available) return;
+    inspectedEvent = available;
+    inspectedSide = "before";
+  }
+  const event = examples[inspectedEvent];
   const observed = event[inspectedSide];
   const [agent, candidate, door] = observed.entities;
   const notes = {
@@ -264,7 +283,8 @@ function render() {
   const [label, title, note] = scenes[scene];
   $("scene-label").textContent = label;
   $("scene-title").textContent = title;
-  $("scene-note").textContent = note;
+  $("scene-note").textContent = scene === 1 && trace.seed !== LIVE_SEED && seedNotes[trace.seed]
+    ? seedNotes[trace.seed] : note;
   $("prediction").hidden = scene !== 1;
   $("belief").hidden = scene !== 1;
   $("step-label").textContent = "Step " + position + " of " + last;
@@ -292,6 +312,8 @@ function setMode(next) {
   pause();
   trace = next;
   position = 0;
+  scene = Math.min(scene, trace.episodes.length - 1);
+  tabs.forEach((tab, i) => { tab.disabled = i >= trace.episodes.length; });
   $("recorded").setAttribute("aria-pressed", next === replay);
   renderMoments();
   renderInspection();
@@ -299,9 +321,9 @@ function setMode(next) {
 }
 
 function agreesWithRecorded(live) {
-  return live.seed === replay.seed && live.episodes.length === replay.episodes.length &&
+  return live.seed === recordings[LIVE_SEED].seed && live.episodes.length === replay.episodes.length &&
     live.episodes.every((episode, i) => {
-      const recorded = replay.episodes[i];
+      const recorded = recordings[LIVE_SEED].episodes[i];
       return episode.solved === recorded.solved && episode.frames.length === recorded.frames.length &&
         episode.frames.every((frame, j) => frame.raw === recorded.frames[j].raw);
     });
@@ -387,8 +409,30 @@ $("timeline").addEventListener("click", (event) => { pause(); selectFrame(timeli
 $("recorded").addEventListener("click", () => {
   stopWorker();
   setMode(replay);
-  $("status").textContent = "Replaying the recorded startup fixture on seed 791.";
+  $("status").textContent = "Replaying the recorded startup fixture on seed " + replay.seed + ".";
 });
+
+async function chooseSeed(seed) {
+  stopWorker();
+  seedButtons.forEach((b) => { b.disabled = true; });
+  try {
+    if (!recordings[seed]) {
+      const response = await fetch(new URL(seed === LIVE_SEED ? "./replay.json" : "./replay-" + seed + ".json", import.meta.url));
+      if (!response.ok) throw new Error("Replay download failed");
+      recordings[seed] = await response.json();
+    }
+    replay = recordings[seed];
+    setMode(replay);
+    $("live").disabled = seed !== LIVE_SEED;
+    $("status").textContent = "Replaying the recorded startup fixture on seed " + seed + "." +
+      (seed === LIVE_SEED ? "" : " Live mode covers seed " + LIVE_SEED + " only. " + (seedNotes[seed] ?? ""));
+  } catch (error) {
+    $("status").textContent = "The seed-" + seed + " replay could not load.";
+    console.warn("K.4 replay:", error);
+  }
+  seedButtons.forEach((b) => { b.disabled = false; b.setAttribute("aria-pressed", Number(b.dataset.seed) === replay.seed); });
+}
+seedButtons.forEach((b) => b.addEventListener("click", () => chooseSeed(Number(b.dataset.seed))));
 $("live").addEventListener("click", runLive);
 for (const button of inspectButtons) button.addEventListener("click", () => {
   inspectedEvent = button.dataset.inspect;
@@ -410,8 +454,8 @@ $("numeric-jump").addEventListener("click", () => {
 try {
   const response = await fetch(new URL("./replay.json", import.meta.url));
   if (!response.ok) throw new Error("Replay download failed");
-  replay = await response.json();
-  for (const control of [...tabs, ...controls.map($)]) control.disabled = false;
+  replay = recordings[LIVE_SEED] = await response.json();
+  for (const control of [...seedButtons, ...controls.map($)]) control.disabled = false;
   setMode(replay);
   $("status").textContent = "Ready to replay the seed-791 startup fixture.";
 } catch (error) {

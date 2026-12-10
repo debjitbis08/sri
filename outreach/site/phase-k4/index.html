@@ -11,11 +11,12 @@
   <script type="module" src="relational-core.js"></script>
   <script type="module" src="story.js"></script>
   <script type="module" src="replays.js"></script>
+  <script type="module" src="relational.js"></script>
 </head>
 <body>
   <header class="top">
     <a class="brand" href="#intro"><span class="brand-mark" aria-hidden="true"></span> Relational Core</a>
-    <nav aria-label="On this page"><a href="#demo">Experiment</a><a href="#before">Background</a><a href="#system">How it works</a><a href="#results">Results</a></nav>
+    <nav aria-label="On this page"><a href="#demo">Experiment</a><a href="../phase-k/">Phase K overview</a><a href="#system">How it works</a><a href="#results">Results</a></nav>
   </header>
 
   <main id="intro">
@@ -25,7 +26,7 @@
         <h1>What makes<br>a key <em>a key?</em></h1>
         <p class="lede">A familiar-looking object and a strange one sit near a locked door. Can an agent work out which object plays the key’s role?</p>
         <p class="hero-core">K.4 represents objects as vectors and learns matrices that score what they can do together.</p>
-        <div class="hero-actions"><a class="button primary" href="#demo">Explore the experiment</a><a class="button" href="#before">Start from the beginning</a></div>
+        <div class="hero-actions"><a class="button primary" href="#demo">Explore the experiment</a><a class="button" href="../phase-k/">Meet the agent and its worlds</a></div>
         <p class="ai-note"><strong>About this page:</strong> it was written by an AI model (Claude), generated from the project’s source code, experiment records and reports. The replays are recorded runs of the actual agent, and the numbers are copied from the linked reports, which remain the authoritative source.</p>
       </div>
       <div class="hero-art" aria-hidden="true">
@@ -39,7 +40,7 @@
       <div class="wrap">
         <p class="eyebrow">Interactive experiment</p>
         <h2>Same role, different room</h2>
-        <p class="section-intro">First, watch the agent solve a room it knows. Then put it in a room where every action and every object has a new numeric code, and where one object has a misleading resemblance to the old key. The colors, shapes and names you see are labels for us. The agent sees only numbers.</p>
+        <p class="section-intro">First, watch the agent solve a room it knows. Then put it in a room with new action codes and object IDs. One distractor shares a kind code with the familiar key. The colors, shapes and names you see are labels for us. The agent sees only numbers.</p>
         <noscript><p>The replay and live run require JavaScript. The explanation and results below are available on this page.</p></noscript>
 
         <div class="demo-panel">
@@ -47,6 +48,14 @@
             <button type="button" data-scene="0" disabled aria-pressed="true">Familiar room</button>
             <button type="button" data-scene="1" disabled aria-pressed="false">Lookalike room</button>
             <button type="button" data-scene="2" disabled aria-pressed="false">Return visit</button>
+          </div>
+          <div class="seeds" role="group" aria-label="Choose a recorded seed">
+            <span class="muted">Seed</span>
+            <button type="button" data-seed="791" disabled aria-pressed="true">791</button>
+            <button type="button" data-seed="801" disabled aria-pressed="false">801</button>
+            <button type="button" data-seed="802" disabled aria-pressed="false">802</button>
+            <button type="button" data-seed="803" disabled aria-pressed="false">803</button>
+            <button type="button" data-seed="804" disabled aria-pressed="false">804</button>
           </div>
           <div class="demo-body">
             <div>
@@ -82,7 +91,7 @@
                   <div id="timeline-tip" class="chart-tip" hidden></div>
                   <figcaption class="muted">Score history for this episode. Click the chart to jump to a step. A gap means the object has no active score yet.</figcaption>
                 </figure>
-                <p class="muted score-note">At first the scores come only from how similar the objects look to the old key, in numbers. <a href="#hashing">The next sections</a> show why the diamond starts so high. Pickups and door attempts then add evidence, which moves the scores.</p>
+                <p class="muted score-note">The initial scores come from similarities in the numeric representation. In this recording the diamond shares a hash bucket with the old key by chance. <a href="#hashing">The next sections</a> show why the diamond starts so high. Pickups and door attempts then add evidence, which moves the scores.</p>
               </div>
             </div>
           </div>
@@ -101,7 +110,7 @@
           <p id="status" class="status" role="status">Loading the recorded startup fixture.</p>
         </div>
         <div class="watch-list">
-          <p class="small-heading">Things to watch in the lookalike room</p>
+          <p class="small-heading">Things to watch in the lookalike room (seed 791)</p>
           <ol>
             <li><strong>Steps 1–14:</strong> the agent presses each new control in turn and watches what changes. It is finding out what the new action codes do.</li>
             <li><strong>Step 37:</strong> it tries to pick up the lookalike. Nothing happens: the lookalike is fixed to the floor.</li>
@@ -109,34 +118,8 @@
             <li><strong>Steps 86–94:</strong> it picks up the diamond. The door opens.</li>
           </ol>
         </div>
-        <p class="fixture-note">The recorded run uses startup seed 791. Live mode starts from the same prepared checkpoint and recomputes all three episodes on your device, then checks that every action matches the recording. <a href="#fixture">What the agent had learned beforehand</a></p>
+        <p class="fixture-note">The recorded run uses startup seed 791. Live mode starts from the same prepared checkpoint and recomputes all three episodes on your device, then checks that every action matches the recording. Seeds 801–804 are further recorded runs, each prepared the same way from that seed; live mode covers seed 791 only. Seed 801 was the development seed used while tuning. On 801 the agent also solves the lookalike room, but not by analogy: the diamond’s key-role score stays near zero the whole time, even after it opens the door. The agent gets there by trying the objects one after another. On seeds 802–804 the lookalike room is not solved: on all three the agent runs out of steps with the door locked, and on 802 its learning update then crashes, so that run has no return visit. The same solve outcomes were observed at commit 0cfe94c. The startup gate checks role scores after the episode, so a pass on its own leaves open how the agent chose an object. <a href="../phase-k5/#motivation">Why K.5 measures the first attempt</a>. <a href="#fixture">What the agent had learned beforehand</a></p>
       </div>
-    </section>
-
-    <section class="wrap section" id="before">
-      <p class="eyebrow">Background</p>
-      <h2>Why this is hard, and what came before</h2>
-      <p class="section-intro">The replay looks simple. A child would try the thing that looks like it might fit the lock. What makes it a research problem is the set of rules the agent is built under, and a string of earlier agents that failed at exactly this step.</p>
-
-      <article class="chapter" id="rules">
-        <h3>The rules of the game</h3>
-        <p>This project is building an agent whose knowledge is made only of numbers. That rule is strict. Inside the agent there are no words like “key” or “door”, no Python objects standing for concepts, and no hand-written rules such as “keys open doors”. Every state, concept and skill is an array of numbers. When the agent saves what it knows, the file is just raw numeric buffers, and a static audit of the code checks that this stays true.</p>
-        <p>The reason is generality. If the agent ever learns that a “key” opens a “door”, that knowledge should come from experience and be stored in a form that works the same way for reagents and switches, or for any other pair of things that enable each other. A concept table keyed by English words would quietly make the problem easier than it is.</p>
-        <p>The worlds the agent lives in follow the same idea. A world gives the agent a list of objects with numeric IDs, positions and attribute codes, plus a list of numbered controls it may press. A new world can renumber all of it. In the lookalike room, the code that meant “move forward” in the old room means nothing, and the attribute codes for the new key are ones the agent has never seen.</p>
-      </article>
-
-      <article class="chapter" id="lineage">
-        <h3>The agents before K.4</h3>
-        <p>K.4 is the fourth stage of a program that builds the agent in “vertical cuts”. Each cut teaches one new kind of skill, then asks the agent to carry it into an unfamiliar world, to change its mind when the world surprises it, and to keep everything it learned before.</p>
-        <ol class="timeline-list">
-          <li><strong>Phase J: relations as matrices.</strong> The core idea on this page comes from here. Phase J represented relations as learned matrices, and on a family-relations reasoning task (CLUTRR: given a short story, work out how two people are related through 5 or 6 steps of “mother of”, “brother of” and so on) it beat a standard neural network of matching size, 0.95 to 0.90. It had no good planner, though, and it forgot old skills when it learned new ones.</li>
-          <li><strong>K.1: moving around.</strong> Learn what the movement controls do in a grid, and carry that over when the controls are renumbered.</li>
-          <li><strong>K.2: numbers and order.</strong> Learn an ordered ladder of values and which actions climb it, then transfer to ladder lengths never seen in training.</li>
-          <li><strong>K.3: relations, instructions and causes.</strong> Learn that carrying a key lets a door open, follow numeric instructions like “go to the object next to the red box”, and work out which of several switches actually causes an effect. Its smoke test failed 8 of 10 bars. Two failures set up K.4. In the transfer stage it solved <strong>0 of 6</strong> episodes in the new grid worlds, because it had no way to recognize a familiar <em>object</em> under new codes, only familiar actions. And its planner guessed distances with a hand-written formula: agent to key, plus key to door, plus door to goal. That formula only works for one-key, one-door grid puzzles. The project’s rules forbid that kind of disguised shortcut.</li>
-          <li><strong>K-Dyna: object analogy.</strong> A side branch that added the missing piece: a bank of learned object concepts, and a way to match a new object to one of them. Its planner, which practised on imagined experience in the style of the classic Dyna method, never became reliable, and the branch was closed. The analogy machinery carried forward.</li>
-        </ol>
-        <p>K.4 had three jobs. Recognize old roles in new objects. Plan with a general search instead of a hand-written formula. And do both without forgetting K.1 to K.3.</p>
-      </article>
     </section>
 
     <section class="wrap section" id="system">
@@ -218,10 +201,10 @@
         </ul>
 
         <h4>From buckets to a learned vector</h4>
-        <p>The 64 bucket values are then multiplied by a learned matrix <var>W<sub>e</sub></var> (64 rows, 32 columns) and scaled to length 1. The result is the object’s <strong>embedding</strong>, a point in a 32-dimensional space. Each bucket owns one row of <var>W<sub>e</sub></var>, so two objects that share a bucket with the same sign share a piece of their embedding. Training adjusts <var>W<sub>e</sub></var> so that objects that behave alike end up close together.</p>
+        <p>K.4 adds a constant 1 to the 64 bucket values, multiplies the resulting vector by a learned matrix <var>W<sub>e</sub></var> (65 rows, 32 columns), and scales the result to length 1. This gives the object’s <strong>embedding</strong>, a point in a 32-dimensional space. Two objects that share a bucket with the same sign share a contribution from that matrix row. Training can bring the representations of objects with similar roles closer together.</p>
         <div class="equation"><code>φ = hashed bucket values (64, plus a constant 1)<br>e = normalize(φ W<sub>e</sub>)<br>similarity(a, b) = cos(a, b)</code></div>
         <details class="primer"><summary>New to cosine similarity?</summary><p>Cosine similarity measures the angle between two vectors and ignores their lengths: <code>cos(a, b) = a · b / (|a| |b|)</code>. It is 1 when they point the same way, 0 when they are at right angles (unrelated), and −1 when they point in opposite directions. Because K.4 normalizes embeddings to length 1, the cosine is just the dot product.</p></details>
-        <p class="callout"><strong>So why does the diamond start at 96%?</strong> Partly because of that collision in bucket 53. The opening score is a guess based on looks, and in this run the looks were helped by luck. This matters for reading the demo honestly: the agent did not “see through” the diamond’s new codes. It guessed, and then, as the next chapters show, it <em>checked</em>. The checking is the part that does not depend on luck.</p>
+        <p class="callout"><strong>So why does the diamond start at 96%?</strong> The diamond’s color code lands in bucket 53 with the same sign as the familiar key’s color code. That chance overlap lifts its initial role score, even though the two codes carry no shared visual information. The agent still picks up the ball twice before trying the diamond. A high score and an eventual solve leave open whether the score influenced the choice.</p>
         <p class="chapter-source">Feature hashing: Weinberger and colleagues, 2009 · <a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/src/phase_k4_core/state.py#L345">K.4’s two-bucket hash</a> · <a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/src/phase_k4_core/relcore.py#L71">Hashed features</a> · <a href="https://github.com/debjitbis08/sri/blob/main/outreach/tools/k4_hash_buckets.py">Bucket export script</a></p>
       </article>
 
@@ -275,7 +258,7 @@
         <p class="eyebrow">Chapter 4</p>
         <h3>Looks are a starting guess. Evidence decides.</h3>
         <p>K.4 keeps a <strong>concept bank</strong>: up to 32 learned roles, each with an embedding and a record of how things in that role behaved. “How often did a pickup succeed?” “How often did carrying it open something?” For a new object, it asks: which stored role is this, if any?</p>
-        <p>This is the shape of analogy that the psychologist Dedre Gentner described in her <em>structure-mapping</em> theory (1983). People judge an analogy mostly by shared <em>relations</em>, not by surface looks. An atom is like a solar system because small things orbit a big thing, not because electrons look like planets. K.4 starts from looks, because looks are all it has at first, and moves the weight onto relations as it collects them.</p>
+        <p>In Dedre Gentner’s <em>structure-mapping</em> theory (1983), an analogy can arise from shared relations, as when small things orbit something larger in descriptions of atoms and solar systems. K.4 starts with a score derived from numeric attributes and updates it as the agent observes interactions.</p>
 
         <h4>Weighing evidence with Bayes’ rule</h4>
         <p>Suppose one role predicts that a pickup succeeds 95% of the time. If you try a pickup and it fails, that role predicted the failure with probability 0.05. A role that predicts pickups fail would have assigned 0.95. Bayes’ rule says to multiply each role’s prior plausibility by how well it predicted what you saw. Multiplying probabilities is the same as adding their logarithms, which is how K.4 keeps score:</p>
@@ -309,7 +292,7 @@
         </div>
 
         <p>Press “Pickup failed” twice. That is the lookalike’s story: a key that can’t be lifted is a bad key, however familiar its label. Press “Pickup worked”, then “door opened”. That is the diamond’s story. In the real run the diamond’s score went from <strong>78% to 87%</strong> at its pickup (step 86) and to <strong>91%</strong> when the door opened (step 94). The lookalike’s score was already below 0.1% by step 60, and the ball’s went to zero after it failed on the door.</p>
-        <p>Once a match is confirmed, training pulls the new object’s embedding toward the stored concept. The next time the agent meets this diamond, its looks will already say “key”.</p>
+        <p>Once a match is confirmed, training can pull the new object’s embedding toward the stored concept, so its attribute codes can give a stronger signal on a later encounter.</p>
         <p class="chapter-source"><a href="https://groups.psych.northwestern.edu/gentner/papers/Gentner83.2b.pdf">Gentner, Structure-mapping (1983)</a> · <a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/src/phase_k4_core/analogy.py#L280">Role-score update in K.4</a> · <a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/src/phase_k4_core/analogy.py#L40">Concept-bank arrays</a></p>
       </article>
 
@@ -401,7 +384,7 @@
           <div class="transport"><button type="button" class="replay-back" disabled>Back</button><button type="button" class="replay-play" disabled>Play</button><button type="button" class="replay-next" disabled>Step</button><input type="range" class="replay-range" min="0" max="0" value="0" disabled aria-label="Replay step"></div>
         </div>
         <p>After choosing, the agent takes only the <em>first</em> step of the plan, looks at what actually happened, updates its model, and plans again. “Real-time” means exactly this: a bounded amount of thinking, then act.</p>
-        <p class="callout"><strong>An honest note on the belief tree.</strong> In the Step (a) results, a version of K.4 that plans over physical states only, without tracking what each branch would teach it, did about as well overall (297 of 396 episodes against 300). On the coupled-door task it did better, because the extra bookkeeping set off a bug, described under <a href="#broke">Where it broke</a>. So far the belief tree is a sound idea that has not yet earned its keep in the numbers.</p>
+        <p class="callout"><strong>An honest note on the belief tree.</strong> In the Step (a) results, a version of K.4 that plans over physical states only, without tracking what each branch would teach it, did about as well overall (298 of 396 episodes against 303). On the coupled-door task they are level, 19 of 36 against 18. So far the belief tree is a sound idea that has not yet earned its keep in the numbers.</p>
         <p class="chapter-source"><a href="https://ics.uci.edu/~dechter/courses/ics-295/winter-2018/papers/Sutton-Precup-Singh-AIJ99.pdf">Sutton, Precup and Singh on options</a> · <a href="https://www.cs.cmu.edu/~ggordon/mcmahan-likhachev-gordon.brtdp.pdf">McMahan, Likhachev and Gordon on BRTDP</a> · <a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/src/phase_k4_core/planner_brtdp.py#L1047">Search loop implementation</a></p>
       </article>
 
@@ -425,7 +408,7 @@
           <p class="muted">Gold key A starts beside the agent. Teal key B is in the far corner. Door numbers are marked on the doors.</p>
         </div>
         <p>How does one surprise change the plan? K.4 records every interaction’s outcome in numeric causal records: what was carried, which object it was used on, and everything that changed, including changes <em>elsewhere</em>. After the first episode, the record for “key A used on door 1” includes “door 2 becomes sealed”. On the next planning pass, the model of the key-A option includes that side effect, so the key-A route ends at a sealed door and its value collapses to failure. The key-B route, longer but clean, becomes the certified best. K.4 calls this an <strong>override</strong>: specific experience overriding the general rule.</p>
-        <p>In the Step (a) development runs this worked unevenly: 10 of 12 coupled-door episodes on one seed, 0 and 1 on the other two. <a href="#broke">Where it broke</a> explains why. In short, the override logic was right, and three bugs around it were not.</p>
+        <p>In the development runs this works unevenly: 10 of 12 coupled-door episodes on seed 802, 8 on 804 and none on 803. <a href="#broke">Where it breaks</a> explains what is still wrong.</p>
 
         <h4>Causes versus coincidences</h4>
         <p>Recording outcomes raises a classic trap. Suppose that in every episode the agent pulls a lever early, and a few steps later a gate opens. Did the lever open the gate? An observer who only watches will say yes, because the lever always came first. But the gate might open on a timer, whatever anyone does. This is <strong>confounding</strong>, and statistics has one standard answer: <em>intervene</em>. Run the comparison yourself, once doing the thing and once waiting the same amount of time without doing it, and compare.</p>
@@ -449,7 +432,7 @@
           </div>
           <p id="regime-note" class="core-result" role="status"></p>
         </div>
-        <p>This is the curriculum’s misleading-lever stage. In the source world the gate opens on a timer, shortly after the agent tends to pull a lever. In the transfer world the gate starts open, and the lever is a trap that ends the episode in failure. Across seeds 802–804, K.4 marked the lever as confounded every time and solved all 24 transfer episodes without pulling it once. A variant that learns only from observation marked the lever as a real cause, pulled it in 16 episodes, and solved 8 of 24.</p>
+        <p>This is the curriculum’s misleading-lever stage. In the source world the gate opens on a timer, shortly after the agent tends to pull a lever. In the transfer world the gate starts open, and the lever is a trap that ends the episode in failure. Across seeds 802–804, K.4 marked the lever as confounded every time and solved all 24 transfer episodes without pulling it once. A variant that learns only from observation marked the lever as a real cause, pulled it in all 24 transfer episodes, and solved none.</p>
         <p class="chapter-source"><a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/experiments/phase_k4_gates.py#L331">Gate G-K4-3</a> · <a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/src/phase_k4_core/causal.py#L1">Causal records</a> · <a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/src/phase_k4_core/override.py#L1">Overrides</a> · <a href="https://github.com/debjitbis08/sri/blob/main/outreach/tools/build_k4_gate_replays.py">Replay export script</a></p>
       </article>
 
@@ -467,7 +450,7 @@
           <li><strong>Elastic weight consolidation</strong> (Kirkpatrick and colleagues, 2017; online version by Schwarz and colleagues, 2018). Picture a spring attached to each weight, pulling it back toward its old value. The spring is stiff for weights that mattered for old tasks and slack for the rest.</li>
           <li><strong>Replay.</strong> Mix a few stored old examples into each new training batch.</li>
         </ul>
-        <p>The evidence that this matters is in the <a href="#results">results</a>. A version that updates globally without these protections kept only 70.5% of old skills, against 92.4% for K.4.</p>
+        <p>The evidence that this matters is in the <a href="#results">results</a>. A version that updates globally without these protections solved 89 of 132 retention episodes (67.4%), compared with 122 of 132 (92.4%) for K.4.</p>
 
         <div class="worked" id="fixture">
           <h4>What had already been learned in the replay?</h4>
@@ -516,19 +499,19 @@
         <p>A scorer that treats the instruction as a bag of words sees the same four words both times and cannot get both right. The order has to change which object is the target and which is the landmark.</p>
 
         <h4>Where the two differ</h4>
-        <p>On most tasks they tie, and that is worth saying plainly. Moving around, counting, transferring to the lookalike-style rooms and the coupled-door task come out level or within three episodes of each other. The gap is concentrated in one family of tasks: <strong>following instructions</strong> such as “go to the blue gem next to the red box”, especially <em>new combinations</em> of words and <em>reversed</em> roles (“the red box next to the blue gem”).</p>
+        <p>Moving around, counting, the hidden switch and the coupled-door task come out level or within three episodes of each other. K.4 is ahead on <strong>following instructions</strong> such as “go to the blue gem next to the red box”, especially <em>new combinations</em> of words and <em>reversed</em> roles (“the red box next to the blue gem”). The MLP leads <strong>transfer to new worlds with familiar kind cues</strong> (R2a), solving 22 of 36 episodes compared with 13 for K.4.</p>
         <figure class="chart-figure">
           <div id="stage-chart" class="dot-chart" role="img" aria-label="Episodes solved per task, K.4 against the adapted MLP"></div>
           <div class="chart-legend"><span><i class="dot k4"></i>K.4 shared-basis core</span><span><i class="dot mlp"></i>Adapted MLP</span></div>
-          <figcaption class="muted">Share of episodes solved on the three clean development seeds (802–804). Hover a row for the counts. Task names are explained in the <a href="#tasks">task list</a>.</figcaption>
+          <figcaption class="muted">Share of episodes solved on development seeds 802–804, code e18e6df. Hover a row for the counts. Task names are explained in the <a href="#tasks">task list</a>.</figcaption>
         </figure>
         <ul class="walkthrough">
-          <li><strong>Brand-new instruction combinations, weights frozen:</strong> K.4 11 of 12, MLP 5 of 12. The same pattern appeared in K.3’s smoke test: all 12 against half.</li>
-          <li><strong>Learning to follow instructions:</strong> K.4 41 of 54, MLP 27 of 54. In the later episodes of that stage, K.4 solved all 27 and the MLP 15.</li>
-          <li><strong>Still following instructions after everything else was learned:</strong> K.4 18 of 18, MLP 13 of 18.</li>
-          <li><strong>Over the whole curriculum:</strong> K.4 300 of 396 episodes (75.8%), MLP 264 (66.7%). K.4 was ahead on every one of the four development seeds, including the one used for tuning.</li>
+          <li><strong>Brand-new instruction combinations, weights frozen:</strong> K.4 11 of 12, MLP 4 of 12. The same pattern appeared in K.3’s smoke test: all 12 against half.</li>
+          <li><strong>Learning to follow instructions:</strong> K.4 38 of 54, MLP 27 of 54. In the later episodes of that stage, K.4 solved all 27 and the MLP 15.</li>
+          <li><strong>Still following instructions after everything else was learned:</strong> K.4 18 of 18, MLP 14 of 18.</li>
+          <li><strong>Over the whole curriculum:</strong> K.4 303 of 396 episodes (76.5%), MLP 279 (70.5%). K.4 was ahead on each of the three seeds.</li>
         </ul>
-        <p>This fits the “swap the order” demo in <a href="#relations">Chapter 3</a>: instructions with roles are ordered relations, and the bilinear form treats order as part of its structure. It is a consistent story, not yet a proven cause. The experiment swapped the whole relation engine at once, so it can’t say which part of the difference comes from order sensitivity.</p>
+        <p>The instruction gap fits the “swap the order” demo in <a href="#relations">Chapter 3</a>: instructions with roles are ordered relations, and the bilinear form treats order as part of its structure. It is a consistent story, not yet a proven cause. The experiment swapped the whole relation engine at once, so it can’t say which part of the difference comes from order sensitivity.</p>
 
         <h4 id="neural-weights">What the neural weights do</h4>
         <ul class="walkthrough">
@@ -545,7 +528,7 @@
         <p class="eyebrow">Step (a) evidence</p>
         <h2>What the evidence says</h2>
         <p class="section-intro">These are development results, from the stage where the design is still being chosen. Read them as “what we have learned so far”, not as a final verdict.</p>
-        <p>Every run is driven by a random <strong>seed</strong>, a number that fixes every random choice: room layouts, codes, the order of events. The replays on this page use gate seed 791. The numbers below come from development seeds 802–804, each run once on the same code. Seed 801 was used while tuning, and the seeds reserved for the final test, 805–810, have not been run.</p>
+        <p>Every run is driven by a random <strong>seed</strong>, a number that fixes every random choice: room layouts, codes, the order of events. The main demo offers gate seed 791 and development seeds 801–804. The bypass and coupled-door gate replays use 791, and the no-grid replay uses 803. The numbers below come from development seeds 802–804, all run on the same code, commit e18e6df. That code includes fixes for bugs found by studying these same seeds, so the numbers are no longer a clean test. Seed 801 was used while tuning and was excluded from the curriculum rerun. The smoke seed (805) and confirmation seeds (806–810) have yet to run. The replays and live mode on this page still use the original Step (a) code, commit 9bbc6a1.</p>
 
         <article class="chapter" id="tasks">
           <h3>The curriculum</h3>
@@ -560,7 +543,7 @@
                 <tr><th scope="row">R1a</th><td>Learn that carrying the key opens a locked door, sometimes after first putting down a wrong item.</td></tr>
                 <tr><th scope="row">R1b</th><td>Learn to follow numeric instructions such as “go to the blue gem” or “go to the blue gem next to the red box”.</td></tr>
                 <tr><th scope="row">R1c</th><td>Learn which of several switches secretly enables processing a vessel.</td></tr>
-                <tr><th scope="row">R2a</th><td><a href="#demo">Like the lookalike room</a>: worlds with all-new codes. Two are grid rooms with a key (spatial), two have no grid at all and use a reagent and a switch (relational).</td></tr>
+                <tr><th scope="row">R2a</th><td><a href="#demo">The lookalike room</a> is a separate fixture. R2a uses two grid worlds with a key and two worlds with a reagent and a switch. Action codes and IDs change across worlds, while the target objects reuse familiar kind codes. <a href="#relational-figure">Replay</a></td></tr>
                 <tr><th scope="row">R2b</th><td>Follow instructions naming color–shape combinations never seen in training, and with roles reversed. <a href="#prompt-figure">Demo</a></td></tr>
                 <tr><th scope="row">R3a</th><td>The coupled door: notice that the nearby key seals door 2, and switch keys. <a href="#surprises">Replay</a></td></tr>
                 <tr><th scope="row">R3b · R3c</th><td>A switch that spoils the result, and a lever that only <em>looks</em> causal. <a href="#confound-figure">Demo</a></td></tr>
@@ -572,107 +555,71 @@
 
         <article class="chapter">
           <h3>Every version, side by side</h3>
-          <p>Step (a) ran K.4 alongside variants with one part removed or replaced. Here is the share of the 396 main-stream episodes each one solved on seeds 802–804.</p>
+          <p>Step (a) ran K.4 alongside variants with one part removed or replaced. Here is the share of the 396 main-stream episodes each one solved on seeds 802–804, code e18e6df.</p>
           <figure class="chart-figure">
             <div id="arm-chart" class="bar-chart" role="img" aria-label="Episodes solved by each version of the agent"></div>
-            <figcaption class="muted">Hover a bar for the count. Four further variants ran on fewer stages and are left out of this chart: the frozen “zero-training transfer” probe solved 72.8% of its 276 episodes, a version without the backward look over trajectories 74.0% of 204, a classic LRTA* planner 41.7% of 72, and an agent with <em>untrained random weights</em> 17.2% of 204. That last one shows the learning is doing real work.</figcaption>
+            <figcaption class="muted">Hover a bar for the count. Four further variants ran on fewer stages and are left out of this chart: the frozen “zero-training transfer” probe solved 73.9% of its 276 episodes, a version without the backward look over trajectories 75.0% of 204, a classic LRTA* planner 40.3% of 72, and an agent with <em>untrained random weights</em> 17.2% of 204. That last one shows the learning is doing real work.</figcaption>
           </figure>
           <ul class="walkthrough">
-            <li><strong>Removing analogy hurts transfer most.</strong> In the new grid rooms, K.4 solved 8 of 18 transfers and the no-analogy version solved <strong>none</strong>. In the non-grid worlds, 10 of 18 against 4. That is the K.3 gap, partly closed. Partly, because even with analogy, spatial transfer is still under half.</li>
-            <li><strong>The MLP is the weakest of the trained variants overall</strong> (66.7%), mainly because of the instruction tasks.</li>
-            <li><strong>A zero-neural-parameter baseline is respectable.</strong> Replacing every learned score with exact lookup tables and counts gets 68.9%. K.4 beats it on all four development seeds, but the margin is about 7 points, not a landslide. Much of the agent’s competence comes from its explicit tables and planner.</li>
-            <li><strong>Forgetting protection matters.</strong> The destructive-update version falls to 58.6% on the stream and keeps only 70.5% of old skills, against 92.4%.</li>
-            <li><strong>Some parts have not shown their value yet.</strong> The physical-only planner ties K.4 (75.0%).</li>
+            <li><strong>Transfer to new grid rooms got worse after the fixes.</strong> K.4 now solves 2 of 18 grid transfers, down from 8 in the original Step (a) run. The no-analogy version still solves none, so analogy still helps, but only a little. In the non-grid worlds K.4 solves 11 of 18 against 4 without analogy. The MLP does best on both: 10 and 12 of 18. Why grid transfer fell is not yet known.</li>
+            <li><strong>The MLP sits in the middle of the trained variants</strong> (70.5%). It loses mainly on the instruction tasks and wins on transfer.</li>
+            <li><strong>A zero-neural-parameter baseline is respectable.</strong> Replacing every learned score with exact lookup tables and counts gets 68.9%. K.4 beats it on all three seeds, but the margin is about 8 points, not a landslide. Much of the agent’s competence comes from its explicit tables and planner.</li>
+            <li><strong>Forgetting protection matters.</strong> The destructive-update version falls to 53.5% on the stream and keeps only 67.4% of old skills, against 92.4%.</li>
+            <li><strong>The physical-only planner scores close to K.4.</strong> It solves 298 of 396 episodes (75.3%), compared with K.4’s 303 of 396 (76.5%).</li>
           </ul>
           <div class="comparison">
             <table>
-              <caption>Transfer to worlds with all-new codes (R2a), seeds 802–804</caption>
+              <caption>Transfer to new worlds with familiar kind cues (R2a), seeds 802–804</caption>
               <thead><tr><th scope="col">Version</th><th scope="col">Spatial (grid)</th><th scope="col">Relational (no grid)</th></tr></thead>
               <tbody>
-                <tr><th scope="row">K.4</th><td>8 / 18</td><td>10 / 18</td></tr>
+                <tr><th scope="row">K.4</th><td>2 / 18</td><td>11 / 18</td></tr>
                 <tr><th scope="row">Without entity analogy</th><td>0 / 18</td><td>4 / 18</td></tr>
-                <tr><th scope="row">Adapted MLP</th><td>7 / 18</td><td>8 / 18</td></tr>
-                <tr><th scope="row">Lookup tables, no neural weights</th><td>5 / 18</td><td>7 / 18</td></tr>
+                <tr><th scope="row">Adapted MLP</th><td>10 / 18</td><td>12 / 18</td></tr>
+                <tr><th scope="row">Lookup tables, no neural weights</th><td>5 / 18</td><td>8 / 18</td></tr>
               </tbody>
             </table>
           </div>
-          <p class="muted">With 18 episodes per cell, differences of one or two episodes are within run-to-run noise. Only the analogy gap is large enough to read on its own.</p>
+          <p class="muted">Across the three development seeds, K.4 and the MLP each solved more non-grid episodes than the no-analogy version. The MLP led in the grid rooms. Each table cell covers 18 episodes across three seeds, which gives limited evidence about how these differences would hold up on new seeds.</p>
+          <figure class="worked" id="relational-figure">
+            <h4>A world with no grid</h4>
+            <p>Half of the R2a transfer worlds have no grid. The agent uses numeric action and target IDs to take an object, flip a switch or process a vessel. Processing works only while the agent carries the reagent and after the true switch has been flipped. The switch’s state is hidden from the agent. Taking anything fails while the agent’s hands are full. The reagent, the true switch and the vessel carry the same kind codes as in the earlier R1c world, with new colors. The decoys, the other switches, the action codes and the object IDs are all new.</p>
+            <p>These three visits to the same world on development seed 803 use the original Step (a) code (commit 9bbc6a1). The outcomes and step counts match that run’s results file. With the later fixes, the agent solves this world on the second visit as well.</p>
+            <div class="rel-replay" id="rel-replay">
+              <div class="replay-tabs" role="group" aria-label="Choose a visit"></div>
+              <div class="rel-objects" id="rel-objects" role="img" aria-label="Objects in the no-grid world"></div>
+              <p class="rel-state" id="rel-state"></p>
+              <p class="replay-caption" id="rel-caption" role="status">Loading the replay.</p>
+              <div class="transport">
+                <button type="button" id="rel-back" disabled aria-label="Previous step">Back</button>
+                <button type="button" id="rel-play" disabled>Play</button>
+                <button type="button" id="rel-next" disabled aria-label="Next step">Step</button>
+                <input type="range" id="rel-range" disabled min="0" max="0" value="0" aria-label="Step in this visit">
+              </div>
+            </div>
+            <figcaption class="muted">Names are labels for us; the agent sees only number codes. The world also has a ring of five positions the agent can step around, but position never matters here.</figcaption>
+          </figure>
         </article>
 
         <article class="chapter" id="broke">
-          <h3>Where it broke</h3>
-          <p>On the <a href="#surprises">coupled-door task</a> (R3a), K.4 solved 10 of 12 episodes on seed 802, 0 of 12 on 803 and 1 of 12 on 804. The gate replay above shows the mechanism working. Swings this large across seeds mean something mechanical goes wrong around it, and a code-level diagnosis found three bugs. These are bugs, not limits of the approach: when the planner was given correct interaction rules, it solved the task cleanly.</p>
+          <h3>Where it breaks</h3>
+          <p>On the <a href="#surprises">coupled-door task</a> (R3a), K.4 solves 10 of 12 episodes on seed 802, 8 of 12 on 804 and none on 803. The startup fixture shows that the agent can switch keys in one setting. The development traces show how it can get stuck in others.</p>
           <ul class="walkthrough">
-            <li><strong>A ban that was too broad.</strong> Two different keys could both open door 1. A check that looked for <em>one</em> explaining key failed, so the agent decided door 1 had a hidden cause. While investigating, it banned the pickup action everywhere instead of for one object. With no way to pick anything up, the planner found no options at all. The belief-tracking planner hit this more often, which is why the physical-only version did better here.</li>
-            <li><strong>Too many concepts made the door look immovable (seed 803).</strong> The “none of these” score grows with the number of stored concepts. By this stage seed 803 had stored 10, and the support for door 2 being openable fell below a fixed cut-off. The planner stopped considering door 2.</li>
-            <li><strong>A dropped key blocked the doorway.</strong> An exploration routine could put an item down in the open doorway, which then blocked the way.</li>
+            <li><strong>Seed 803 never learns to avoid the trap key.</strong> The first 11 episodes begin with the agent picking up the nearby key. When it uses that key on door 1, door 2 seals. The agent solves none of the 12 episodes.</li>
+            <li><strong>Too many concepts make a door look immovable.</strong> The “none of these” score grows with the number of stored concepts. On seed 803 the support for door 2 being openable falls below a fixed cut-off, so the planner stops considering door 2. That cutoff is a candidate explanation for why the agent struggles to recover. The traces leave the cause of its repeated first choice open.</li>
+            <li><strong>A pick-up/put-down loop.</strong> Sometimes the agent picks an item up and puts it straight back down, over and over, until it runs out of steps. Some of these episodes were still winnable. This most likely comes from how the agent remembers which experiments it has already tried.</li>
           </ul>
-          <p>Fixes are proposed and not yet validated. Step (b), the smoke seed and the confirmation seeds all come after that.</p>
-          <p class="chapter-source"><a href="https://github.com/debjitbis08/sri/blob/6fd0b63/docs/phase-k4-step-a-r3a-r1c-diagnosis.md">Full diagnosis</a> · <a href="https://github.com/debjitbis08/sri/blob/323f63bc6a33de0f13efbd49dbf0446e2b645c76/docs/phase-k4-step-a-results.md">Full Step (a) report, with every stage, compute costs and provenance</a></p>
+          <p>Step (b), the smoke seed and the confirmation seeds all come after these are fixed.</p>
+          <p class="chapter-source"><a href="https://github.com/debjitbis08/sri/blob/0cfe94c/docs/phase-k4-onecell-dev-comparison.md">Latest 802–804 results and step traces</a> · <a href="https://github.com/debjitbis08/sri/blob/323f63bc6a33de0f13efbd49dbf0446e2b645c76/docs/phase-k4-step-a-results.md">Full Step (a) report, with every stage, compute costs and provenance</a></p>
         </article>
       </div>
     </section>
 
     <section class="wrap section" id="recap">
-      <p class="eyebrow">Putting it together</p>
-      <h2>The whole loop</h2>
-      <p class="section-intro">You have now seen every box. One action, from observation to outcome:</p>
-      <figure class="architecture" id="architecture" aria-labelledby="architecture-title">
-        <div class="arch-heading">
-          <h3 id="architecture-title">The K.4 architecture</h3>
-          <p>Follow one action from observation to outcome.</p>
-        </div>
-        <div class="arch-world">
-          <strong>Simulator</strong>
-          <span>Runs the world’s rules and reports what happened.</span>
-        </div>
-        <div class="arch-exchange">
-          <span><i class="arch-wire arch-down" aria-hidden="true"></i>Numeric observation</span>
-          <span><i class="arch-wire arch-up" aria-hidden="true"></i>Chosen action ID</span>
-        </div>
-        <div class="arch-agent">
-          <p class="arch-boundary">K.4 agent</p>
-          <ol class="arch-path">
-            <li>
-              <a href="#state">Read the scene</a>
-              <span>Entities, attribute codes, reported links, controls, and goal</span>
-            </li>
-            <li>
-              <a href="#hashing">Recognize and predict</a>
-              <span>Hash objects into vectors, match them to <a href="#analogy">known roles</a>, and score effects with <a href="#neural-weights">neural weights</a></span>
-            </li>
-            <li>
-              <a href="#planning">Search for a plan</a>
-              <span>KinWave finds options. Option-BRTDP weighs their outcomes.</span>
-            </li>
-            <li>
-              <a href="#planning">Choose an action</a>
-              <span>Take the plan’s first step, or a probe that gathers evidence</span>
-            </li>
-          </ol>
-          <div class="arch-feedback">
-            <div class="arch-learning">
-              <a href="#training">Learn from the outcome</a>
-              <span>Compare the scene before and after</span>
-            </div>
-            <div class="arch-memory">
-              <div class="arch-memory-feed"><i class="arch-wire arch-up" aria-hidden="true"></i>Informs predictions</div>
-              <a href="#state">Numeric memory</a>
-              <ul>
-                <li>Movement tables</li>
-                <li>Concept bank</li>
-                <li>Interaction counts</li>
-              </ul>
-              <p class="arch-neural"><a href="#neural-weights">Neural weights</a><span>The <a href="#relations">relational core</a> uses learned vectors and matrices to score familiar roles and predict interaction effects.</span></p>
-              <p class="arch-mlp"><a href="#mlp-swap">What the MLP replaces</a>: the scoring and state-update functions that use the shared matrix basis.</p>
-            </div>
-          </div>
-        </div>
-        <figcaption>After each action the simulator sends the next observation. K.4 records effects as it goes and updates its neural weights at set points, such as the end of an episode.</figcaption>
-      </figure>
-      <p class="closing">An object becomes a vector. A relation becomes a matrix that scores two vectors in order. A guess from looks becomes a belief through evidence. A belief becomes a plan through search that stops as soon as the answer is certain. In the development runs, that combination recognized the old key’s role in new objects where the previous agent could not. It is not yet reliable enough to call solved.</p>
+      <h2>Can appearance guide the first try?</h2>
+      <p class="section-intro">The lookalike-room runs show why a solve alone tells us little about whether a prior guided the agent. Phase K.5 tests the agent in a room with meaningful visual similarities and measures its choices before it knows which object opens the door.</p>
+      <div class="hero-actions"><a class="button primary" href="../phase-k5/">Explore the Phase K.5 results</a><a class="button" href="../phase-k/#architecture">See the shared architecture</a></div>
     </section>
   </main>
-  <footer class="wrap"><span>AI-generated from the project’s source and experiment records.</span><a href="../">All research explainers</a><a href="https://github.com/debjitbis08/sri">View the repository</a></footer>
+  <footer class="wrap"><span>AI-generated from the project’s source and experiment records.</span><a href="../phase-k/">Phase K overview</a><a href="../phase-k5/">Phase K.5 results</a><a href="../">All research explainers</a><a href="https://github.com/debjitbis08/sri">View the repository</a></footer>
 </body>
 </html>

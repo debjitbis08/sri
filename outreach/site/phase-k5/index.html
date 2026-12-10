@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="How Phase K.5 combines visual shape analogy, felt weight, and outcome-ranked exploration to solve unfamiliar rooms—and where it still breaks.">
+  <title>Can shape tell you what to try? · Relational Core</title>
+  <link rel="stylesheet" href="../phase-k4/style.css">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="demo.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"></span> Relational Core</a>
+    <nav aria-label="On this page"><a href="../phase-k/">Phase K overview</a><a href="#replay">Replay</a><a href="#how-it-works">How it works</a><a href="#results">Results</a><a href="#tests">Evaluation</a></nav>
+  </header>
+  <main>
+    <section class="hero wrap">
+      <div>
+        <p class="eyebrow">Phase K.5 · Closure results</p>
+        <h1>Can shape tell you <em>what to try?</em></h1>
+        <p class="lede">Three objects look like keys. One is bolted to the floor, one feels far too heavy, and only one opens the door. A fourth object is a ball wearing a familiar key’s color.</p>
+        <p class="hero-core">K.5 learns a visual prototype from four familiar keys, rejects heavy decoys using a statistical load interval, and ranks exploratory probes by simulating what happens next.</p>
+        <div class="hero-actions"><a class="button primary" href="#replay">Watch recorded runs</a><a class="button" href="#results">Jump to results</a><a class="button" href="#how-it-works">How it works</a></div>
+        <p class="muted"><a href="../phase-k/#architecture">See the shared Phase K architecture</a>.</p>
+      </div>
+      <figure class="room-preview">
+        <figcaption>The transfer room</figcaption>
+        <div class="room-objects" aria-hidden="true">
+          <div class="preview-item"><i class="object-shape key-shape violet"></i><span>Fixed</span></div>
+          <div class="preview-item"><i class="object-shape key-shape mint"></i><span>Heavy</span></div>
+          <div class="preview-item"><i class="object-shape key-shape gold"></i><span>True key</span></div>
+          <div class="preview-item"><i class="object-shape ball-shape violet"></i><span>Ball</span></div>
+        </div>
+        <div class="room-door">Locked door</div>
+        <p>Controls and IDs are scrambled. Appearance narrows the first guess; physical interaction eliminates the lookalikes before the walk to the door.</p>
+      </figure>
+    </section>
+
+    <section class="lab" id="replay">
+      <div class="wrap">
+        <p class="eyebrow">Recorded agent runs</p>
+        <h2>Watch the agent think with its hands</h2>
+        <p class="section-intro">Step through all 20 outcome-ranked transfer runs from closure revision <code>5253f69</code>. Watch how pre-contact visual scores steer the first pickup, how felt weight makes the agent drop a heavy decoy on the spot, and where two stubborn failure modes still appear.</p>
+        <div class="replay-picks" role="group" aria-label="Featured episodes">
+          <span class="muted">Jump to a highlight:</span>
+          <button type="button" data-jump-episode="791:3">791 · L3: Heavy decoy dropped</button>
+          <button type="button" data-jump-episode="804:3">804 · L3: 35-step clean solve</button>
+          <button type="button" data-jump-episode="802:2">802 · L2: Door-loop failure</button>
+          <button type="button" data-jump-episode="803:3">803 · L3: Curiosity timeout</button>
+        </div>
+        <figure class="worked">
+          <label for="replay-episode">Recorded episode</label>
+          <select id="replay-episode" disabled></select>
+          <p class="eyebrow" id="replay-step">Loading the recorded episodes</p>
+          <h3 id="replay-action">Episode highlights</h3>
+          <div class="replay-visuals">
+            <div class="replay-layout" id="replay-layout" hidden>
+              <div id="replay-grid" class="board" role="img" aria-label="Transfer grid"></div>
+              <div class="replay-grid-key">
+                <div class="legend"><span><i class="agent" aria-hidden="true"></i>Agent</span><span><i class="goal" aria-hidden="true"></i>Goal</span><span><i class="door" aria-hidden="true"></i>Door</span></div>
+                <p class="muted" id="replay-position-note"></p>
+              </div>
+            </div>
+            <div class="replay-scene" id="replay-scene" hidden>
+              <div>
+                <p class="replay-legend" id="replay-score-caption">Candidate objects</p>
+                <ul class="replay-candidates" aria-labelledby="replay-score-caption">
+                  <li data-replay-role="key">
+                    <i class="object-shape key-shape gold" aria-hidden="true"></i>
+                    <strong>True key</strong>
+                    <span class="replay-score" hidden><span class="score-track" aria-hidden="true"><i></i></span><span class="score-value"></span></span>
+                  </li>
+                  <li data-replay-role="fixed">
+                    <i class="object-shape key-shape violet" aria-hidden="true"></i>
+                    <strong>Fixed lookalike</strong>
+                    <span class="replay-score" hidden><span class="score-track" aria-hidden="true"><i></i></span><span class="score-value"></span></span>
+                  </li>
+                  <li data-replay-role="heavy">
+                    <i class="object-shape key-shape mint" aria-hidden="true"></i>
+                    <strong>Heavy decoy</strong>
+                    <span class="replay-score" hidden><span class="score-track" aria-hidden="true"><i></i></span><span class="score-value"></span></span>
+                  </li>
+                  <li data-replay-role="ball">
+                    <i class="object-shape ball-shape violet" aria-hidden="true"></i>
+                    <strong>Ball</strong>
+                    <span class="replay-score" hidden><span class="score-track" aria-hidden="true"><i></i></span><span class="score-value"></span></span>
+                  </li>
+                </ul>
+              </div>
+              <div class="replay-door" id="replay-door" data-state="locked">
+                <i class="door-icon" aria-hidden="true"></i>
+                <strong id="replay-door-label">Door locked</strong>
+              </div>
+            </div>
+          </div>
+          <p id="replay-note" role="status"></p>
+          <div class="transport" role="group" aria-label="Recorded episode playback">
+            <button type="button" id="replay-back" aria-label="Previous highlight" disabled>Back</button>
+            <button type="button" id="replay-play" disabled>Play</button>
+            <button type="button" id="replay-next" aria-label="Next highlight" disabled>Step</button>
+            <input type="range" id="replay-position" min="0" max="0" value="0" aria-label="Recorded grid step" disabled>
+          </div>
+          <figcaption class="muted">The original simulator reconstructs every position by replaying saved actions from closure revision <code>5253f69</code>. Colors mark object roles for readers; the agent sees only numeric vectors. Coordinates start at (0, 0) in the upper-left corner. <a href="replays.json">Download the replay data</a>.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="wrap section" id="how-it-works">
+      <p class="eyebrow">Inside Phase K.5</p>
+      <h2>How the mechanisms work</h2>
+      <p class="section-intro">K.5 keeps the shared K.4 relational substrate and adds three lightweight, strictly numeric mechanisms: a four-example visual prototype, a physical evidence filter for weight and fixation, and counterfactual exploration when controls are still ungrounded.</p>
+
+      <nav class="chapter-nav" aria-label="Mechanism walkthrough">
+        <a href="#motivation">0 · Why K.5</a>
+        <a href="#perception">1 · Visual prototype</a>
+        <a href="#evidence">2 · Weight &amp; vetoes</a>
+        <a href="#curiosity">3 · Three exploration policies</a>
+      </nav>
+
+      <article class="chapter" id="motivation">
+        <p class="eyebrow">Motivation</p>
+        <h3>Why the first try matters</h3>
+        <p>In <a href="../phase-k4/#demo">Phase K.4’s lookalike room</a>, objects had only opaque integer codes with no visual similarity, and the startup gate checked role scores <em>after</em> the episode finished. An agent could stumble onto the right object by trial and error and still pass.</p>
+        <p>Phase K.5 closes that loophole. It scores every candidate <strong>before the agent’s very first candidate-directed interaction</strong>, logs the first pickup target independently, and penalizes carrying a wrong object to the door as an <em>expensive error</em>. To pass, shape has to guide the first guess, and physical evidence has to filter out lookalikes before the trip to the door.</p>
+      </article>
+
+      <article class="chapter" id="perception">
+        <p class="eyebrow">Mechanism 1 · Visual analogy</p>
+        <h3>One prototype from four contrasts</h3>
+        <p>The simulator gives each visible object a <strong>32-dimensional unit appearance vector</strong> standing in for a frozen image encoder. Underneath, each object has 10 latent factors—4 for shape, 3 for color, 2 for surface, and 1 for size—projected through a shared orthogonal basis (a reduced QR factorization of a 32 × 10 Gaussian matrix). Every room adds a fixed domain shift (SD 0.12) and every step adds view noise (SD 0.02), so no two rooms produce identical vectors.</p>
+        <p>Crucially, nothing tells the agent which object is a “key.” During preparation across four familiar rooms (each with a different key color shared by that room’s distractor ball), the agent discovers the carried role by <strong>causal contrast</strong>:</p>
+        <ol class="plan-flow">
+          <li><strong>1 · Observe contrast</strong><span>Same door, same pose, same action: empty-handed fails, carrying object <em>x</em> succeeds.</span></li>
+          <li><strong>2 · Admit one view</strong><span>Buffer <em>x</em>’s pre-pickup appearance vector <code>f</code> and first carried load <code>x<sub>load</sub></code> (once per room, E = 4).</span></li>
+          <li><strong>3 · Average &amp; normalize</strong><span>Sum the four unit vectors and normalize to a single role prototype <code>u</code>. Freeze it.</span></li>
+          <li><strong>4 · Score new rooms</strong><span>Rank every candidate in an unseen room by cosine similarity <code>v<sub>i</sub> = u<sup>T</sup> f<sub>i</sub></code>.</span></li>
+        </ol>
+        <div class="equation"><code>S = ∑<sub>e=1..4</sub> f<sub>e</sub> &nbsp;&nbsp;→&nbsp;&nbsp; u = S / ‖S‖<sub>2</sub> &nbsp;&nbsp;→&nbsp;&nbsp; v<sub>i</sub> = clip(u<sup>T</sup> f<sub>i</sub>, −1, 1)</code></div>
+        <p>Because the four familiar keys vary in color while sharing shape, color cancels out in the sum and shape dominates <code>u</code>. No gradient descent or replay buffer is needed: the entire persistent visual-and-load model is a single numeric row of <strong>284 bytes</strong> (3 counts plus 34 <code>float64</code> sufficient statistics).</p>
+        <p class="callout"><strong>Why vision alone cannot solve the room:</strong> All three key-shaped objects match <code>u</code> well—in fact, the fixed lookalike or heavy decoy often scores <em>higher</em> than the true key due to room shift and color overlap. Vision eliminates the ball; only touching the objects can separate the three key shapes.</p>
+      </article>
+
+      <article class="chapter" id="evidence">
+        <p class="eyebrow">Mechanism 2 · Interactive perception</p>
+        <h3>Felt weight and grounded pickup vetoes</h3>
+        <p>Once visual similarity brings the agent to a key-shaped object, a single pickup attempt delivers two kinds of physical evidence—without ever walking to the door:</p>
+
+        <dl class="transfer-terms">
+          <div>
+            <dt>Felt load (95% Student-<em>t</em> interval)</dt>
+            <dd>Carrying an object emits a noisy scalar load (mean ≈ 1.0 for light items, ≈ 4.0 for the heavy decoy; static SD 0.05, sensor SD 0.02). During preparation, the agent tracks Welford’s one-pass mean <code>μ</code> and centered sum of squares <code>M<sub>2</sub></code> across the four familiar keys and freezes a two-sided 95% Student-<em>t</em> prediction interval.</dd>
+          </div>
+          <div>
+            <dt>Immediate drop on load outlier</dt>
+            <dd>On pickup in a transfer room, the agent locks onto the <em>first</em> finite load reading (so per-step sensor jitter cannot flip its mind). If the reading falls outside <code>[μ − h, μ + h]</code>, the candidate’s score drops to <code>−2.0</code>, transport is cancelled immediately, and the planner executes the shortest release.</dd>
+          </div>
+          <div>
+            <dt>Grounded failed pickup (local veto)</dt>
+            <dd>If hands are empty, a unique target sits at the predicted contact, and a <em>grounded</em> acquisition operator leaves hands empty and the target unchanged, the agent stores an exact numeric veto keyed by entity, operator, intrinsic state, and applicability. Carriability drops from <code>0.5 → 0.0</code> and score drops to <code>−2.0</code> across every equivalent pose.</dd>
+          </div>
+          <div>
+            <dt>Ambiguity protection</dt>
+            <dd>In a new room with scrambled action IDs, a no-effect press might mean “wrong button,” not “bolted to the floor.” When an action’s binding is still ambiguous, a null transition updates operator calibration history and suppresses exact replay—but <em>never</em> writes a false veto against the object.</dd>
+          </div>
+        </dl>
+
+        <div class="equation"><code>h = t<sub>0.975, m−1</sub> · √(M<sub>2</sub> / (m − 1)) · √(1 + 1/m) &nbsp;&nbsp;→&nbsp;&nbsp; reject (s<sub>i</sub> = −2) if x<sub>load</sub> ∉ [μ − h, μ + h]</code></div>
+        <details class="primer">
+          <summary>Why a Student-<em>t</em> prediction interval instead of a fixed threshold?</summary>
+          <p>The agent has only <code>m = 4</code> familiar keys (3 degrees of freedom, <code>t<sub>0.975, 3</sub> ≈ 3.182</code>) and no hand-tuned weight cutoff. A prediction interval accounts for both the small-sample uncertainty in <code>μ</code> and the variance of a single new reading via the <code>√(1 + 1/m)</code> factor. If fewer than two readings exist or variance is zero, the rule stays safely inactive rather than guessing.</p>
+        </details>
+      </article>
+
+      <article class="chapter" id="curiosity">
+        <p class="eyebrow">Mechanism 3 · Directed exploration</p>
+        <h3>Three ways to explore when controls are scrambled</h3>
+        <p>Transfer rooms scramble all 10 raw action IDs. Until the agent discovers which button turns, walks, picks up, drops, or toggles, the main planner can stall or cycle. K.5 gives the agent a <strong>32-step curiosity budget</strong> per episode and tests three progressively richer exploration policies on the exact same checkpoint:</p>
+
+        <div class="policy-cards">
+          <article class="policy-card">
+            <p class="eyebrow">Policy A · Baseline</p>
+            <h4>Action-level frontier</h4>
+            <p>Counts exact numeric contexts <code>(pose, scene, possession, guard, contact)</code>—ignoring view and load noise—and runs BFS over observed motion edges to the nearest reachable context with an untried action.</p>
+            <p class="policy-tradeoff"><strong>Strength:</strong> Fast and calibrates room movement quickly. <strong>Blind spot:</strong> Treats every untried button equally, even ones irrelevant to the goal.</p>
+          </article>
+          <article class="policy-card">
+            <p class="eyebrow">Policy B · Plan-level</p>
+            <h4>Previous plan curiosity</h4>
+            <p>Uses the relational motion wave to propose shortest prefixes to specific <em>unresolved questions</em> (acquiring an eligible candidate, trying a guarded barrier, or calibrating a missing move), ranking task interactions ahead of movement prerequisites.</p>
+            <p class="policy-tradeoff"><strong>Strength:</strong> Targets task-relevant interactions. <strong>Blind spot:</strong> Cannot tell a cheap dead-end probe from a probe that actually unblocks a high-value key.</p>
+          </article>
+          <article class="policy-card featured">
+            <p class="eyebrow">Policy C · Value of information</p>
+            <h4>Outcome-ranked curiosity</h4>
+            <p>Takes up to 24 candidate questions from the plan generator and simulates <strong>two counterfactual futures</strong> from each probe’s endpoint—one where the probe succeeds, and one where nothing changes—to score net downstream utility.</p>
+            <p class="policy-tradeoff"><strong>Strength:</strong> Favors probes that open high-relevance goal routes with low recovery cost. <strong>Tradeoff:</strong> 8.3× slower wall time due to continuation search.</p>
+          </article>
+        </div>
+
+        <div class="worked">
+          <h4>Inside outcome-ranked curiosity: the two-branch lookahead</h4>
+          <p>For each candidate question (say, probing an ungrounded button next to a high-scoring key shape), the agent runs bounded continuation waves on both outcomes and weighs what it stands to gain against the steps needed to recover if the probe is a dud:</p>
+          <div class="belief-tree" role="img" aria-label="Two counterfactual branches evaluated for each candidate probe">
+            <div class="bt-root">Candidate probe at prefix endpoint<span>Prefix + probe cost spent from remaining episode time T<sub>rem</sub></span></div>
+            <div class="bt-kids">
+              <div>
+                <div class="bt-edge">Informative branch (effect fires)</div>
+                <div class="bt-node good">Search goal route or next task option<span>Utility = unused episode fraction × visual relevance in [0, 1]</span></div>
+              </div>
+              <div>
+                <div class="bt-edge">Inconclusive branch (nothing changes)</div>
+                <div class="bt-node bad">Remove tried action &amp; estimate recovery<span>Shortest return to original node + 1 step to reconsider</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="equation"><code>Score(probe) = ½ · (U<sub>informative</sub> + U<sub>inconclusive</sub>) − ½ · (steps<sub>recovery</sub> / T<sub>rem</sub>)</code></div>
+          <p class="muted">No learned probability model is added: the two branches use equal weights as a deterministic finite-horizon decision surrogate. Probes with no modeled useful continuation fall back to the previous plan order.</p>
+        </div>
+        <p class="chapter-source"><a href="https://github.com/debjitbis08/sri/blob/main/docs/phase-k5-agent-design.md">Agent design</a> · <a href="https://github.com/debjitbis08/sri/blob/main/docs/phase-k5-outcome-curiosity-contract.md">Outcome-ranked curiosity contract</a></p>
+      </article>
+    </section>
+
+    <section class="results" id="results">
+      <div class="wrap section">
+        <p class="eyebrow">Closure evidence · Revision 5253f69</p>
+        <h2>What actually happened</h2>
+        <p class="section-intro">Phase K.5 closed on December 9, 2026 on a single frozen revision (<code>5253f69</code>) across startup seed 791 and four development seeds (801–804, 16 paired layouts total). Each seed shared one fresh preparation checkpoint across all three policies and their appearance-off controls.</p>
+
+        <div class="kpi-grid" aria-label="Headline closure metrics on development seeds 801 to 804">
+          <div class="kpi-card highlight">
+            <span class="kpi-value">14 / 16</span>
+            <strong class="kpi-label">Layouts solved</strong>
+            <span class="kpi-detail">Outcome-ranked (vs 13/16 frontier, 11/16 previous plan)</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-value">−68%</span>
+            <strong class="kpi-label">Fewer expensive errors</strong>
+            <span class="kpi-detail">44 vs 136 previous plan and 94 frontier; 0 on all 14 solved layouts</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-value">12 / 12</span>
+            <strong class="kpi-label">Physical probes passed</strong>
+            <span class="kpi-detail">Load, matched, ablated, and fixed probes on every seed &amp; policy</span>
+          </div>
+          <div class="kpi-card warn">
+            <span class="kpi-value">8.3×</span>
+            <strong class="kpi-label">Compute cost</strong>
+            <span class="kpi-detail">1,108.8 s vs 133.8 s frontier (52.2M continuation edge checks)</span>
+          </div>
+        </div>
+
+        <article class="chapter" id="policy-comparison">
+          <h3>Three exploration policies, side by side</h3>
+          <p>On startup seed 791, both outcome-ranked (4/4 solves, 7 wrong tries, 0 expensive errors) and action-level frontier (4/4, 8, 0) passed the full G-K5-1 gate—compared with K.4’s baseline of 1/4 solves. The harder test is what happens across four fresh development seeds (801–804) with zero tuning.</p>
+
+          <div class="worked comparison">
+            <table class="data-table">
+              <caption>Closure results on development seeds 801–804 (16 paired layouts)</caption>
+              <thead><tr><th scope="col">Exploration policy</th><th scope="col">Layouts solved</th><th scope="col">Full gate passes</th><th scope="col">Wrong tries</th><th scope="col">Expensive errors</th><th scope="col">Wall time (801–804)</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Outcome-ranked</th><td>14 / 16</td><td>2 / 4</td><td>59</td><td>44</td><td>1,108.8 s</td></tr>
+                <tr><th scope="row">Previous plan</th><td>11 / 16</td><td>0 / 4</td><td>156</td><td>136</td><td>192.9 s</td></tr>
+                <tr><th scope="row">Action-level frontier</th><td>13 / 16</td><td>1 / 4</td><td>105</td><td>94</td><td>133.8 s</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="visual-bars">
+            <div class="bar-panel">
+              <h4>Does appearance actually help? (Active vs Appearance-off)</h4>
+              <p class="muted">Turning off the visual prototype while keeping the exact same planner, load rule, and curiosity budget cuts outcome-ranked solves from <strong>14/16 down to 6/16</strong> and nearly quadruples expensive errors (<strong>44 → 174</strong>).</p>
+              <div class="metric-bars" role="img" aria-label="Layouts solved out of 16 with appearance on versus appearance off">
+                <div class="mbar-row">
+                  <span class="mbar-label">Outcome-ranked (on)</span>
+                  <div class="mbar-track"><i class="mbar-fill good" style="width: 87.5%"></i></div>
+                  <span class="mbar-val">14 / 16</span>
+                </div>
+                <div class="mbar-row">
+                  <span class="mbar-label">Outcome-ranked (off)</span>
+                  <div class="mbar-track"><i class="mbar-fill muted-bar" style="width: 37.5%"></i></div>
+                  <span class="mbar-val">6 / 16</span>
+                </div>
+                <div class="mbar-row">
+                  <span class="mbar-label">Action frontier (on)</span>
+                  <div class="mbar-track"><i class="mbar-fill mid" style="width: 81.25%"></i></div>
+                  <span class="mbar-val">13 / 16</span>
+                </div>
+                <div class="mbar-row">
+                  <span class="mbar-label">Action frontier (off)</span>
+                  <div class="mbar-track"><i class="mbar-fill muted-bar" style="width: 50%"></i></div>
+                  <span class="mbar-val">8 / 16</span>
+                </div>
+                <div class="mbar-row">
+                  <span class="mbar-label">Previous plan (on)</span>
+                  <div class="mbar-track"><i class="mbar-fill mid" style="width: 68.75%"></i></div>
+                  <span class="mbar-val">11 / 16</span>
+                </div>
+                <div class="mbar-row">
+                  <span class="mbar-label">Previous plan (off)</span>
+                  <div class="mbar-track"><i class="mbar-fill muted-bar" style="width: 37.5%"></i></div>
+                  <span class="mbar-val">6 / 16</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="bar-panel">
+              <h4>Expensive errors across 16 layouts (lower is better)</h4>
+              <p class="muted">Every single one of outcome-ranked’s 44 expensive errors occurred in one layout (Seed 802, Layout 2). On the other 15 layouts, it committed <strong>zero</strong> expensive errors.</p>
+              <div class="metric-bars" role="img" aria-label="Expensive errors across 16 layouts with appearance on versus off">
+                <div class="mbar-row">
+                  <span class="mbar-label">Outcome-ranked (on)</span>
+                  <div class="mbar-track"><i class="mbar-fill good" style="width: 18%"></i></div>
+                  <span class="mbar-val">44</span>
+                </div>
+                <div class="mbar-row">
+                  <span class="mbar-label">Action frontier (on)</span>
+                  <div class="mbar-track"><i class="mbar-fill warn-bar" style="width: 38.5%"></i></div>
+                  <span class="mbar-val">94</span>
+                </div>
+                <div class="mbar-row">
+                  <span class="mbar-label">Previous plan (on)</span>
+                  <div class="mbar-track"><i class="mbar-fill bad-bar" style="width: 55.7%"></i></div>
+                  <span class="mbar-val">136</span>
+                </div>
+                <div class="mbar-row">
+                  <span class="mbar-label">Outcome-ranked (off)</span>
+                  <div class="mbar-track"><i class="mbar-fill muted-bar" style="width: 71.3%"></i></div>
+                  <span class="mbar-val">174</span>
+                </div>
+                <div class="mbar-row">
+                  <span class="mbar-label">Action frontier (off)</span>
+                  <div class="mbar-track"><i class="mbar-fill muted-bar" style="width: 100%"></i></div>
+                  <span class="mbar-val">244</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p>In paired per-layout comparisons, outcome-ranked beat previous plan on <strong>3 solves to 0</strong> (13 ties) and beat action-level frontier on <strong>2 solves to 1</strong> (13 ties) while winning on expensive errors 4–0 against frontier and 3–0 against previous plan.</p>
+        </article>
+
+        <article class="chapter" id="layout-matrix">
+          <h3>Every layout, at a glance</h3>
+          <p>Each seed rotates the four candidate roles through all four room slots. Seeing all 16 layouts together reveals the real story: outcome-ranked is cleanly reliable almost everywhere, yet action-level frontier beats it decisively on one specific layout (803 · L3).</p>
+
+          <div class="worked comparison">
+            <table class="data-table matrix-table">
+              <caption>Per-layout outcomes on seeds 801–804 (steps taken; E = expensive errors; 128 = timeout)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Seed · Layout</th>
+                  <th scope="col">Outcome-ranked</th>
+                  <th scope="col">Previous plan</th>
+                  <th scope="col">Action-level frontier</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">801 · L0</th><td><span class="pill ok">Solved · 77 steps · 0 E</span></td><td><span class="pill fail">Timeout · 2 E</span></td><td><span class="pill fail">Timeout · 4 E</span></td></tr>
+                <tr><th scope="row">801 · L1</th><td><span class="pill ok">Solved · 72 steps · 0 E</span></td><td><span class="pill ok">Solved · 62 steps · 0 E</span></td><td><span class="pill warn">Solved · 56 steps · 1 E</span></td></tr>
+                <tr><th scope="row">801 · L2</th><td><span class="pill ok">Solved · 57 steps · 0 E</span></td><td><span class="pill ok">Solved · 57 steps · 0 E</span></td><td><span class="pill ok">Solved · 49 steps · 0 E</span></td></tr>
+                <tr><th scope="row">801 · L3</th><td><span class="pill ok">Solved · 39 steps · 0 E</span></td><td><span class="pill ok">Solved · 39 steps · 0 E</span></td><td><span class="pill ok">Solved · 47 steps · 0 E</span></td></tr>
+                <tr><th scope="row">802 · L0</th><td><span class="pill ok">Solved · 59 steps · 0 E</span></td><td><span class="pill fail">Timeout · 43 E</span></td><td><span class="pill ok">Solved · 60 steps · 0 E</span></td></tr>
+                <tr><th scope="row">802 · L1</th><td><span class="pill ok">Solved · 63 steps · 0 E</span></td><td><span class="pill ok">Solved · 63 steps · 0 E</span></td><td><span class="pill ok">Solved · 41 steps · 0 E</span></td></tr>
+                <tr><th scope="row">802 · L2</th><td><span class="pill fail">Timeout · 44 E</span></td><td><span class="pill fail">Timeout · 44 E</span></td><td><span class="pill fail">Timeout · 45 E</span></td></tr>
+                <tr><th scope="row">802 · L3</th><td><span class="pill ok">Solved · 58 steps · 0 E</span></td><td><span class="pill ok">Solved · 63 steps · 0 E</span></td><td><span class="pill ok">Solved · 52 steps · 0 E</span></td></tr>
+                <tr><th scope="row">803 · L0</th><td><span class="pill ok">Solved · 85 steps · 0 E</span></td><td><span class="pill ok">Solved · 91 steps · 0 E</span></td><td><span class="pill fail">Timeout · 44 E</span></td></tr>
+                <tr><th scope="row">803 · L1</th><td><span class="pill ok">Solved · 97 steps · 0 E</span></td><td><span class="pill ok">Solved · 108 steps · 0 E</span></td><td><span class="pill ok">Solved · 66 steps · 0 E</span></td></tr>
+                <tr><th scope="row">803 · L2</th><td><span class="pill ok">Solved · 83 steps · 0 E</span></td><td><span class="pill ok">Solved · 83 steps · 0 E</span></td><td><span class="pill ok">Solved · 69 steps · 0 E</span></td></tr>
+                <tr><th scope="row">803 · L3</th><td><span class="pill fail">Timeout · 0 E</span></td><td><span class="pill fail">Timeout · 0 E</span></td><td><span class="pill ok">Solved · 48 steps · 0 E</span></td></tr>
+                <tr><th scope="row">804 · L0</th><td><span class="pill ok">Solved · 50 steps · 0 E</span></td><td><span class="pill fail">Timeout · 47 E</span></td><td><span class="pill ok">Solved · 51 steps · 0 E</span></td></tr>
+                <tr><th scope="row">804 · L1</th><td><span class="pill ok">Solved · 46 steps · 0 E</span></td><td><span class="pill ok">Solved · 45 steps · 0 E</span></td><td><span class="pill ok">Solved · 47 steps · 0 E</span></td></tr>
+                <tr><th scope="row">804 · L2</th><td><span class="pill ok">Solved · 39 steps · 0 E</span></td><td><span class="pill ok">Solved · 57 steps · 0 E</span></td><td><span class="pill ok">Solved · 58 steps · 0 E</span></td></tr>
+                <tr><th scope="row">804 · L3</th><td><span class="pill ok">Solved · 35 steps · 0 E</span></td><td><span class="pill ok">Solved · 35 steps · 0 E</span></td><td><span class="pill ok">Solved · 42 steps · 0 E</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="chapter" id="probe-results">
+          <h3>Controlled physical probes: 100% pass rate</h3>
+          <p>Free-choice episodes can sometimes succeed without ever touching a decoy. The targeted probes isolate felt weight and fixation directly from identical pre-pickup states. All three policies passed every probe on all four development seeds (12/12) as well as startup seed 791 (3/3).</p>
+          <div class="worked comparison">
+            <table class="data-table">
+              <caption>Controlled probe readouts for outcome-ranked across seeds 801–804</caption>
+              <thead><tr><th scope="col">Seed</th><th scope="col">Light load → decision</th><th scope="col">Heavy load → decision</th><th scope="col">Matched-load control</th><th scope="col">Fixed probe (score, carry, retries)</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">801</th><td>+0.803 → carry to door</td><td>−2.000 → drop</td><td>Carry to door ✓</td><td>+0.790 → −2.000 · carry 0.5→0.0 · 0 retries</td></tr>
+                <tr><th scope="row">802</th><td>+0.644 → carry to door</td><td>−2.000 → drop</td><td>Carry to door ✓</td><td>+0.653 → −2.000 · carry 0.5→0.0 · 0 retries</td></tr>
+                <tr><th scope="row">803</th><td>+0.716 → carry to door</td><td>−2.000 → drop</td><td>Carry to door ✓</td><td>+0.741 → −2.000 · carry 0.5→0.0 · 0 retries</td></tr>
+                <tr><th scope="row">804</th><td>+0.843 → carry to door</td><td>−2.000 → drop</td><td>Carry to door ✓</td><td>+0.637 → −2.000 · carry 0.5→0.0 · 0 retries</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="muted">When load is ablated (omitted on both arms), light and heavy items receive identical scores and identical decisions on every seed—confirming that the drop decision is driven specifically by the load reading, not a hidden simulator signal.</p>
+        </article>
+
+        <article class="chapter" id="failures">
+          <h3>Where it still breaks</h3>
+          <p>Both remaining misses for outcome-ranked are clear architectural boundaries rather than visual failures—in both rooms, visual ranking put all three key shapes well above the ball.</p>
+          <div class="failure-grid">
+            <div class="worked failure-card">
+              <p class="eyebrow">Failure 1 · All 3 policies missed</p>
+              <h4>Seed 802, Layout 2 — The unrecorded door loop</h4>
+              <p>Visual ranking passed cleanly (ball <code>−0.002</code> vs key shapes <code>0.642–0.684</code>). Yet curiosity probed pickup on the ball at step 37 because it sat in the nearest unprobed slot. Carrying the light ball to the door <em>before</em> the door-open effect had ever been witnessed hit a guard in the evidence tracker that skipped recording failed carried barrier trials. With the ball never marked exhausted, the agent oscillated at the door for 44 expensive errors until timeout.</p>
+              <p><button type="button" data-jump-episode="802:2">Watch 802 · L2 in the replay</button></p>
+            </div>
+            <div class="worked failure-card">
+              <p class="eyebrow">Failure 2 · Plan curiosity stalled, frontier solved</p>
+              <h4>Seed 803, Layout 3 — Probing before learning to steer</h4>
+              <p>Visual ranking passed (<code>fixed 0.736</code>, <code>key 0.714</code>, <code>heavy 0.580</code>, <code>ball 0.156</code>). Both plan-based policies spent 21 of 25 plans—exhausting their 32-step curiosity budget—on inconclusive pickup probes before calibrating movement across all four headings. After finally seeing pickup and drop at steps 84–89, the agent spent its remaining steps spinning on uncalibrated headings while chasing the unrefuted fixed lookalike. Action-level frontier calibrated room movement first and solved the exact same room in <strong>48 steps with zero wrong tries</strong>.</p>
+              <p><button type="button" data-jump-episode="803:3">Watch 803 · L3 in the replay</button></p>
+            </div>
+          </div>
+        </article>
+
+        <article class="chapter" id="compute">
+          <h3>The quality–cost tradeoff</h3>
+          <p>Better exploration was not free. Counterfactual continuation search evaluated <strong>16,751 continuations</strong> and <strong>52.2 million outcome motion-edge checks</strong> across seeds 801–804—making outcome-ranked curiosity <strong>5.7× slower</strong> than previous plan curiosity and <strong>8.3× slower</strong> than action-level frontier.</p>
+          <div class="worked">
+            <h4>Pooled wall time across development seeds 801–804 (including controls)</h4>
+            <div class="metric-bars" role="img" aria-label="Pooled wall time in seconds across seeds 801 to 804">
+              <div class="mbar-row">
+                <span class="mbar-label">Outcome-ranked</span>
+                <div class="mbar-track"><i class="mbar-fill warn-bar" style="width: 100%"></i></div>
+                <span class="mbar-val">1,108.8 s (1×)</span>
+              </div>
+              <div class="mbar-row">
+                <span class="mbar-label">Previous plan</span>
+                <div class="mbar-track"><i class="mbar-fill mid" style="width: 17.4%"></i></div>
+                <span class="mbar-val">192.9 s (5.7× faster)</span>
+              </div>
+              <div class="mbar-row">
+                <span class="mbar-label">Action-level frontier</span>
+                <div class="mbar-track"><i class="mbar-fill good" style="width: 12.1%"></i></div>
+                <span class="mbar-val">133.8 s (8.3× faster)</span>
+              </div>
+            </div>
+            <p class="muted">Measured on an AMD Ryzen 5 3600 (single-threaded CPU, 1 BLAS thread). Shared preparation checkpoint: 3.94 MB per seed (only 284 bytes for K.5’s visual/load row). Total ledger-recorded validation cost across all 8 closure commands: 1,918.3 s wall time, 416 MB peak RSS.</p>
+          </div>
+          <p class="chapter-source"><a href="https://github.com/debjitbis08/sri/blob/main/docs/phase-k5-closure.md">Closure report</a> · <a href="https://github.com/debjitbis08/sri/blob/main/docs/phase-k5-closure-validation-results.md">Per-layout results and computation</a></p>
+        </article>
+      </div>
+    </section>
+
+    <section class="wrap section" id="tests">
+      <p class="eyebrow">Experimental controls</p>
+      <h2>How K.5 kept itself honest</h2>
+      <p class="section-intro">Every run passed 109/109 unit tests, both static language-independence audits, and historical K.4 gates (G-K4-1 and G-K4-2). To pass the K.5 perception gate (<code>G-K5-1</code>), a seed had to clear every bar simultaneously:</p>
+      <div class="worked comparison">
+        <table class="data-table">
+          <caption>Frozen criteria for the G-K5-1 perception gate</caption>
+          <thead><tr><th scope="col">Check</th><th scope="col">What it enforces</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Free choice &amp; first try</th><td>All three key shapes rank strictly above the ball before the first candidate-directed interaction; the first pickup targets a key shape; the room is solved within 128 steps with zero expensive errors; familiar-room skill is retained before and after.</td></tr>
+            <tr><th scope="row">Shape &amp; mask ablations</th><td>Masking opaque codes leaves the ranking intact. Swapping only the key and ball shape factors reverses or ties the true key’s advantage over the ball—proving shape, not color or slot ID, drove the score.</td></tr>
+            <tr><th scope="row">Paired appearance-off</th><td>Disabling the visual prototype on the exact same checkpoint must strictly increase aggregate wrong pickups plus expensive errors across the four counterbalanced layouts.</td></tr>
+            <tr><th scope="row">Paired load probe</th><td>Two visually identical objects start in the exact same pre-pickup state. After lifting, the heavy item drops below the light one and is dropped immediately; the light one is carried toward the door. Matched-load recovers light behavior; ablated-load ties.</td></tr>
+            <tr><th scope="row">Fixed lookalike probe</th><td>One forced failed pickup on the fixed lookalike lowers carriability (<code>0.5 → 0.0</code>) and key fit (<code>→ −2.0</code>), with zero retries over the next 32 decisions.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="muted">In the startup baseline on seed 791, unchanged K.4 solved 1 of 4 transfer layouts and failed the load and fixed probes because it had no continuous visual or load channel. Both ranking-only cosine baselines put all three key shapes above the ball on all four layouts—confirming the visual signal was present, while the agent experiments measured whether evidence actually changed behavior. <a href="https://github.com/debjitbis08/sri/blob/main/docs/phase-k5-baseline-report.md">Read the baseline report</a> · <a href="../phase-k4/#results">Compare with K.4 transfer results</a>.</p>
+    </section>
+  </main>
+  <footer class="wrap"><a href="../phase-k/">Phase K overview</a><a href="../phase-k4/">Phase K.4 development report</a><a href="../">All research explainers</a></footer>
+</body>
+</html>

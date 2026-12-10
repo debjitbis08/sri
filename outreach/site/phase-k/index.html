@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore the simulated worlds and numerical agent architecture behind Phase K.">
+  <title>Phase K overview · Relational Core</title>
+  <link rel="stylesheet" href="../phase-k4/style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"></span> Relational Core</a>
+    <nav aria-label="On this page"><a href="#worlds">Worlds</a><a href="#architecture">Architecture</a><a href="#experiments">Experiments</a></nav>
+  </header>
+  <main>
+    <section class="wrap section">
+      <p class="eyebrow">Phase K</p>
+      <h1>Learning across <em>worlds</em></h1>
+      <p class="lede">Can an agent learn what an object does in one world and use that knowledge in another, where the controls, labels, and surroundings have changed?</p>
+      <div class="hero-actions"><a class="button primary" href="#worlds">Explore the worlds</a><a class="button" href="#architecture">Follow one action</a></div>
+    </section>
+
+    <section class="lab" id="worlds">
+      <div class="wrap">
+        <h2>The worlds</h2>
+        <p class="section-intro">Each world gives the agent a goal and a set of controls. Solving it can mean navigating to an exit, climbing an ordered ladder of values, or processing a vessel with the right reagent after flipping a hidden switch.</p>
+        <div class="worked">
+          <h3>What the simulator tells the agent</h3>
+          <p>Each visible entity occupies a row of numbers. The world gives the agent IDs, attributes, reported relations, numbered controls, and a goal. It can assign new IDs and codes in another world. A door icon or an object label on these pages helps the reader follow the action. The agent receives the underlying numeric observation.</p>
+          <h3>What the agent has to learn</h3>
+          <p>It can compare what it observes before and after an action. A movement control changes position. Picking up an object creates a carrying relation. When the same door action fails empty-handed and succeeds with an object in hand, the contrast supplies evidence that carrying the object made a difference.</p>
+          <p>In some worlds, navigation is incidental. The agent reaches the goal by tracking relationships and the consequences of its actions. <a href="../phase-k4/#relational-figure">Replay a reagent-and-switch world</a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap section" aria-labelledby="architecture-section">
+      <h2 id="architecture-section">The agent’s architecture</h2>
+      <p class="section-intro">The core stores states, concepts, causal knowledge, and skills as numerical arrays. Objects and situations can be represented as vectors, and relations as matrices that score how two vectors fit together in a given order. Checkpoints are raw numeric buffers, checked by a static audit.</p>
+      <figure class="architecture" id="architecture" aria-labelledby="architecture-title">
+        <div class="arch-heading">
+          <h3 id="architecture-title">From observation to action</h3>
+          <p>Phase K’s agent loop, shown with K.4 as the working example.</p>
+        </div>
+        <div class="arch-world">
+          <strong>Simulator</strong>
+          <span>Runs the world’s rules and reports what happened.</span>
+        </div>
+        <div class="arch-exchange">
+          <span><i class="arch-wire arch-down" aria-hidden="true"></i>Numeric observation</span>
+          <span><i class="arch-wire arch-up" aria-hidden="true"></i>Chosen action ID</span>
+        </div>
+        <div class="arch-agent">
+          <p class="arch-boundary">K.4 agent</p>
+          <ol class="arch-path">
+            <li>
+              <a href="../phase-k4/#state">Read the scene</a>
+              <span>Entities, attribute codes, reported links, controls, and goal</span>
+            </li>
+            <li>
+              <a href="../phase-k4/#hashing">Recognize and predict</a>
+              <span>Represent objects as vectors, match them to <a href="../phase-k4/#analogy">known roles</a>, and score effects with <a href="../phase-k4/#neural-weights">neural weights</a></span>
+            </li>
+            <li>
+              <a href="../phase-k4/#planning">Search for a plan</a>
+              <span>Compare possible routes, interactions, and their predicted outcomes.</span>
+            </li>
+            <li>
+              <a href="../phase-k4/#planning">Choose an action</a>
+              <span>Take the plan’s first step, or a probe that gathers evidence</span>
+            </li>
+          </ol>
+          <div class="arch-feedback">
+            <div class="arch-learning">
+              <a href="../phase-k4/#training">Learn from the outcome</a>
+              <span>Compare the scene before and after</span>
+            </div>
+            <div class="arch-memory">
+              <div class="arch-memory-feed"><i class="arch-wire arch-up" aria-hidden="true"></i>Informs predictions</div>
+              <a href="../phase-k4/#state">Numeric memory</a>
+              <ul>
+                <li>Movement tables</li>
+                <li>Concept bank</li>
+                <li>Interaction counts</li>
+              </ul>
+              <p class="arch-neural"><a href="../phase-k4/#neural-weights">Neural weights</a><span>The <a href="../phase-k4/#relations">relational core</a> uses learned vectors and matrices to score familiar roles and predict interaction effects.</span></p>
+            </div>
+          </div>
+        </div>
+        <figcaption>After each action the simulator sends the next observation. K.4 records effects as it goes and updates its neural weights at set points, such as the end of an episode.</figcaption>
+      </figure>
+      <p class="section-intro">K.5 adds visual features to the observation and a felt-load measurement when the agent carries an object. It tests whether this evidence helps the agent decide what to try next. <a href="../phase-k5/#perception">How the K.5 observations work</a>.</p>
+      <p class="chapter-source"><a href="https://github.com/debjitbis08/sri/blob/main/docs/language-independent-architecture.md">Numeric architecture requirements</a> · <a href="../phase-k4/#system">K.4 implementation walkthrough</a></p>
+    </section>
+
+    <section class="lab" id="experiments">
+      <div class="wrap">
+        <h2>The experiments</h2>
+        <p class="section-intro">Phase J tested learned relation matrices on family-relationship reasoning. Phase K takes those matrices into worlds where the agent must also choose actions and plan. The experiments ask whether it can use a skill in a new world, adapt when it encounters a surprise, and keep earlier skills.</p>
+        <ol class="timeline-list">
+          <li><strong>K.1:</strong> Learn movement and reuse it when the controls are renumbered.</li>
+          <li><strong>K.2:</strong> Learn controls for climbing an ordered ladder and transfer to unfamiliar ladder lengths.</li>
+          <li><strong>K.3:</strong> Learn roles, instructions, and causes. Its smoke test solved none of the six new grid episodes in the transfer stage.</li>
+          <li><strong>K-Dyna:</strong> Introduce a bank of learned object concepts. The branch closed before smoke, and the concept machinery carried into K.4.</li>
+          <li><strong><a href="../phase-k4/">K.4 development report</a>.</strong> Combine object-role matching with general planning and test transfer and retention.</li>
+          <li><strong><a href="../phase-k5/">K.5 development results</a>.</strong> Test how shape guides the first attempt, and how weight can rule out a convincing decoy.</li>
+        </ol>
+        <p class="chapter-source"><a href="https://github.com/debjitbis08/sri/blob/main/docs/phase-k-program.md">Phase K research program</a></p>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap"><a href="../">All research explainers</a><a href="https://github.com/debjitbis08/sri">View the repository</a></footer>
+</body>
+</html>
