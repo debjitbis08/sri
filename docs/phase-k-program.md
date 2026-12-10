@@ -20,7 +20,7 @@ $$\text{Cut } K.i \;=\; \underbrace{\text{(1) Teach & Anchor Skill } S_i}_{\text
 
 Each vertical cut runs on fast, dedicated diagnostic worlds (`<= 120 s` smoke wall, `<= 2.0 ms` P50 step latency) plus cumulative retention of all earlier cuts. Only after all three capability cuts (`K.1`–`K.3`) pass does `K.4` run the full legacy `Tier A + Tier B` regression suite.
 
-### Seed Block Allocation (`761–820`)
+### Seed Block Allocation (`761–831`)
 
 | Stage | Vertical Slice | Dev Seeds | Smoke Seed | Confirmation Seeds (Human Gate) | Status |
 |---|---|---|---|---|---|
@@ -29,7 +29,9 @@ Each vertical cut runs on fast, dedicated diagnostic worlds (`<= 120 s` smoke wa
 | **`K.2`** | **Numeric, Strict Order & Value (`src/phase_k2_core/`)** (`+1/-1/+2` Hamiltonian chains vs. posets, protected reward prior $\to$ held-out-length analogy $\to$ wrap/cliff/cube-polarity overrides) | `781–784` | `785` (`5/10` amended, `4/10` orig hold) | `786–790` (unburned, closed) | Closed order & value cut ([phase-k2-smoke-results.md](phase-k2-smoke-results.md)) |
 | **`K.3`** | **Relational Binding, Prompt Grounding & Causal Gating (`src/phase_k3_core/`)** (`K.2` gauge fix + possession, cross-situational prompts, `V1`/`V2`, `HER` slice $\to$ `ULTRA` analogy $\to$ coupled side-effect overrides & `C_confounded` abstention) | `791–794` | **`795`** | `796–800` (`PHASE_K3_CONFIRM_APPROVED=1`) | Closed at smoke 2/10 ([results](phase-k3-smoke-results.md)); 796–800 unburned |
 | **`K-Dyna`** | **Table-Free Neural-Relational Dyna-2 & Entity Analogy (`src/phase_kdyna_core/`)** (sibling block before `K.4`) | `811–814` | `815` (unburned) | `816–820` (unburned) | Closed at pre-smoke dev hold ([closure](phase-kdyna-closure.md)); entity analogy carried forward to `K.4` |
-| **`K.4`** | **Unified Integration & Legacy `Tier A/B` Suite** | `801–804` | `805` | `806–810` (`PHASE_K4_CONFIRM_APPROVED=1`) | Final regression gate after `K.3` |
+| **`K.4`** | **Unified Integration & Legacy `Tier A/B` Suite** | `801–804` | `805` | `806–810` (`PHASE_K4_CONFIRM_APPROVED=1`) | Step (a) + K.5 closed on `5253f69` ([K.5 closure](phase-k5-closure.md)) |
+| **`K.6`** | **Cross-World Counting & Compositional Transfer (`src/phase_k6_core/`)** (gate seed `821`; World A abstract tally $\to$ World B1 aliased map following & World B2 replenished opaque box) | `822–825` | `826` (passed once) | `827–831` (unburned) | Closed after smoke ([K.6 closure](phase-k6-closure.md)) |
+| **`K.7`** | **Grounded Language Structure (`src/phase_k7_core/`)** (gate seed `832`; L1 actions/counts/sequence + frozen K.6 counter, L2 true negation/roles/L1$\times$L2 recombination, L3a shared-lexicon grammar flip, L3b counterbalanced fast-mapping) | `833–836` | `837` (unburned) | `838–842` (unburned) | Dev validated `5/5` ([dev results](phase-k7-development-validation-results.md)); awaiting smoke approval |
 
 ---
 
