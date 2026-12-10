@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="How Phase K.7 learns opaque words and word order for skills the agent already has—counting, moving, choosing objects—and what that does and does not show.">
+  <title>Can the agent learn words for what it already does? · Relational Core</title>
+  <link rel="stylesheet" href="../phase-k4/style.css">
+  <link rel="stylesheet" href="../phase-k5/style.css">
+  <link rel="stylesheet" href="../phase-k6/style.css">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="demo.js"></script>
+  <script type="module" src="live.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"></span> Relational Core</a>
+    <nav aria-label="On this page"><a href="../phase-k/">Phase K overview</a><a href="#live">Live demo</a><a href="#worlds">Worlds</a><a href="#order">Word order</a><a href="#results">Results</a><a href="#tests">Evaluation</a></nav>
+  </header>
+  <main>
+    <section class="hero wrap">
+      <div>
+        <p class="eyebrow">Phase K.7 · Closure results</p>
+        <h1>Can the agent learn words for <em>what it already does?</em></h1>
+        <p class="lede">By K.6 the agent can move, turn, recognise keys, feel weight and keep count. Every task still arrived as a number in a goal slot. K.7 replaces that slot with a short sentence of meaningless integers.</p>
+        <p class="hero-core">The learner never sees the goal behind a sentence. It sees the tokens, what the agent actually did, and whether the episode succeeded. From that it must work out which token means what, and how word order changes the meaning.</p>
+        <div class="hero-actions"><a class="button primary" href="#live">Talk to the trained model</a><a class="button" href="#order">Word-order demo</a><a class="button" href="#results">Jump to results</a><a class="button" href="#worlds">Meet the worlds</a></div>
+        <p class="muted"><a href="../phase-k6/">K.6: the counter it reuses</a> · <a href="../phase-k/#architecture">Shared Phase K architecture</a></p>
+      </div>
+      <figure class="room-preview">
+        <figcaption>What the learner hears</figcaption>
+        <div class="token-row hero-tokens" aria-label="Example utterance of five opaque tokens"><span>107</span><span>112</span><span>103</span><span>101</span><span>114</span></div>
+        <p>Five integers. Each seed draws a fresh assignment of the numbers 101–116 to words, so nothing about the number tells you the meaning.</p>
+        <div class="token-gloss">
+          <span><b>turn left</b><i>107</i></span><span><b>1</b><i>112</i></span><span><b>then</b><i>103</i></span><span><b>move forward</b><i>101</i></span><span><b>2</b><i>114</i></span>
+        </div>
+        <p class="muted-dark">The glosses are for readers. The learner never sees them, and token numbers on this page are illustrative.</p>
+      </figure>
+    </section>
+
+    <section class="lab" id="live">
+      <div class="wrap">
+        <p class="eyebrow">Live · the real model in your browser</p>
+        <h2>Give the agent an instruction</h2>
+        <p class="section-intro">These are the eight words of development seed 833. To the agent each one is just a number. Click words to build a sentence, then press <strong>Read and act</strong>. The trained model reads your sentence, and the agent carries out its reading in an 11 × 11 room, counting steps with the frozen K.6 counter. Nothing is precomputed: your browser runs the project's own Python code on the saved checkpoint.</p>
+        <figure class="worked live-demo">
+          <div class="live-top">
+            <div>
+              <p class="readout-label">Words the agent has learned <label class="gloss-toggle"><input type="checkbox" id="live-gloss"> show what they mean</label></p>
+              <div class="token-row live-palette" id="live-palette"></div>
+              <p class="readout-label">Your sentence <span class="muted">(click a word in it to remove it)</span></p>
+              <div class="token-row live-sentence" id="live-sentence"></div>
+              <div class="transport" role="group" aria-label="Sentence">
+                <button type="button" class="primary" id="live-run" disabled>Read and act</button>
+                <button type="button" id="live-clear" disabled>Clear</button>
+                <button type="button" id="live-start" disabled>New start position</button>
+                <span class="muted" id="live-start-label">Start position 1</span>
+              </div>
+              <div class="replay-picks" role="group" aria-label="Sentences to try">
+                <span class="muted">Try:</span>
+                <button type="button" data-live-preset="heldout" disabled>A count never taught with this verb</button>
+                <button type="button" data-live-preset="pair" disabled>Two clauses</button>
+                <button type="button" data-live-preset="swap" disabled>Same words, other order</button>
+                <button type="button" data-live-preset="flipped" disabled>Count before verb</button>
+              </div>
+              <p class="muted" id="live-status" role="status"></p>
+            </div>
+          </div>
+          <div class="live-result">
+            <div>
+              <div id="live-board" class="board" style="--cols:11" role="img" aria-label="World L1 room: the agent's path"></div>
+              <p class="muted k6-status">Outlined cell: start. Shaded cells: path. <button type="button" class="link-button" id="live-replay" disabled>Replay</button></p>
+            </div>
+            <div>
+              <div class="gauge-values live-values">
+                <div><span class="readout-label">Model reads</span><strong id="live-read"></strong></div>
+                <div><span class="readout-label">Sentence means</span><strong id="live-meant"></strong></div>
+                <div><span class="readout-label">Outcome</span><strong id="live-outcome"></strong></div>
+                <div><span class="readout-label">Clause counter β·c</span><strong id="live-count">0</strong></div>
+              </div>
+              <p class="muted" id="live-source"></p>
+              <table class="data-table live-words">
+                <caption>What the model believes each word means</caption>
+                <thead><tr><th scope="col">Token</th><th scope="col">Best meaning</th><th scope="col">Runner-up</th></tr></thead>
+                <tbody id="live-words"></tbody>
+              </table>
+              <p class="readout-label">Actions taken</p>
+              <ol class="live-log" id="live-log"></ol>
+            </div>
+          </div>
+        </figure>
+
+        <figure class="worked live-demo teach-demo">
+          <h3>Teach it a new word</h3>
+          <p>Pick what the new word should mean, then teach it with two shown episodes, the same update the gate runs in World L3b. Grammar and old words are frozen; only the new word's row may change. Before teaching, the model has no reading for any sentence that contains the word.</p>
+          <div class="param-choice" role="group" aria-label="Meaning of the new word" id="teach-choice"></div>
+          <div class="transport">
+            <button type="button" class="primary" id="teach-run" disabled>Teach with two examples</button>
+            <button type="button" id="teach-forget" disabled>Forget it</button>
+          </div>
+          <p class="muted" id="teach-status" role="status"></p>
+          <div id="teach-out"></div>
+          <figcaption class="muted">The checkpoint is the seed 833 T1-trajectory model: 17,944 bytes, with the SHA-256 recorded in <code>runs/phase_k7/dev-833.json</code>. The page runs the unchanged K.7 core and World L1 code in Pyodide. The first run downloads Pyodide, NumPy and SciPy from a CDN. Before publishing, the outputs of the same code were checked against that seed's development receipt: the L1 evaluation and all four fast-mapping folds. Word meanings shown on request are for readers; the agent never gets them.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="wrap section" id="worlds">
+      <p class="eyebrow">The test</p>
+      <h2>Three language worlds on top of frozen skills</h2>
+      <p class="section-intro">All three worlds share one 16-word lexicon within a seed, so the token for <em>three</em> means the same thing everywhere. The embodied skills underneath stay fixed. In particular, the K.6 counter is rebuilt from K.6's own World A training on seed 821, then frozen; it never changes during K.7 (<code>max |Δθ| = 0.0</code>).</p>
+
+      <div class="world-cards">
+        <article class="world-card">
+          <p class="eyebrow">World L1 · Actions and order</p>
+          <h3>Counted moves and turns</h3>
+          <p>An 11 × 11 room with no coordinates. Words for move forward, move back, turn left, turn right, the numerals 1–3 and <em>then</em>. Episodes are scored on the exact ordered sequence of moves, so ending in the right place by a different route fails.</p>
+          <p class="world-meta">36 teaching episodes · 8 words · 32 steps</p>
+        </article>
+        <article class="world-card">
+          <p class="eyebrow">World L2 · Objects and negation</p>
+          <h3>Pick, put and not</h3>
+          <p>The K.6 box room with a light key, heavy key, light ball and heavy ball all present. Seven more words: <em>pick</em>, <em>put</em>, <em>key</em>, <em>ball</em>, <em>light</em>, <em>heavy</em>, <em>not</em>. Offering the box a wrong object is an expensive error.</p>
+          <p class="world-meta">24 teaching episodes · 160 steps</p>
+        </article>
+        <article class="world-card">
+          <p class="eyebrow">World L3 · Flip and fast-map</p>
+          <h3>New grammar, new word</h3>
+          <p><strong>L3a</strong> keeps every L1 word but flips the grammar: the count comes before the verb, and <em>after</em> reverses clause order. <strong>L3b</strong> introduces one new token and teaches it in two episodes.</p>
+          <p class="world-meta">Lexicon frozen in L3a · structure frozen in L3b</p>
+        </article>
+      </div>
+
+      <article class="chapter" id="channel">
+        <p class="eyebrow">The teaching channel</p>
+        <h3>The learner sees what happened, never what was meant</h3>
+        <p>During teaching, a separate controller receives the numeric goal so the agent can complete the episode. The language learner is walled off from it. It gets three things: the token array, the ordered trace of actions that actually succeeded, and a success bit. At evaluation even that goes away: the learner gets tokens only, must hand its own reading of them to the frozen controller, and receives no feedback.</p>
+        <div class="worked comparison">
+          <table class="data-table">
+            <caption>What each side can see</caption>
+            <thead><tr><th scope="col">Stage</th><th scope="col">Embodied controller</th><th scope="col">Language learner</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Teaching (T1)</th><td>Observation + numeric goal</td><td>Tokens, realized action trace, success bit. Never the goal.</td></tr>
+              <tr><th scope="row">Evaluation</th><td>Observation + the learner's reading only</td><td>Tokens only. No feedback, no weight updates.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="chapter" id="shortcuts">
+        <p class="eyebrow">Closing the shortcuts first</p>
+        <h3>Three cheap readers that had to fail</h3>
+        <p>Before the learner was designed, each world was checked against shortcut readers trained on the same teaching data. The decisive tests are <strong>minimal pairs</strong>: two sentences with exactly the same tokens in a different order, starting from an identical room, whose correct executions share nothing. Any reader that ignores order must get at least one of each pair wrong.</p>
+        <div class="worked comparison">
+          <table class="data-table">
+            <caption>World L1 shortcut baselines on gate seed 832</caption>
+            <thead><tr><th scope="col">Reader</th><th scope="col">Familiar sentences</th><th scope="col">Minimal pairs (both right)</th><th scope="col">New verb × count</th><th scope="col">Phrase in the other clause</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Bag of words</th><td>12 / 12</td><td>0 / 8</td><td>0 / 6</td><td>0 / 8</td></tr>
+              <tr><th scope="row">Whole-phrase lookup</th><td>12 / 12</td><td>0 / 8</td><td>0 / 6</td><td>0 / 8</td></tr>
+              <tr><th scope="row">Slot template</th><td>12 / 12</td><td>3 / 8</td><td>6 / 6</td><td>0 / 8</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The slot template is the strong one. It learns a separate verb and count reader for each position in the sentence, so it handles new verb–count combinations. But a phrase it saw only in the first clause means nothing to it in the second. That last column is what forces a learner to share word meanings across positions. In L2 every shortcut also scored 0 on <em>put three…</em> and on <em>put</em> with <em>not</em>.</p>
+        <p class="chapter-source"><a href="https://github.com/debjitbis08/sri/blob/main/docs/phase-k7-l1-baseline-report.md">L1 baseline report</a> · <a href="https://github.com/debjitbis08/sri/blob/main/docs/phase-k7-m2-baseline-report.md">L2 and L3 baseline report</a></p>
+      </article>
+    </section>
+
+    <section class="lab" id="order">
+      <div class="wrap">
+        <p class="eyebrow">Mechanism 1 · Words and word order</p>
+        <h2>Same words, different order, different act</h2>
+        <p class="section-intro">The learner keeps one meaning distribution per token, shared across every position it can appear in, plus two grammar switches: does the count come after or before the verb, and does <em>then</em> keep or reverse the clause order. Build a two-clause sentence below and read it under both grammars.</p>
+
+        <figure class="worked counter-demo" aria-labelledby="order-title">
+          <h3 id="order-title">Build an instruction</h3>
+          <div class="clause-builder">
+            <fieldset>
+              <legend>First clause</legend>
+              <label>Verb <select id="c1-verb"></select></label>
+              <label>Count <select id="c1-count"></select></label>
+            </fieldset>
+            <fieldset>
+              <legend>Second clause</legend>
+              <label>Verb <select id="c2-verb"></select></label>
+              <label>Count <select id="c2-count"></select></label>
+            </fieldset>
+            <div class="param-choice" role="group" aria-label="Grammar">
+              <button type="button" data-grammar="l1" aria-pressed="true">L1 grammar</button>
+              <button type="button" data-grammar="l3a" aria-pressed="false">L3a flipped grammar</button>
+            </div>
+          </div>
+          <div class="sentence-panels">
+            <div>
+              <p class="readout-label">Tokens the learner hears</p>
+              <div class="token-row" id="sentence-tokens"></div>
+              <p class="token-gloss-line" id="sentence-gloss"></p>
+            </div>
+            <div>
+              <p class="readout-label">Execution the controller must produce</p>
+              <ol class="event-chips" id="sentence-events"></ol>
+            </div>
+            <div>
+              <p class="readout-label">What a bag-of-words reader sees</p>
+              <div class="token-row muted-row" id="sentence-bag"></div>
+            </div>
+          </div>
+          <p id="order-note" class="muted" role="status"></p>
+          <figcaption class="muted">The grammar rules are those of Worlds L1 and L3a. Token numbers are an illustrative assignment; each seed draws its own. Swap the two clauses and the bag-of-words reader sees exactly the same multiset, while the required actions change.</figcaption>
+        </figure>
+
+        <div class="concepts counter-notes">
+          <article>
+            <h3>How it learns</h3>
+            <p>Each token's meaning table starts from simple co-occurrence: which actions and counts appeared in solved episodes where the token was heard. Then 15 rounds of expectation–maximisation let tokens within one sentence compete to explain its events. On gate seed 832 the token for <em>three</em> rose from 0.32 to 0.63 probability of meaning 3 within two rounds.</p>
+          </article>
+          <article>
+            <h3>What is supplied</h3>
+            <p>The sentence frames are given: clauses are two tokens long, and a connective sits between two clauses. So is the menu of meanings: actions, counts 1–8, a connective, and in L2 modifiers, roles and negation. The learner is not given which token is which, or which order the grammar uses.</p>
+          </article>
+          <article>
+            <h3>Does iterative learning matter?</h3>
+            <p>Not for L1 accuracy. A cheap comparator that tries all four grammar settings and counts aligned co-occurrences also scored 100%, picking the right grammar by a wide likelihood margin. What lifts L1 from the slot template's 0/8 to 8/8 is sharing word meanings across positions, not the optimiser.</p>
+          </article>
+        </div>
+        <p class="chapter-source"><a href="https://github.com/debjitbis08/sri/blob/main/docs/phase-k7-agent-design.md">Agent design</a> · <a href="https://github.com/debjitbis08/sri/blob/main/docs/phase-k7-l1-gate-results.md">L1 gate results</a></p>
+      </div>
+    </section>
+
+    <section class="wrap section" id="how-it-works">
+      <p class="eyebrow">Inside Phase K.7</p>
+      <h2>Beyond counted moves</h2>
+      <nav class="chapter-nav" aria-label="Mechanism walkthrough">
+        <a href="#negation">1 · Negation</a>
+        <a href="#flip">2 · Grammar flip</a>
+        <a href="#fast-map">3 · Fast-mapping</a>
+        <a href="#feedback">4 · Learning without the goal</a>
+      </nav>
+
+      <article class="chapter" id="negation">
+        <p class="eyebrow">Mechanism 2 · World L2</p>
+        <h3>Where does <em>not</em> attach?</h3>
+        <p>All four objects are in the room. These two sentences contain the same four tokens, yet they name different objects:</p>
+        <div class="neg-pair">
+          <div class="worked">
+            <div class="token-gloss"><span><b>pick</b></span><span><b>light</b></span><span><b>not</b></span><span><b>key</b></span></div>
+            <p class="neg-answer"><i class="object-shape ball-shape gold" aria-hidden="true"></i> light ∧ ¬key → <strong>the light ball</strong></p>
+          </div>
+          <div class="worked">
+            <div class="token-gloss"><span><b>pick</b></span><span><b>not</b></span><span><b>light</b></span><span><b>key</b></span></div>
+            <p class="neg-answer"><i class="object-shape key-shape mint" aria-hidden="true"></i> ¬light ∧ key → <strong>the heavy key</strong></p>
+          </div>
+        </div>
+        <p>Ignoring <em>not</em> picks the light key, which is wrong for both. The learner learned that <em>not</em> negates the word right after it from 24 teaching episodes that only negated <em>heavy</em>. The <em>light</em> pairs were held out. It also had to apply <em>three</em>, taught only on <em>move forward</em> in L1, to <em>put</em>, which was taught only with 1 and 2.</p>
+        <p class="callout"><strong>Scope:</strong> in L2 the learner receives a structured summary of each episode: the verb carried out, the count, and the shape and weight class of the object handled. That includes the box's exact deposit count. The object classes come from a newly fitted ridge classifier on K.5-style features, not a loaded K.5 checkpoint. So L2 shows that negation and numeral reuse can be learned from structured outcome summaries, not from raw sensory traces.</p>
+      </article>
+
+      <article class="chapter" id="flip">
+        <p class="eyebrow">Mechanism 3 · World L3a</p>
+        <h3>Relearn the grammar, keep every word</h3>
+        <p>L3a resets only the two grammar switches, freezes every word meaning bit for bit, and teaches 36 episodes in a head-final language: <em>2 move-forward</em> instead of <em>move-forward 2</em>, with <em>after</em> reversing which clause runs first. The grammar probabilities flipped to 0.9986 and 0.9965 for the new orders, and the learner scored 100% on all four L1-style tests without changing any lexical weight.</p>
+        <p>The slot template, retrained on the flipped data, scored 1 of 12 on familiar sentences and 0 on the structural tests.</p>
+      </article>
+
+      <article class="chapter" id="fast-map">
+        <p class="eyebrow">Mechanism 4 · World L3b</p>
+        <h3>A new word from two examples</h3>
+        <p>A fresh token is introduced as a synonym for one familiar action. Grammar and existing words are frozen; only the new token's row may change. Before teaching, it is tested inside four unseen sentences. Then it is taught in exactly two episodes, <em>new 1</em> and <em>new 2</em>, and tested on four more it never heard: <em>new 3</em>, <em>new 2 then turn-left 1</em>, <em>move-forward 2 then new 1</em> and <em>new 1 then move-back 2</em>, with the other verbs varying by fold. Four folds rotate the new word across all four L1 actions.</p>
+        <ol class="plan-flow">
+          <li><strong>Before</strong><span>0 of 16 per seed, over four folds. The token means nothing yet.</span></li>
+          <li><strong>Teach</strong><span>Two scaffolded episodes with the new token.</span></li>
+          <li><strong>After</strong><span>16 of 16 per seed, inside counted and two-clause sentences it never heard.</span></li>
+          <li><strong>Retention</strong><span>Every familiar command still solved; existing rows changed by exactly 0.0.</span></li>
+        </ol>
+        <p class="callout"><strong>A control that passed for the wrong reason:</strong> the design also reset the grammar before fast-mapping, expecting performance to fall. It did not. With both switches at 50/50, the decoder's fixed tie-break picks the first option, which happens to be L1's grammar. The report records this coincidence rather than counting the control as evidence, and notes that on L3a's flipped grammar the same reset would be expected to fail. That case was not run.</p>
+      </article>
+
+      <article class="chapter" id="feedback">
+        <p class="eyebrow">Mechanism 5 · Without the goal</p>
+        <h3>Learning from success and failure alone</h3>
+        <p>Two more arms hide the goal from the controller entirely, so the agent must act on its own guess and learn only from whether the episode succeeded.</p>
+        <div class="visual-bars">
+          <div class="bar-panel">
+            <h4>One try per episode, mixed sentences</h4>
+            <p class="muted">36 attempts in teaching order. Only 6 succeeded, covering 4 templates.</p>
+            <div class="metric-bars" role="img" aria-label="No-scaffold arm results">
+              <div class="mbar-row"><span class="mbar-label">Familiar sentences</span><div class="mbar-track"><i class="mbar-fill bad-bar" style="width:16.7%"></i></div><span class="mbar-val">2 / 12</span></div>
+              <div class="mbar-row"><span class="mbar-label">Structural tests</span><div class="mbar-track"><i class="mbar-fill bad-bar" style="width:0%"></i></div><span class="mbar-val">0 / 22</span></div>
+            </div>
+          </div>
+          <div class="bar-panel">
+            <h4>Simple first, bounded retries</h4>
+            <p class="muted">One-clause sentences first, up to a few ranked guesses each, then two-clause sentences. 39 attempts in all.</p>
+            <div class="metric-bars" role="img" aria-label="Feedback curriculum arm results">
+              <div class="mbar-row"><span class="mbar-label">Familiar sentences</span><div class="mbar-track"><i class="mbar-fill good" style="width:100%"></i></div><span class="mbar-val">12 / 12</span></div>
+              <div class="mbar-row"><span class="mbar-label">Structural tests</span><div class="mbar-track"><i class="mbar-fill good" style="width:100%"></i></div><span class="mbar-val">22 / 22</span></div>
+            </div>
+          </div>
+        </div>
+        <p>The nine one-clause templates took 30 attempts. After that the learner already knew enough that each of the nine two-clause templates succeeded on the first try. This compares a whole package of ordering, retries and ranked guesses against the one-shot control. It does not isolate the value of curriculum order alone.</p>
+        <p class="chapter-source"><a href="https://github.com/debjitbis08/sri/blob/main/docs/phase-k7-m2-gate-results.md">L2 and L3 gate results</a> · <a href="https://github.com/debjitbis08/sri/blob/main/docs/phase-k7-l1-gate-results.md#scientific--diagnostic-findings">L1 findings</a></p>
+      </article>
+    </section>
+
+    <section class="results" id="results">
+      <div class="wrap section">
+        <p class="eyebrow">Closure evidence · Smoke seed 837</p>
+        <h2>What actually happened</h2>
+        <p class="section-intro">K.7 closed after smoke seed 837 ran once on a clean, hash-locked commit and passed all six gates. Gate seed 832 and development seeds 833–836 had also passed every gate. Confirmation seeds 838–842 have not been run.</p>
+
+        <div class="kpi-grid" aria-label="Headline closure metrics across seeds 832 to 837">
+          <div class="kpi-card highlight">
+            <span class="kpi-value">6 / 6</span>
+            <strong class="kpi-label">Seeds pass all six gates</strong>
+            <span class="kpi-detail">Gate 832, development 833–836 and smoke 837</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-value">0 → 96</span>
+            <strong class="kpi-label">New-word sentences, of 96</strong>
+            <span class="kpi-detail">Before and after two teaching episodes, 24 folds pooled, retention intact</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-value">0</span>
+            <strong class="kpi-label">Expensive errors in L2</strong>
+            <span class="kpi-detail">No wrong object offered to the box on any seed</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-value">83 s</span>
+            <strong class="kpi-label">Total measured compute</strong>
+            <span class="kpi-detail">All 19 ledgered K.7 runs, single CPU thread</span>
+          </div>
+        </div>
+
+        <article class="chapter" id="seed-table">
+          <h3>Every gate, every seed</h3>
+          <div class="worked comparison">
+            <table class="data-table matrix-table">
+              <caption>Gate outcomes on seeds 832–837</caption>
+              <thead><tr><th scope="col">Seed</th><th scope="col">Role</th><th scope="col">1a · counter reuse</th><th scope="col">1b · L1</th><th scope="col">1c · audit</th><th scope="col">2 · L2</th><th scope="col">3a · flip</th><th scope="col">3b · new word</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">832</th><td>Gate</td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td></tr>
+                <tr><th scope="row">833</th><td>Development</td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td></tr>
+                <tr><th scope="row">834</th><td>Development</td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td></tr>
+                <tr><th scope="row">835</th><td>Development</td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td></tr>
+                <tr><th scope="row">836</th><td>Development</td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td></tr>
+                <tr><th scope="row">837</th><td>Smoke</td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="muted">Per seed, L1 evaluation has 12 familiar sentences, 8 minimal pairs, 6 new verb–count combinations and 8 cross-clause holdouts. L2 has 8 familiar sentences, 4 negation pairs, 4 <em>put three</em> recombinations and 4 <em>put</em> with <em>not</em>. Every learner arm except the one-try no-scaffold control scored 100% on every stratum of every seed.</p>
+        </article>
+
+        <article class="chapter" id="boundaries">
+          <h3>What K.7 does not show</h3>
+          <p>Perfect scores on small, declared problems call for care about what they establish.</p>
+          <div class="failure-grid">
+            <div class="worked failure-card">
+              <p class="eyebrow">Bounded structure</p>
+              <h4>Frames are given, not discovered</h4>
+              <p>Sentence lengths, clause boundaries, the connective slot and the menu of meanings are supplied. The learner chooses word meanings and two binary orderings within that frame. Open-ended syntax, recursion and natural language are out of scope.</p>
+            </div>
+            <div class="worked failure-card">
+              <p class="eyebrow">What carried over</p>
+              <h4>A frozen counter, but new perception</h4>
+              <p>The K.6 counter is reused unchanged. K.5's perception is not: L2 fits a new visual classifier and gives the learner structured outcome summaries. Development runs 833–836 also ran on an uncommitted working tree; only the smoke run had a hash-locked clean commit.</p>
+            </div>
+          </div>
+          <p class="after-grid">The vocabulary is 16 tokens and the test sets are small, so 100% means every case was right, not that error rates are known to be near zero. The confirmation seeds remain untouched for that reason.</p>
+        </article>
+
+        <article class="chapter" id="compute">
+          <h3>What it cost</h3>
+          <p>K.7 is cheap. The whole persistent language model is a 17,944-byte checkpoint: a 64 × 25 meaning table, the grammar switches and the 40-byte K.6 counter. It round-trips with identical SHA-256. Fitting L1 takes about 15 milliseconds. Reading one sentence takes about 65 microseconds.</p>
+          <div class="worked">
+            <h4>Gate seed 832 · wall time by phase</h4>
+            <div class="metric-bars" role="img" aria-label="Wall time by phase on seed 832">
+              <div class="mbar-row"><span class="mbar-label">Rebuild K.6 counter</span><div class="mbar-track"><i class="mbar-fill warn-bar" style="width:100%"></i></div><span class="mbar-val">1.119 s</span></div>
+              <div class="mbar-row"><span class="mbar-label">L3b fast-mapping (all folds)</span><div class="mbar-track"><i class="mbar-fill mid" style="width:7.7%"></i></div><span class="mbar-val">0.086 s</span></div>
+              <div class="mbar-row"><span class="mbar-label">L2 fit + evaluation</span><div class="mbar-track"><i class="mbar-fill mid" style="width:7.5%"></i></div><span class="mbar-val">0.084 s</span></div>
+              <div class="mbar-row"><span class="mbar-label">L3a grammar flip</span><div class="mbar-track"><i class="mbar-fill good" style="width:2.5%"></i></div><span class="mbar-val">0.028 s</span></div>
+              <div class="mbar-row"><span class="mbar-label">L1 fit (36 episodes, 15 rounds)</span><div class="mbar-track"><i class="mbar-fill good" style="width:1.8%"></i></div><span class="mbar-val">0.020 s</span></div>
+            </div>
+            <p class="muted">Single-threaded CPU with one BLAS thread, from the milestone 2 runtime receipt. The smoke run took 5.6 s wall time including process start-up, and 309 MiB peak RSS. All 19 ledgered K.7 runs, including failed starts and unit tests, took 83.3 s wall and 79.9 s CPU.</p>
+          </div>
+          <p class="chapter-source"><a href="https://github.com/debjitbis08/sri/blob/main/docs/phase-k7-smoke-results.md">Smoke results and source lock</a> · <a href="https://github.com/debjitbis08/sri/blob/main/docs/phase-k7-development-validation-results.md">Development validation</a> · <a href="https://github.com/debjitbis08/sri/blob/main/docs/phase-k7-closure.md">Closure</a></p>
+        </article>
+      </div>
+    </section>
+
+    <section class="wrap section" id="tests">
+      <p class="eyebrow">Experimental controls</p>
+      <h2>How K.7 kept itself honest</h2>
+      <p class="section-intro">Before any learner was built, an oracle given the numeric goals had to solve every planned test, including all four object targets in L2. That proves the tests are executable. Each scored seed also had to pass 21 unit tests and the static audit: all state is numeric arrays, with no English strings in the core.</p>
+      <div class="worked comparison">
+        <table class="data-table">
+          <caption>Frozen gate criteria</caption>
+          <thead><tr><th scope="col">Gate</th><th scope="col">What it enforces</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">G-K7-1a · Counter reuse</th><td>The frozen K.6 counter, driven by oracle goals, solves every L1 test with zero parameter change.</td></tr>
+            <tr><th scope="row">G-K7-1b · L1 comprehension</th><td>The learner, trained on traces without goals, solves 100% of familiar sentences, minimal pairs (both members), new verb–count combinations and cross-clause holdouts.</td></tr>
+            <tr><th scope="row">G-K7-1c · Audit</th><td>Zero static-audit violations. The checkpoint is under 64 KiB and round-trips bit-exact.</td></tr>
+            <tr><th scope="row">G-K7-2 · L2</th><td>100% on familiar sentences, negation pairs, <em>put three</em> and <em>put</em> with <em>not</em>, with zero expensive errors and an unchanged counter.</td></tr>
+            <tr><th scope="row">G-K7-3a · Grammar flip</th><td>With every word meaning frozen, 100% on all four tests under the flipped grammar.</td></tr>
+            <tr><th scope="row">G-K7-3b · New word</th><td>Beats the zero-shot pre-teaching score on unseen sentences, with full retention of familiar commands and zero drift in existing rows.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="muted">The smoke run used a mode that refuses an uncommitted working tree, records source hashes and exits non-zero on any failed gate. <a href="https://github.com/debjitbis08/sri/blob/main/docs/phase-k7-language-structure-proposal.md">Proposal and prior work</a> · <a href="https://github.com/debjitbis08/sri/blob/main/docs/phase-k7-l1-world-gate-contract.md">L1 contract</a> · <a href="https://github.com/debjitbis08/sri/blob/main/docs/phase-k7-m2-world-gate-contract.md">L2 and L3 contract</a></p>
+    </section>
+  </main>
+  <footer class="wrap"><a href="../phase-k/">Phase K overview</a><a href="../phase-k6/">Phase K.6 results</a><a href="../">All research explainers</a></footer>
+</body>
+</html>

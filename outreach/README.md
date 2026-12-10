@@ -2,9 +2,9 @@
 
 `site/` is the static GitHub Pages root. Put each phase in its own directory there and link it from `site/index.html`. Keep export and verification tools in `tools/`. Scientific contracts, results, and diagnoses live in the repository's `docs/`.
 
-Preview the site from the repository root with `python3 -m http.server 8765 --directory outreach/site`. Open `http://127.0.0.1:8765/`, or navigate directly to `/phase-k/`, `/phase-k4/`, or `/phase-k5/`.
+Preview the site from the repository root with `python3 -m http.server 8765 --directory outreach/site`. Open `http://127.0.0.1:8765/`, or navigate directly to `/phase-k/`, `/phase-k4/`, `/phase-k5/`, `/phase-k6/`, or `/phase-k7/`.
 
-The Phase K overview describes the shared worlds, architecture, and research program. K.4 documents its development results. K.5 explains the visual prototype, load/fixation evidence, and curiosity mechanisms, replays all 20 recorded closure runs, and presents the [closure results](../docs/phase-k5-closure.md).
+The Phase K overview describes the shared worlds, architecture, and research program. K.4 documents its development results. K.5 explains the visual prototype, load/fixation evidence, and curiosity mechanisms, replays all 20 recorded closure runs, and presents the [closure results](../docs/phase-k5-closure.md). K.6 explains the transferable counter and event grounding and summarises the [closure results](../docs/phase-k6-closure.md). Its interactive counter runs in the page on the World A parameters recorded in `runs/phase_k6/smoke-826.json`, and it replays recorded episodes from development seeds 822 and 825 (see below). K.7 explains the language worlds, teaching channel and controls and summarises the [closure results](../docs/phase-k7-closure.md). Its live demo runs the trained seed 833 model in the browser (see below); its sentence builder illustrates the L1 and L3a word orders with an illustrative token assignment.
 
 The K.5 replay export uses the saved `closure_v2` receipts in the K.5 experiment checkout. It covers all four active outcome-ranked layouts on each of the five seeds. It applies the recorded actions to the original simulator, verifies pickup events, expensive errors, episode length, and solve status against the receipts, and exports the world positions at every step. The exporter never calls the agent. Time grows linearly with the number of recorded actions for these fixed worlds, and storage grows linearly with the frame count.
 
@@ -12,6 +12,41 @@ The K.5 replay export uses the saved `closure_v2` receipts in the K.5 experiment
 python3 runs/k5-perception/experiments/k5_cost_ledger.py --label outreach-replay-export -- \
     env -C "$PWD" .venv/bin/python -m outreach.tools.build_k5_replays \
     runs/k5-perception/runs/phase_k5/closure_v2 outreach/site/phase-k5/replays.json
+```
+
+## Phase K.6
+
+`replays-822.json` and `replays-825.json` hold recorded episodes from development seeds 822 and 825, which are never smoke or confirmation seeds. The exporter repeats the evaluator's preparation for one seed: World A training, the shared checkpoint, and per-arm B1/B2 calibration. It then runs the chosen episodes through the evaluator's own episode functions. A wrapper around the evaluator's `execute` records the simulator state and the agent's counter value β·c before every step. Core and evaluator code are unchanged. The exporter stops if the World A counter, the calibrated event, or any episode's outcome (solved, steps, done, expensive errors, wrong tries, decoy deliveries) differs from `runs/phase_k6/dev-<seed>.json`. Wall time is about 93 s for 822 and 31 s for 825, recorded in the K.6 ledger.
+
+```bash
+python3 -m experiments.k6_cost_ledger --label outreach-k6-replays-822 --seed 822 -- \
+    .venv/bin/python -m outreach.tools.build_k6_replays 822 outreach/site/phase-k6/replays-822.json
+python3 -m experiments.k6_cost_ledger --label outreach-k6-replays-825 --seed 825 -- \
+    .venv/bin/python -m outreach.tools.build_k6_replays 825 outreach/site/phase-k6/replays-825.json
+```
+
+## Phase K.7
+
+The live demo runs the unchanged K.7 core, the K.6 counter it imports, and World L1 in a Pyodide worker, through `outreach/tools/k7_language_demo.py`. `build_k7_demo.py` writes three files:
+
+- `checkpoint-833.k701`: the seed 833 T1-trajectory checkpoint. Its SHA-256 must equal the one in `runs/phase_k7/dev-833.json`.
+- `runtime.zip`: the source files the worker imports.
+- `expected.json`: driver outputs for the vocabulary, five sentences and the four fast-mapping folds.
+
+Before writing them, it checks the driver against the receipt: the L1 evaluation, the L3b fold construction, and each fold's before/after counts, drift and retention. Wall time is about 3 s, recorded in the K.7 ledger.
+
+The import chain from `experiments/phase_k5_worlds.py` reaches `experiments/phase_kdyna_gates.py`, which needs desktop-only packages. World L1 never calls the one function it takes from there, so the worker registers a stub module that raises if that function is called. Teaching a new word repeats the gate's L3b update (two scaffolded episodes, structure and old words frozen, five EM iterations) inside the driver, because the evaluator module cannot load in the browser.
+
+```bash
+python3 -m experiments.k7_cost_ledger --label outreach-k7-demo --seed 833 -- \
+    .venv/bin/python -m outreach.tools.build_k7_demo
+```
+
+The browser check loads both pages, steps through the K.6 replays, and runs the K.7 live worker. It requires the worker's results for every entry in `expected.json` to match exactly. It downloads Pyodide from jsDelivr. Snap-packaged Chromium needs the check's profile in a visible home folder, which the script uses.
+
+```bash
+python3 -m experiments.k7_cost_ledger --label outreach-k6-k7-browser --seed 833 -- \
+    node outreach/tools/check_k6_k7_pages.mjs /path/to/chromium
 ```
 
 ## Phase K.4
@@ -75,4 +110,4 @@ python3 -m experiments.k4_cost_ledger --label analogy-page-browser-live --seeds 
 
 ## Publish
 
-Set **Settings → Pages → Source** to **GitHub Actions** and run **Publish research explainers** when the public content is ready. The workflow uploads only `outreach/site/`. The Phase K pages use `/sri/phase-k/`, `/sri/phase-k4/`, and `/sri/phase-k5/` on the project's GitHub Pages domain.
+Set **Settings → Pages → Source** to **GitHub Actions** and run **Publish research explainers** when the public content is ready. The workflow uploads only `outreach/site/`. The Phase K pages use `/sri/phase-k/`, `/sri/phase-k4/`, `/sri/phase-k5/`, `/sri/phase-k6/`, and `/sri/phase-k7/` on the project's GitHub Pages domain.

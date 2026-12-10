@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="How Phase K.6 learns to count in a world with no space, then reuses the same five numbers to walk a corridor and fill an opaque box—and where event grounding still breaks.">
+  <title>Can a count learned in one world work in another? · Relational Core</title>
+  <link rel="stylesheet" href="../phase-k4/style.css">
+  <link rel="stylesheet" href="../phase-k5/style.css">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="demo.js"></script>
+  <script type="module" src="replay.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"></span> Relational Core</a>
+    <nav aria-label="On this page"><a href="../phase-k/">Phase K overview</a><a href="#replay">Replay</a><a href="#worlds">Worlds</a><a href="#counter">Counter</a><a href="#results">Results</a><a href="#tests">Evaluation</a></nav>
+  </header>
+  <main>
+    <section class="hero wrap">
+      <div>
+        <p class="eyebrow">Phase K.6 · Closure results</p>
+        <h1>Can a count learned in one world <em>work in another?</em></h1>
+        <p class="lede">The agent learns to keep a running tally in a world with no space at all. Then it must walk exactly three steps down a corridor where every cell looks the same, and put exactly four keys into a box that never shows what it holds.</p>
+        <p class="hero-core">K.6 learns a five-number counter in the abstract world, freezes it, and carries it unchanged into two embodied worlds. In each new world the agent only has to work out which events count as +1, −1 and 0.</p>
+        <div class="hero-actions"><a class="button primary" href="#replay">Watch recorded runs</a><a class="button" href="#counter">Try the counter</a><a class="button" href="#results">Jump to results</a><a class="button" href="#worlds">Meet the worlds</a></div>
+        <p class="muted"><a href="../phase-k/#architecture">See the shared Phase K architecture</a> · <a href="../phase-k5/">K.5: shape and weight</a></p>
+      </div>
+      <figure class="room-preview world-preview">
+        <figcaption>One counter, three worlds</figcaption>
+        <ol class="world-strip">
+          <li><strong>World A</strong><span>A stream of items. Accept, remove or skip. No grid, no coordinates.</span></li>
+          <li><strong>World B1</strong><span>A corridor where every floor cell looks alike and no position is reported.</span></li>
+          <li><strong>World B2</strong><span>A room with an opaque box and keys that reappear out of view after each delivery.</span></li>
+        </ol>
+        <p>In none of the worlds can the agent read the running count. It has to remember it, and say <em>done</em> when the count matches the target.</p>
+      </figure>
+    </section>
+
+
+    <section class="lab" id="replay">
+      <div class="wrap">
+        <p class="eyebrow">Recorded agent runs</p>
+        <h2>Watch the counter at work</h2>
+        <p class="section-intro">Step through real episodes recorded from development seeds 822 and 825. The gauge shows what the agent believes the count is. The thin marker shows the true hidden count, which only you can see.</p>
+        <div class="replay-picks" role="group" aria-label="Featured episodes">
+          <span class="muted">Jump to:</span>
+          <button type="button" data-k6-jump="Frozen counter · put 3">Put 3 keys</button>
+          <button type="button" data-k6-jump="Same room, different past · A">Same room, different past</button>
+          <button type="button" data-k6-jump="Reset counter · never stops">Reset counter</button>
+          <button type="button" data-k6-jump="Frozen counter · walk">Corridor bumps</button>
+          <button type="button" data-k6-jump="Seed 825">Seed 825 failure</button>
+        </div>
+        <figure class="worked k6-player">
+          <label for="k6-episode">Recorded episode</label>
+          <select id="k6-episode" disabled></select>
+          <h3 id="k6-title">Loading recorded episodes…</h3>
+          <p class="muted" id="k6-summary"></p>
+          <div class="k6-visuals">
+            <div>
+              <div id="k6-board" class="board" style="--cols:9" role="img" aria-label="Box room"></div>
+              <div id="k6-corridor" class="corridor" role="img" aria-label="Corridor" hidden></div>
+              <div id="k6-stream" class="stream" hidden></div>
+              <p class="muted k6-status" id="k6-status"></p>
+            </div>
+            <div class="k6-gauge">
+              <div class="gauge-values">
+                <div><span class="readout-label">Agent's count β·c</span><strong id="k6-count">0</strong></div>
+                <div><span class="readout-label">Target</span><strong id="k6-target">0</strong></div>
+                <div><span class="readout-label" id="k6-true-label">Hidden count</span><strong id="k6-true">0</strong></div>
+                <div><span class="readout-label">Counter says</span><strong id="k6-decision"></strong></div>
+              </div>
+              <div class="gauge-line" id="k6-line" aria-hidden="true"><i id="k6-window"></i><b id="k6-marker"></b><em id="k6-truth"></em></div>
+              <div class="gauge-ticks" id="k6-ticks" aria-hidden="true"></div>
+              <p class="muted gauge-key"><span class="key-marker"></span>agent's count <span class="key-truth"></span>true hidden count <span class="key-window"></span>stop window</p>
+              <p id="k6-step" class="eyebrow"></p>
+              <p id="k6-note" role="status"></p>
+            </div>
+          </div>
+          <div class="transport" role="group" aria-label="Recorded episode playback">
+            <button type="button" id="k6-back" disabled>Back</button>
+            <button type="button" id="k6-play" disabled>Play</button>
+            <button type="button" id="k6-next" disabled>Step</button>
+            <input type="range" id="k6-slider" min="0" max="0" value="0" aria-label="Recorded step" disabled>
+          </div>
+          <figcaption class="muted">Recorded by rerunning the evaluator on development seeds 822 and 825 with recording switched on. Every episode reproduces the outcome in that seed's development receipt; the export stops if one differs. Object colours mark roles for readers: the agent sees only opaque numbers and feature vectors. <a href="replays-822.json">Seed 822 data</a> · <a href="replays-825.json">Seed 825 data</a></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="wrap section" id="worlds">
+      <p class="eyebrow">The test</p>
+      <h2>Three worlds where only memory works</h2>
+      <p class="section-intro">Phase K.2 learned ordered chains in a world without space. K.4 and K.5 learned to plan, recognise shapes and test objects by touch in grid rooms. Those abilities had never met. K.6 asks whether one learned skill, counting, can move from a world without space into worlds with bodies, walls and objects.</p>
+
+      <div class="world-cards">
+        <article class="world-card">
+          <p class="eyebrow">World A · Learn</p>
+          <h3>The tally stream</h3>
+          <p>One item is visible at a time. <em>Accept</em> adds one if the item is a target and nothing otherwise. <em>Remove</em> subtracts one, even below zero. <em>Skip</em> changes nothing. <em>Done</em> ends the episode and succeeds only if the hidden tally equals the target, which can be negative.</p>
+          <p class="world-meta">Targets −2…3 in training · ±4, ±5 held out · 32 steps</p>
+        </article>
+        <article class="world-card">
+          <p class="eyebrow">World B1 · Transfer</p>
+          <h3>The look-alike corridor</h3>
+          <p>A 15-cell corridor with a hidden start. The agent sees only whether its last step moved and whether a wall is adjacent. Bumping a wall moves nothing. The target is a signed displacement: walk +3, or −5, and stop.</p>
+          <p class="world-meta">Calibrate on ±1, ±2 · transfer ±3 · extrapolate ±4, ±5</p>
+        </article>
+        <article class="world-card">
+          <p class="eyebrow">World B2 · Compose</p>
+          <h3>The opaque box</h3>
+          <p>The K.5 room returns: a true key, a bolted look-alike, a heavy decoy and a ball. Toggling at the box while holding the key consumes it, and a fresh key appears at its old spot. Dropping on the floor, or offering a decoy, counts for nothing.</p>
+          <p class="world-meta">Calibrate on 1, 2 · transfer 3 · extrapolate 4, 5 · 160 steps</p>
+        </article>
+      </div>
+
+      <article class="chapter" id="shortcuts">
+        <p class="eyebrow">Closing the shortcuts first</p>
+        <h3>Before any agent was built, three cheats had to fail</h3>
+        <p>Every action and object ID is a fresh opaque number in each world, so nothing carries over by name. The worlds were frozen and checked against three shortcut baselines on gate seed 821 before the agent was designed.</p>
+        <div class="worked comparison">
+          <table class="data-table">
+            <caption>Stage 1 shortcut baselines on gate seed 821 (paired memory probes)</caption>
+            <thead><tr><th scope="col">Shortcut</th><th scope="col">What it tries</th><th scope="col">Paired probes</th><th scope="col">Why it fails</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Read the coordinates</th><td>Infer displacement from position in B1</td><td>0 / 4</td><td>No position is emitted. Every episode timed out.</td></tr>
+              <tr><th scope="row">Count what's left</th><td>Infer deliveries from items missing in B2</td><td>0 / 4</td><td>Keys reappear out of view, so the room always shows four items.</td></tr>
+              <tr><th scope="row">Count your steps</th><td>Calibrate a fixed number of actions per target, all worlds</td><td>0 / 12</td><td>Wall bumps, decoys and cancellations break step-count rules.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><strong>Paired probes</strong> are the core test of memory. Two histories end in observations that are identical bit for bit, with the same target. In one, the count already matches and the agent must say <em>done</em>. In the other it is one short and the agent must keep going. Only something that remembers the past can answer both correctly.</p>
+        <p class="chapter-source"><a href="https://github.com/debjitbis08/sri/blob/main/docs/phase-k6-world-gate-contract.md">World and gate contract</a> · <a href="https://github.com/debjitbis08/sri/blob/main/docs/phase-k6-baseline-report.md">Baseline report</a></p>
+      </article>
+    </section>
+
+    <section class="lab" id="counter">
+      <div class="wrap">
+        <p class="eyebrow">Mechanism 1 · The transferable counter</p>
+        <h2>Five numbers that learned to count</h2>
+        <p class="section-intro">The counter is one number <code>c</code> that starts at zero each episode. Every step brings one of three events: increment, decrement or nothing. Five learned parameters decide how <code>c</code> changes and when it is close enough to the target to stop.</p>
+        <div class="equation"><code>c<sub>t+1</sub> = α · c<sub>t</sub> + u<sub>event</sub> &nbsp;&nbsp;·&nbsp;&nbsp; stop when |β · c<sub>t</sub> − n| ≤ 0.45</code></div>
+
+        <figure class="worked counter-demo" aria-labelledby="counter-title">
+          <h3 id="counter-title">Run the counter yourself</h3>
+          <div class="counter-controls">
+            <div class="param-choice" role="group" aria-label="Counter parameters">
+              <button type="button" data-params="learned" aria-pressed="true">Learned in World A (seed 826)</button>
+              <button type="button" data-params="untrained" aria-pressed="false">Untrained example</button>
+            </div>
+            <label class="target-pick">Target <i>n</i>
+              <select id="counter-target"></select>
+            </label>
+          </div>
+          <table class="data-table param-table" aria-live="polite">
+            <thead><tr><th scope="col">α (memory)</th><th scope="col">u<sub>+</sub></th><th scope="col">u<sub>−</sub></th><th scope="col">u<sub>0</sub></th><th scope="col">β (readout)</th></tr></thead>
+            <tbody><tr id="param-row"><td></td><td></td><td></td><td></td><td></td></tr></tbody>
+          </table>
+          <div class="event-buttons" role="group" aria-label="Feed an event">
+            <button type="button" data-event="0">+1 event</button>
+            <button type="button" data-event="1">−1 event</button>
+            <button type="button" data-event="2">0 event</button>
+            <button type="button" id="counter-delay">20 null steps</button>
+            <button type="button" id="counter-reset">Start over</button>
+          </div>
+          <div class="counter-readout">
+            <div><span class="readout-label">Events so far</span><span id="counter-trace" class="event-trace">none</span></div>
+            <div><span class="readout-label">True count</span><strong id="counter-true">0</strong></div>
+            <div><span class="readout-label">Decoded β·c</span><strong id="counter-decoded">0.000</strong></div>
+            <div><span class="readout-label">Decision</span><strong id="counter-decision"></strong></div>
+          </div>
+          <div class="stop-band" aria-hidden="true"><i id="stop-window"></i><b id="stop-marker"></b></div>
+          <p id="counter-note" class="muted" role="status"></p>
+          <figcaption class="muted">The learned values are the World A result recorded in the seed 826 smoke receipt. The untrained example uses values inside the design's initialisation ranges; it is an illustration, not a recorded run. The page computes the same recurrence and stop rule as the agent.</figcaption>
+        </figure>
+
+        <div class="concepts counter-notes">
+          <article>
+            <h3>What it learned</h3>
+            <p>On seed 826 World A training produced α = 1.00009, u<sub>+</sub> = 0.9069, u<sub>−</sub> = −0.9070, u<sub>0</sub> ≈ 0 and β = 1.1026. The product β·u<sub>+</sub> is 0.9999. In other words the optimizer found an almost exact integer adder, from 80 episodes whose only feedback was success or failure and, in training, whether the tally was under or over.</p>
+          </article>
+          <article>
+            <h3>How it learned</h3>
+            <p>Ten one-step probes first identify which opaque action is <em>remove</em>, which is <em>accept</em> and which is <em>skip</em>. Thirty more label items as targets or distractors for a small linear visual scorer. Then 80 episodes train the five parameters by backpropagation through time, with a squared loss on exact hits and a directional margin loss on misses.</p>
+          </article>
+          <article>
+            <h3>What crosses worlds</h3>
+            <p>Only the 40-byte parameter vector and the fixed stop threshold. World A's action IDs and its visual scorer stay behind. Before any transfer, the frozen counter must decode 21 raw event sequences: ±1 to ±8 in a row, mixed cancellations like +1 +1 −1 −1 → 0, and 20-step null delays. All six seeds passed 21/21.</p>
+          </article>
+        </div>
+        <p class="chapter-source"><a href="https://github.com/debjitbis08/sri/blob/main/docs/phase-k6-agent-design.md#2-domain-independent-learned-counter-counterpy">Counter design</a> · <a href="https://github.com/debjitbis08/sri/blob/main/docs/phase-k6-cross-world-counting-proposal.md">Proposal and prior work</a></p>
+      </div>
+    </section>
+
+    <section class="wrap section" id="how-it-works">
+      <p class="eyebrow">Inside Phase K.6</p>
+      <h2>What the agent has to discover in each new world</h2>
+      <p class="section-intro">The counter is frozen when it arrives. What the agent does not know is which of its new world's events should feed it. Each world gets four online calibration episodes to find out, and only binary success or failure as feedback.</p>
+
+      <nav class="chapter-nav" aria-label="Mechanism walkthrough">
+        <a href="#b1-grounding">1 · Corridor events</a>
+        <a href="#b2-grounding">2 · Box events</a>
+        <a href="#k5-fixes">3 · K.5 repairs</a>
+      </nav>
+
+      <article class="chapter" id="b1-grounding">
+        <p class="eyebrow">Mechanism 2 · Event grounding in B1</p>
+        <h3>Which button is a step forward?</h3>
+        <p>The corridor has three non-terminal opaque actions. Any ordered pair of them could be <em>step forward</em> and <em>step back</em>, so there are six hypotheses. Steps whose motion flag reports no movement are always null events, which is what makes wall bumps harmless.</p>
+        <ol class="plan-flow">
+          <li><strong>1 · Find the motion flag</strong><span>Of the two attributes on the agent, the one that changes code when it moves is the motion flag.</span></li>
+          <li><strong>2 · Probe the leader</strong><span>Repeat the leading hypothesis's step action until the counter says stop, then emit done.</span></li>
+          <li><strong>3 · Replay every hypothesis</strong><span>Run the recorded trajectory through all six. A hypothesis scores if it predicts the observed success or failure.</span></li>
+          <li><strong>4 · Prefer informative probes</strong><span>Within ties, prefer actions that have moved, then untested actions, then those tested without movement.</span></li>
+        </ol>
+        <p class="callout"><strong>An early failure shaped step 4.</strong> In the first gate run both leading hypotheses kept tying, and the tie-break repeated an action that never moved. The agent picked a decrement that did nothing. The revision ranks probes by what they have been seen to do, which adds two integer counters per action.</p>
+      </article>
+
+      <article class="chapter" id="b2-grounding">
+        <p class="eyebrow">Mechanism 3 · Event grounding in B2</p>
+        <h3>When does a hand becoming empty mean +1?</h3>
+        <p>In the box room, the K.5 controller supplies everything except counting: shape recognition, weight checks, navigation and the discovery that toggling at the box consumes a carried key. The question is which transition to count. The design names four observable candidates, and calibration has to rule out three.</p>
+        <div class="worked comparison">
+          <table class="data-table">
+            <caption>Candidate counting events and the evidence that rules them out</caption>
+            <thead><tr><th scope="col">Hypothesis</th><th scope="col">Counts +1 when…</th><th scope="col">Ruled out by</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">valid_pickup</th><td>A light, key-shaped item is picked up</td><td>Picking up and dropping a key on the floor, then picking it up again</td></tr>
+              <tr><th scope="row">any_hand_empty</th><td>The hands become empty, by any means</td><td>An ordinary floor drop</td></tr>
+              <tr><th scope="row">any_toggle_at_box</th><td>Toggle while facing the box</td><td>An empty-handed or rejected toggle at the box</td></tr>
+              <tr class="row-keep"><th scope="row">consumed_deposit</th><td>The hands empty and the item does not land on the floor</td><td>Survives: the intended event</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Every B2 evaluation logs which hypotheses were eliminated. If more than one survives, the agent leaves its counting event <strong>unbound</strong> and does not guess. That conservative choice produced the one gate miss in K.6, described <a href="#failures">below</a>.</p>
+        <p class="callout"><strong>A limit worth naming:</strong> the four candidates are written by the designers. The agent chooses among them from evidence, but it does not invent new event definitions. Matched hand-emptying probes check that the chosen rule really distinguishes a deposit (+1) from a floor drop (0) and a rejected decoy (0).</p>
+      </article>
+
+      <article class="chapter" id="k5-fixes">
+        <p class="eyebrow">Mechanism 4 · Carrying K.5's lessons forward</p>
+        <h3>Three K.5 problems, repaired as general mechanisms</h3>
+        <p>K.5 closed with two stubborn failure modes and a large compute bill. K.6 folded in a general fix for each before filling boxes with several keys.</p>
+        <div class="policy-cards">
+          <article class="policy-card">
+            <p class="eyebrow">Fix 1 · <a href="../phase-k5/#failures">802 · L2 door loop</a></p>
+            <h4>Remember failed carried tries</h4>
+            <p>A carried item that fails at a barrier is now recorded as tried even before the agent has seen what success looks like. Cross-episode learning still needs K.4's contrast evidence.</p>
+          </article>
+          <article class="policy-card">
+            <p class="eyebrow">Fix 2 · <a href="../phase-k5/#failures">803 · L3 stall</a></p>
+            <h4>Learn to steer before probing</h4>
+            <p>Cheap movement and turning calibration now comes before interaction probes while room headings are still unknown, then interaction probes regain priority.</p>
+          </article>
+          <article class="policy-card featured">
+            <p class="eyebrow">Fix 3 · 52M edge checks</p>
+            <h4>Bound the lookahead</h4>
+            <p>Outcome-ranked curiosity now shortlists six candidates and looks at most 24 steps ahead. On the same seed 791 workload, lookahead edge checks fell from 15.1M to 1.1M (−92.4%).</p>
+          </article>
+        </div>
+        <p>In single-factor ablations on seed 791 the bounded controller kept all four active K.5 layouts solved. Fix 1 also let the appearance-off control recover on layout 2. Its wrong tries fell from 46 to 4, which is why one strict historical comparison now fails. That finding is recorded <a href="#failures">below</a>.</p>
+        <p class="chapter-source"><a href="https://github.com/debjitbis08/sri/blob/main/docs/phase-k6-agent-design.md#6-three-folded-in-k5-fixes-general-mechanisms">Fix specifications</a> · <a href="https://github.com/debjitbis08/sri/blob/main/docs/phase-k6-gate-results.md#791-single-factor-ablations">791 ablations</a></p>
+      </article>
+    </section>
+
+    <section class="results" id="results">
+      <div class="wrap section">
+        <p class="eyebrow">Closure evidence · Smoke seed 826</p>
+        <h2>What actually happened</h2>
+        <p class="section-intro">K.6 closed after smoke seed 826 ran once on a clean, hash-locked commit and passed all three gates. Together with gate seed 821 and development seeds 822–825, six seeds have been evaluated. Confirmation seeds 827–831 have not been run.</p>
+
+        <div class="kpi-grid" aria-label="Headline closure metrics across seeds 821 to 826">
+          <div class="kpi-card highlight">
+            <span class="kpi-value">6 / 6</span>
+            <strong class="kpi-label">Seeds pass World A and B1</strong>
+            <span class="kpi-detail">Every grounding, extrapolation, cancellation and paired episode solved</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-value">140 / 168</span>
+            <strong class="kpi-label">Box episodes solved</strong>
+            <span class="kpi-detail">Frozen counter, post-calibration, 5 of 6 seeds pass G-K6-3</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-value">0</span>
+            <strong class="kpi-label">Expensive errors</strong>
+            <span class="kpi-detail">Frozen B2 arm, post-calibration, with zero decoy deliveries on every seed</span>
+          </div>
+          <div class="kpi-card warn">
+            <span class="kpi-value">0 / 28</span>
+            <strong class="kpi-label">Reset counter, B2</strong>
+            <span class="kpi-detail">Same agent with only the five counter numbers re-initialised, every seed</span>
+          </div>
+        </div>
+
+        <article class="chapter" id="seed-table">
+          <h3>Every seed, at a glance</h3>
+          <div class="worked comparison">
+            <table class="data-table matrix-table">
+              <caption>Gate outcomes and frozen-counter B2 results on seeds 821–826</caption>
+              <thead><tr><th scope="col">Seed</th><th scope="col">Role</th><th scope="col">G-K6-1 · World A</th><th scope="col">G-K6-2 · Corridor</th><th scope="col">G-K6-3 · Box</th><th scope="col">B2 episodes</th><th scope="col">Paired · matched</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">821</th><td>Gate</td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td>28 / 28</td><td>4/4 · 3/3</td></tr>
+                <tr><th scope="row">822</th><td>Development</td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td>28 / 28</td><td>4/4 · 3/3</td></tr>
+                <tr><th scope="row">823</th><td>Development</td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td>28 / 28</td><td>4/4 · 3/3</td></tr>
+                <tr><th scope="row">824</th><td>Development</td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td>28 / 28</td><td>4/4 · 3/3</td></tr>
+                <tr><th scope="row">825</th><td>Development</td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td><span class="pill fail">Fail · unbound</span></td><td>0 / 28</td><td>0/4 · 0/3</td></tr>
+                <tr><th scope="row">826</th><td>Smoke</td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Pass</span></td><td>28 / 28</td><td>4/4 · 3/3</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="muted">B2 post-calibration episodes per seed: 8 grounding, 4 transfer (n = 3), 8 extrapolation (n = 4, 5) and 8 paired-probe episodes. The 28 misses on 825 were all timeouts.</p>
+        </article>
+
+        <article class="chapter" id="arms">
+          <h3>Does the transferred counter matter?</h3>
+          <p>Each seed runs the same checkpoint through several arms. <strong>Frozen</strong> keeps the World A counter bit for bit. <strong>Plastic</strong> may adjust it during calibration. <strong>Reset</strong> re-initialises only the five counter numbers and lets calibration try to relearn them. <strong>Appearance off</strong> disables K.5's visual role model in the box room.</p>
+          <div class="visual-bars">
+            <div class="bar-panel">
+              <h4>Smoke seed 826 · post-calibration solves</h4>
+              <p class="muted">Corridor: 22 episodes per arm (grounding, transfer, extrapolation, cancellation, paired). Box: 28 episodes per arm.</p>
+              <div class="metric-bars" role="img" aria-label="Post-calibration solves on seed 826 by arm">
+                <div class="mbar-row"><span class="mbar-label">B1 frozen</span><div class="mbar-track"><i class="mbar-fill good" style="width:100%"></i></div><span class="mbar-val">22 / 22</span></div>
+                <div class="mbar-row"><span class="mbar-label">B1 reset</span><div class="mbar-track"><i class="mbar-fill bad-bar" style="width:9.1%"></i></div><span class="mbar-val">2 / 22</span></div>
+                <div class="mbar-row"><span class="mbar-label">B2 frozen</span><div class="mbar-track"><i class="mbar-fill good" style="width:100%"></i></div><span class="mbar-val">28 / 28</span></div>
+                <div class="mbar-row"><span class="mbar-label">B2 appearance off</span><div class="mbar-track"><i class="mbar-fill mid" style="width:100%"></i></div><span class="mbar-val">28 / 28</span></div>
+                <div class="mbar-row"><span class="mbar-label">B2 reset</span><div class="mbar-track"><i class="mbar-fill bad-bar" style="width:0%"></i></div><span class="mbar-val">0 / 28</span></div>
+              </div>
+            </div>
+            <div class="bar-panel">
+              <h4>Smoke seed 826 · box-room mistakes</h4>
+              <p class="muted">Appearance off still solved every box episode, but it took more wrong tries and made 32 expensive errors, such as walking a decoy up to the box.</p>
+              <div class="metric-bars" role="img" aria-label="Wrong tries and expensive errors on seed 826 in the box room">
+                <div class="mbar-row"><span class="mbar-label">Frozen · wrong tries</span><div class="mbar-track"><i class="mbar-fill good" style="width:35.3%"></i></div><span class="mbar-val">24</span></div>
+                <div class="mbar-row"><span class="mbar-label">Off · wrong tries</span><div class="mbar-track"><i class="mbar-fill warn-bar" style="width:100%"></i></div><span class="mbar-val">68</span></div>
+                <div class="mbar-row"><span class="mbar-label">Frozen · expensive</span><div class="mbar-track"><i class="mbar-fill good" style="width:0%"></i></div><span class="mbar-val">0</span></div>
+                <div class="mbar-row"><span class="mbar-label">Off · expensive</span><div class="mbar-track"><i class="mbar-fill bad-bar" style="width:47.1%"></i></div><span class="mbar-val">32</span></div>
+              </div>
+            </div>
+          </div>
+          <p>The plastic arm matched the frozen arm on every seed, so letting the counter keep learning in B neither helped nor hurt. The reset arm failed on every seed. With only binary feedback and four calibration episodes, it could not relearn what World A had taught.</p>
+          <p>Across development seeds 822–825, appearance off was less stable than on 826. It solved all 28 box episodes on 822 and 825, but none on 823 and 824. It made 181 expensive errors in total, against zero for the frozen arm.</p>
+        </article>
+
+        <article class="chapter" id="same-history">
+          <h3>Separating counting from grounding</h3>
+          <p>A reset arm can fail for two reasons: its counter is wrong, or it never found the right events. The <strong>same-history diagnostic</strong> removes the second reason. It gives the frozen and reset counters identical recorded calibration histories and the reference event map, then evaluates both.</p>
+          <div class="worked comparison">
+            <table class="data-table">
+              <caption>Same-history diagnostic, pooled over seeds 822–826 (reference event map)</caption>
+              <thead><tr><th scope="col">World</th><th scope="col">Counter</th><th scope="col">Transfer</th><th scope="col">Extrapolation</th><th scope="col">Paired pairs</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Corridor</th><td>Frozen</td><td>10 / 10</td><td>20 / 20</td><td>20 / 20</td></tr>
+                <tr><th scope="row">Corridor</th><td>Reset</td><td>0 / 10</td><td>0 / 20</td><td>0 / 20</td></tr>
+                <tr><th scope="row">Box</th><td>Frozen</td><td>20 / 20</td><td>40 / 40</td><td>20 / 20</td></tr>
+                <tr><th scope="row">Box</th><td>Reset</td><td>0 / 20</td><td>0 / 40</td><td>0 / 20</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Given the right events, the frozen counter solved everything, including seed 825's box episodes. The reset counter solved nothing, even with the answer to the grounding question supplied. The transferred parameters carry real counting ability. They are not just a good starting point.</p>
+        </article>
+
+        <article class="chapter" id="failures">
+          <h3>Where it still breaks</h3>
+          <div class="failure-grid">
+            <div class="worked failure-card">
+              <p class="eyebrow">Gate miss · Seed 825, G-K6-3</p>
+              <h4>Two events that never came apart</h4>
+              <p>Calibration found the box, made four valid deposits and eliminated <code>valid_pickup</code> and <code>any_hand_empty</code>. But every toggle the agent made at the box happened to consume a key. <code>consumed_deposit</code> and <code>any_toggle_at_box</code> had identical evidence, so the agent left its counting event unbound and timed out on all 28 episodes.</p>
+              <p>The likely cause: a probe path kept K.4's "already tried" entry for the empty-handed contact, which filtered out the one toggle that would have separated the two. With the reference event map, the same frozen counter solved every 825 box episode. The fix is deferred.</p>
+            </div>
+            <div class="worked failure-card">
+              <p class="eyebrow">Historical comparison · Seed 791, G-K5-1</p>
+              <h4>When a fix helps the control more</h4>
+              <p>K.5's gate requires appearance off to make strictly more wrong tries than the active agent. After the K.6 repairs the active agent solved all four layouts with 7 wrong tries. Fix 1 also rescued the appearance-off arm on layout 2, cutting its wrong tries there from 46 to 4. The totals became 7 against 6.</p>
+              <p>All active-layout, fixed-object and load probes still passed. The historical scorer and Fix 1 were kept unchanged, and the strict comparison is recorded as failing.</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="chapter" id="path">
+          <h3>How the gate was reached</h3>
+          <p>The first agent did not pass. Each revision ran only on unit fixtures, gate seed 821 and the historical seed 791 until all three gates passed. The development seeds then ran twice, before and after one fix, and the smoke seed ran once.</p>
+          <ol class="timeline-list path-list">
+            <li><strong>Initial evaluation:</strong> World A passed. The corridor failed on an uninformative probe tie-break, and the box failed because a delivery branch kept re-offering a rejected item (148 expensive errors per affected episode).</li>
+            <li><strong>Scaffold removal:</strong> worlds moved fully into the evaluator, and B1 probes were ranked by observed motion. The corridor passed. In the box, every transfer episode stopped after exactly two deposits: the replenished key was wrongly marked refuted.</li>
+            <li><strong>Option admission:</strong> two targeted passes narrowed the bug but a three-delivery test still failed. Work stopped for review.</li>
+            <li><strong>Witnessed-consumption retry:</strong> clearing a copied list of tried contacts for witnessed deliveries passed all three gates on 821.</li>
+            <li><strong>Development 822–825:</strong> in the first pass, seed 825 found no delivery during calibration. A bounded curiosity retry, at most one extra proposal per decision, was checked on 821, and all four development seeds were rerun on the new commit. 822–824 passed. 825 now found delivery but missed on the tie above.</li>
+            <li><strong>Smoke 826:</strong> one run on a clean commit, all three gates passed.</li>
+          </ol>
+          <p class="chapter-source"><a href="https://github.com/debjitbis08/sri/blob/main/docs/phase-k6-gate-results.md">Gate results and follow-ups</a> · <a href="https://github.com/debjitbis08/sri/blob/main/docs/phase-k6-development-validation-results.md">Development validation</a> · <a href="https://github.com/debjitbis08/sri/blob/main/docs/phase-k6-smoke-results.md">Smoke results</a> · <a href="https://github.com/debjitbis08/sri/blob/main/docs/phase-k6-closure.md">Closure</a></p>
+        </article>
+
+        <article class="chapter" id="compute">
+          <h3>What it cost</h3>
+          <p>Counting itself is nearly free. The counter takes about five floating-point operations per step and 40 bytes of storage. World A training took under two seconds per seed. Frozen corridor calibration and evaluation together took 35 milliseconds. Almost all the time goes to the embodied box room and the same-history diagnostic.</p>
+          <div class="worked">
+            <h4>Smoke seed 826 · wall time by phase</h4>
+            <div class="metric-bars" role="img" aria-label="Wall time by phase on seed 826">
+              <div class="mbar-row"><span class="mbar-label">Reset B2 (cal + eval)</span><div class="mbar-track"><i class="mbar-fill warn-bar" style="width:100%"></i></div><span class="mbar-val">250.4 s</span></div>
+              <div class="mbar-row"><span class="mbar-label">Same-history diagnostic</span><div class="mbar-track"><i class="mbar-fill mid" style="width:64.9%"></i></div><span class="mbar-val">162.4 s</span></div>
+              <div class="mbar-row"><span class="mbar-label">Appearance-off B2</span><div class="mbar-track"><i class="mbar-fill mid" style="width:28.3%"></i></div><span class="mbar-val">70.8 s</span></div>
+              <div class="mbar-row"><span class="mbar-label">Frozen B2</span><div class="mbar-track"><i class="mbar-fill good" style="width:21.2%"></i></div><span class="mbar-val">53.1 s</span></div>
+              <div class="mbar-row"><span class="mbar-label">Prep + checkpoint</span><div class="mbar-track"><i class="mbar-fill muted-bar" style="width:2.9%"></i></div><span class="mbar-val">7.2 s</span></div>
+              <div class="mbar-row"><span class="mbar-label">World A training</span><div class="mbar-track"><i class="mbar-fill muted-bar" style="width:0.7%"></i></div><span class="mbar-val">1.7 s</span></div>
+              <div class="mbar-row"><span class="mbar-label">Frozen B1 (cal + eval)</span><div class="mbar-track"><i class="mbar-fill muted-bar" style="width:0.1%"></i></div><span class="mbar-val">0.035 s</span></div>
+            </div>
+            <p class="muted">Single-threaded CPU with one BLAS thread. The whole 826 matrix took 602.4 s wall time and 351 MiB peak RSS. The K601 checkpoint is 3.94 MB, and it round-trips with identical SHA-256 and zero parameter change. The second development pass on 822–825 took 3,187 s summed wall time. Box curiosity measured 3.1M edge checks on 826. That figure is not directly comparable with K.5's 52M, which covered a different workload.</p>
+          </div>
+          <p class="chapter-source"><a href="https://github.com/debjitbis08/sri/blob/main/docs/phase-k6-smoke-results.md#computation">Smoke computation</a> · <a href="https://github.com/debjitbis08/sri/blob/main/docs/phase-k6-development-validation-results.md#computation">Development computation</a></p>
+        </article>
+      </div>
+    </section>
+
+    <section class="wrap section" id="tests">
+      <p class="eyebrow">Experimental controls</p>
+      <h2>How K.6 kept itself honest</h2>
+      <p class="section-intro">Each scored seed first had to pass every startup unit test, the static language-independence audit (zero violations: all state is numeric arrays, with no string role tags), and the 21 direct counter probes. Then each gate had to pass in full:</p>
+      <div class="worked comparison">
+        <table class="data-table">
+          <caption>Frozen gate criteria</caption>
+          <thead><tr><th scope="col">Gate</th><th scope="col">What it enforces</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">G-K6-1 · World A</th><td>100% on grounding (−2…3), extrapolation (±4, ±5), eight interleaved cancellation prefixes including returns to zero, and 4/4 paired memory probes. No under/over hint during evaluation.</td></tr>
+            <tr><th scope="row">G-K6-2 · Corridor</th><td>Frozen counter solves 100% of post-calibration grounding, transfer, extrapolation, wall-bump and cancellation episodes, with 4/4 paired probes. It must strictly beat the reset counter end to end and in the same-history diagnostic.</td></tr>
+            <tr><th scope="row">G-K6-3 · Box</th><td>Frozen counter solves 100% of post-calibration episodes, 4/4 paired replenishment probes and 3/3 matched hand-emptying probes, with zero expensive errors and zero decoy deliveries. It must strictly beat reset on transfer, extrapolation and pairs, and beat appearance off on wrong tries.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="muted">Seed hygiene: development seeds ran only after 821 passed, each time on a clean commit. They ran in two passes, with one fix between them that was checked on 821 first, and no other tuning. Smoke seed 826 ran once, with the eight K.6 core files locked by SHA-256 to the development commit. Calibration outcomes are always reported separately from the fresh post-calibration episodes that are scored. Timeouts and missing <em>done</em> actions count as failures. K.6 uses simulated feature vectors, not real images. <a href="https://github.com/debjitbis08/sri/blob/main/docs/phase-k6-smoke-results.md">Smoke results and hash lock</a>.</p>
+    </section>
+  </main>
+  <footer class="wrap"><a href="../phase-k/">Phase K overview</a><a href="../phase-k5/">Phase K.5 results</a><a href="../phase-k7/">Phase K.7 results</a><a href="../">All research explainers</a></footer>
+</body>
+</html>
