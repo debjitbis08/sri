@@ -89,28 +89,10 @@ try {
   }
   assert.match(await evaluate('document.querySelector("#mlp-swap .mlp-changed").textContent'), /shared-basis matrix scores/i);
   assert.equal(await evaluate('document.querySelectorAll("#comparison tbody tr").length'), 4);
-  assert.match(await evaluate('document.querySelector("#pair-sigmoid").textContent'), /88%/);
-  await evaluate('document.querySelector(\'[data-relation-pair="ball"]\').click()');
-  assert.match(await evaluate('document.querySelector("#pair-sigmoid").textContent'), /12%/);
-  await evaluate('document.querySelector(\'[data-relation-pair="reversed"]\').click()');
-  assert.match(await evaluate('document.querySelector("#pair-sigmoid").textContent'), /27%/);
-  await evaluate('document.querySelector(\'[data-relation-pair="key"]\').click()');
-  if (screenshot) {
-    const clip = await evaluate(`(() => {
-      const { x, y, width, height } = document.querySelector("#relation-example").getBoundingClientRect();
-      return { x: x + scrollX, y: y + scrollY, width, height, scale: 1 };
-    })()`);
-    const example = await call("Page.captureScreenshot", { format: "png", clip, captureBeyondViewport: true });
-    await writeFile(screenshot.replace(/\.png$/, "-core.png"), Buffer.from(example.data, "base64"));
-  }
   await until(() => evaluate('document.querySelector("#hash-note").textContent.includes("Shared buckets: 53")'));
   await evaluate('document.querySelector(\'[data-hash="Key lookalike"]\').click()');
   assert.match(await evaluate('document.querySelector("#hash-note").textContent'), /37, 46, 53/);
   await evaluate('document.querySelector(\'[data-hash="Teal diamond"]\').click()');
-  await evaluate('document.querySelector(\'[data-evidence="pick-fail"]\').click(); document.querySelector(\'[data-evidence="pick-fail"]\').click()');
-  assert.equal(await evaluate('document.querySelectorAll("#bayes-bars meter")[2].value > 0.9'), true);
-  await evaluate('document.querySelector(\'[data-evidence="reset"]\').click(); document.querySelector(\'[data-evidence="pick-ok"]\').click(); document.querySelector(\'[data-evidence="door-ok"]\').click()');
-  assert.equal(await evaluate('document.querySelectorAll("#bayes-bars meter")[0].value > 0.85'), true);
   await until(() => evaluate('!document.querySelector("#wave-step").disabled'));
   await evaluate('for (let i = 0; i < 30; i++) document.querySelector("#wave-step").click()');
   assert.match(await evaluate('document.querySelector("#wave-note").textContent'), /never reach the goal/);
@@ -158,7 +140,7 @@ try {
   assert.equal(await evaluate('document.querySelector("#live").disabled'), false);
   assert.equal(await evaluate('document.querySelector("#step-label").textContent'), "Step 0 of 98");
   if (screenshot) {
-    for (const id of ["belief", "hash-figure", "relation-example", "bayes-figure", "wave-figure", "stage-chart", "arm-chart",
+    for (const id of ["belief", "hash-figure", "wave-figure", "stage-chart", "arm-chart",
       "bypass-replay", "coupled-replay", "confound-figure", "prompt-figure", "relational-figure"]) {
       const clip = await evaluate(`(() => {
         const { x, y, width, height } = document.querySelector("#${id}").getBoundingClientRect();
@@ -168,7 +150,7 @@ try {
       await writeFile(screenshot.replace(/\.png$/, "-" + id + ".png"), Buffer.from(image.data, "base64"));
     }
   }
-  console.log("Hash buckets, Bayes example, search wave, score timeline, result charts, gate replays, confounding, role reversal, no-grid replay and seeds 801-802 passed");
+  console.log("Hash buckets, search wave, score timeline, result charts, gate replays, confounding, role reversal, no-grid replay and seeds 801-802 passed");
   await call("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   assert.equal(await evaluate("document.documentElement.scrollWidth === window.innerWidth"), true);
   assert.deepEqual(await evaluate(`[...document.querySelectorAll(".board, .wave-board, .board-small, .prompt-scene")]
@@ -185,15 +167,7 @@ try {
   await evaluate('document.querySelector("#numeric-jump").click()');
   assert.equal(await evaluate('document.querySelector("#step-label").textContent'), "Step 93 of 98");
   assert.match(await evaluate('document.querySelector("#training-observed").textContent'), /2 new carry-guard examples/);
-  assert.equal(await evaluate('document.querySelector("#door-bounds").textContent'), "[−9.2, −6.4]");
-  await evaluate('document.querySelector(\'[data-plan-search="expanded"]\').click()');
-  assert.equal(await evaluate('document.querySelector("#door-bounds").textContent'), "[−9.2, −9.2]");
-  assert.match(await evaluate('document.querySelector("#plan-verdict").textContent'), /bypass is a certified choice/);
-  await evaluate('const slider = document.querySelector("#door-probability"); slider.value = 75; slider.dispatchEvent(new Event("input"))');
-  assert.match(await evaluate('document.querySelector("#plan-verdict").textContent'), /two options tie/);
-  await evaluate('slider.value = 90; slider.dispatchEvent(new Event("input"))');
-  assert.match(await evaluate('document.querySelector("#plan-verdict").textContent'), /Trying the door is a certified choice/);
-  console.log("Replay, numeric observations, relational math, planning example, and mobile layout passed");
+  console.log("Replay, numeric observations, and mobile layout passed");
 
   if (process.env.K4_BROWSER_REPLAY_ONLY !== "1") {
     const start = performance.now();
@@ -215,6 +189,35 @@ try {
   assert.equal(await evaluate('document.querySelector("#architecture .arch-neural a").hash'), "#neural-weights");
   assert.match(await evaluate('document.querySelector("#architecture .arch-neural").textContent'), /predict interaction effects/);
   assert.equal(await evaluate('document.querySelector("#architecture .arch-memory a").pathname'), "/phase-k4/");
+  // General maths moved from the K.4 page to the Phase K page.
+  await until(() => evaluate('document.querySelector("#bayes-bars meter") !== null && !document.querySelector("#door-probability").disabled'));
+  assert.match(await evaluate('document.querySelector("#pair-sigmoid").textContent'), /88%/);
+  await evaluate('document.querySelector(\'[data-relation-pair="ball"]\').click()');
+  assert.match(await evaluate('document.querySelector("#pair-sigmoid").textContent'), /12%/);
+  await evaluate('document.querySelector(\'[data-relation-pair="reversed"]\').click()');
+  assert.match(await evaluate('document.querySelector("#pair-sigmoid").textContent'), /27%/);
+  await evaluate('document.querySelector(\'[data-relation-pair="key"]\').click()');
+  if (screenshot) {
+    const clip = await evaluate(`(() => {
+      const { x, y, width, height } = document.querySelector("#relation-example").getBoundingClientRect();
+      return { x: x + scrollX, y: y + scrollY, width, height, scale: 1 };
+    })()`);
+    const example = await call("Page.captureScreenshot", { format: "png", clip, captureBeyondViewport: true });
+    await writeFile(screenshot.replace(/\.png$/, "-core.png"), Buffer.from(example.data, "base64"));
+  }
+  await evaluate('document.querySelector(\'[data-evidence="pick-fail"]\').click(); document.querySelector(\'[data-evidence="pick-fail"]\').click()');
+  assert.equal(await evaluate('document.querySelectorAll("#bayes-bars meter")[2].value > 0.9'), true);
+  await evaluate('document.querySelector(\'[data-evidence="reset"]\').click(); document.querySelector(\'[data-evidence="pick-ok"]\').click(); document.querySelector(\'[data-evidence="door-ok"]\').click()');
+  assert.equal(await evaluate('document.querySelectorAll("#bayes-bars meter")[0].value > 0.85'), true);
+  assert.equal(await evaluate('document.querySelector("#door-bounds").textContent'), "[−9.2, −6.4]");
+  await evaluate('document.querySelector(\'[data-plan-search="expanded"]\').click()');
+  assert.equal(await evaluate('document.querySelector("#door-bounds").textContent'), "[−9.2, −9.2]");
+  assert.match(await evaluate('document.querySelector("#plan-verdict").textContent'), /bypass is a certified choice/);
+  await evaluate('const slider = document.querySelector("#door-probability"); slider.value = 75; slider.dispatchEvent(new Event("input"))');
+  assert.match(await evaluate('document.querySelector("#plan-verdict").textContent'), /two options tie/);
+  await evaluate('const s2 = document.querySelector("#door-probability"); s2.value = 90; s2.dispatchEvent(new Event("input"))');
+  assert.match(await evaluate('document.querySelector("#plan-verdict").textContent'), /Trying the door is a certified choice/);
+  console.log("Phase K maths: relation pair scores, Bayes example and planning bounds passed");
   assert.equal(await evaluate(`(() => {
     const cards = document.querySelectorAll("#architecture .arch-path li");
     return cards[0].getBoundingClientRect().bottom < cards[1].getBoundingClientRect().top;

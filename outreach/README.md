@@ -101,7 +101,7 @@ With no argument the script reads the original Step (a) receipts (`9bbc6a1`) and
 
 Live mode downloads the pinned Pyodide runtime and its NumPy and SciPy packages from jsDelivr, then runs the same adapter in a browser worker. It compares the raw action sequence, episode length, and outcome against the recorded run and reports differences. Replay works without downloading Pyodide.
 
-Run the browser check with Node.js 22 or newer and a local Chromium executable. It checks the K.4 replays, the shared architecture page, and the K.5 illustration. Set `K4_BROWSER_REPLAY_ONLY=1` to skip the Pyodide live run.
+Run the browser check with Node.js 22 or newer and a local Chromium executable. It checks the K.4 replays, the Phase K page (architecture and the shared-core maths figures), and the K.5 illustration. Set `K4_BROWSER_REPLAY_ONLY=1` to skip the Pyodide live run.
 
 ```sh
 python3 -m experiments.k4_cost_ledger --label analogy-page-browser-live --seeds 791 -- \

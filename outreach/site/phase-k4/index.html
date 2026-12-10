@@ -7,8 +7,6 @@
   <title>What makes a key a key? · Relational Core</title>
   <link rel="stylesheet" href="style.css">
   <script type="module" src="explainer.js"></script>
-  <script type="module" src="planning.js"></script>
-  <script type="module" src="relational-core.js"></script>
   <script type="module" src="story.js"></script>
   <script type="module" src="replays.js"></script>
   <script type="module" src="relational.js"></script>
@@ -128,8 +126,8 @@
       <p class="section-intro">We will follow the lookalike room from the agent’s point of view. Start with what it actually receives, then see how it turns that into a guess about the diamond, how evidence changes the guess, and how it plans what to try next.</p>
 
       <nav class="chapter-nav" aria-label="System walkthrough">
-        <a href="#state">1 · What it sees</a><a href="#hashing">2 · Objects as vectors</a><a href="#relations">3 · Relations as matrices</a><a href="#analogy">4 · Looks versus evidence</a>
-        <a href="#movement">5 · Learning the controls</a><a href="#planning">6 · Planning</a><a href="#surprises">7 · Surprises and causes</a><a href="#training">8 · Learning from outcomes</a><a href="#comparison">9 · The MLP comparison</a>
+        <a href="#state">1 · What it sees</a><a href="#hashing">2 · Objects as vectors</a><a href="#analogy">3 · Looks versus evidence</a>
+        <a href="#movement">4 · Learning the controls</a><a href="#planning">5 · Planning</a><a href="#surprises">6 · Surprises and causes</a><a href="#training">7 · Learning from outcomes</a><a href="#comparison">8 · The MLP comparison</a>
       </nav>
 
       <article class="chapter" id="state">
@@ -176,9 +174,7 @@
         <p class="eyebrow">Chapter 2</p>
         <h3>Turning a list of attributes into a vector</h3>
         <p>The agent needs to compare objects. “Is this new thing like the key I know?” is a question about distance, and distance needs every object to live in the same space. A row of attribute pairs is not a point in a space. Different objects have different numbers of pairs, and the codes are arbitrary seven-digit numbers.</p>
-        <p>K.4 uses a standard machine-learning trick called <strong>feature hashing</strong>. Set out 64 empty slots, or <em>buckets</em>. Feed each attribute pair through a hash function, a fixed scrambler that turns any number into a number that looks random but is always the same for the same input. The scrambled number picks two of the 64 buckets, and a sign, + or −, for each. Add +0.71 or −0.71 into each of those two buckets. Every object, however many attributes it has, becomes a list of 64 numbers.</p>
-        <p><strong>Why 0.71?</strong> It is 1/√2. Each attribute writes into two buckets, and 1/√2 in each makes that attribute’s contribution a vector of length exactly 1, because √(0.71² + 0.71²) = 1. So every attribute counts equally, whatever buckets it lands in. Why two buckets instead of one? Two different codes will sometimes share one bucket, but they almost never share both. The random sign helps too: unrelated codes that do collide cancel out about as often as they add up.</p>
-        <p>Hashing is cheap and needs no dictionary of known codes, so a brand-new code works on day one. The price is <em>collisions</em>. With only 64 buckets, two unrelated codes will sometimes land in the same one.</p>
+        <p>K.4 uses <strong>feature hashing</strong>. Each attribute pair is scrambled into two of 64 buckets, each with a + or − sign, so every object becomes a list of 64 numbers, however many attributes it has. New codes work at once; the price is that unrelated codes sometimes collide. <a href="../phase-k/#math-vectors">How feature hashing works, and why two buckets</a>.</p>
 
         <div class="worked" id="hash-figure">
           <h4>The real buckets from this run</h4>
@@ -201,103 +197,27 @@
         </ul>
 
         <h4>From buckets to a learned vector</h4>
-        <p>K.4 adds a constant 1 to the 64 bucket values, multiplies the resulting vector by a learned matrix <var>W<sub>e</sub></var> (65 rows, 32 columns), and scales the result to length 1. This gives the object’s <strong>embedding</strong>, a point in a 32-dimensional space. Two objects that share a bucket with the same sign share a contribution from that matrix row. Training can bring the representations of objects with similar roles closer together.</p>
-        <div class="equation"><code>φ = hashed bucket values (64, plus a constant 1)<br>e = normalize(φ W<sub>e</sub>)<br>similarity(a, b) = cos(a, b)</code></div>
-        <details class="primer"><summary>New to cosine similarity?</summary><p>Cosine similarity measures the angle between two vectors and ignores their lengths: <code>cos(a, b) = a · b / (|a| |b|)</code>. It is 1 when they point the same way, 0 when they are at right angles (unrelated), and −1 when they point in opposite directions. Because K.4 normalizes embeddings to length 1, the cosine is just the dot product.</p></details>
+        <p>A learned matrix turns the 64 bucket values, plus a constant 1, into a 32-number <strong>embedding</strong> of length 1, and objects are compared by cosine similarity. Two objects that share a bucket with the same sign share a contribution from that matrix row. <a href="../phase-k/#math-vectors">The embedding step</a>.</p>
         <p class="callout"><strong>So why does the diamond start at 96%?</strong> The diamond’s color code lands in bucket 53 with the same sign as the familiar key’s color code. That chance overlap lifts its initial role score, even though the two codes carry no shared visual information. The agent still picks up the ball twice before trying the diamond. A high score and an eventual solve leave open whether the score influenced the choice.</p>
-        <p class="chapter-source">Feature hashing: Weinberger and colleagues, 2009 · <a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/src/phase_k4_core/state.py#L345">K.4’s two-bucket hash</a> · <a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/src/phase_k4_core/relcore.py#L71">Hashed features</a> · <a href="https://github.com/debjitbis08/sri/blob/main/outreach/tools/k4_hash_buckets.py">Bucket export script</a></p>
-      </article>
-
-      <article class="chapter" id="relations">
-        <p class="eyebrow">Chapter 3 · The core idea</p>
-        <h3>Vectors for objects. Matrices for relations.</h3>
-        <p>Being a key is not a property of the key alone. It is about what happens <em>between</em> a key and a door. So K.4 needs a way to score a <em>pair</em> of vectors. The simplest useful one is a matrix in the middle: transform one vector with a matrix, then measure how well the result lines up with the other vector. Mathematicians call <code>aᵀ M b</code> a <strong>bilinear form</strong>. It has been used to score relations in knowledge graphs since at least 2011 (the RESCAL model).</p>
-
-        <div class="core-example" id="relation-example">
-          <h4>Score a pair, and watch the geometry</h4>
-          <p>Toy two-number vectors and a 2 × 2 matrix, small enough to follow every multiplication. The score stands for “how well do these two fit the carry-to-unlock relation?”</p>
-          <div class="choices" role="group" aria-label="Choose two vectors to score">
-            <button type="button" data-relation-pair="key" aria-pressed="true" disabled>Key and door</button>
-            <button type="button" data-relation-pair="ball" aria-pressed="false" disabled>Ball and door</button>
-            <button type="button" data-relation-pair="reversed" aria-pressed="false" disabled>Swap the order</button>
-          </div>
-          <div class="core-layout">
-            <div>
-              <div class="core-math" aria-label="Ordered pair calculation">
-                <div class="core-term"><span id="pair-left-label">Carried key</span><code id="pair-left-vector">[1, 0]</code></div>
-                <span class="core-operator" aria-hidden="true">×</span>
-                <div class="core-term"><span>Relation matrix</span>
-                  <table class="core-matrix" aria-label="Two by two relation matrix"><tbody><tr><td>0</td><td>2</td></tr><tr><td>−1</td><td>0</td></tr></tbody></table>
-                </div>
-                <span class="core-operator" aria-hidden="true">×</span>
-                <div class="core-term"><span id="pair-right-label">Target door</span><code id="pair-right-vector">[0, 1]</code></div>
-              </div>
-              <ol class="core-steps">
-                <li><strong>Transform the right-hand vector with the matrix.</strong> <code id="pair-transform">M × [0, 1] = [2, 0]</code></li>
-                <li><strong>Dot product with the left-hand vector.</strong> This measures how far they point the same way. <code id="pair-dot">1 × 2 + 0 × 0 = 2</code></li>
-                <li><strong>Squash with the sigmoid</strong> into a number between 0 and 1. <code id="pair-sigmoid">1 / (1 + exp(−2)) ≈ 88%</code></li>
-              </ol>
-            </div>
-            <svg id="pair-plot" class="pair-plot" viewBox="0 0 240 240" role="img" aria-label="Plane showing the left vector, the right vector, and the right vector after the matrix"></svg>
-          </div>
-          <p id="pair-explanation" class="core-result" role="status">The key and door get a high compatibility score in this example.</p>
-        </div>
-
-        <p>Look at the picture as you switch pairs. The matrix <em>rotates and stretches</em> the door vector, shown dashed, into a new arrow. The score asks how much the carried object points along that new arrow. The key points right along it. The ball points the opposite way, so its score is negative.</p>
-        <p>The <strong>swap</strong> is the important case. A relation like “unlocks” has a direction: the key unlocks the door, not the other way round. Because <code>M</code> is not symmetric, <code>keyᵀ M door</code> and <code>doorᵀ M key</code> come out different. A simpler scorer that just compares the two vectors with a dot product would give both orders the same score. Some well-known knowledge-graph models, DistMult for example, use a symmetric form and have exactly this blind spot.</p>
-
-        <h4>One set of building blocks for every relation</h4>
-        <p>K.4 doesn’t learn a separate free matrix for every relation. It learns eight 32 × 32 <strong>basis</strong> matrices <var>B<sub>i</sub></var>, and builds each relation’s matrix as a weighted mix of those and their transposes. A relation is then just its list of mixing weights. The same trick, called basis decomposition, is used in relational graph networks (R-GCN, 2018). It makes relations share structure. Learning “carry-to-unlock” in grid rooms nudges the same building blocks used by “reagent enables processing” in a world with no grid at all.</p>
-        <div class="equation"><code>M<sub>r</sub> = ∑<sub>i</sub> (α<sub>r,i</sub>B<sub>i</sub> + β<sub>r,i</sub>B<sub>i</sub><sup>T</sup>)<br>P(door opens | carrying x) = σ(e<sub>x</sub><sup>T</sup> M<sub>guard</sub> e<sub>door</sub> + b)</code></div>
-        <details class="primer"><summary>New to the sigmoid?</summary><p>The sigmoid <code>σ(z) = 1 / (1 + e<sup>−z</sup>)</code> squashes any number into the range 0 to 1, so a raw score can be read as a probability. Large positive scores map near 1, large negative scores near 0, and a score of 0 maps to exactly 0.5.</p></details>
-        <p>The toy matrix above is one such mix: with the single basis matrix <code>B = [[0, 1], [0, 0]]</code>, it is <code>2B − Bᵀ</code>. The same basis serves other jobs too. A control’s matrix can act on a single state vector to predict the next state. Other mixes score how well an object fits a stored concept, and which object an instruction refers to.</p>
-        <p class="chapter-source"><a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/src/phase_k4_core/relcore.py#L551">Shared matrix construction</a> · <a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/src/phase_k4_core/relcore.py#L776">Carry-guard forward pass and gradients</a> · RESCAL: Nickel, Tresp and Kriegel, 2011 · DistMult: Yang and colleagues, 2015 · R-GCN: Schlichtkrull and colleagues, 2018</p>
+        <p>Objects become vectors so that relations between them can be scored: K.4 puts a learned matrix between two embeddings, and the order of the pair matters. <a href="../phase-k/#math-relations">Relations as matrices, with a pair to score yourself</a>.</p>
+        <p class="chapter-source"><a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/src/phase_k4_core/state.py#L345">K.4’s two-bucket hash</a> · <a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/src/phase_k4_core/relcore.py#L71">Hashed features</a> · <a href="https://github.com/debjitbis08/sri/blob/main/outreach/tools/k4_hash_buckets.py">Bucket export script</a></p>
       </article>
 
       <article class="chapter" id="analogy">
-        <p class="eyebrow">Chapter 4</p>
+        <p class="eyebrow">Chapter 3</p>
         <h3>Looks are a starting guess. Evidence decides.</h3>
         <p>K.4 keeps a <strong>concept bank</strong>: up to 32 learned roles, each with an embedding and a record of how things in that role behaved. “How often did a pickup succeed?” “How often did carrying it open something?” For a new object, it asks: which stored role is this, if any?</p>
         <p>In Dedre Gentner’s <em>structure-mapping</em> theory (1983), an analogy can arise from shared relations, as when small things orbit something larger in descriptions of atoms and solar systems. K.4 starts with a score derived from numeric attributes and updates it as the agent observes interactions.</p>
 
-        <h4>Weighing evidence with Bayes’ rule</h4>
-        <p>Suppose one role predicts that a pickup succeeds 95% of the time. If you try a pickup and it fails, that role predicted the failure with probability 0.05. A role that predicts pickups fail would have assigned 0.95. Bayes’ rule says to multiply each role’s prior plausibility by how well it predicted what you saw. Multiplying probabilities is the same as adding their logarithms, which is how K.4 keeps score:</p>
-        <div class="equation"><code>s<sub>r</sub> = s<sub>r</sub><sup>looks</sup> + ∑<sub>observations o</sub> log P(o | role r)<br>fit = softmax(s<sub>1</sub>, …, s<sub>R</sub>, s<sub>none</sub>)<br>P(success | role r) ≈ (k<sub>r</sub> + prior) / (n<sub>r</sub> + 1)</code></div>
-        <details class="primer"><summary>New to softmax, or to log-likelihoods?</summary><p><strong>Softmax</strong> turns a list of scores into shares that are all positive and add up to 1: raise <var>e</var> to each score, then divide each result by the total. A score one point higher than another gets about 2.7 times the share. Here the list includes a “none of these roles” score, so an object can fail to match anything.</p><p><strong>Log-likelihoods:</strong> each observation multiplies a role’s plausibility by the probability that role gave to what happened. Taking logarithms turns that product into a sum, which is why the score is a running total.</p></details>
-        <p>The last line is where the predicted probabilities come from: counts. A role that has succeeded <var>k</var> times in <var>n</var> tries predicts a little under <var>k</var>/<var>n</var>, pulled toward a prior. This is Laplace’s old “rule of succession”, and it never says 0% or 100% from a handful of tries.</p>
+        <p>Each observation adds to a role’s score the log of the probability that role gave to what happened, starting from a score based on looks. A softmax over the roles and a “none of these” option turns the scores into shares, and each role’s predictions come from smoothed success counts. <a href="../phase-k/#math-evidence">Weighing evidence with Bayes’ rule, with a toy to try</a>.</p>
 
-        <div class="worked" id="bayes-figure">
-          <h4>Try it: one object, three explanations</h4>
-          <p>Illustrative numbers. The object starts with a good-looking match to the key role, like the diamond. “None of these” is the explanation that predicts nothing in particular: it gives every outcome even odds. Add evidence and watch the shares move.</p>
-          <div class="choices" role="group" aria-label="Add an observation">
-            <button type="button" data-evidence="pick-ok" disabled>Pickup worked</button>
-            <button type="button" data-evidence="pick-fail" disabled>Pickup failed</button>
-            <button type="button" data-evidence="door-ok" disabled>Carried it, door opened</button>
-            <button type="button" data-evidence="door-fail" disabled>Carried it, door stayed shut</button>
-            <button type="button" data-evidence="reset" disabled>Start over</button>
-          </div>
-          <div id="bayes-bars" class="bayes-bars"></div>
-          <p id="bayes-log" class="mono-line" aria-live="polite"></p>
-          <div class="comparison">
-            <table class="data-table">
-              <caption>What each explanation predicts</caption>
-              <thead><tr><th scope="col">Explanation</th><th scope="col">Starting score</th><th scope="col">Pickup works</th><th scope="col">Door opens while carried</th></tr></thead>
-              <tbody>
-                <tr><th scope="row">Key role</th><td>2.0</td><td>95%</td><td>90%</td></tr>
-                <tr><th scope="row">Ball role</th><td>0.5</td><td>95%</td><td>5%</td></tr>
-                <tr><th scope="row">None of these</th><td>1.0</td><td>50%</td><td>50%</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <p>Press “Pickup failed” twice. That is the lookalike’s story: a key that can’t be lifted is a bad key, however familiar its label. Press “Pickup worked”, then “door opened”. That is the diamond’s story. In the real run the diamond’s score went from <strong>78% to 87%</strong> at its pickup (step 86) and to <strong>91%</strong> when the door opened (step 94). The lookalike’s score was already below 0.1% by step 60, and the ball’s went to zero after it failed on the door.</p>
+        <p>Two failed pickups are the lookalike’s story: a key that can’t be lifted is a bad key, however familiar its label. A pickup that works, then a door that opens, is the diamond’s story. In the real run the diamond’s score went from <strong>78% to 87%</strong> at its pickup (step 86) and to <strong>91%</strong> when the door opened (step 94). The lookalike’s score was already below 0.1% by step 60, and the ball’s went to zero after it failed on the door.</p>
         <p>Once a match is confirmed, training can pull the new object’s embedding toward the stored concept, so its attribute codes can give a stronger signal on a later encounter.</p>
         <p class="chapter-source"><a href="https://groups.psych.northwestern.edu/gentner/papers/Gentner83.2b.pdf">Gentner, Structure-mapping (1983)</a> · <a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/src/phase_k4_core/analogy.py#L280">Role-score update in K.4</a> · <a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/src/phase_k4_core/analogy.py#L40">Concept-bank arrays</a></p>
       </article>
 
       <article class="chapter" id="movement">
-        <p class="eyebrow">Chapter 5</p>
+        <p class="eyebrow">Chapter 4</p>
         <h3>Learning what the buttons do</h3>
         <p>Before it can test the diamond, the agent has to walk over to it, and in the new room it doesn’t know which code means “forward”. That is what the first fourteen steps of the replay are: pressing each new control and watching what changes.</p>
         <p>Each try produces a before-and-after pair. At step 8 the agent presses code <code>1846272</code> and its position goes from <code>[1, 5]</code> to <code>[2, 5]</code> while its heading stays the same. So in this heading, that code moves it by <code>[1, 0]</code>. K.4 stores these effects in a table: <em>(control, current heading) → (new heading, displacement)</em>.</p>
@@ -307,7 +227,7 @@
       </article>
 
       <article class="chapter" id="planning">
-        <p class="eyebrow">Chapter 6</p>
+        <p class="eyebrow">Chapter 5</p>
         <h3>Planning: what should I try next?</h3>
         <p>The agent now has a model: how its controls move it, and guesses about what each object can do. It needs to turn that into a choice of action. The obvious approach is to list every possible plan and pick the best. That fails at once: with 8 controls, 30 steps already allow about 10<sup>27</sup> different action sequences. K.4 cuts the problem in two.</p>
 
@@ -328,48 +248,10 @@
 
         <p>When the wave touches something useful, it packages a route as an <strong>option</strong>: a small multi-step plan the agent can treat as a single move. “Walk to the key, face it, pick it up” is one option. “Walk to the door, try it” is another. Options are an established idea in reinforcement learning (Sutton, Precup and Singh, 1999). They let a planner think in a few big steps instead of many small ones.</p>
 
-        <h4>Level 2: imagining both outcomes</h4>
-        <p>Some options have uncertain results. If the agent carries the diamond to the door, the door might open, or it might not. K.4 builds a tree of possible futures. Each branch records not only where the agent would be, but what it would have <em>learned</em> on that branch: “on this branch, the diamond turned out to work”.</p>
-        <figure class="belief-tree" aria-label="A belief tree: try the door, then two branches for opens and stays shut">
-          <div class="bt-root">Holding the diamond, beside the door<span>model: 60% it opens</span></div>
-          <div class="bt-edge">Try the door · 4 steps</div>
-          <div class="bt-kids">
-            <div class="bt-node good">Opens (60%)<span>Now knows the diamond works. Goal 2 more steps away.</span></div>
-            <div class="bt-node bad">Stays shut (40%)<span>Now knows it doesn’t. Must take the long way round.</span></div>
-          </div>
-          <figcaption class="muted">Illustrative numbers, the same ones used in the calculator below.</figcaption>
-        </figure>
-        <p>To value a branch point, average the outcomes, weighted by their probabilities. That is the <strong>Bellman backup</strong>, the basic step of dynamic programming (Bellman, 1957). At points where the agent chooses, take the best option instead of the average.</p>
-        <div class="equation"><code>Q(b, o) = E<sub>z ∼ P(z | b, o)</sub> [ r(b, o, z) + V(b′<sub>z</sub>) ]<br>V(b) = max<sub>o</sub> Q(b, o)</code></div>
-        <details class="primer"><summary>How to read this</summary><p><var>b</var> is a belief state (where the agent is, plus what it has learned on this branch), <var>o</var> an option, and <var>z</var> one of the option’s possible outcomes. <var>E</var> is the probability-weighted average over outcomes. <var>r</var> is the reward collected on the way, here minus one per step, and <var>b′<sub>z</sub></var> is the belief state the outcome leads to. <var>Q</var> scores an option; <var>V</var> scores a state by its best option.</p></details>
-
-        <h4>Search only where it can change the answer</h4>
-        <p>The tree is still too big to build in full. The planner K.4 uses, <strong>Option-BRTDP</strong>, is based on <em>bounded real-time dynamic programming</em> (McMahan, Likhachev and Gordon, 2005). It keeps two numbers for every option:</p>
-        <ul class="walkthrough">
-          <li>a <strong>lower bound</strong>: a value it can already guarantee, because it has a concrete plan that achieves it in the model;</li>
-          <li>an <strong>upper bound</strong>: an optimistic estimate it is sure the option cannot beat. For distances that means a guess that never overestimates how short a route can be. Search people call such guesses <em>admissible</em>, and A* search has relied on them since 1968.</li>
-        </ul>
-        <p>If one option’s lower bound already beats every other option’s upper bound, the choice is settled, and the rest of the tree need not be explored. Otherwise the planner explores the branch whose gap between bounds is widest and most likely to matter, then backs the tightened bounds up the tree.</p>
-
-        <div class="worked" id="planning-example">
-          <h4>Work through a route choice</h4>
-          <p>Each step costs one point, so higher values are better. The bypass reliably reaches the goal in 8 steps: value −8. Trying the door costs 4 steps. If it opens, the goal is 2 more steps away. If it stays shut, the true detour from there is 10 steps, but before checking, the planner only knows, from a distance estimate, that the detour can’t be shorter than 3 steps. That optimistic 3 is the upper bound’s guess.</p>
-          <label class="plan-slider" for="door-probability">Estimated chance the door opens <output id="door-probability-value" for="door-probability">60%</output></label>
-          <input id="door-probability" type="range" min="0" max="100" value="60" disabled>
-          <div class="choices" role="group" aria-label="Choose how much the planner has searched">
-            <button data-plan-search="initial" type="button" aria-pressed="true" disabled>Initial bounds</button>
-            <button data-plan-search="expanded" type="button" aria-pressed="false" disabled>Check the failure route</button>
-          </div>
-          <div class="plan-options">
-            <div><strong>Take the bypass</strong><span class="plan-value">[−8.0, −8.0]</span></div>
-            <div><strong>Try the door</strong><span class="plan-value" id="door-bounds">[−9.2, −6.4]</span></div>
-          </div>
-          <p id="plan-calculation" class="mono-line">Lower = −4 + 0.60 × (−2) + 0.40 × (−10) = −9.2<br>Upper = −4 + 0.60 × (−2) + 0.40 × (−3) = −6.4</p>
-          <p id="plan-verdict" role="status">The bypass leads on its lower bound, but the door route could still beat it. Check the failure route to narrow the bounds.</p>
-        </div>
-        <p>Try it at 60%. The door’s range, −9.2 to −6.4, straddles the bypass’s −8, so the choice is open. Click “Check the failure route”. The optimistic 3 becomes the true 10, the door’s range collapses to −9.2, and the bypass is certified. Then slide the probability up to 90%: now trying the door wins even in the worst case.</p>
+        <h4>Level 2: imagining both outcomes, and searching only where it matters</h4>
+        <p>Some options have uncertain results. Carried to the door, the diamond might open it, or might not. K.4 builds a tree of possible futures in which each branch also records what the agent would have <em>learned</em> there, and values branch points with the Bellman backup. The planner, <strong>Option-BRTDP</strong>, keeps a guaranteed lower bound and an optimistic upper bound for every option, and stops searching once one option is certified. <a href="../phase-k/#math-planning">Belief trees, Bellman backups and BRTDP bounds, with a route calculator</a>.</p>
         <h4>The same choice in a real room</h4>
-        <p>One of K.4’s startup checks, gate G-K4-2, builds exactly this situation: a key route of 12 steps and, sometimes, an open gap in the wall that gives an 8-step bypass. Below are the agent’s actual runs. The third run cuts the step budget to 9, where no route fits.</p>
+        <p>One of K.4’s startup checks, gate G-K4-2, builds the situation from the route calculator: a key route of 12 steps and, sometimes, an open gap in the wall that gives an 8-step bypass. Below are the agent’s actual runs. The third run cuts the step budget to 9, where no route fits.</p>
         <div class="replay worked" id="bypass-replay" data-episodes="bypassOpen,bypassLocked,bypassShort" data-labels="Bypass open|Bypass walled|Only 9 steps">
           <div class="replay-tabs choices" role="group" aria-label="Choose a run"></div>
           <div class="replay-body">
@@ -389,7 +271,7 @@
       </article>
 
       <article class="chapter" id="surprises">
-        <p class="eyebrow">Chapter 7</p>
+        <p class="eyebrow">Chapter 6</p>
         <h3>When the world surprises it</h3>
         <p>Everything so far assumes the agent’s rules are right. Sometimes they aren’t. A key that opens one door might also do something unexpected somewhere else. The curriculum has a stage built around exactly this, the <strong>coupled door</strong>. Two keys both open door 1. The nearby key A also <em>seals</em> door 2 the moment it is used, and door 2 stands between the agent and the goal. The farther key B opens door 1 cleanly.</p>
         <p>An agent that only knows “keys open doors” will take the nearby key every time and fail every time. What we want is for <em>one</em> surprise to be enough. That is gate G-K4-3, and below is the agent’s actual run on it: the first meeting, then a second try on the same layout.</p>
@@ -437,19 +319,13 @@
       </article>
 
       <article class="chapter" id="training">
-        <p class="eyebrow">Chapter 8</p>
+        <p class="eyebrow">Chapter 7</p>
         <h3>Learning from outcomes, without forgetting</h3>
         <p>Every action produces a before-and-after pair, and those pairs are the agent’s training data. A failed pickup is as useful as a successful one.</p>
         <h4>Only learn from real contrasts</h4>
         <p>To learn “carrying X lets this door open”, one success isn’t enough. Maybe the door was never locked. K.4 trains its carry-to-unlock score only when it has a contrast: a success while carrying something, <em>and</em> a failure at the same door without it. Opening an already-unlocked door while holding a ball teaches nothing about balls, and K.4 doesn’t pretend it does. To find which earlier action caused a later result, it also looks back along the trajectory. This is related to <strong>hindsight experience replay</strong> (Andrychowicz and colleagues, 2017), where an agent relabels past experience in light of what it later achieved.</p>
-        <h4>Gradient descent</h4>
-        <p>The learned numbers, <var>W<sub>e</sub></var>, the basis matrices and the mixing weights, are trained by gradient descent. If the model said 0.88 for a door that did open (target 1), the error is <code>0.88 − 1 = −0.12</code>. Calculus tells us how to nudge every weight a little to shrink that error. K.4 uses <strong>Adam</strong>, a widely used variant that adapts the step size for each weight.</p>
-        <h4>The forgetting problem</h4>
-        <p>Neural networks have a notorious weakness called <strong>catastrophic forgetting</strong>. Train on task B and the weights drift away from what task A needed. K.4 uses two standard defenses:</p>
-        <ul class="walkthrough">
-          <li><strong>Elastic weight consolidation</strong> (Kirkpatrick and colleagues, 2017; online version by Schwarz and colleagues, 2018). Picture a spring attached to each weight, pulling it back toward its old value. The spring is stiff for weights that mattered for old tasks and slack for the rest.</li>
-          <li><strong>Replay.</strong> Mix a few stored old examples into each new training batch.</li>
-        </ul>
+        <h4>Gradient descent, and the forgetting problem</h4>
+        <p>The learned numbers are trained by gradient descent with <strong>Adam</strong>. To keep old skills while learning new ones, K.4 uses elastic weight consolidation and replay. <a href="../phase-k/#math-learning">How these work</a>.</p>
         <p>The evidence that this matters is in the <a href="#results">results</a>. A version that updates globally without these protections solved 89 of 132 retention episodes (67.4%), compared with 122 of 132 (92.4%) for K.4.</p>
 
         <div class="worked" id="fixture">
@@ -457,11 +333,11 @@
           <p>The replay starts from a saved checkpoint. Before it, the agent got spatial practice and then watched three scripted runs in the old world: successful pickups, and door attempts with and without the key. The script supplies experience to learn from. From the checkpoint onward, every action in the three replayed episodes is the agent’s own choice, and the lookalike room still had to be explored and solved.</p>
           <p id="training-observed" class="mono-line" aria-live="polite"></p>
         </div>
-        <p class="chapter-source"><a href="https://arxiv.org/abs/1412.6980">Adam</a> · <a href="https://www.pnas.org/doi/10.1073/pnas.1611835114">Elastic weight consolidation</a> · <a href="https://proceedings.mlr.press/v80/schwarz18a.html">Online EWC</a> · <a href="https://proceedings.neurips.cc/paper/2017/hash/453fadbd8a1a3af50a9df4df899537b5-Abstract.html">Hindsight experience replay</a> · <a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/experiments/phase_k4_gates.py#L592">Startup fixture preparation</a></p>
+        <p class="chapter-source"><a href="https://proceedings.neurips.cc/paper/2017/hash/453fadbd8a1a3af50a9df4df899537b5-Abstract.html">Hindsight experience replay</a> · <a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/experiments/phase_k4_gates.py#L592">Startup fixture preparation</a></p>
       </article>
 
       <article class="chapter" id="comparison">
-        <p class="eyebrow">Chapter 9</p>
+        <p class="eyebrow">Chapter 8</p>
         <h3>Is the matrix doing the work? A fair fight with an MLP</h3>
         <p>Maybe any neural network would do. To test this, the experiment swaps K.4’s relation engine for the most standard alternative, a <strong>multilayer perceptron</strong> (MLP). An MLP takes its inputs as one long list, multiplies by a weight matrix, applies a bend (here <code>tanh</code>, an S-shaped curve), and repeats. MLPs can approximate almost any function given enough data. But they have no built-in notion of “this vector is the first argument and that one is the second”.</p>
         <ol class="mlp-swap" id="mlp-swap" aria-label="Where the MLP fits in K.4">
@@ -511,7 +387,7 @@
           <li><strong>Still following instructions after everything else was learned:</strong> K.4 18 of 18, MLP 14 of 18.</li>
           <li><strong>Over the whole curriculum:</strong> K.4 303 of 396 episodes (76.5%), MLP 279 (70.5%). K.4 was ahead on each of the three seeds.</li>
         </ul>
-        <p>The instruction gap fits the “swap the order” demo in <a href="#relations">Chapter 3</a>: instructions with roles are ordered relations, and the bilinear form treats order as part of its structure. It is a consistent story, not yet a proven cause. The experiment swapped the whole relation engine at once, so it can’t say which part of the difference comes from order sensitivity.</p>
+        <p>The instruction gap fits the <a href="../phase-k/#math-relations">“swap the order” demo</a>: instructions with roles are ordered relations, and the bilinear form treats order as part of its structure. It is a consistent story, not yet a proven cause. The experiment swapped the whole relation engine at once, so it can’t say which part of the difference comes from order sensitivity.</p>
 
         <h4 id="neural-weights">What the neural weights do</h4>
         <ul class="walkthrough">
@@ -519,7 +395,7 @@
           <li><strong>Score roles and interaction effects.</strong> Learned matrices estimate whether an object fits a role, what happens when entities interact, and whether an item makes a door interaction succeed.</li>
           <li><strong>Predict state changes and ground instructions.</strong> Other operators predict how controls transform a state vector, and score which object an instruction refers to.</li>
         </ul>
-        <p class="chapter-source"><a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/experiments/phase_k4_step_a.py#L61">Experiment’s backend switch</a> · <a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/src/phase_k4_core/relcore.py#L1">Backend definitions</a></p>
+        <p class="chapter-source"><a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/experiments/phase_k4_step_a.py#L61">Experiment’s backend switch</a> · <a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/src/phase_k4_core/relcore.py#L1">Backend definitions</a> · <a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/src/phase_k4_core/relcore.py#L551">Shared matrix construction</a> · <a href="https://github.com/debjitbis08/sri/blob/9bbc6a1ce72f5ee4bc29f405f130e33a09c9ca34/src/phase_k4_core/relcore.py#L776">Carry-guard forward pass and gradients</a></p>
       </article>
     </section>
 
